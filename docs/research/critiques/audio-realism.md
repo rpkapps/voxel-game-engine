@@ -41,9 +41,9 @@ backed by new measurements or derivations in §2–§3.
    elastic Hertz contact with a guessed corner radius of 1–5 mm. For a 10 cm concrete chunk landing
    on a corner at 1–6 m/s, that model's peak contact pressure is **3.5–7.2 GPa**. Concrete crushes at
    about 0.03 GPa. First yield in a steel–steel sphere contact starts at **4.7 mm/s** for mild steel
-   [DERIVED]. Real contacts at game speeds are elastic-plastic or crushing. That changes the
-   contact duration by 1.2–3.6×, the restitution to 0.08–0.54, and the force bandwidth by 1.3–4×
-   (Proto B, §2.3). It also removes the "crunch": the non-elastic micro-fracture noise that is most
+   [DERIVED]. Real contacts at game speeds are elastic-plastic or crushing. For the concrete chunk,
+   with limiting pressures of 0.1–1 GPa, that lengthens the contact by 1.2–3.6×, drops the
+   restitution to 0.08–0.54, and narrows the force bandwidth by 1.3–4.3× (Proto B, §2.3). It also removes the "crunch": the non-elastic micro-fracture noise that is most
    of what heavy rubble sounds like.
 2. **Damping is free-free, but most sounding bodies in a game are not free.** Report 08's granite
    slab rings for 0.96 s at 452 Hz. A floor or wall embedded in a structure loses energy into the
@@ -53,11 +53,11 @@ backed by new measurements or derivations in §2–§3.
    ceramic tiles.
 3. **The "shared receiving-surface bank" for the static world is undefined and unaffordable.** A
    15 cm concrete slab of 3×2.5 m has **456 modes below 20 kHz** (plate theory). A building has
-   hundreds of such regions with no natural boundaries. Proto C shows that above about 3–5 modes
-   per auditory band (ERB), a statistical renderer driven by the *local* point mobility matches the
-   modal band energy. The median error is within ±1.2 dB and the 10–90 % spread over drive points
-   is −4…+2 dB. Explicit modes are needed only below about 1–1.5 kHz (about 27 modes for that
-   slab).
+   hundreds of such regions with no natural boundaries. Proto C shows that from about 4 modes per
+   auditory band (ERB) upward, a statistical renderer driven by the *local* point mobility matches
+   the modal band energy. Over 1.6–12.7 kHz the median error is −1.2…+1.0 dB and the 10–90 % spread
+   over drive points stays within −4.3…+2.4 dB. Explicit modes are needed only below about 1.4 kHz
+   (27 modes for that slab).
 4. **Fresh debris cannot get exact modal banks during a collapse, and the cheap proxy is biased.**
    Exact voxel FEM per fragment took **0.02–0.6 s** for fragments of ≤ 266 voxels, **1–4.6 s** for
    500–800 voxels, and **15–31 s** for 1400–1900 voxels (one core, scipy sparse; Proto A, §2.2).
@@ -264,8 +264,9 @@ The exact-solve time scales as about DOF^2.56 over this range.
 modulus E*.
 
 - **Loading** follows Hertz until the peak pressure p₀ = (2E*/π)·√(δ/R) reaches a limiting
-  pressure p_y. After that, F = F_y + π·p_y·R·(δ − δ_y). This is Thornton's (1997) loading law
-  [SNIPPET; bibliographic only].
+  pressure p_y. After that, F = F_y + π·p_y·R·(δ − δ_y). This follows the form of Thornton's (1997)
+  elastic–perfectly-plastic model as I recall it [RECALLED; only the paper's bibliographic record
+  was seen, SNIPPET].
 - **Unloading** is Hertzian with an enlarged radius R_p = 4E*·a_max³/(3F_max), where
   a_max² = R·δ_max. This is my self-consistent reconstruction, **not** Thornton's exact R_p
   expression [DERIVED].
@@ -332,7 +333,8 @@ modulus E*.
 - A simply supported Kirchhoff plate of concrete, 3 × 2.5 × 0.15 m (E = 30 GPa, ν = 0.2,
   ρ = 2400 kg/m³).
 - It has **456 modes below 20 kHz**. The analytic modal density n = (A/2)·√(ρh/D) predicts 480.
-- The same smooth force spectrum (τ = 300 µs) drives both renderings:
+- The same smooth force spectrum drives both renderings. It is a Gaussian low-pass,
+  exp(−½·(f·τ/0.55)²) with τ = 300 µs, standing in for Φ:
   - **Modal:** band energy Σ φ_k(x₀)²·|F̂(f_k)|²/2, with mass-normalised modes.
   - **Statistical:** 2·∫|F̂|²·Re(Y∞) df, with the infinite-plate point mobility
     Y∞ = 1/(8·√(D·ρh)) [RECALLED, Cremer–Heckl].
@@ -355,9 +357,14 @@ ERB is the Glasberg–Moore bandwidth, 24.7·(4.37·f_kHz + 1) Hz [READ, Wikiped
 
 **What this means.**
 
-- Above about 3–5 modes per ERB, a statistical rendering that knows only the **local** thickness,
-  material and loss factor gets the injected band energy right. The median error is within
-  ±1.2 dB in every band from 794 Hz up, and the 10–90 % spread is −4…+3 dB.
+- From about 4 modes per ERB upward, a statistical rendering that knows only the **local**
+  thickness, material and loss factor gets the injected band energy right:
+  - In the 1.6–12.7 kHz bands (4–32 modes per ERB), the median error is −1.2…+1.0 dB and the
+    10–90 % range stays within −4.3…+2.4 dB.
+  - At 0.8–1.3 kHz (about 3 modes per ERB), the 10 % point falls to −5.6…−6.9 dB.
+  - The 16 kHz band reads −1.7 dB median. There the steep force spectrum makes the band integral
+    sensitive to exact mode positions.
+  - The mean over drive points is within ±1.4 dB in every band with 5 or more modes.
 - It needs no region FEM, no boundary conditions and no mode storage.
 - Explicit modes matter below that crossover, where single partials are resolvable. For this slab
   that is about 27 modes below 1.4 kHz.
