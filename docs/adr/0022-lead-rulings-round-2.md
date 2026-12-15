@@ -6,8 +6,8 @@
   questions 22–24; ACCEPTANCE §7 items 4, 17 and 18; ARCHITECTURE §11 items 1, 13 and 21), plus
   the follow-on points it raised about L10, L13, L25, L28 and L29. Rulings continue ADR 0019's
   numbering: L31–L41.
-- **Supersedes in part:** ADR 0019 L10 (audio on the real-time thread) and L17 (segment default);
-  ADR 0014's pointer to "B-L6 / B-L7".
+- **Supersedes in part:** ADR 0019 L10 (audio on the real-time thread), L17 (segment default)
+  and L1's confirmation of "LOW speed cap last" (L34); ADR 0014's pointer to "B-L6 / B-L7".
 
 ## Context
 
@@ -52,9 +52,19 @@ text contradicts its source. (c) is chosen where only a measurement can decide.
   - On LOW the estimate (41.1%) fits AU-2. On MID (76.8%) and HIGH (140.6%) it does not, and
     HIGH's estimate does not fit on one thread at all. M6 must move render stages
     (spatialisation, FDNs, tier-A banks beyond the bound) to worker jobs that render one quantum
-    ahead, or cut the MID and HIGH caps. Rendering ahead adds one quantum (2.67 ms) of latency,
-    within c-aud §8.5's 25–40 ms. B-AUD-CPU (M6 gate 2) decides. Those worker jobs then count
-    inside C.
+    ahead, or cut the MID and HIGH caps. Rendering ahead adds one quantum (2.67 ms) of latency:
+    c-aud §8.5's 25–40 ms becomes about 28–43 ms [DERIVED ADR 0022], inside EBU R37's −60 ms
+    audio-lag limit that c-aud cites (+40/−60 ms [READ in 10]). B-AUD-CPU (M6 gate 2) decides.
+    Those worker jobs then count inside C.
+  - If M6 adopts render-ahead, AU-6's L_sched becomes 1 tick + 2 quanta (16.67 + 2 × 2.67 ≈
+    22.0 ms at 60 Hz and 128 frames [DERIVED ADR 0022]), and its "≤ 2 audio buffers" bound
+    becomes ≤ 3. The M6 ADR restates AU-6 with the measured design. AU-6's constant-latency
+    requirement (0 samples of deviation) is unchanged.
+  - SYN §5.3's sums at measured streaming demand (35–39 core-ms on LOW, 72–77 on MID) also
+    counted all of audio inside C. With L32 they become 8 + 4.0 + 3.0 + (35–39) ≈ **50–54**
+    against 37.5 (LOW) and 16 + 9.6 + 5.5 + (72–77) ≈ **103–108** against 87.5 (MID)
+    [DERIVED ADR 0022], instead of ≈ 57–61 and ≈ 116–121. LOW and MID still do not close at
+    measured demand. O3 must close them (ARCHITECTURE §9).
   - L10's sentence "on LOW, audio fits on its real-time thread: 10.8 ≤ 12.5" is withdrawn.
 
 - **L33. GPU pool segment size** (README 24; ARCHITECTURE §11 item 21). ADR 0011's O13 default
@@ -77,14 +87,23 @@ text contradicts its source. (c) is chosen where only a measurement can decide.
   figure is read as the LOW budget.
 
 - **L37. GX-9 on LOW.** Under L8 the "tier's maximum traversal speed" is ST-1's 40 m/s on every
-  tier. LOW's new-tile cap is already 85–103% used at 20 m/s [MEAS c-gpu E4], so GX-9 at 40 m/s on
-  LOW is **at risk**. It is not relaxed. B-L14 (M5) re-sizes the cap, and a failure goes to an ADR
-  with that evidence.
+  tier. At 20 m/s on LOW terrain, c-gpu E4 measured 3,411 (mean) to 4,122 (max) first-time-seen
+  VSRC tiles per frame, against 04's combined cap of 4,000 new or dirty tiles: 85–103% of it
+  [MEAS c-gpu E4]. GX-9 requires the new-tile cap to be ≥ 1.3× B-L14's p99 demand at the
+  maximum speed, so GX-9 at 40 m/s on LOW is **at risk**. It is not relaxed. B-L14 (M5) measures
+  the demand and re-sizes the cap; a failure goes to an ADR with that evidence.
 
-- **L38. Lighting algorithm choice** (ADR 0014 §3; ADR 0019 L28). ADR 0014's "B-L6 / B-L7" is
-  replaced. At the start of M5 the choice is made from the B-L4+ work counts on lavapipe (ADR 0019
-  L4). B-L6's real-GPU timings (M8) can revise it by ADR. "B-L7" names no benchmark in SYN and is
-  removed.
+- **L38. Lighting algorithm choice** (ADR 0014 §3; ADR 0019 L28). The single algorithm per D18
+  feature (direct many-light sampling, micro-visibility, final gather) is chosen at the start of
+  M5 from evidence that is valid without real GPUs:
+  - **B-L7** (r04 §7.2): image quality of each candidate against the path-traced reference
+    (FLIP and a temporal flicker metric under motion), run on lavapipe, where quality is valid
+    and timing is not. c-eng E7 prescribes this step. B-L7 is added to the M5 benchmark set
+    (SYN's list omits it).
+  - **Per-pass work counters** recorded on lavapipe (rays, samples and tiles per frame) as the
+    cost proxy. They are counts, never timings.
+  - **B-L4+** (c-dest F10, CPU) as a leak gate: a candidate that fails GX-4 is excluded.
+  - B-L6's real-GPU timings (M8) can revise the choice by ADR.
 
 - **L39. DE-3 feasibility** (ADR 0019 L13). DE-3's ≤ 30 ticks for ≤ 64 k bricks needs an edit
   budget of about **2.1–3.8 LOW core-ms per tick**: 64 k bricks × 1.0–1.8 µs ÷ 30 ticks. The
@@ -104,6 +123,18 @@ text contradicts its source. (c) is chosen where only a measurement can decide.
     (ARCHITECTURE §11 item 13).
   - L25 reads SYN's B-NAV bounds as means. That reading is confirmed: it matches 06's prototype,
     which reported a mean.
+
+## Revisions
+
+- **2026-12-15, during the rollout's independent verification** (same day as acceptance, before
+  any code depended on it):
+  - L32's latency sentence corrected: 25–40 ms becomes about 28–43 ms;
+  - L32 gained the render-ahead consequence for AU-6 and the measured-demand sums;
+  - L37's wording made precise about which cap c-gpu E4 measured against;
+  - L38's inputs restated: it had called B-L4+ a lavapipe work count, but B-L4+ is a CPU leak
+    suite, and it had dropped B-L7, which r04 §7.2 defines and c-eng E7 prescribes.
+
+  No other decision changed.
 
 ## Consequences
 

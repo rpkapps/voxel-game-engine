@@ -2,7 +2,8 @@
 
 - **Status:** Accepted (D16–D19, D21–D23, R3; D15 is owned by ADR 0008). Binding model (O13)
   is **Proposed — default segmented storage buffers sized by the adapter's
-  `max_storage_buffer_binding_size`, in force until B-BIND** (M8).
+  `max_storage_buffer_binding_size`, in force until B-BIND** (M8). ADR 0022 L33 confirms this
+  default; 128 MiB is the segment size only where the adapter reports wgpu's default limit.
 - **Date:** 2026-12-15
 - **Decides:** D16, D17, D18 (rendering side), D19, D21, D22, D23, ruling R3, O13 default.
 - **Crate:** `vx-gpu` is the only crate that imports wgpu (ADR 0003); kernels' CPU twins live in
@@ -118,7 +119,8 @@ lighting parameters (D18).
 - The 128 MiB × default-limits path is kept and tested for lavapipe and conformance (c-gpu M4).
 - Segment size: ADR 0019 L17 sets 128 MiB segments as the GPU pool default (wgpu 31's default
   `max_storage_buffer_binding_size`) and keeps larger segments where the adapter allows them under
-  O13 (B-BIND), Proposed.
+  O13 (B-BIND), Proposed. Narrowed by ADR 0022 L33: the default above stands; 128 MiB is the
+  segment size on adapters that report only wgpu's default (lavapipe, WebGPU conformance).
 - B-BIND rule: binding arrays are adopted only if they save ≥ 10% of P3 on all three vendors.
 
 ## Consequences

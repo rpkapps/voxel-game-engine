@@ -4,7 +4,8 @@
   Changing a threshold needs an ADR (AGENTS.md rule 5).
 - **Basis:** report 07 §2.2, amended by the critiques (c-eng, c-skep, c-gpu, c-dest, c-aud), by
   `docs/research/SYNTHESIS.md` (SYN) §2–§6, by lead rulings R1–R5 (ADR 0001), and by the lead's
-  rulings L1–L30 on the open items ([ADR 0019](adr/0019-lead-rulings-on-open-items.md)).
+  rulings L1–L30 on the open items ([ADR 0019](adr/0019-lead-rulings-on-open-items.md)) and
+  L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)).
   The architecture these criteria test is in [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Nothing here has been measured on the engine.** `docs/benchmarks/` holds one record, B-0001
   (clean build times of four candidate crates built in isolation). It is not a workspace measurement.
@@ -143,7 +144,8 @@ The voxel size is 2.5 cm (D11).
   - Tick capacity is C = (W + 1) × 16.67 ms × u = (cores − 1) × 16.67 ms × u: 37.5 / 87.5 /
     187.5 core-ms with 4 / 8 / 16 cores and u = 0.75 [ESTIMATE SYN §5.3]. u stays 0.75 until
     B-PAR-1 measures it.
-  - The audio real-time thread is outside C (ADR 0019 L10).
+  - The audio real-time thread is outside C (ADR 0019 L10). Audio's worker jobs are inside C
+    (ADR 0022 L32).
 
 ---
 
@@ -223,7 +225,7 @@ Columns:
 | PF-1 | G-P1, G-P6 | Steady frame time on SC1–SC5: p50 / p99 / p99.9 / max | ≤ 0.75T / T / 1.25T / 2T at 1080p60 | same at 1440p60; same on the 120 Hz preset | same at 4K60; same at 1440p→4K 120 Hz | c | g | N | PF-1..5 (M8): PresentMon + timestamps, ≥ 5 replays, ≥ 18k pooled frames | not yet measured |
 | PF-2 | G-P1 | Frame pacing: p99 of \|Δ consecutive present interval\| | ≤ 2 ms | ≤ 2 ms (≤ 1 ms at 120 Hz) | ≤ 1 ms | c | g | N | PF-1..5 (M8) | not yet measured |
 | PF-3 | G-P1, G-P6 | Main-thread CPU per frame, p99 (input, tick orchestration, interpolation, submission only; SYN §5.3) | ≤ 4 ms | ≤ 4 ms (≤ 3 ms at 120 Hz) | ≤ 3 ms | a (Ir budget), c | c (Ir), g | P: Ir proxy here; ms unvalidated (CAL-1) | Ir budget in CI; PF-1..5 (M8) | not yet measured |
-| PF-4 | G-P1, G-P6 | Worker core-ms per 16.67 ms tick, p99, per subsystem; supersedes 07's ≈ 24 / 50 / 107 totals. Rows: physics, structure, fields; audio; nav, anim, gameplay, inspection; streaming target | 8; 10.8; 3.0; 8 (sum 29.8 of 37.5) | 16; 22.5; 5.5; 16 (sum 60.0 of 87.5) | 40; 51.7; 10.5; 32 (sum 134.2 of 187.5) | a, b | c | P: unvalidated (CAL-1) | B-TICK, B-DEST-1+, B-AUD-CPU | not yet measured |
+| PF-4 | G-P1, G-P6 | Worker core-ms per 16.67 ms tick, p99, per subsystem; supersedes 07's ≈ 24 / 50 / 107 totals. Rows: physics, structure, fields; audio worker jobs only (ADR 0022 L32); nav, anim, gameplay, inspection; streaming target. Audio row and sums [DERIVED ADR 0022] | 8; 4.0; 3.0; 8 (sum 23.0 of 37.5) | 16; 9.6; 5.5; 16 (sum 47.1 of 87.5) | 40; 27.8; 10.5; 32 (sum 110.3 of 187.5) | a, b | c | P: unvalidated (CAL-1) | B-TICK, B-DEST-1+, B-AUD-CPU | not yet measured |
 | PF-5 | G-P1 | GPU time per pass against the [ALLOC] of ARCHITECTURE §8.1 (SYN §5.2) | ≤ alloc + 10% | same | same, incl. HIGH-120 | c | g | N | PF-1..5 (M8), timestamp queries | not yet measured |
 | PF-6 | G-P6 | Parallel efficiency with one core stolen by a spinner | ≥ 0.7 of 3-worker ideal | — (none set) | ≥ 0.7× linear, 8→16 cores | b | c (LOW); g (HIGH) | P: LOW only (4 vCPU) | B-PAR-1 (07), 4-thread affinity mask, 1 core stolen (c-eng E9) | not yet measured |
 | PF-7 | G-P2, G-P3 | Scale: (L) addressable; (R) resident at LOD0 window | (L) ≥ 10¹³; (R) ≥ 1·10⁹ | ≥ 10¹³; ≥ 2·10⁹ | ≥ 10¹³; ≥ 8·10⁹ | a | c | Y | `FrameStats` counters | not yet measured |
@@ -237,17 +239,24 @@ Notes:
 
 - PF-1 and PF-2 are [ALLOC r07 §2.2].
 - PF-3's values are [ALLOC r07], restated in SYN §5.3.
-- PF-4's values are [ESTIMATE SYN §5.3]:
-  - audio is c-aud's 0.65 / 1.35 / 3.1 cores × 16.67 ms;
+- PF-4's values are [ESTIMATE SYN §5.3], except the audio row and the sums (ADR 0022 L32):
+  - audio is the worker share of c-aud §8.6 (excitation + propagation + async FEM): 23.9% /
+    57.6% / 167% of a core × 16.67 ms = 4.0 / 9.6 / 27.8 [DERIVED ADR 0022 from EST c-aud §8.6].
+    SYN §5.3 had c-aud's whole estimate, 0.65 / 1.35 / 3.1 cores = 10.8 / 22.5 / 51.7;
   - nav/anim/gameplay is 06 §4.4 rows summed;
   - streaming 8 / 16 / 32 is [ALLOC r06].
-- PF-4's audio row follows c-aud's estimate (ADR 0019 L10). ADR 0019 L6 places the audio
-  real-time thread outside the capacity C, and L10 finds that LOW's audio fits on that thread
-  (10.8 ≤ 16.67 × 0.75 = 12.5 core-ms [DERIVED ADR 0019]). The sums in this row still follow
-  SYN §5.3, which counts audio inside C; restating them is open (§7 item 17).
+- PF-4 counts only audio's worker jobs inside C (ADR 0022 L32; ADR 0019 L6). Async FEM runs at
+  idle priority, so counting it inside C is conservative. The real-time share (resonators +
+  ensemble + render: 6.9 / 12.8 / 23.4 core-ms [DERIVED ADR 0022]) is outside C and is bounded
+  by AU-2 on every tier, at most half of one core. ADR 0019 L10's "on LOW, audio fits on its
+  real-time thread" is withdrawn. The sums are 23.0 / 47.1 / 110.3 against 37.5 / 87.5 / 187.5
+  [DERIVED ADR 0022]. SYN §5.3 had 29.8 / 60.0 / 134.2. LOW's headroom of 14.5 core-ms is where
+  the edit budget goes (ADR 0022 L39).
 - **With the measured generator, LOW does not close.** Streaming demand is 35–39 core-ms on LOW
-  (c-skep H2) and 72–77 on MID (r05: 4.3–4.6 cores). The sums are then ≈ 57–61 against 37.5 (LOW)
-  and ≈ 116–121 against 87.5 (MID) [ESTIMATE SYN §5.3]. O3 must close this (ARCHITECTURE §9).
+  (c-skep H2) and 72–77 on MID (r05: 4.3–4.6 cores). With PF-4's other rows the sums are then
+  ≈ 50–54 against 37.5 (LOW) and ≈ 103–108 against 87.5 (MID) [DERIVED ADR 0022 L32]. SYN §5.3
+  had ≈ 57–61 and ≈ 116–121 [ESTIMATE SYN §5.3], with all of audio inside C. O3 must close this
+  (ARCHITECTURE §9).
 - PF-9 is [ALLOC c-skep H2] and PF-10 is [ALLOC c-skep H4, D22]. PF-11 is [ALLOC c-skep H4, SYN §3.3].
 
 ### 4.2 Performance: memory
@@ -318,7 +327,9 @@ Notes:
 - DE-3's ≤ 2 frames matches the SYN §5.1 latency contract [ALLOC]: an edit is in epoch N+1 and on
   screen at the next frame. 07's "bulk convergence ≤ 0.5 s" is restated in ticks by ADR 0019 L13:
   ≤ 30 ticks from admission, counting every slice of a sliced edit (a unit conversion at the 60 Hz
-  tick).
+  tick). ADR 0022 L39: this needs an edit budget of about 2.1–3.8 LOW core-ms per tick
+  [DERIVED ADR 0022 from ESTIMATE c-eng E3], within PF-4's LOW headroom of 14.5. B-EDIT-SLICE
+  sizes the default `SimProfile` edit budget to meet DE-3; if it cannot, DE-3 is revised by ADR.
 - DE-4 rests on 63–760 Mvox/s per core [MEAS r01]. It covers sphere removal on terrain only. Fill
   with palette growth, `ExtractFragment` and N3 insertion are unmeasured and not covered
   (c-dest F14). Their criteria are **TODO** (ADR 0010).
@@ -354,7 +365,7 @@ Notes:
 | GX-6 | G-G1 | Luminance flicker on a slow pan vs a 64-spp temporal reference | ≤ τ_f, **TODO** | same | same | a | l | Y (once τ_f is set) | 02's B8 flicker metric | not yet measured |
 | GX-7 | G-G7 | Path-trace mode: time to converge (FLIP against 4096 spp) | best effort | ≤ 10 s | ≤ 2 s | a, c | l (quality), g (time) | P | M8 | not yet measured |
 | GX-8 | G-G1, G-G5, G-G6 | Lighting correctness: VSRC, sky, froxels against a path-traced reference after convergence (furnace and energy tests; Cornell-like voxel box; SC1) | all: ≤ 5% mean error | all | all | a | l | Y | B-L-correctness (M5 gate 1) | not yet measured |
-| GX-9 | G-G5, G-P4 | VSRC update caps: destruction tile updates per frame; new-tile cap vs B-L14 p99 demand at the tier's maximum traversal speed | 4k tiles; ≥ 1.3× | 12k; ≥ 1.3× | 40k; ≥ 1.3× | a | c, l | Y | B-L5 / B-L8 / B-L14 | not yet measured |
+| GX-9 | G-G5, G-P4 | VSRC update caps: destruction tile updates per frame; new-tile cap vs B-L14 p99 demand at the tier's maximum traversal speed | 4k tiles; ≥ 1.3× (**at risk** at 40 m/s, ADR 0022 L37) | 12k; ≥ 1.3× | 40k; ≥ 1.3× | a | c, l | Y | B-L5 / B-L8 / B-L14 | not yet measured |
 | GX-10 | G-G3, G-A3 | No authored textures or UVs: the material schema (04 §6.2) has no texture or UV field; texture/UV assets loaded per reference scene; `material_lint` (plausible albedo, metal F0, energy conservation; 04 §6.2) on every material table | all: 0 fields; 0 assets; 0 lint failures | all | all | a | c, l | Y | schema test; asset-load counter; `material_lint` | not yet measured |
 | GX-11 | G-G4 | Smooth surfaces: B-SMOOTH FLIP against a 4× supersampled reference and steps per ray, W-TG and W-RUB (SYN §3.2) | O7 rule decides the method (SYN §2.7); absolute threshold **TODO** | same | same | a | l | P: method choice Y; no absolute threshold | B-SMOOTH (M5 gate 4) | not yet measured |
 
@@ -370,6 +381,9 @@ Notes:
   (ADR 0019 L8). L8 also excludes a tier-specific traversal speed cap, so GX-9's "tier's maximum
   traversal speed" is the same on every tier (ST-1's 40 m/s unless the `SimProfile` sets a
   world-wide limit).
+- **GX-9 on LOW is at risk** (ADR 0022 L37): LOW's new-tile cap is already 85–103% used at
+  20 m/s [MEAS c-gpu E4], and GX-9 is judged at 40 m/s. It is not relaxed. B-L14 (M5) re-sizes
+  the cap; a failure goes to an ADR with that evidence.
 - GX-8 is [ALLOC SYN §3.2].
 - **GX-10, GX-11 are verifier-added** (no criterion in the sources; confirmed by ADR 0019 L24).
   GX-10's 0 thresholds restate AGENTS.md §1 and 04 L8 ("no authored textures"); 04's albedo range
@@ -431,13 +445,13 @@ Notes:
 | Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
 | AU-1 | G-M5 | Audio underruns over 30 min of DS5 at 48 kHz, 128-frame render quantum | 0 | 0 | 0 | a (Ir), c | c (Ir), g | P | B-AUD-OBJ (M6 gate 1); soak on hardware | not yet measured |
-| AU-2 | G-M5 | Audio callback time, p99.9, at the tier's voice counts | ≤ 50% of the 128-frame quantum, i.e. ≤ 1.33 ms [DERIVED ADR 0019], on the reference low-tier CPU | same | same | b, c | c (rel.), g | P | G-BUDGET (c-aud §8.9) | not yet measured |
+| AU-2 | G-M5 | Audio callback time, p99.9, at the tier's voice counts | ≤ 50% of the 128-frame quantum, i.e. ≤ 1.33 ms [DERIVED ADR 0019], on the reference low-tier CPU | same; **at risk** (ADR 0022 L32) | same; **at risk** (ADR 0022 L32) | b, c | c (rel.), g | P | G-BUDGET (c-aud §8.9) | not yet measured |
 | AU-3 | G-M5 | Objective QA: report 10 §4.2 gates as amended by c-aud §8.9 (table below) | all gates pass on every reference scene | same | same | a | c | Y | `vx-audio-qa`; B-AUD-OBJ | not yet measured |
 | AU-4 | G-M5 | Physical accuracy: modes vs FEM; BEM radiation; clicks; underruns. 08's object set + DS5 (14k events/s ensemble) | modes within 2%; BEM within 1 dB; 0 clicks; 0 underruns over 30 min | same | same | a | c | Y | B-AUD-OBJ (M6 gate 1) | not yet measured |
 | AU-5 | G-M5, G-P6 | Audio CPU (synthesis + propagation + render), core-ms per 16.67 ms, DS5 and SC5 | ≤ 10.8 (LOW units) | ≤ 22.5 | ≤ 51.7 | a, b | c | P: unvalidated (CAL-1) | B-AUD-CPU (M6 gate 2) | not yet measured |
 | AU-6 | G-M5 | Constant-latency scheduling: onset sample − (t_event·fs + L_sched), L_sched = 1 tick + 1 render quantum (≈ 19.3 ms at 60 Hz and 128 frames); event reaches the output a constant ≤ 2 audio buffers after its epoch | 0 samples, or ≤ 1 when sub-sample interpolated | same | same | a | c | Y | G-SCHED | not yet measured |
 | AU-7 | G-M5, G-E2 | Determinism: the render is a pure function of event stream, listener path and tier config; real-time tier decisions vs offline render | identical | same | same | a | c | Y | G-LOD-DET | not yet measured |
-| AU-8 | G-M5, G-P5 | Audio memory: fixed pools, no allocation in the callback | ≤ 64 MB [EST c-aud §8.8] (ADR 0019 L10) | same | same | a | c | Y | pool counters | not yet measured (c-aud estimate ≈ 50 MB) |
+| AU-8 | G-M5, G-P5 | Audio memory: fixed pools, no allocation in the callback | ≤ 64 MB [EST c-aud §8.8] (ADR 0019 L10; LOW, ADR 0022 L36) | **TODO** (M6, B-AUD-CPU; ADR 0022 L36) | **TODO** (M6, B-AUD-CPU; ADR 0022 L36) | a | c | Y | pool counters | not yet measured (c-aud estimate ≈ 50 MB) |
 | AU-9 | G-M5 | Rule 9 artefacts: rendered WAVs, stems and objective reports under `docs/audio/`; no AI-generated assets; every reference scene passes every gate with zero loaded clips | 100% | same | same | a | c | Y | G-ZERO; M6 gate 3 | not yet measured |
 | AU-10 | G-M5 | Owner gate, blind real-vs-synthetic 2AFC per category. Pass: one-sided 95% Clopper–Pearson upper bound on pooled accuracy ≤ 0.65. A category also fails if any expert scores ≥ 12/16. Panel ≥ 8 listeners incl. ≥ 3 audio professionals; sessions ≤ 30 min | ≤ 118 / 200 correct (also ≤ 93 / 160; ≤ 193 / 320) | same | same | c | h | N: needs listeners and the recording programme (owner dependencies, R4) | B-2AFC (M9) | not yet measured |
 | AU-11 | G-M5 | Supporting listening tests: MUSHRA-lite; material identification; scene plausibility (MOS) | no significant regression; ≥ 80% material ID; MOS not lower than recorded foils by > 0.5 [ASSUMPTION] | same | same | c | h | N | c-aud §8.10.2 | not yet measured |
@@ -447,14 +461,23 @@ Notes:
 - AU-1 and AU-2 are [ALLOC r07 §2.2], restated by c-aud §8.9 G-BUDGET.
 - The render quantum is 128 frames (09, c-aud §8.5; ADR 0019 L10). 07's 256-frame buffers and
   "2.67 ms" are superseded; AU-2's bound is 50% of 128 / 48,000 s ≈ 1.33 ms [DERIVED ADR 0019].
+- **AU-2 on MID and HIGH is at risk** (ADR 0022 L32). AU-2 bounds the audio real-time thread on
+  every tier to at most half of one core. c-aud §8.6's real-time share (resonators + ensemble +
+  render) is 41.1% / 76.8% / 140.6% of a core [DERIVED ADR 0022]: LOW fits; MID and HIGH do not,
+  and HIGH's estimate does not fit on one thread at all. M6 moves render stages (spatialisation,
+  FDNs, tier-A banks beyond the bound) to worker jobs that render one quantum ahead, or cuts the
+  MID and HIGH caps; B-AUD-CPU (M6 gate 2) decides. Those worker jobs then count inside C (PF-4).
 - AU-4 and AU-5 are [ALLOC SYN §3.2]; AU-5 derives from c-aud §8.6 [ESTIMATE/ASSUMPTION].
-- AU-6 is c-aud §8.5 with the SYN §5.1 latency contract [ALLOC]. AU-7 is c-aud §8.1 and §8.5.
+- AU-6 is c-aud §8.5 with the SYN §5.1 latency contract [ALLOC]. If M6 renders stages one quantum
+  ahead (ADR 0022 L32), L_sched becomes 1 tick + 2 quanta (≈ 22.0 ms) and the buffer bound ≤ 3;
+  the M6 ADR restates AU-6. AU-7 is c-aud §8.1 and §8.5.
 - AU-8's budget is c-aud §8.8's 64 MB (ADR 0019 L10). c-aud §8.8 sizes the low tier only
-  (≈ 50 MB); L10 states one 64 MB budget. SYN §5.4's 0.15 / 0.25 / 0.5 GB are not allocated to
-  audio and return to the general RAM budget.
+  (≈ 50 MB), so ADR 0022 L36 reads 64 MB as LOW's budget. MID and HIGH are **TODO**, set in M6
+  from B-AUD-CPU's measurements with the same ≥ 25% headroom over the measured sum. SYN §5.4's
+  0.15 / 0.25 / 0.5 GB are not allocated to audio and return to the general RAM budget.
 - AU-5's values are c-aud's estimate, which governs (ADR 0019 L10); 06's 5.0 / 12.6 / 24.1 is
-  superseded. On MID and HIGH the audio work exceeds one core; how the excess is scheduled off the
-  real-time thread is decided in M6 (ADR 0016 follow-up).
+  superseded. On MID and HIGH the audio work exceeds one core. ADR 0022 L32 splits it by thread:
+  worker jobs count inside C (PF-4), and the real-time thread is bounded by AU-2 (note above).
 - AU-10 is c-aud §8.10.1 [DERIVED with scipy, c-aud] and D33. AU-11 is c-aud §8.10.2.
 - Report 10's QA layers: L1 white-box invariants, L2 black-box metrics, L3 human listening (not
   the loudness gates L1′ / L2 / L3 in the table below). The AU-3 table mixes L1 checks (e.g. T1, O1,
@@ -589,7 +612,8 @@ B-GOLD-1+), then priority 2.
 
 [ADR 0019](adr/0019-lead-rulings-on-open-items.md) settles or defers items 1–16. Its ruling (Lx)
 is noted under each item, and the criteria above are updated. Items 17–18 were found while
-applying it and are open.
+applying it. [ADR 0022](adr/0022-lead-rulings-round-2.md) settles them (L32, L31) and defers
+item 4's N_L2 (L35).
 
 1. **Capacity formula.** SYN §5.3 uses (cores − 1); SYN §5.1 and 06 use W = cores − 2; B-TICK
    uses W = 2 on LOW. c-eng E9 recommends one formula W × T × u, with W from 06's thread plan and
@@ -606,10 +630,12 @@ applying it and are open.
    on LOW.
    *Settled: ADR 0019 L8.* No tier-specific speed cap (R1); ST-1 holds on every tier; LOW may
    degrade presentation only; the fallback is a world-wide `SimProfile` speed limit through a new
-   ADR. Re-sizing the new-tile cap stays with B-L14 (M5).
+   ADR. Re-sizing the new-tile cap stays with B-L14 (M5). ADR 0022 L34: LOW gets no speed cap of
+   its own; L37: GX-9 on LOW is at risk.
 4. **DE-5 N_L2** and **DE-7 K** need values (ADRs 0012 and 0010).
-   *Deferred:* ADR 0019 keeps K **TODO** until B-EDIT-SLICE (L5, L13). It has no ruling on N_L2,
-   which stays **TODO** (ADR 0012, B-ST-5).
+   *Deferred:* ADR 0019 keeps K **TODO** until B-EDIT-SLICE (L5, L13).
+   *Deferred: ADR 0022 L35,* N_L2 to B-ST-5 (M4); it stays **TODO** in ADR 0012. ADR 0019
+   decides item 4 only for K.
 5. **PH-2:** ≤ 0.1%/s (07) vs ≤ 1% of system KE per simulated second (03 §6.6). 07 §8 item 7
    also lists PH-2's tolerance as an owner question.
    *Settled: ADR 0019 L11.* ≤ 0.1% of system KE per simulated second, never sustained.
@@ -623,7 +649,8 @@ applying it and are open.
 8. **GM-1:** 07 (query ≤ 1 ms; repair ≤ 5 ms) and SYN B-NAV (query ≤ 0.5 ms; repair ≤ 2.5 ms)
    disagree. 06 measured repair at 2.4 ms mean and 4.4 ms max, so SYN's bound fails on the max
    unless it is meant as a mean.
-   *Settled: ADR 0019 L25.* SYN's bounds are means, 07's are p99; both apply.
+   *Settled: ADR 0019 L25.* SYN's bounds are means, 07's are p99; both apply. ADR 0022 L41
+   confirms the reading.
 9. **Audio quantum:** 256-frame buffers (07 AU-1) vs a 128-frame quantum (09, c-aud §8.5). It
    changes the ms value of AU-2.
    *Settled: ADR 0019 L10.* 128 frames; AU-2 ≤ 1.33 ms at p99.9.
@@ -642,8 +669,9 @@ applying it and are open.
     GI quality gap, the 1 cm voxel target, PH-2's tolerance, and who supplies the M8 hardware.
     *Settled as lead defaults: ADR 0019 L29* (the owner may override them): refresh rates as in
     §1.2; DT-5 a stretch goal, not required; a per-tier GI gap allowed as presentation; 1 cm
-    voxels not a target (2.5 cm stays, D11); PH-2 per L11; M8 hardware supplied by the owner. The
-    2AFC panel and the recording programme stay owner dependencies (R4).
+    voxels not a target (2.5 cm stays, D11); PH-2 per L11; M8 hardware supplied by the owner
+    (source: ADR 0022 L40). The 2AFC panel and the recording programme stay owner dependencies
+    (R4).
 14. **EN-4a–c** carry c-eng E5's proposal, which SYN does not adopt (ADR 0003 Follow-ups). They
     are provisional until the lead accepts or replaces them.
     *Settled: ADR 0019 L21.* Accepted; EN-4b's budget is **TODO** until B-COMP-2.
@@ -660,7 +688,10 @@ applying it and are open.
     which counts audio inside C. c-aud §8.5 also runs excitation, proxy assignment, FEM and
     propagation on workers, not on the real-time thread (3% + 10.9% + 10% of a core on LOW
     [EST c-aud §8.6]). The lead restates the sums or confirms SYN's accounting.
+    *Settled: ADR 0022 L32.* Audio's worker jobs (excitation, propagation, async FEM) count inside
+    C: 4.0 / 9.6 / 27.8 core-ms; PF-4's sums are 23.0 / 47.1 / 110.3 [DERIVED ADR 0022]. The
+    real-time thread stays outside C and is bounded by AU-2; MID and HIGH are at risk (§4.9).
 18. **Default window shape** (found applying ADR 0019). L5 gives the default simulation window as
     a 96 m radius, citing 05. 05 §4.6 uses 96 m as the side of a square window (96² m² × 1,600
-    columns/m² × 9.5–16.9 B = 140–250 MB [EST r05 §4.6]), i.e. ±48 m. *Settled: ADR 0020 §12,*
-    a square of side 96 m.
+    columns/m² × 9.5–16.9 B = 140–250 MB [EST r05 §4.6]), i.e. ±48 m. *Settled: ADR 0020 §12;
+    ADR 0022 L31,* a square of side 96 m.

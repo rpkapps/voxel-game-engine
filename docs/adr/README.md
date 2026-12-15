@@ -29,8 +29,9 @@ architect's rulings R1–R5.
 | [0016](0016-audio-architecture.md) | Audio architecture | Accepted; human gate and recordings are owner dependencies | D31–D33, R4 | M6 gates 1–5; M9 (B-2AFC) |
 | [0017](0017-persistence-seed-journal-checkpoints.md) | Persistence: seed + journal + checkpoints | Accepted | D5, D14 (disk) | M2 gates 1, 3; M7 gate 1 |
 | [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
-| [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
+| [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open; L10, L17 and L1's "LOW speed cap last" superseded in part by 0022 | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
 | [0020](0020-m1-voxel-contract-details.md) | M1 voxel contract details | Proposed; in force for M1, revisable until the M1 freeze | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, `content_hash`, traversal rule, `vx-lod` types; open question 23 | M1 gates 1–5 |
+| [0022](0022-lead-rulings-round-2.md) | Lead rulings, round 2 | Accepted; deferred item (L35) stays open | Open questions 22–24 below; ACCEPTANCE §7 items 4, 17, 18; ARCHITECTURE §11 items 1, 13, 21; follow-on points on L10, L13, L25, L28, L29 (L31–L41) | M4 (B-ST-5); M5 (L38, B-L14); M6 gate 2 (B-AUD-CPU); M8 (B-BIND) |
 
 ## Evidence tags
 
@@ -160,7 +161,7 @@ their experiments decide.
 |---|---|---|---|---|
 | O1 traversal acceleration | 0008 | B: masks + chunk AADF | SYN §2.1 (explicit) | B-AADF-1, B2-INS |
 | O2 far field | 0007 | clipmap bricks | SYN §2.2 (explicit) | B-FAR |
-| O3 LOD0 production | 0009 | CPU generator (integer occupancy), generation below tick priority, LOW speed cap last (the LOW-only cap is excluded by ADR 0019 L8: a world-wide `SimProfile` speed limit through a new ADR instead) | derived from SYN §2.3, §5.3 | B-STR-2, B-GEN-X, B-COLD-1 |
+| O3 LOD0 production | 0009 | CPU generator (integer occupancy), generation below tick priority, LOW speed cap last (the LOW-only cap is excluded by ADR 0019 L8: a world-wide `SimProfile` speed limit through a new ADR instead; L1's confirmation does not include it, ADR 0022 L34) | derived from SYN §2.3, §5.3 | B-STR-2, B-GEN-X, B-COLD-1 |
 | O4 L2 solver | 0012 | L0/L1/L1.5 first; L2 behind an interface; full RBSM as oracle | derived from SYN §2.4, D28 | B-ST-1, B-ST-5, B-ST-6 |
 | O5 bodies in secondary rays | 0015 | overlay, baked contact shadows | rule fallthrough, SYN §2.5 | B-BODY-1 |
 | O6 history validation | 0014 | per-`BrickId` generation | D12; coarsest candidate | B-HIST-1 |
@@ -170,18 +171,19 @@ their experiments decide.
 | O10 bake policy | 0015 | bake sleeping bodies under a voxel-write budget | 03 §6.1 step 8 | B-BAKE+ |
 | O11 HIGH GI add-on | 0014 | none (VSRC only) | D24 and the O11 rule | B-L15+ |
 | O12 moving matter | 0013 | none; no render path yet | SYN §2.12 ("ADR required before any water rendering") | B-MM-1, B-FL-1 |
-| O13 binding model | 0011 | segmented buffers sized by `max_storage_buffer_binding_size` (segment size: ADR 0019 L17) | SYN §2.13 (explicit) | B-BIND |
+| O13 binding model | 0011 | segmented buffers sized by `max_storage_buffer_binding_size` (segment size: ADR 0022 L33) | SYN §2.13 (explicit) | B-BIND |
 
 ## Open questions for the lead
 
 Gaps and contradictions found in the sources while writing these ADRs. None is decided here
 unless the owning ADR says so. [ADR 0019](0019-lead-rulings-on-open-items.md) settles or defers
 each one; its ruling (L1–L30) is noted under each item, and the owning ADRs point to it.
+[ADR 0022](0022-lead-rulings-round-2.md) (L31–L41) settles items 22–24.
 
 1. **Interim defaults.** SYN states explicit defaults only for O1, O2 and O13. The positions for
    O3–O12 (table above) are derived and need confirmation.
    *Settled: ADR 0019 L1.* Confirmed as interim defaults; they stay Proposed until their
-   experiments decide.
+   experiments decide. ADR 0022 L34: O3's "LOW speed cap last" is not included.
 2. **Default `SimProfile`.** R1 turns per-tier simulation figures into capacities (03's L2 quotas
    1.6 / 3.2 / 8 core-ms and bodies 450 / 900 / 2,300; 05's windows 96 / 128 / 192 m; 07 DE-5 per
    tier). The per-world values (window, body budget, L2 quota, edit budget, field rates) are not
@@ -203,7 +205,8 @@ each one; its ruling (L1–L30) is noted under each item, and the owning ADRs po
    `max_storage_buffer_binding_size` (c-gpu M4). ADR 0006 reads 128 MiB as the default-limits /
    lavapipe path.
    *Settled: ADR 0019 L17.* 128 MiB segments by default (wgpu 31's default limit); larger
-   segments where the adapter allows them stay with O13 (B-BIND, Proposed).
+   segments where the adapter allows them stay with O13 (B-BIND, Proposed). Narrowed by
+   ADR 0022 L33 (item 24).
 6. **9 MiB LL pin.** Cachegrind rejects 9 MiB at 16-way and 12-way and accepts it at 9-way
    (checked 2026-12-15, ADR 0004). M0 gate 4 and B-ST-1 need a stated geometry.
    *Settled: ADR 0019 L18.* `--LL=9437184,9,64`, `--LL=16777216,16,64`, `--LL=33554432,16,64`
@@ -218,6 +221,8 @@ each one; its ruling (L1–L30) is noted under each item, and the owning ADRs po
 9. **D18 vs 04 §6.6.** The single algorithm per lighting feature (direct light, micro-visibility,
    final gather) is not named (ADR 0014).
    *Deferred: ADR 0019 L28,* to the start of M5; the B-L suite picks one algorithm per feature.
+   ADR 0022 L38: the M5 choice uses B-L7 (quality on lavapipe), work counters and B-L4+ as a leak
+   gate; B-L6 (M8) can revise it by ADR.
 10. **Thin-shell light leaks** (c-dest F10) are not addressed by SYN; ADR 0014 adds B-L4+ with
     c-dest's < 10⁻³ target as a follow-up.
     *Deferred: ADR 0019 L28,* to the start of M5 (B-L4+ first runs in M5, L4).
@@ -244,15 +249,17 @@ each one; its ruling (L1–L30) is noted under each item, and the owning ADRs po
 16. **Audio allocations.** SYN §5.4 allocates 0.15 / 0.25 / 0.5 GB of RAM against c-aud's ≈ 50 MB
     (budget 64 MB); the audio CPU budget is about twice 06's allowance (ADR 0016).
     *Settled: ADR 0019 L10.* RAM budget 64 MB; c-aud's CPU estimate governs; render quantum
-    128 frames; scheduling of MID/HIGH audio work beyond one core is decided in M6.
+    128 frames; scheduling of MID/HIGH audio work beyond one core is decided in M6. ADR 0022
+    L32 splits the CPU by thread (item 22); L36 reads 64 MB as LOW's budget, MID and HIGH TODO.
 17. **DE-3** "bulk convergence ≤ 0.5 s (≤ 64 k bricks)" must be restated in ticks under slicing
     (ADR 0010).
     *Settled: ADR 0019 L13.* ≤ 30 simulation ticks from admission, counting every slice; first
-    visible change stays ≤ 2 frames.
+    visible change stays ≤ 2 frames. ADR 0022 L39: this needs an edit budget of about 2.1–3.8 LOW
+    core-ms per tick [DERIVED ADR 0022], sized by B-EDIT-SLICE.
 18. **Benchmark plan.** B-ATOM-1, B-ID-1, B-FAR-DET-1, B-L4+ and B-COMP-2 come from the critiques
     and are not in SYN §3.2; they should be added to the plan.
     *Settled: ADR 0019 L4.* Added: B-COMP-2 (M0), B-ID-1 (M1), B-FAR-DET-1 (M2), B-ATOM-1 (M3),
-    B-L4+ (M5).
+    B-L4+ (M5). ADR 0022 L38 adds B-L7 (r04 §7.2) to M5.
 19. **PH-2 tolerance.** 03 §6.6 allows "no gain > 1% of system KE per simulated second";
     ACCEPTANCE PH-2 carries 07's ≤ 0.1%/s, and 07 §8 item 7 lists it as an owner question
     (ADR 0015 §4).
@@ -266,19 +273,24 @@ each one; its ruling (L1–L30) is noted under each item, and the owning ADRs po
     (ACCEPTANCE §7 item 16).
     *Settled: ADR 0019 L24.* Confirmed; they introduce no new numbers.
 
-Found while applying ADR 0019 (open):
+Found while applying ADR 0019 (settled by ADR 0020 §12 and ADR 0022):
 
 22. **Audio inside or outside C.** L6 puts the audio real-time thread outside the tick capacity C
     and L10 fits LOW's audio on it, but SYN §5.3's sums and ACCEPTANCE PF-4 count audio inside C
     (ACCEPTANCE §7 item 17). c-aud §8.5 also runs excitation, proxy assignment, FEM and
     propagation on workers, not on the real-time thread: 3% + 10.9% + 10% of a core on LOW
     [EST c-aud §8.6], so part of LOW's 10.8 core-ms is worker work.
+    *Settled: ADR 0022 L32.* Worker jobs count inside C (PF-4: 4.0 / 9.6 / 27.8 core-ms; sums
+    23.0 / 47.1 / 110.3 [DERIVED ADR 0022]); the real-time thread is outside C, bounded by AU-2,
+    which the MID and HIGH estimates exceed (a known risk; B-AUD-CPU decides in M6).
 23. **Default window shape.** L5 lists the default window as a 96 m radius from 05; 05 §4.6 uses
     96 m as the side of a square window (±48 m) (ACCEPTANCE §7 item 18; ADR 0007 §4).
-    *Settled: ADR 0020 §12.* A square of side 96 m (±48 m), per 05 §4.6.
+    *Settled: ADR 0020 §12; ADR 0022 L31.* A square of side 96 m (±48 m), per 05 §4.6.
 24. **Default segment size vs O13.** L17 makes 128 MiB the default GPU pool segment, while
     ADR 0011's status line and §7 state O13's in-force default as segments that request the
     adapter's `max_storage_buffer_binding_size`.
+    *Settled: ADR 0022 L33.* O13's default stands; 128 MiB is the segment size only on adapters
+    that report wgpu's default (lavapipe, WebGPU conformance), a path CI tests.
 
 ## Known corrections to SYNTHESIS
 

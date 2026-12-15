@@ -1,10 +1,12 @@
 # ADR 0019: Lead rulings on the open items from the architecture docs
 
 - **Status:** Accepted (items marked *deferred* stay open, and their owning ADR's status is unchanged).
-  L5's window shape is corrected by ADR 0020 §12.
+  L5's window shape is corrected by ADR 0020 §12. L10, L17 and L1's "LOW speed cap last" are
+  superseded in part by ADR 0022.
 - **Date:** 2026-12-15
-- **Decides:** README "Open questions for the lead" 1–21; ACCEPTANCE §7 items 1–16; the
-  verifier's remaining items (DEPENDENCIES.md coverage, `.cargo/config.toml` target, SYN errata)
+- **Decides:** README "Open questions for the lead" 1–21; ACCEPTANCE §7 items 1–16 (item 4 only
+  for K: ADR 0022 L35); the verifier's remaining items (DEPENDENCIES.md coverage,
+  `.cargo/config.toml` target, SYN errata)
 
 ## Context
 
@@ -30,7 +32,7 @@ Each item below names its options in one line. The general options were:
 
 - **L1. Interim defaults for O3–O12** (README 1). The positions in the README open-question map are
   confirmed as the interim defaults. They stay **Proposed**. Each is replaced only by its own
-  pre-registered experiment.
+  pre-registered experiment. ADR 0022 L34: this does not include O3's "LOW speed cap last" (L8).
 - **L2. R1 exclusions** (README 3). Confirmed. Bake priority (O10, c-gpu F3) and completion ticks
   (c-skep M3 option (b)) may depend only on simulation state. Screen area, visibility class and
   camera distance may order only cosmetic, non-authoritative work, such as GPU upload order and
@@ -100,11 +102,12 @@ Each item below names its options in one line. The general options were:
 
 - **L10. Audio budgets** (README 16; ACCEPTANCE §7 item 9). R4 makes c-aud §8 govern.
   - RAM budget: **64 MB** [EST c-aud §8.8: ≈ 50 MB on LOW]. SYN §5.4's 0.15 / 0.25 / 0.5 GB are not
-    allocated to audio. They return to the general RAM budget.
+    allocated to audio. They return to the general RAM budget. ADR 0022 L36 reads 64 MB as LOW's
+    budget; MID and HIGH are TODO.
   - CPU: c-aud's estimate governs (SYN §5.3: 10.8 / 22.5 / 51.7 core-ms per tick
     [ESTIMATE SYN]). 06's 5.0 / 12.6 / 24.1 allowance is superseded.
   - On LOW, audio fits on its real-time thread: 10.8 ≤ 16.67 × 0.75 = 12.5 core-ms
-    [DERIVED ADR 0019].
+    [DERIVED ADR 0019]. Withdrawn by ADR 0022 L32, which splits audio's CPU by thread.
   - On MID and HIGH the audio work exceeds one core. How the work beyond one core is scheduled
     off the real-time thread is decided in M6 (ADR 0016 follow-up).
   - Render quantum: **128 frames** (09, c-aud §8.5). AU-1's 256-frame figure (07) is superseded.
@@ -126,6 +129,8 @@ Each item below names its options in one line. The general options were:
   - Bulk convergence of ≤ 64 k bricks is restated as **≤ 30 simulation ticks from admission**
     (0.5 s at 60 Hz). This counts every slice of a sliced edit.
   - DE-7's K stays **TODO** (B-EDIT-SLICE).
+  - ADR 0022 L39: this needs an edit budget of about 2.1–3.8 LOW core-ms per tick
+    [DERIVED ADR 0022], which B-EDIT-SLICE sizes.
 
 ### Format, IDs and persistence (M1/M2 contracts)
 
@@ -149,6 +154,8 @@ Each item below names its options in one line. The general options were:
     `max_storage_buffer_binding_size` (`128 << 20` in wgpu-types 31.0.1 `Limits::default()`)
     [MEAS ADR 0019: read from the crate source in the local cargo registry, 2026-12-15].
   - Larger segments where the adapter allows them are part of O13 (B-BIND) and stay Proposed.
+  - Narrowed by ADR 0022 L33: the pool requests the adapter's limit, and 128 MiB is the segment
+    size only on adapters that report wgpu's default (lavapipe, WebGPU conformance).
 
 ### Benchmarking and tooling
 
@@ -203,7 +210,7 @@ Each item below names its options in one line. The general options were:
   - query: mean ≤ 0.5 ms and p99 ≤ 1 ms;
   - repair after a 2.5 m blast: mean ≤ 2.5 ms and p99 ≤ 5 ms.
   - 06's prototype measured a repair mean of 2.4 ms and a max of 4.4 ms [MEAS r06], within both
-    bounds.
+    bounds. ADR 0022 L41 confirms this reading.
 - **L26. Goals without criteria** (ACCEPTANCE §7 item 12). These are assigned to milestones, not
   valued now:
   - G-D4 (fracture patterns) and G-D8 (fill and construction throughput): M4.
@@ -216,7 +223,7 @@ Each item below names its options in one line. The general options were:
 
 - **L28. D18 lighting algorithm names and thin-shell leaks** (README 9, 10). *Deferred* to the
   start of M5. The B-L suite, B-L4+ included, picks one algorithm per lighting feature.
-  ADR 0014's statuses are unchanged.
+  ADR 0014's statuses are unchanged. ADR 0022 L38 restates how the M5 choice is made.
 - **L29. Owner questions from 07 §8 item 7** (ACCEPTANCE §7 item 13). These are lead defaults; the
   owner may override any of them.
   - Refresh rates: as in the tier table (60 Hz everywhere; 120 Hz presets on MID and HIGH).
@@ -226,7 +233,8 @@ Each item below names its options in one line. The general options were:
   - 1 cm voxels: **not** a target. 2.5 cm (D11) stays. Finer apparent detail comes from O7's
     smooth-surface plane.
   - PH-2: L11.
-  - M8 hardware: supplied by the owner, who has said they will test on a real GPU.
+  - M8 hardware: supplied by the owner, who has said they will test on a real GPU (source:
+    ADR 0022 L40).
   - The 2AFC listener panel and the recording programme stay owner dependencies (R4).
 
 ### SYNTHESIS errata

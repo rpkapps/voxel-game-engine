@@ -67,7 +67,8 @@
 - L2 quotas are `SimProfile` values in work units (iterations or matvecs per tick), identical on
   every tier (R1). 03's 1.6 / 3.2 / 8 core-ms per tick are capacity figures for sizing the
   profile. ADR 0019 L5: the default profile's L2 quota is sized at 1.6 LOW core-ms per tick until
-  CAL-1 converts it into work units. N_L2 (DE-5 (ii)) stays TODO (B-ST-5).
+  CAL-1 converts it into work units. N_L2 (DE-5 (ii)) stays TODO (B-ST-5); ADR 0022 L35 defers
+  it to B-ST-5 (M4).
 - Priority among structures: recent damage, then distance to the nearest focus point (ADR 0007),
   then structure id.
 - Overload responses (03 §6.7 order: raise the fragment-size floor, coarsen fluid columns,

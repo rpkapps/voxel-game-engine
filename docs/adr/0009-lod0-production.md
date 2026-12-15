@@ -4,7 +4,7 @@
   O3 by the rule below** (M2 exit gate 2). SYNTHESIS states no default for O3; the interim
   position is derived from SYN §2.3 and §5.3 and needs the lead's confirmation (README, open
   questions). Confirmed as the interim default by ADR 0019 L1; ADR 0019 L8 excludes the LOW-only
-  speed cap (§1, §2 item 5).
+  speed cap (§1, §2 item 5), and ADR 0022 L34 records that L1's confirmation does not include it.
 - **Date:** 2026-12-15
 - **Decides:** O3 (SYN §2.3) rule and interim position.
 
@@ -21,6 +21,8 @@
   levels].
 - CPU sums per tick at measured demand: ≈ 57–61 (LOW) and ≈ 116–121 (MID) core-ms, against
   available 37.5 / 87.5 [ESTIMATE SYN §5.3]. All core-ms are this-VM units until CAL-1 (ADR 0004).
+  These sums count all of audio inside C; ADR 0022 L32 counts only its worker jobs, and
+  ACCEPTANCE §4.1 restates the sums.
 - Only terrain was measured; real content costs more per m² by an unknown factor; the SIMD gain
   (4–8×) is an estimate [EST r05; c-skep H5].
 - A never-visited MID destination takes ≈ 27–61 s to generate on this 4-core VM, failing S3 by an
@@ -47,7 +49,8 @@
   intake: choose (c).
 - Else choose (b) for authored regions, plus a speed cap on LOW. (ADR 0019 L8: a tier-specific
   speed cap is excluded by R1. If O3 cannot meet ST-1 on LOW, a new ADR either changes the
-  generator or sets a world-wide speed limit in the `SimProfile` for all tiers.)
+  generator or sets a world-wide speed limit in the `SimProfile` for all tiers. ADR 0022 L34
+  records this as an amendment of rule (b): LOW gets no speed cap of its own.)
 - In every case the save format stays seed + journal (D5, ADR 0017).
 
 B-STR-2 content mix (c-skep H5): 50% terrain, 30% forest, 15% built-up, 5% ruins, with 2×

@@ -98,6 +98,8 @@
 - 07 DE-3's "bulk convergence ≤ 0.5 s (≤ 64 k bricks)" must be restated as K ticks per profile.
   Settled by ADR 0019 L13: ≤ 30 simulation ticks from admission (0.5 s at 60 Hz), counting every
   slice; DE-7's K and the `SimProfile` edit budget stay TODO until B-EDIT-SLICE (L5, L13).
+  ADR 0022 L39: meeting DE-3 needs about 2.1–3.8 LOW core-ms per tick [DERIVED ADR 0022];
+  B-EDIT-SLICE sizes the budget.
 - A far event on a large structure has a due tick of ≈ 1 core-s of work or more (c-dest F4).
 
 **Follow-ups**

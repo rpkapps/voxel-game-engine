@@ -12,7 +12,8 @@
 - **TODO** marks anything the sources do not yet specify. Each TODO names the ADR or benchmark
   that must close it.
 - **Lead rulings on the open items** (L1–L30) are in
-  [ADR 0019](adr/0019-lead-rulings-on-open-items.md); the statements below follow them.
+  [ADR 0019](adr/0019-lead-rulings-on-open-items.md), and L31–L41 in
+  [ADR 0022](adr/0022-lead-rulings-round-2.md); the statements below follow them.
 
 **Lead-architect rulings** (ADR 0001), binding on everything below:
 
@@ -171,7 +172,7 @@ Legend:
 | L2 sim | vx-anim | Skeletons, clips, IK, bone-fragment poses | vx-core, vx-reflect | — | — | — | not started |
 | L2 sim | vx-entity | Typed entity tables | vx-core, vx-reflect | — | — | — | not started |
 | L2 sim | vx-sim | Tick function, commands, `SimProfile`, replay, snapshots, hash lanes, epoch publication | vx-world, vx-struct, vx-rigid, vx-fields, vx-nav, vx-anim, vx-entity, vx-epoch, vx-raycast, vx-jobs | — | — (M4 scope) | M4 | not started |
-| L2 pres | vx-gpu | wgpu device, WGSL preprocessor and hot reload, staging ring (µs budget), segmented buffers (128 MiB by default, ADR 0019 L17), timestamps | vx-core, vx-trace | wgpu 31 (`ash` only via `as_hal`) | 3 | M3 | not started |
+| L2 pres | vx-gpu | wgpu device, WGSL preprocessor and hot reload, staging ring (µs budget), segmented buffers (the adapter's `max_storage_buffer_binding_size`; 128 MiB on default-limits adapters, ADR 0022 L33), timestamps | vx-core, vx-trace | wgpu 31 (`ash` only via `as_hal`) | 3 | M3 | not started |
 | L2 pres | vx-light | VSRC, sun map + near shadow rays, sky, clouds, froxels | vx-gpu, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material | — | 3 | M5 | not started |
 | L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies, resolve, TAAU, post, debug views | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 | not started |
 | L2 pres | vx-audio-synth | Modal/FEM/BEM tables, contact, statistical surfaces, ensemble | vx-core, vx-material, vx-epoch, vx-wav | — | 4 | M6 | not started |
@@ -489,8 +490,8 @@ end of M1); table values hot-reload from JSON.
 
 | Field (known) | Source | Value |
 |---|---|---|
-| Edit budget per tick; single-tick admission threshold | D13, ADR 0010 | TODO (B-EDIT-SLICE; ADR 0019 L5) |
-| L2 iteration caps; collapse latency class N_L2; coalescing rule | D28, ADR 0012 | L2 quota sized at 1.6 LOW core-ms per tick (03 §6.7; ADR 0019 L5); caps in work units, N_L2 and coalescing TODO (B-ST-5) |
+| Edit budget per tick; single-tick admission threshold | D13, ADR 0010 | TODO (B-EDIT-SLICE sizes it to meet DE-3; ADR 0019 L5, ADR 0022 L39) |
+| L2 iteration caps; collapse latency class N_L2; coalescing rule | D28, ADR 0012 | L2 quota sized at 1.6 LOW core-ms per tick (03 §6.7; ADR 0019 L5); caps in work units, N_L2 and coalescing TODO (B-ST-5, M4; ADR 0022 L35) |
 | Field sub-steps and active-cell caps (03: fluids 30 Hz on even ticks, granular 30 Hz on odd ticks, fire 15 Hz) | D2, 03 §6.1 | Fire 15 Hz, one step every 4th tick (ADR 0019 L9); active-cell caps TODO (ADR 0015 / 0013) |
 | Body cap; fragment-size floor (overload step 1) | PH-4, 03 §6.7 | Body cap 450 (the LOW capacity, ADR 0019 L5; capacities 450 / 900 / 2,300 [EST r03]); fragment-size floor TODO |
 | Simulation window shape and radius per focus point; field-activity radii | ADR 0007 §4 | Window a 96 m square (±48 m), 05's LOW figure (ADR 0019 L5, shape per ADR 0020 §12); field-activity radii TODO |
@@ -705,27 +706,35 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 - Capacity is (cores − 1) × 16.67 × 0.75 with 4 / 8 / 16 cores: 37.5 / 87.5 / 187.5 [ESTIMATE].
 - ADR 0019 L6 settles the formula: C = (W + 1) × 16.67 ms × u = (cores − 1) × 16.67 ms × u, with
   W = cores − 2 workers plus the main/sim thread executing tick jobs; u = 0.75 until B-PAR-1
-  measures it. The audio real-time thread is outside C.
+  measures it. The audio real-time thread is outside C; audio's worker jobs are inside C
+  (ADR 0022 L32).
 - Units (ADR 0019 L7): each tier column is in that tier's reference-CPU core-ms, converted with its
   CAL-1 factor; `SimProfile` quotas are work units sized in LOW core-ms.
 
 | Subsystem | LOW | MID | HIGH | Source |
 |---|---|---|---|---|
 | Physics, structure, fields (L2 within it: 1.6 / 3.2 / 8) | 8 | 16 | 40 | 03 / 06 [EST] |
-| Audio (synthesis + propagation + render) | 10.8 | 22.5 | 51.7 | c-aud 0.65 / 1.35 / 3.1 cores × 16.67 ms [ESTIMATE from EST c-aud], which governs (ADR 0019 L10); 06's 5.0 / 12.6 / 24.1 is superseded. On LOW it fits on the audio real-time thread (10.8 ≤ 12.5 [DERIVED ADR 0019]); whether the sums below count it inside C is open (§11 item 1) |
+| Audio worker jobs (excitation + propagation + async FEM) | 4.0 | 9.6 | 27.8 | c-aud §8.6's worker rows, 23.9% / 57.6% / 167% of a core × 16.67 ms [DERIVED ADR 0022 from EST c-aud §8.6] (ADR 0022 L32). The real-time share is outside C (below). SYN §5.3 had c-aud's whole estimate, 10.8 / 22.5 / 51.7; 06's 5.0 / 12.6 / 24.1 is superseded |
 | Navigation, animation, gameplay, inspection | 3.0 | 5.5 | 10.5 | 06 §4.4 rows summed |
 | Streaming and generation: target | 8 | 16 | 32 | [ALLOC r06] |
-| **Sum at target** | **29.8** | **60.0** | **134.2** | fits 37.5 / 87.5 / 187.5 |
+| **Sum at target** | **23.0** | **47.1** | **110.3** | fits 37.5 / 87.5 / 187.5 [DERIVED ADR 0022]; SYN §5.3 had 29.8 / 60.0 / 134.2. LOW's 14.5 core-ms of headroom is where the edit budget goes (ADR 0022 L39) |
 | Streaming and generation: demand with the measured generator | 35–39 (c-skep H2) | 72–77 (r05: 4.3–4.6 cores) | not measured | |
-| **Sum at measured demand** | **≈ 57–61** | **≈ 116–121** | — | does not fit on LOW or MID; O3 must close it |
+| **Sum at measured demand** | **≈ 50–54** | **≈ 103–108** | — | [DERIVED ADR 0022 L32]; does not fit on LOW or MID; O3 must close it. SYN §5.3 had ≈ 57–61 / ≈ 116–121, with all of audio inside C |
 
+- **Audio real-time thread** (outside C; ADR 0022 L32): resonators + ensemble + render are
+  6.9 / 12.8 / 23.4 core-ms [DERIVED ADR 0022 from EST c-aud §8.6], i.e. 41.1% / 76.8% / 140.6%
+  of one core. AU-2 bounds it to half of one core: LOW fits; MID and HIGH do not (known risk).
+  M6 moves render stages (spatialisation, FDNs, tier-A banks beyond the bound) to worker jobs
+  that render one quantum ahead, or cuts the MID and HIGH caps; B-AUD-CPU (M6 gate 2) decides.
+  Those worker jobs then count inside C.
 - **Main thread:** ≤ 4 ms (≤ 3 ms at 120 Hz), PF-3. It does only input, tick orchestration,
   interpolation and submission.
 - **Rule:** if O3 cannot bring generation to its target, generation runs below tick priority and
   render quality drops. c-gpu E4 found the VSRC new-tile cap saturated at 20 m/s on LOW. SYN's
   LOW-only traversal speed cap is excluded by R1 (ADR 0019 L8): ST-1 holds on every tier, LOW may
   degrade only presentation, and the fallback is a world-wide `SimProfile` speed limit through a
-  new ADR. Re-sizing the new-tile cap stays with B-L14 (M5).
+  new ADR. Re-sizing the new-tile cap stays with B-L14 (M5). GX-9 at 40 m/s on LOW is at risk
+  and is not relaxed (ADR 0022 L37).
 - **LOW tick critical path (B-TICK, PF-9):** span ≤ 12 ms in LOW units with W = 2; stall = 0; each
   sub-rate solver's per-tick peak ≤ 1.25× its average [ALLOC c-skep H2].
 - **03's per-tier physics split** (core-ms per frame) [EST r03 §6.7]. Under R1 these are capacity
@@ -770,7 +779,7 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 | World near field and journal | 0.6 | 1.5 | 4.0 GB | [ALLOC] |
 | Simulation planes and BCG | 0.4 | 0.8 | 2.0 GB | [ALLOC] |
 | Bodies | 0.1 | 0.3 | 0.8 GB | [ALLOC] |
-| Audio | 0.15 | 0.25 | 0.5 GB | SYN §5.4's [ALLOC], not allocated to audio (ADR 0019 L10): audio's budget is 64 MB [EST c-aud §8.8: ≈ 50 MB on LOW], and the rest of this row returns to the general RAM budget |
+| Audio | 0.15 | 0.25 | 0.5 GB | SYN §5.4's [ALLOC], not allocated to audio (ADR 0019 L10): audio's budget is 64 MB on LOW [EST c-aud §8.8: ≈ 50 MB], MID and HIGH TODO (M6; ADR 0022 L36), and the rest of this row returns to the general RAM budget |
 | Navigation | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Streaming I/O and decompression | 0.10 | 0.2 | 0.4 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Replay ring and inspection | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |
@@ -778,7 +787,8 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 | Reserve | 1.05 | 2.15 | 3.1 GB | [ALLOC] |
 
 - The rows marked "not listed in SYN §5.4" are taken from 07 §4.4. SYN's reserve values are 07's,
-  which already account for these rows, so the rows sum to the caps within rounding.
+  which already account for these rows, so the rows sum to the caps within rounding. ADR 0022 L41
+  confirms this restoration.
 - For comparison, the reference engine measured 8.0 GB of RAM [READ by r07].
 - **No memory scales with world size:** PF-8. Disk: the journal grows with edits; checkpoints
   compact it; region files hold zstd-3 chunk blobs.
@@ -798,7 +808,7 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 |---|---|---|---|---|---|---|
 | O1 | Traversal acceleration | **B:** masks + chunk AADF; sector AADF behind a format flag | — ([0008](adr/0008-traversal-acceleration.md)) | B-AADF-1 (CPU), B2-INS (GPU) | A only if p50 primary GPU ≤ 0.85× B on LOW and MID **and** DS5 exact repair ≤ 2 ticks with the meter under cap. Proxy until GPU data: steps × VALU per step ≤ 0.85× B (B-ISA, Polaris) | M1; M8 |
 | O2 | Far field | **Clipmap bricks** | — ([0007](adr/0007-lodpolicy-focus-points-and-simprofile-windows.md)) | B-FAR | DAG only if ≥ 2× smaller at equal ray cost on W-TG-L and W-CITY at LOD ≥ 3 (01's rule) | M1+; GPU confirms |
-| O3 | LOD0 production on LOW | none stated | Build the integer chunk-local generator; generation below tick priority; LOW speed cap as last resort ([0009](adr/0009-lod0-production.md)), which ADR 0019 L8 excludes: a world-wide `SimProfile` speed limit through a new ADR instead | B-STR-2, B-GEN-X, B-COLD-1 | (a) CPU generation if ≥ 550 m²/s per LOW core; else (c) dual generator if bit-exact and touched ≤ 25% of the LOD0 intake; else (b) baked LOD0 for authored regions + LOW speed cap (excluded by ADR 0019 L8, see above). Saves stay seed + journal | M2 |
+| O3 | LOD0 production on LOW | none stated | Build the integer chunk-local generator; generation below tick priority; LOW speed cap as last resort ([0009](adr/0009-lod0-production.md)), which ADR 0019 L8 excludes: a world-wide `SimProfile` speed limit through a new ADR instead | B-STR-2, B-GEN-X, B-COLD-1 | (a) CPU generation if ≥ 550 m²/s per LOW core; else (c) dual generator if bit-exact and touched ≤ 25% of the LOD0 intake; else (b) baked LOD0 for authored regions + LOW speed cap (excluded by ADR 0019 L8, see above; ADR 0022 L34 records this as an amendment of rule (b)). Saves stay seed + journal | M2 |
 | O4 | L2 structural solver | none stated | L0/L1/L1.5 first; L2 behind a `StructuralSolver` interface; full-RBSM f64 reference ([0012](adr/0012-structural-solver-staging.md)) | B-ST-1, B-ST-5, B-ST-6 | Cheapest that meets: ≤ 48 LOW core-ms to a 10⁻² residual on the 27.6 k-node building (LL 9 MiB); bounded DS5 backlog, converge ≤ 2 s after the last event; 0 missed fractures vs full RBSM on DS4 | M4 |
 | O5 | Bodies in secondary rays | none stated (rule fallback: overlay + baked contact shadows) | Overlay ([0015](adr/0015-physics-and-destruction-architecture.md)) | B-BODY-1 (counts here; GPU ms) | BVH if p99 ≤ 0.3 ms at the tier body budget on MID; else overlay with baked contact shadows | M4; M8 |
 | O6 | History validation granularity | none stated | Per-`BrickId` generation ([0014](adr/0014-lighting-architecture.md)) | B-HIST-1 (lavapipe) on DS10, DS5 | Coarsest with FLIP ≤ 1.1× voxel validation and rejected history ≤ 2× the voxel level | M5 |
@@ -808,7 +818,7 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 | O10 | Debris bake policy | none stated | 03's: bake sleeping bodies under a per-tick voxel-write budget ([0015](adr/0015-physics-and-destruction-architecture.md)) | B-BAKE+ on DS1–DS4, DS10 | Lowest p99 bake core-ms per tick with PH-1 = 0 and ≥ 95% of visible debris mass as bodies within 10 ticks | M4 |
 | O11 | HIGH-tier GI add-on | D18 prefers a VSRC parameter | None, VSRC only ([0014](adr/0014-lighting-architecture.md)) | B-L15+ (HIGH GPU) | Add-on only if FLIP improves ≥ 20% at equal time | M8 |
 | O12 | Moving matter (water, granular) | none stated | No render representation; no water rendering before the ADR ([0013](adr/0013-moving-matter.md)) | B-MM-1, B-FL-1 on DS7, DS9 | Lowest per-tick upload bytes holding field meters under cap and PH-1 = 0 | M4 |
-| O13 | Binding model | **Segmented buffers** sized by `max_storage_buffer_binding_size` | — ([0011](adr/0011-gpu-api-kernel-and-upload-rules.md)); ADR 0019 L17: 128 MiB segments by default, larger ones where the adapter allows them stay with O13 (§11 item 21) | B-BIND | Binding arrays only if they save ≥ 10% of P3 on all three vendors | M8 |
+| O13 | Binding model | **Segmented buffers** sized by `max_storage_buffer_binding_size` | — ([0011](adr/0011-gpu-api-kernel-and-upload-rules.md)); ADR 0022 L33: the pool requests the adapter's limit; 128 MiB is the segment size only on adapters that report wgpu's default (lavapipe, WebGPU conformance), a path CI tests (§11 item 21) | B-BIND | Binding arrays only if they save ≥ 10% of P3 on all three vendors | M8 |
 
 ---
 
@@ -837,20 +847,22 @@ in each file.
 | 0016 | Audio architecture | D31–D33; R4 | [0016](adr/0016-audio-architecture.md) |
 | 0017 | Persistence: seed, journal, checkpoints | D5; D14 (disk) | [0017](adr/0017-persistence-seed-journal-checkpoints.md) |
 | 0018 | Engine runtime: job system, tick pipeline, entity store, VXP | D3 (mechanics), D6, D9; tick pipeline; thread plan | [0018](adr/0018-engine-runtime-jobs-tick-entities-vxp.md) |
-| 0019 | Lead rulings on the open items | L1–L30: ADR README open questions 1–21, ACCEPTANCE §7 items 1–16 (L27, L28 deferred) | [0019](adr/0019-lead-rulings-on-open-items.md) |
+| 0019 | Lead rulings on the open items | L1–L30: ADR README open questions 1–21, ACCEPTANCE §7 items 1–16 (L27, L28 deferred; L10, L17 and L1's "LOW speed cap last" superseded in part by ADR 0022) | [0019](adr/0019-lead-rulings-on-open-items.md) |
 | 0020 | M1 voxel contract details (Proposed, in force for M1) | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, hash, traversal rule, `vx-lod` types | [0020](adr/0020-m1-voxel-contract-details.md) |
+| 0022 | Lead rulings, round 2 | L31–L41: ADR README open questions 22–24, ACCEPTANCE §7 items 4, 17, 18, §11 items 1, 13, 21 (L35 deferred); supersedes in part ADR 0019 L10, L17, L1's "LOW speed cap last" and ADR 0014's "B-L6 / B-L7" | [0022](adr/0022-lead-rulings-round-2.md) |
 
 ---
 
 ## 11. Known gaps and inconsistencies
 
-Items settled or deferred by [ADR 0019](adr/0019-lead-rulings-on-open-items.md) say so; the
-others are still open.
+Items settled or deferred by [ADR 0019](adr/0019-lead-rulings-on-open-items.md) or
+[ADR 0022](adr/0022-lead-rulings-round-2.md) say so; the others are still open.
 
 1. **Worker count and capacity.** W = cores − 2 (SYN §5.1, 06 §6.3) vs capacity (cores − 1) ×
    16.67 × 0.75 (SYN §5.3, 07) vs W = 2 on LOW (B-TICK). c-eng E9 recommends one formula, W × T × u.
-   *Settled: ADR 0019 L6* (§4, §8.2). Still open: the §8.2 sums follow SYN §5.3 and count audio
-   inside C, while L6 puts the audio real-time thread outside C (ACCEPTANCE §7 item 17).
+   *Settled: ADR 0019 L6* (§4, §8.2). *Settled: ADR 0022 L32* (§8.2): only audio's worker jobs
+   count inside C, and the sums are restated; the audio real-time thread stays outside C, bounded
+   by AU-2 (ACCEPTANCE §7 item 17).
 2. **CAL-1 units.** SYN §5.3 calls every column "LOW units", but CAL-1 produces per-tier factors.
    *Settled: ADR 0019 L7* (§8.2).
 3. **`BrickId` placement.** The payload header (c-gpu F2), (LOD, toroidal coordinate) identity
@@ -865,6 +877,7 @@ others are still open.
 7. **LOD hand-off convention.** 01/05 vs 02 differ by 1.85–3.8× in world VRAM [EST c-gpu M5]. No
    values are chosen. The default simulation window is a square of side 96 m (±48 m): ADR 0020
    §12 settles the shape that ADR 0019 L5 had called a radius (ACCEPTANCE §7 item 18).
+   *Settled (window shape only): ADR 0020 §12; ADR 0022 L31.* The hand-off convention is open.
 8. **Restitution.** The scalar in `PhysMaterial` (03) vs the per-pair e(v) table shared with audio
    (c-aud, G-EV).
 9. **Acoustic LOD rule** (09: solid if one axis fully blocked) vs 01's majority rule (≥ 2 of 8
@@ -877,6 +890,7 @@ others are still open.
 13. **Memory rows.** SYN §5.4 omits 07 §4.4's pipelines/driver, navigation, streaming I/O, replay
     and code rows, although its reserves assume them. §8.3 restores them from 07; the lead should
     confirm.
+    *Settled: ADR 0022 L41.* The restoration is confirmed, because SYN §5.4's reserves assume them.
 14. **Crates without a track or milestone in SYN:** vx-space, vx-nav, vx-anim, vx-entity,
     vx-platform. vx-sim and vxe appear only through M4 and M3 scope.
 15. **Dependencies not yet approved in `docs/DEPENDENCIES.md`:** wgpu, winit, zstd and c-aud
@@ -905,3 +919,6 @@ others are still open.
     keeps larger segments with O13, while ADR 0011's status line and §7 state O13's in-force default
     as segments that request the adapter's `max_storage_buffer_binding_size` (ADR README open
     question 24).
+    *Settled: ADR 0022 L33.* ADR 0011's O13 default stands: the pool requests the adapter's limit.
+    128 MiB is the segment size only on adapters that report wgpu's default (lavapipe, WebGPU
+    conformance), a path CI tests; B-BIND (M8) can revise this through O13.

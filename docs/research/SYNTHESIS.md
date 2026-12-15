@@ -7,7 +7,8 @@ in `docs/research/critiques/`, plus one new measurement made for this synthesis 
 **Errata.** The body below is kept as synthesised and is not rewritten. Corrections to its wording are
 listed in `docs/adr/README.md`, "Known corrections to SYNTHESIS". The lead's rulings on the open items
 it left (for example capacity, audio budgets, fire rate, LOW speed cap) are in
-`docs/adr/0019-lead-rulings-on-open-items.md` (L1–L30). Where they differ from this file, the ADRs govern.
+`docs/adr/0019-lead-rulings-on-open-items.md` (L1–L30) and `docs/adr/0022-lead-rulings-round-2.md`
+(L31–L41). Where they differ from this file, the ADRs govern.
 
 ## How to read the evidence tags
 

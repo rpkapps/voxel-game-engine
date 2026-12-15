@@ -98,7 +98,9 @@ Chunk blobs remain the unit for loading, streaming and disk (D12, ADR 0017).
   limit, and 128 MiB remains the lavapipe / default-limits path (c-gpu M4). Settled by ADR 0019
   L17: the GPU pool uses 128 MiB segments by default (wgpu 31's default
   `max_storage_buffer_binding_size`); larger segments where the adapter allows them are part of
-  O13 (B-BIND) and stay Proposed.
+  O13 (B-BIND) and stay Proposed. Narrowed by ADR 0022 L33: the pool requests the adapter's limit,
+  and 128 MiB is the segment size only on adapters that report wgpu's default (lavapipe, WebGPU
+  conformance).
 - 10% of the pool is reserved for destruction growth. When the pool is full, far rings coarsen;
   an edit is never dropped (05 §6.4).
 

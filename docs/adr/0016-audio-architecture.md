@@ -137,7 +137,9 @@ c-aud §8.11 phases A0–A6 run inside milestone M6 (parallel from M1).
 **Negative**
 
 - The audio CPU budget (10.8 / 22.5 / 51.7 core-ms [ESTIMATE SYN §5.3]) is about twice 06's
-  allowance and adds to the LOW gap (ADR 0009).
+  allowance and adds to the LOW gap (ADR 0009). ADR 0022 L32: only its worker share
+  (4.0 / 9.6 / 27.8 [DERIVED ADR 0022]) counts inside C; the rest runs on the real-time thread,
+  bounded by AU-2.
 - The human gate cannot pass until recordings exist (SYN §7 risk 5).
 - Fire and water may stay below the 2AFC bar (c-aud §9).
 
@@ -152,6 +154,9 @@ c-aud §8.11 phases A0–A6 run inside milestone M6 (parallel from M1).
   128 frames and keeps c-aud's CPU estimate.
 - ADR 0019 L10: on MID and HIGH the audio work exceeds one core; decide in M6 how the work beyond
   one core is scheduled off the real-time thread.
+- ADR 0022 L32 splits the audio CPU by thread: worker jobs count inside C (PF-4); the real-time
+  thread is bounded by AU-2, which the MID and HIGH estimates exceed, so M6 moves render stages to
+  workers or cuts those caps (B-AUD-CPU decides). L36: AU-8's 64 MB is LOW's; MID and HIGH TODO.
 
 ## Verification
 

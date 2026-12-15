@@ -74,7 +74,8 @@
 
 - Edit-dirty tile caps stay at 04's 4k / 12k / 40k per frame (LOW / MID / HIGH).
 - Streaming-new tiles get a separate cap of ≥ 1.3× the B-L14 p99 demand at the tier's maximum
-  traversal speed.
+  traversal speed. That speed is ST-1's 40 m/s on every tier (ADR 0019 L8); on LOW the cap is at
+  risk and is not relaxed (ADR 0022 L37).
 - New tiles are seeded from the parent-LOD tile (c-gpu M3) or neighbouring tiles of the same
   direction (04).
 - Light-change regions from the epoch (ADR 0006) are processed first. Excess waits; frame time
@@ -89,6 +90,9 @@
   sampling, micro-visibility and the final gather is chosen by B-L6 / B-L7 per D18; c-eng E7's
   example is RIS with M = 2…32 for direct light. This choice is open (README). Deferred by
   ADR 0019 L28 to the start of M5: the B-L suite picks one algorithm per lighting feature.
+  ADR 0022 L38 restates it: at the start of M5 the choice uses B-L7 (quality against the
+  path-traced reference, on lavapipe), per-pass work counters (counts, not timings) and B-L4+ as a
+  leak gate; B-L6's real-GPU timings (M8) can revise it by ADR.
 
 ### 4. Shadows (D26, O8 default)
 
