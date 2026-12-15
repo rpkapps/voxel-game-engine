@@ -248,7 +248,7 @@ External dependency evidence:
 | Structural collapse after damage | a latency class in ticks per `SimProfile`, N_L2 = TODO (ADR 0012) | DE-5 (ii) |
 | Bulk edit | fully applied within K ticks, deterministic and recorded; K = TODO (B-EDIT-SLICE; ADR 0010). ≤ 64 k bricks converge within ≤ 30 ticks of admission, counting every slice (ADR 0019 L13) | DE-3, DE-7 |
 | Far edit | lands at due tick t + k; k from a deterministic work estimate (ADR 0010 §4) | DT-7 |
-| Audio | constant ≤ 2 audio buffers after its epoch; onset = t_event·fs + L_sched, L_sched = 1 tick + 1 quantum ≈ 19.3 ms (c-aud §8.5); the quantum is 128 frames (ADR 0019 L10) | AU-6 |
+| Audio | constant ≤ 2 audio buffers after its epoch; onset = t_event·fs + L_sched, L_sched = 1 tick + 1 quantum ≈ 19.3 ms (c-aud §8.5); the quantum is 128 frames (ADR 0019 L10); render-ahead in M6 would make it 1 tick + 2 quanta and ≤ 3 buffers (ADR 0022 L32) | AU-6 |
 | Audio propagation parameters | one tick plus smoothing, ≈ 60–130 ms (09 §4.2) | — |
 
 ---

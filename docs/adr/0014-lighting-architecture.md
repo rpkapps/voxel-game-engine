@@ -164,6 +164,8 @@ simulation window and a deterministic far term (ADR 0007 §4). Gameplay never re
   **B-SMOOTH** decide O6 and O7 (M5 gate 4).
 - **B-L6** (≤ 3.6 / 5.1 / 5.4 ms; HIGH-120 ≤ 3.0 ms) and **B-L15+** on real GPUs (M8).
 - **B-L15** camera-swap replay for gameplay light (ADR 0007).
+- **B-L7** quality of each candidate against the path-traced reference, on lavapipe (M5; ADR 0022
+  L38), with B-L4+ as a leak gate.
 
 ## Supersedes / Related
 

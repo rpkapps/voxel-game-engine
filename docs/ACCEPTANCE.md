@@ -376,14 +376,15 @@ Notes:
   decoding to world coordinates. The golden key in GX-2 is from c-eng E11.
 - Path-traced references cost 380–790 s per scene [EST c-eng E15]. They are nightly artifacts;
   PR tests use 64–256 spp (c-eng E15).
-- GX-4 and GX-9: 04's caps are [ALLOC r04]; the 1.3× rule is [ALLOC D25]. On LOW at 20 m/s the
-  current new-tile cap is 85–103% used [MEAS c-gpu E4]. Re-sizing the cap stays with B-L14 in M5
-  (ADR 0019 L8). L8 also excludes a tier-specific traversal speed cap, so GX-9's "tier's maximum
-  traversal speed" is the same on every tier (ST-1's 40 m/s unless the `SimProfile` sets a
-  world-wide limit).
-- **GX-9 on LOW is at risk** (ADR 0022 L37): LOW's new-tile cap is already 85–103% used at
-  20 m/s [MEAS c-gpu E4], and GX-9 is judged at 40 m/s. It is not relaxed. B-L14 (M5) re-sizes
-  the cap; a failure goes to an ADR with that evidence.
+- GX-4 and GX-9: 04's caps are [ALLOC r04]; the 1.3× rule is [ALLOC D25]. On LOW at 20 m/s,
+  first-time-seen tiles alone use 85–103% of 04's combined 4k cap for new or dirty tiles
+  [MEAS c-gpu E4]. Sizing D25's separate new-tile cap stays with B-L14 in M5 (ADR 0019 L8). L8
+  also excludes a tier-specific traversal speed cap, so GX-9's "tier's maximum traversal speed" is
+  the same on every tier (ST-1's 40 m/s unless the `SimProfile` sets a world-wide limit).
+- **GX-9 on LOW is at risk** (ADR 0022 L37): c-gpu E4 measured 3,411 (mean) to 4,122 (max)
+  first-time-seen tiles per frame at 20 m/s, 85–103% of that 4k cap [MEAS c-gpu E4], and GX-9 is
+  judged at 40 m/s. It is not relaxed. B-L14 (M5) measures the demand and sizes the new-tile cap;
+  a failure goes to an ADR with that evidence.
 - GX-8 is [ALLOC SYN §3.2].
 - **GX-10, GX-11 are verifier-added** (no criterion in the sources; confirmed by ADR 0019 L24).
   GX-10's 0 thresholds restate AGENTS.md §1 and 04 L8 ("no authored textures"); 04's albedo range
@@ -469,8 +470,8 @@ Notes:
   MID and HIGH caps; B-AUD-CPU (M6 gate 2) decides. Those worker jobs then count inside C (PF-4).
 - AU-4 and AU-5 are [ALLOC SYN §3.2]; AU-5 derives from c-aud §8.6 [ESTIMATE/ASSUMPTION].
 - AU-6 is c-aud §8.5 with the SYN §5.1 latency contract [ALLOC]. If M6 renders stages one quantum
-  ahead (ADR 0022 L32), L_sched becomes 1 tick + 2 quanta (≈ 22.0 ms) and the buffer bound ≤ 3;
-  the M6 ADR restates AU-6. AU-7 is c-aud §8.1 and §8.5.
+  ahead (ADR 0022 L32), L_sched becomes 1 tick + 2 quanta (≈ 22.0 ms [DERIVED ADR 0022]) and the
+  output bound ≤ 3 audio buffers; the M6 ADR restates AU-6. AU-7 is c-aud §8.1 and §8.5.
 - AU-8's budget is c-aud §8.8's 64 MB (ADR 0019 L10). c-aud §8.8 sizes the low tier only
   (≈ 50 MB), so ADR 0022 L36 reads 64 MB as LOW's budget. MID and HIGH are **TODO**, set in M6
   from B-AUD-CPU's measurements with the same ≥ 25% headroom over the measured sum. SYN §5.4's

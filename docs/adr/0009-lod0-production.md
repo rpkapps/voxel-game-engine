@@ -21,8 +21,8 @@
   levels].
 - CPU sums per tick at measured demand: ≈ 57–61 (LOW) and ≈ 116–121 (MID) core-ms, against
   available 37.5 / 87.5 [ESTIMATE SYN §5.3]. All core-ms are this-VM units until CAL-1 (ADR 0004).
-  These sums count all of audio inside C; ADR 0022 L32 counts only its worker jobs, and
-  ACCEPTANCE §4.1 restates the sums.
+  These sums count all of audio inside C. ADR 0022 L32 counts only its worker jobs, which gives
+  ≈ 50–54 (LOW) and ≈ 103–108 (MID) [DERIVED ADR 0022], still over capacity (ACCEPTANCE §4.1).
 - Only terrain was measured; real content costs more per m² by an unknown factor; the SIMD gain
   (4–8×) is an estimate [EST r05; c-skep H5].
 - A never-visited MID destination takes ≈ 27–61 s to generate on this 4-core VM, failing S3 by an

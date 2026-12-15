@@ -92,7 +92,8 @@ step 1; SYN M6 gate 4). This is an owner action.
   triple buffers; no allocation in the callback.
 - Constant-latency scheduling: onset = t_event·fs + L_sched, L_sched = 1 physics tick + 1 render
   quantum (≈ 19.3 ms at 60 Hz and 128 frames); late events drop from tier A to tier C, keeping
-  their timing.
+  their timing. If M6 renders stages one quantum ahead, L_sched becomes 1 tick + 2 quanta
+  (ADR 0022 L32).
 - Deterministic LOD: tier assignment, voice stealing and mode truncation depend only on the event
   stream, listener state and tier configuration, never on measured CPU time. A deadline miss fades
   to silence and is logged as a defect.

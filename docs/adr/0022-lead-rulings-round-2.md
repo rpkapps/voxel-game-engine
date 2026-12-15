@@ -1,6 +1,9 @@
 # ADR 0022: Lead rulings, round 2
 
-- **Status:** Accepted
+- **Status:** Accepted at revision 2 (2026-12-15). Acceptance requires the independent verification
+  of AGENTS.md rule 8; revision 2 is the text after that verification (see "Revisions"). The
+  work-in-progress snapshot 80a8211 already carried "Accepted" on revision 1; that label was
+  premature, and no code depends on revision 1.
 - **Date:** 2026-12-15
 - **Decides:** the items that ADR 0019's independent verifier left unresolved (ADR README open
   questions 22–24; ACCEPTANCE §7 items 4, 17 and 18; ARCHITECTURE §11 items 1, 13 and 21), plus
@@ -59,7 +62,7 @@ text contradicts its source. (c) is chosen where only a measurement can decide.
   - If M6 adopts render-ahead, AU-6's L_sched becomes 1 tick + 2 quanta (16.67 + 2 × 2.67 ≈
     22.0 ms at 60 Hz and 128 frames [DERIVED ADR 0022]), and its "≤ 2 audio buffers" bound
     becomes ≤ 3. The M6 ADR restates AU-6 with the measured design. AU-6's constant-latency
-    requirement (0 samples of deviation) is unchanged.
+    requirement (0 samples, or ≤ 1 when sub-sample interpolated) is unchanged.
   - SYN §5.3's sums at measured streaming demand (35–39 core-ms on LOW, 72–77 on MID) also
     counted all of audio inside C. With L32 they become 8 + 4.0 + 3.0 + (35–39) ≈ **50–54**
     against 37.5 (LOW) and 16 + 9.6 + 5.5 + (72–77) ≈ **103–108** against 87.5 (MID)
@@ -96,14 +99,17 @@ text contradicts its source. (c) is chosen where only a measurement can decide.
 - **L38. Lighting algorithm choice** (ADR 0014 §3; ADR 0019 L28). The single algorithm per D18
   feature (direct many-light sampling, micro-visibility, final gather) is chosen at the start of
   M5 from evidence that is valid without real GPUs:
-  - **B-L7** (r04 §7.2): image quality of each candidate against the path-traced reference
-    (FLIP and a temporal flicker metric under motion), run on lavapipe, where quality is valid
-    and timing is not. c-eng E7 prescribes this step. B-L7 is added to the M5 benchmark set
-    (SYN's list omits it).
+  - **B-L7** (r04 §7.2): image quality against the path-traced reference (FLIP and a temporal
+    flicker metric under motion), run on lavapipe, where quality is valid and timing is not.
+    r04 defines it for its approximations (N2 ambient cube, N3 sky factorisation, N4
+    micro-visibility ratio); c-eng E7 requires this FLIP calibration for every algorithm path,
+    so it runs on each candidate. B-L7 is added to the M5 benchmark set (SYN's list omits it).
   - **Per-pass work counters** recorded on lavapipe (rays, samples and tiles per frame) as the
     cost proxy. They are counts, never timings.
   - **B-L4+** (c-dest F10, CPU) as a leak gate: a candidate that fails GX-4 is excluded.
   - B-L6's real-GPU timings (M8) can revise the choice by ADR.
+  - The rule that combines these (GX-3's quality thresholds, still TODO under B-ARCH-9, and the
+    cost comparison) is pre-registered in an ADR before M5 starts.
 
 - **L39. DE-3 feasibility** (ADR 0019 L13). DE-3's ≤ 30 ticks for ≤ 64 k bricks needs an edit
   budget of about **2.1–3.8 LOW core-ms per tick**: 64 k bricks × 1.0–1.8 µs ÷ 30 ticks. The
@@ -126,13 +132,15 @@ text contradicts its source. (c) is chosen where only a measurement can decide.
 
 ## Revisions
 
-- **2026-12-15, during the rollout's independent verification** (same day as acceptance, before
-  any code depended on it):
+- **Revision 1 → revision 2 (2026-12-15), from the independent verification of the rollout,**
+  before acceptance and before any code depended on it:
   - L32's latency sentence corrected: 25–40 ms becomes about 28–43 ms;
   - L32 gained the render-ahead consequence for AU-6 and the measured-demand sums;
   - L37's wording made precise about which cap c-gpu E4 measured against;
   - L38's inputs restated: it had called B-L4+ a lavapipe work count, but B-L4+ is a CPU leak
-    suite, and it had dropped B-L7, which r04 §7.2 defines and c-eng E7 prescribes.
+    suite, and it had dropped B-L7, which r04 §7.2 defines and c-eng E7 prescribes;
+  - the "Supersedes in part" lines name L1's confirmation of "LOW speed cap last", which L34
+    already narrowed.
 
   No other decision changed.
 
@@ -148,10 +156,11 @@ text contradicts its source. (c) is chosen where only a measurement can decide.
 
 ## Follow-ups
 
-- Apply L31–L41 to ACCEPTANCE (PF-4, AU-2, AU-8, GX-9, §7 items 4, 17 and 18), ARCHITECTURE
-  (§8.2, §8.3, §11 items 1, 7, 13 and 21), the ADR README (open questions 22–24, index), and
-  pointers in ADRs 0006, 0009, 0011, 0012, 0014, 0016 and 0019.
+- Apply L31–L41 to ACCEPTANCE (PF-4, AU-2, AU-6, AU-8, GX-9, §7 items 4, 17 and 18),
+  ARCHITECTURE (§8.2, §8.3, §11 items 1, 7, 13 and 21), the ADR README (open questions 22–24,
+  index), and pointers in ADRs 0006, 0009, 0010, 0011, 0012, 0014, 0016 and 0019.
 - STATUS.md lists AU-2 on MID and HIGH and GX-9 on LOW as known risks.
+- Before M5: an ADR pre-registers L38's combination rule.
 
 ## Supersedes / Related
 
