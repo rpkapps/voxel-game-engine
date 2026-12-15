@@ -107,12 +107,12 @@ throwaway code and not in the repo.
 
 | Prototype | sha256 | What it is |
 |---|---|---|
-| `isa/src/trace.wgsl` | `1af09eed…88f7a20` | My minimal two-level voxel DDA (brick table → 512-bit brick mask). No AADF, no cell mask, no LOD, no VB. A *lower bound* on any real `vx_trace` |
-| `isa/src/main.rs` | `6503bec2…7ec` (prefix `6503bec2bd1e`) | naga WGSL→SPIR-V; ash; compute pipeline with `CAPTURE_STATISTICS_KHR`; prints executable statistics |
-| `isa/src/bin_caps.rs` | `7f82c051f255…` | Prints the feature and limit bits that report 02 §8.4 lists as open |
-| `physcopy/src/main.rs` | `cda50d97a8bf…` | Report 03's `proto-physics`, unchanged, built for three CPU targets |
-| `voxcopy/src/main.rs` | `adae961245bd…` (identical to report 01's hash) | Report 01's `voxrep`, built for three CPU targets |
-| `tracecopy/src/main.rs` | `a11235dcd457…` | Report 02's `trace_bench`, with resolution as an argument and an 8×8 (wave64) utilisation added |
+| `isa/src/trace.wgsl` | `1af09eedfab55da04336f1b521e456e646e5d288f7a20eb0cf5386d81485f46e` | My minimal two-level voxel DDA (brick table → 512-bit brick mask). No AADF, no cell mask, no LOD, no VB. A *lower bound* on any real `vx_trace` |
+| `isa/src/main.rs` | `6503bec2bd1e124f76b2fcdceb85d14b959bfc588c337d0a347fa991fde488da` | naga WGSL→SPIR-V; ash; compute pipeline with `CAPTURE_STATISTICS_KHR`; prints executable statistics |
+| `isa/src/bin_caps.rs` | `7f82c051f255e6d13a56f0769b8e95b1845fd7a5abc80845ca8fe38e8612225` | Prints the feature and limit bits that report 02 §8.4 lists as open |
+| `physcopy/src/main.rs` | `cda50d97a8bf20b28e3578bad8903c7eb3d758daab4ae4f630aaca1c64fa43bf` | Report 03's `proto-physics`, unchanged, built for three CPU targets |
+| `voxcopy/src/main.rs` | `adae961245bd1f760e02433ab42f7f502e096c14e36ed8dc102e62013fee1bdb` (identical to report 01's) | Report 01's `voxrep`, built for three CPU targets |
+| `tracecopy/src/main.rs` | `a11235dcd457c2abca38b34472a92cda11733fbcf8e7cc6a1495631f94efcc80` | Report 02's `trace_bench`, with resolution as an argument and an 8×8 (wave64) utilisation added |
 
 ### 2.1 Offline AMD ISA statistics [MEASURED]
 
@@ -138,9 +138,11 @@ What the dump shows:
   memory latency inside a wave, and only occupancy hides it.
 - A scalar descriptor reload (`s_load_dwordx4`) sits inside the loop. That is a codegen artefact
   worth tracking.
-- On Polaris the wave count is ⌊256/VGPRs⌋ (36 VGPRs → 7 waves). The cliffs are at 40 (6 waves),
-  44 (5), 52 (4), 64 (4 → 3 at 68) and 84 (3 → 2 at 88). A real `vx_trace` with AADF, two
-  hierarchy levels, an LOD handoff and VB packing will add registers.
+- On Polaris the wave count per SIMD is min(10, ⌊256 / VGPRs rounded up to 4⌋). That gives
+  ≤ 36 VGPRs → 7 waves; 37–40 → 6; 41–48 → 5; 49–64 → 4; 65–84 → 3; 85–128 → 2 [ESTIMATE from
+  GCN's 256-VGPR budget and 4-register granularity, RECALLED; the 36 → 7 point is MEASURED]. A
+  real `vx_trace` with AADF, two hierarchy levels, an LOD handoff and VB packing will add
+  registers.
 
 **Feature probe (`caps`).**
 
@@ -174,8 +176,8 @@ Readings:
 
 - Wave64 costs **5–11% more lane-steps** than wave32.
 - LOW's 720p internal resolution costs **7–12% more** effective steps per ray than 1440p.
-- 25–42% of rays never hit, because they leave the 102 m test world. In a 2.2 km clipmap those
-  horizon rays would keep stepping through coarser levels.
+- In the three views that see sky, 25–42% of rays never hit, because they leave the 102 m test
+  world. In a 2.2 km clipmap those horizon rays would keep stepping through coarser levels.
 
 ### 2.3 Build-target sensitivity of report 03's bit-plane moments [MEASURED]
 
@@ -318,7 +320,7 @@ workers, giving 37.5 core-ms.
 
 **Problems.**
 
-1. The streaming row is 4.4–4.8× short at LOW. Report 07 flagged this for MID; it is also true at
+1. The streaming row is 4.3–4.8× short at LOW. Report 07 flagged this for MID; it is also true at
    LOW.
 2. **Averages hide spikes.** Report 03 schedules fluids on even ticks, granular on odd ticks and
    fire at 15 Hz. Each is budgeted per *frame average*, but the frame-time criterion (07 PF-1:
@@ -422,8 +424,8 @@ I add:
    - NAADF's throughput was measured at 2160p. At 720p the effective lane-steps per ray are
      7–12% higher than at 1440p [MEASURED §2.2], and more so against 2160p.
    - On wave64 hardware (RX 580) they are 5–11% higher again.
-4. **The step counts are a lower bound for open-world views.** 25–42% of rays leave the 102 m
-   test world. 02's own B2 adds the LOD handoff; until it does, the cross-check in §4.4 should not
+4. **The step counts are a lower bound for open-world views.** In the views that see sky, 25–42%
+   of rays leave the 102 m test world. 02's own B2 adds the LOD handoff; until it does, the cross-check in §4.4 should not
    be used for budgets.
 
 **What settles it.**
@@ -550,7 +552,9 @@ between-process medians for memory-bound kernels.
     for seconds.
 - **DS6 far edit (artillery at 500 m).**
   - A 2 m blast footprint is 20–30 LOD0 chunks × ~2 ms ≈ 40–60 core-ms.
-  - The whole connected building that physics needs is about 343 chunks × 2 ms ≈ **0.7 core-s**.
+  - The whole connected building that physics needs is about 300–450 LOD0 chunks (11.2 × 10 ×
+    11.2 m in 1.6 m chunks, depending on alignment) × ~2 ms ≈ **0.6–0.9 core-s**. The 2 ms per
+    chunk is 05's terrain rate; a building chunk is not measured.
 
 **Settle.**
 
@@ -601,7 +605,7 @@ The lavapipe correctness runs cannot reveal this: lavapipe's subgroup size is 8.
 
 - Choose the workgroup size per adapter: 8×8 = 64 minimum on GCN, or always 64 with two 8×4
   ray tiles per workgroup.
-- Use the §2.2 numbers (wave64 util 0.56–0.81 at 960×544) for the divergence cost.
+- Use the §2.2 numbers (wave64 util 0.56–0.71 at 960×544 and 720p) for the divergence cost.
 - B-ISA reports active lanes per wave.
 
 ### M6 (medium). The low-end story covers neither iGPUs nor 4-core/4-thread CPUs (02, 05, 06; tiers in 07)
@@ -658,7 +662,7 @@ between candidates on Ir alone; require calibrated wall time (H1).
 
 ### L3 (low). Report 02's step-count world is too small for horizon views (02 §4.2)
 
-25–42% of rays exit the 102 m world [MEASURED §2.2]. Until B2 adds the 2.2 km clipmap and LOD
+In the three views that see sky, 25–42% of rays exit the 102 m world [MEASURED §2.2]. Until B2 adds the 2.2 km clipmap and LOD
 handoff, quote the T4 numbers as "near field only".
 
 ---
