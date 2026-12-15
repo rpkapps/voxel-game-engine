@@ -1,0 +1,12 @@
+{
+ "01_granite_block_raw_impulse.wav": 40.65,
+ "02_granite_block_hertz_v0.5.wav": 31.32,
+ "03_granite_block_hertz_v2.wav": 16.61,
+ "04_granite_block_hertz_v6.wav": 5.64,
+ "05_granite_block_hertz_v2_other_point.wav": 16.6,
+ "06_oak_plank_hertz_stone_v3.wav": -5.3,
+ "06b_oak_plank_hertz_stone_v3_UNCOUPLED_wrong_energy.wav": -9.46,
+ "07_steel_bar_hertz_v1.5.wav": 23.7,
+ "08_glass_pane_hertz_v1.wav": 13.49,
+ "09_gravel_pour_on_granite_slab.wav": 8.84
+}
