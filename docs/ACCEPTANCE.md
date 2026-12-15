@@ -1,0 +1,574 @@
+# ACCEPTANCE.md: measurable acceptance criteria
+
+- **Status:** adopted with [ADR 0001](adr/0001-adopt-research-synthesis-and-adr-process.md) (2026-12-15).
+  Changing a threshold needs an ADR (AGENTS.md rule 5).
+- **Basis:** report 07 §2.2, amended by the critiques (c-eng, c-skep, c-gpu, c-dest, c-aud), by
+  `docs/research/SYNTHESIS.md` (SYN) §2–§6, and by lead rulings R1–R5 (ADR 0001).
+  The architecture these criteria test is in [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Nothing here has been measured on the engine.** `docs/benchmarks/` holds one record, B-0001
+  (clean build times of four candidate crates built in isolation). It is not a workspace measurement.
+  Every Status cell therefore reads **not yet measured**.
+- **Numbers.** Every number comes from the corpus, with its evidence tag and source. A threshold with
+  no tag is [ALLOC], a pre-registered target and not a prediction, from the cited source (SYN §3.2).
+  Tags follow SYN "How to read the evidence tags":
+
+  | Tag | Meaning |
+  |---|---|
+  | [MEAS rNN] / [MEAS c-xxx] | measured by report NN or critique xxx |
+  | [EST rNN] / [EST c-xxx] | estimate made in that report or critique |
+  | [ESTIMATE] | estimate derived in SYN, shown inline there |
+  | [ALLOC] | budget allocation: the number a benchmark is judged against |
+  | [READ] / [RECALLED] | read from an external source / from memory, not checked |
+  | [ASSUMPTION] | assumption stated by the source, to be calibrated |
+
+- **TODO** marks a value that no source fixes yet. Each one names the ADR or benchmark that must
+  fix it.
+
+---
+
+## 1. Definitions
+
+### 1.1 Display period and frame metrics (07 §2.1)
+
+| Term | Definition |
+|---|---|
+| **T** | Display period: 16.67 ms at 60 Hz, 8.33 ms at 120 Hz. |
+| Frame time | Present-to-present (PresentMon `MsBetweenPresents`, vsync off for budget runs), plus the GPU frame (first-to-last timestamp), plus the main-thread CPU frame. |
+| Hitch | A frame > 1.5 T. |
+| Visible stall | A frame > 3 T. |
+| Tail statistics | p99.9 needs ≥ 18,000 frames, so frames from ≥ 5 replays are pooled. Short destruction windows report max and hitch counts per run over R ≥ 5 runs. Rare events use the rule of three: 0 hitches in n frames gives a 95% upper bound of 3/n (07 §3.3). |
+
+### 1.2 Tiers
+
+| Tier | Hardware (SYN header; 07 §2.1) | Output (07 §2.1) | Reference card for M8 runs (SYN §3.3) |
+|---|---|---|---|
+| **LOW** | GTX 1060 6 GB / RX 580 8 GB / a recent iGPU; 4–6 GB VRAM; 8–16 GB RAM; 4–6 cores | 1080p60 from 720p internal + TAAU | GTX 1060 or RX 580 |
+| **MID** | RTX 3060 12 GB / RTX 4060 8 GB; 8–12 GB VRAM; 6–8 cores; 16 GB | 1440p60 from 1080p internal, plus a 120 Hz performance preset | RTX 3060 |
+| **HIGH** | RTX 4090/5090; 24–32 GB VRAM; ≥ 16 cores; 32 GB | 4K60 at full quality; 1440p→4K at 120 Hz performance preset (HIGH-120) | RTX 4090 |
+
+- 07 calls MID "the realistic primary target".
+- c-skep M6 proposed splitting LOW into LOW-dGPU and LOW-iGPU. SYN did not adopt the split.
+  This is an open item (§7 item 11).
+
+### 1.3 Tier independence of simulation (ruling R1, D2, c-eng E1)
+
+- Simulation outcome never depends on tier, machine load, camera or wall clock. Tiers change
+  presentation parameters only.
+- Every budget that changes simulation results lives in the `SimProfile`, which is fixed per game or
+  world and recorded in saves and replays. The default is one profile for all tiers, sized for LOW
+  (c-eng E1).
+- Simulation criteria (DE-5, PH-*, DT-*) therefore have **one threshold for all tiers**, written
+  as "all".
+- Per-tier figures for simulation quantities in the reports (L2 quotas, body budgets, simulation
+  windows) are read as tier *capacity*, not as simulation parameters (ADR 0001).
+
+### 1.4 Voxel counts (07 §2.1)
+
+| Symbol | Meaning |
+|---|---|
+| (L) | Logically addressable cells |
+| (G) | Non-empty full-resolution voxels in the persistent world |
+| (R) | Full-resolution voxels resident in VRAM |
+| (V) | Full-resolution voxels visible per frame |
+
+The voxel size is 2.5 cm (D11).
+
+### 1.5 Evidence classes and where a criterion is verifiable
+
+| Code | Meaning (07, D8) |
+|---|---|
+| Ev **a** | Deterministic counters: instruction counts (single worker, inline, LL pinned), work meters, bytes, steps, hashes |
+| Ev **b** | Relative CPU wall time on an idle VM; valid for ALU-bound work only (memory-bound medians varied 1.70× between processes [MEAS r07 §4.1]) |
+| Ev **c** | Real GPU or real PC timing |
+| Where **c** | CPU in this container |
+| Where **l** | lavapipe in this container: correctness and quality only, never time |
+| Where **g** | Real GPU or PC (milestone M8) |
+| Where **h** | Humans or the owner (listening panel, recordings, legal review) |
+| Here **Y** | Agents in this container can run the gate and decide pass or fail |
+| Here **P** | Agents here can run a proxy or part of it: counters or the VM half. The final verdict needs CAL-1 factors, real hardware, or both |
+| Here **N** | Needs real hardware or humans |
+
+### 1.6 LOW units and CAL-1 (D8, c-skep H1)
+
+- **"Core-ms" is a time on one core of the tier's reference CPU.** Measurements on this VM (4 vCPU
+  Xeon 2.30 GHz with AVX-512 [B-0001 machine record]; 504 MiB of L3 against 9–16 MB on a LOW CPU
+  [RECALLED c-skep H1]) do not transfer directly.
+- **CAL-1:** a 5–8 kernel suite (popcount-heavy, pointer-chasing, streaming, branchy scalar, f32 SIMD).
+  It runs on this VM and on one LOW and one MID PC, and publishes a per-tier conversion factor
+  with a range. A time multiplied by the LOW factor is in **LOW units**.
+- **Rule (SYN §3.2 CAL-1; c-skep H1):** until the factors are published, every core-ms threshold
+  below is **unvalidated** and cannot pass or fail. Such rows are marked "unvalidated (CAL-1)". The
+  VM half of CAL-1 is an M0 exit gate; the hardware half is in M8.
+- **Cachegrind:** memory-bound kernels run with LL pinned (`--LL=33554432,16,64` in CI), with
+  9 / 16 / 32 MiB variants (D8, SYN M0 gate 4). Cachegrind rejects 9 MiB at 16-way and 12-way and
+  accepts it at 9-way (ADR 0004); the 9 MiB geometry must be stated (§7 item 15).
+
+### 1.7 Build target (ruling R2)
+
+- Benchmark and CI baseline: `x86-64-v3` (AVX2 + BMI2 + FMA available to the compiler).
+- Simulation code must not rely on FMA contraction.
+- AVX-512 builds are an equivalence-tested variant (DT-1).
+- Valgrind gates run on `x86-64-v3` builds: valgrind 3.22 cannot decode AVX-512 [MEAS r07].
+
+### 1.8 Simulation tick and capacity
+
+- The simulation tick is a fixed 60 Hz, i.e. 16.67 ms (D2). Rendering may run at 120 Hz by
+  interpolating epochs.
+- The CPU capacity formula is not settled (§7 item 1; ADR 0018 adopts W = cores − 2 and leaves
+  the formula to the lead):
+  - SYN §5.3 uses (cores − 1) × 16.67 × 0.75 = 37.5 / 87.5 / 187.5 core-ms with 4 / 8 / 16 cores
+    [ESTIMATE SYN §5.3];
+  - SYN §5.1 and 06 use W = cores − 2 workers;
+  - B-TICK uses W = 2 on LOW.
+
+---
+
+## 2. Canonical workloads (SYN §3.1)
+
+All workloads are deterministic: a seed plus an input stream, in 06's replay format. Sizes are SYN
+definitions except where a report is cited.
+
+| Id | Content | Size |
+|---|---|---|
+| W-TG | Terrain, grass and scattered rubble (the c-dest world) | 4096 × 512 × 4096 voxels = 102.4 × 12.8 × 102.4 m |
+| W-TG-L | The same generator at horizon scale (c-skep L3) | 16384 × 1024 × 16384 voxels = 409.6 × 25.6 × 409.6 m |
+| W-CITY | 8 × 8 grid of report 03's test building on terrain; each building is 12.49 M voxels in 27,648 bricks | 256 × 256 m; ≈ 0.80 G (G) voxels [ESTIMATE: 64 × 12.49 M] |
+| W-RUB | W-TG plus a 10 m-radius, 3 m-tall pile, plus the debris after DS4 | as W-TG |
+| W-LIT | Literature scenes for B-REP-LIT: Sponza-class interiors voxelised at 2.5 cm | per scene |
+| SC1–SC5 | 07's camera paths: forest/grass, dense city, cave/interior, rubble field, water and fire | 60 s each |
+| DS1–DS6 | 07's destruction scenarios: DS1 blast r = 2 m; DS2 20 m tree; DS3 50 × 50 m field cut; DS4 collapse of 03's building; DS5 10 blasts/s at r = 1 m for 60 s; DS6 artillery at 500 m | per 07 §2.1 |
+| DS7 | Dam breach: a 100 × 100 m lake released, 10⁶ active columns (c-skep) | 60 s |
+| DS8 | Forest fire front over 1 km² of fuel (c-skep) | 120 s |
+| DS9 | Sand avalanche, 10⁴–10⁵ active 10 cm cells (c-skep) | 30 s |
+| DS10 | Fire through a timber district plus a granular slope failure (c-dest's "DS7", renumbered) | 60 s |
+| ST1–ST4 | 07's streaming runs: sprint at 10 m/s, vehicle at 40 m/s, cold fast travel, flight | per 07 |
+
+Other fixtures named by gates:
+
+- **03's building:** 12.49 M voxels, 27,648 bricks, ≈ 27.6 k BCG nodes [MEAS r03].
+- **B-FRAME-1:** 03's scripted demolition of a 10-building block.
+
+---
+
+## 3. Goals (AGENTS.md §1)
+
+Goal ids used in the criteria tables. Priority where goals conflict: Performance > Destruction > everything else.
+
+| Id | Goal | Id | Goal |
+|---|---|---|---|
+| G-P1 | industry-leading runtime performance | G-D1 | everything destructible |
+| G-P2 | efficient microscopic (cm-scale) voxels | G-D2 | physics-driven, not scripted, destruction |
+| G-P3 | massive worlds, billions of logical voxels | G-D3 | structural integrity and progressive collapse |
+| G-P4 | consistent frame rates during extreme destruction | G-D4 | material-specific fracture and deformation |
+| G-P5 | minimal RAM/VRAM | G-D5 | persistent rubble |
+| G-P6 | good on low-end, fully exploits high-end | G-D6 | water, fire, smoke, granular materials |
+| G-P7 | near-instant loading, seamless streaming | G-D7 | mass/energy conservation within stated tolerances |
+| G-P8 | primary target: modern gaming PCs | G-D8 | additive construction and rebuilding |
+| G-G1 | Elden-Ring-class lighting and atmosphere | G-A1 | no graphical editor required |
+| G-G2 | voxel-native geometry | G-A2 | autonomous testing and performance optimization |
+| G-G3 | no required authored textures or UVs | G-A3 | procedural models and materials |
+| G-G4 | smooth (non-blocky) surfaces | G-A4 | complete machine-readable inspection |
+| G-G5 | fully dynamic GI | G-A5 | live modification and hot reloading |
+| G-G6 | realistic weather, clouds, volumetrics | G-A6 | no AI dependency at runtime |
+| G-G7 | optional cinematic path tracing | G-E1 | Rust first |
+| G-M1 | seamless open worlds | G-E2 | deterministic, reproducible simulation |
+| G-M2 | animated voxel characters | G-E3 | minimal third-party dependencies |
+| G-M3 | persistent evolving worlds | G-E4 | memory safety |
+| G-M4 | NPC navigation through destroyed environments | G-E5 | fast compilation and iteration |
+| G-M5 | physically simulated environmental audio (with rule 9) | G-E6 | major subsystems built from scratch |
+| G-M6 | multiple genres | | |
+| G-M7 | procedural worlds | | |
+
+---
+
+## 4. Criteria
+
+Columns:
+
+- **Ev** is the evidence class and **Where** is where the criterion can be checked (§1.5).
+- **Here** marks whether agents in this container can verify it: Y / P / N.
+- **Gate** is the benchmark or milestone gate that checks it (SYN §3.2–§3.3, §6).
+- **Status** is "not yet measured" unless a record in `docs/benchmarks/` covers it.
+
+"all" means one threshold for every tier.
+
+### 4.1 Performance: frame time and CPU
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PF-1 | G-P1, G-P6 | Steady frame time on SC1–SC5: p50 / p99 / p99.9 / max | ≤ 0.75T / T / 1.25T / 2T at 1080p60 | same at 1440p60; same on the 120 Hz preset | same at 4K60; same at 1440p→4K 120 Hz | c | g | N | PF-1..5 (M8): PresentMon + timestamps, ≥ 5 replays, ≥ 18k pooled frames | not yet measured |
+| PF-2 | G-P1 | Frame pacing: p99 of \|Δ consecutive present interval\| | ≤ 2 ms | ≤ 2 ms (≤ 1 ms at 120 Hz) | ≤ 1 ms | c | g | N | PF-1..5 (M8) | not yet measured |
+| PF-3 | G-P1, G-P6 | Main-thread CPU per frame, p99 (input, tick orchestration, interpolation, submission only; SYN §5.3) | ≤ 4 ms | ≤ 4 ms (≤ 3 ms at 120 Hz) | ≤ 3 ms | a (Ir budget), c | c (Ir), g | P: Ir proxy here; ms unvalidated (CAL-1) | Ir budget in CI; PF-1..5 (M8) | not yet measured |
+| PF-4 | G-P1, G-P6 | Worker core-ms per 16.67 ms tick, p99, per subsystem; supersedes 07's ≈ 24 / 50 / 107 totals. Rows: physics, structure, fields; audio; nav, anim, gameplay, inspection; streaming target | 8; 10.8; 3.0; 8 (sum 29.8 of 37.5) | 16; 22.5; 5.5; 16 (sum 60.0 of 87.5) | 40; 51.7; 10.5; 32 (sum 134.2 of 187.5) | a, b | c | P: unvalidated (CAL-1) | B-TICK, B-DEST-1+, B-AUD-CPU | not yet measured |
+| PF-5 | G-P1 | GPU time per pass against the [ALLOC] of ARCHITECTURE §8.1 (SYN §5.2) | ≤ alloc + 10% | same | same, incl. HIGH-120 | c | g | N | PF-1..5 (M8), timestamp queries | not yet measured |
+| PF-6 | G-P6 | Parallel efficiency with one core stolen by a spinner | ≥ 0.7 of 3-worker ideal | — (none set) | ≥ 0.7× linear, 8→16 cores | b | c (LOW); g (HIGH) | P: LOW only (4 vCPU) | B-PAR-1 (07), 4-thread affinity mask, 1 core stolen (c-eng E9) | not yet measured |
+| PF-7 | G-P2, G-P3 | Scale: (L) addressable; (R) resident at LOD0 window | (L) ≥ 10¹³; (R) ≥ 1·10⁹ | ≥ 10¹³; ≥ 2·10⁹ | ≥ 10¹³; ≥ 8·10⁹ | a | c | Y | `FrameStats` counters | not yet measured |
+| PF-8 | G-P3, G-P5 | No O(world) memory: RSS(64 km² world) ÷ RSS(1 km² world), two seeds, same replay | ≤ 1.05 | ≤ 1.05 | ≤ 1.05 | a | c | Y | PF-8 replay pair | not yet measured |
+| PF-9 | G-P4, G-P6 | LOW tick critical path (work/span) with W = 2: p99 span; `sim_stall_ms`; every sub-rate solver's per-tick peak ÷ average; DS1–DS10, SC1 | span ≤ 12 ms (LOW units); stall = 0; peak ≤ 1.25× | — | — | a, b | c | P: span from Ir here; unvalidated (CAL-1) | B-TICK (M4 gate 6); `sim_stall_ms` = 0 on DS1–DS9 (c-skep M3) | not yet measured |
+| PF-10 | G-P6 | `vx_trace` ISA gate (RADV null device, polaris10 / navi10 / navi33) | no spills; ≥ 5 waves/SIMD on Polaris (≤ 48 VGPRs) | same compile | same compile | a | c | Y | B-ISA (CI from M3) | not yet measured (prototype kernel: 36 VGPRs, 7 waves [MEAS c-skep §2.1]) |
+| PF-11 | G-P1, G-P6 | Primary trace P3, p99, SC1–SC5 incl. W-TG-L horizon views | ≤ 3.0 ms at 720p | ≤ 2.0 ms at 1080p | — (P3 alloc 1.0 ms, PF-5) | c | g | N | B1 (M8). On failure, 02 §8 item 1 fallbacks in order: lower internal resolution, larger κ, checkerboard tracing (N6), then a raster LOD path | not yet measured |
+| PF-12 | G-G1, G-G5 | Total lighting + atmosphere + post per frame | ≤ 3.6 ms | ≤ 5.1 ms | ≤ 5.4 ms; HIGH-120 ≤ 3.0 ms | c | g | N | B-L6 (M8) [ALLOC r07] | not yet measured |
+
+Notes:
+
+- PF-1 and PF-2 are [ALLOC r07 §2.2].
+- PF-3's values are [ALLOC r07], restated in SYN §5.3.
+- PF-4's values are [ESTIMATE SYN §5.3]:
+  - audio is c-aud's 0.65 / 1.35 / 3.1 cores × 16.67 ms;
+  - nav/anim/gameplay is 06 §4.4 rows summed;
+  - streaming 8 / 16 / 32 is [ALLOC r06].
+- **With the measured generator, LOW does not close.** Streaming demand is 35–39 core-ms on LOW
+  (c-skep H2) and 72–77 on MID (r05: 4.3–4.6 cores). The sums are then ≈ 57–61 against 37.5 (LOW)
+  and ≈ 116–121 against 87.5 (MID) [ESTIMATE SYN §5.3]. O3 must close this (ARCHITECTURE §9).
+- PF-9 is [ALLOC c-skep H2] and PF-10 is [ALLOC c-skep H4, D22]. PF-11 is [ALLOC c-skep H4, SYN §3.3].
+
+### 4.2 Performance: memory
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ME-1 | G-P5 | Total application VRAM; also ≤ 90% of `VK_EXT_memory_budget` | ≤ 2.0 GB | ≤ 4.0 GB | ≤ 14 GB | a (pool counters), c | c, g | P: pool counters here; driver overhead on hardware | B-MEM-1 (07); ME-1/ME-2 30 min soak (M8) | not yet measured |
+| ME-2 | G-P5 | Peak RSS (VmHWM) | ≤ 3 GB | ≤ 6 GB | ≤ 12 GB | a | c | Y | B-MEM-1; ME-1/ME-2 soak | not yet measured |
+| ME-3 | G-P2, G-P5 | Resident geometry + material: bytes per surface voxel; bytes per 2.5 cm column | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A, or the VRAM budgets are re-derived | not yet measured |
+| ME-4 | G-P5 | RSS slope after warm-up, 30 min of DS5 + ST1 | ≤ 1 MB/min | same | same | a | c | Y | B-MEM-1 | not yet measured |
+| ME-5 | G-P1 | Heap allocations per steady-state frame on the main thread | 0 in hot loops; p99 ≤ 16 | same | same | a | c | Y | counting allocator | not yet measured |
+
+Notes:
+
+- ME-1 to ME-5 are [ALLOC r07 §2.2]; ME-1 and ME-2 are restated in SYN §5.4.
+- ME-3 rests on 01's 1.1–2.9 B per surface voxel and 7–16 B per 2.5 cm column [MEAS r01].
+- Per-pool allocations are in ARCHITECTURE §8.3. They are allocations, not criteria.
+
+### 4.3 Performance: streaming and loading
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ST-1 | G-P7, G-M1 | Frames with missing required coverage at ≤ 40 m/s | 0 | 0 | 0 | a | c | Y | coverage counter, ST1–ST4 | not yet measured |
+| ST-2 | G-P7 | LOD0 radius maintained at ≤ 10 m/s | ≥ 90% of target | same | same | a | c | P: needs generator speed in LOW units (O3, CAL-1) | radius counter; B-STR-2 | not yet measured |
+| ST-3 | G-P7 | Fast travel: first coarse frame; full LOD0 cached / uncached | ≤ 0.5 s; ≤ 1 s / ≤ 3 s | same | same | a, c | c, g | P | event timestamps; B-COLD-1 | not yet measured |
+| ST-4 | G-P7 | Cold boot to first interactive frame, SATA SSD | ≤ 3 s | ≤ 3 s | ≤ 2 s | c | g | N | M8 | not yet measured |
+| ST-5 | G-M3, G-D5 | Edit loss window after `kill -9`; then reload equality | ≤ 1 s; 100% ledger and state-hash equality over 100 kills at random ticks on DS4 and DS10 | same | same | a | c | Y | B-PERSIST-1 (M2 gate 3) | not yet measured |
+| ST-6 | G-P7, G-E2 | Residency scan cost; reads of PENDING bricks by physics | O(Δ) scan ≤ 0.2 ms p99; 0 PENDING reads | same | same | a, b | c | P: 0 reads Y; ms unvalidated (CAL-1) | B-RES / B-STR-5+ (M2 gate 4) | not yet measured |
+
+Notes:
+
+- ST-1 to ST-5 are [ALLOC r07 §2.2]. ST-3 and ST-5 are 05's S3 and S6.
+- ST-5's reload equality is [ALLOC SYN §3.2, c-dest F7]. It requires the snapshot to hold full
+  simulation state: bodies, field planes, bond damage, pending fixed-latency jobs.
+- ST-6 is [ALLOC SYN §3.2].
+
+### 4.4 Physics and destruction
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| DE-1 | G-P4 | Frame time during DS1–DS10 (07 had DS1–DS6), event window ± 2 s: p99 / max / frames > 2T | T / 1.5T / 0 | same | same | c | g | N (CPU-side proxy: DE-7) | PF-1..5 (M8), max and hitch counts over R ≥ 5 runs | not yet measured |
+| DE-2 | G-P4 | Per-frame GPU upload bytes; synchronous main-thread edit cost | ≤ 8 MB; ≤ 0.5 ms, independent of edit size N | ≤ 16 MB; same | ≤ 32 MB; same | a | c | Y | B-COW-1, B-DEST-1+ (M2 gate 5) | not yet measured |
+| DE-3 | G-P4 | Edit → first visible change; bulk convergence of ≤ 64 k bricks | ≤ 2 frames; ≤ 0.5 s | same | same | a | c (counts), l | Y | frame index of first VB change; queue drain | not yet measured |
+| DE-4 | G-D1, G-P2 | CPU sphere-carve apply rate per core | ≥ 50 M vox/s at r = 0.2 m; ≥ 500 M vox/s at r = 2 m | same | same | a, b | c | P: unvalidated (CAL-1) | wall + icount | not yet measured |
+| DE-5 | G-D3 | Structural response in ticks under the recorded `SimProfile` (R1): (i) detach (L0) after the admitting slice; (ii) collapse decision (L2) at a stated event rate; (iii) DS5 storm on one building | all: (i) ≤ 1 tick; (ii) ≤ N_L2 ticks at ≤ 1 event/s per structure, N_L2 = **TODO** (ADR 0012, B-ST-5); (iii) bounded backlog, converge ≤ 2 s after the last event (= 120 ticks at 60 Hz) | all | all | a | c | Y | tick counters; B-ST-5, B-ST-6 (M4 gate 2) | not yet measured |
+| DE-6 | G-P4, G-D2 | Torn frames: ghost and hole voxels per frame, CPU oracle, on DS4 and B-FRAME-1 with the per-tier upload caps | 0 | 0 | 0 | a | c, l | Y | B-ATOM-1 | not yet measured |
+| DE-7 | G-P4 | Work meters under admission and slicing, DS1–DS10 plus adversarial cases: max of Σ meter ÷ cap per tick; main-thread edit µs; ledger diff; DS3 completion | every meter ≤ cap every tick; ≤ 0.5 ms; PH-1 = 0; DS3 fully applied within K ticks, K = **TODO** (ADR 0010) | same | same | a | c | Y | B-DEST-1+ / B-EDIT-SLICE | not yet measured |
+| DE-8 | G-D3 | Incremental BCG L0 per edit on 03's building; component labels vs full rebuild | ≤ 1 ms p99; identical | same | same | a, b | c | P: labels Y; ms unvalidated (CAL-1) | B-CONN-1 (M4 gate 1) | not yet measured |
+| PH-1 | G-D7 | Mass ledger drift (voxels, water, granular, fuel → products, heat), DS1–DS10 and 10⁵ ticks, including across save and reload | all: 0 units | all | all | a | c | Y | integer ledger diff (M4 gate 5); B-PERSIST-1 | not yet measured |
+| PH-2 | G-D7 | Spurious energy gain in closed systems (rubble pile, sloshing tank) | all: ≤ 0.1%/s, never sustained | all | all | a | c | Y | ledger; B-RB-2 | not yet measured |
+| PH-3 | G-D3, G-D4 | Cantilever critical length vs analytic L = √(f_t·h / 3ρg), under the default `SimProfile` | all: ±15% | all | all (07's HIGH ±10% is tier-dependent and set aside under R1 until the lead decides, §7 item 6) | a | c | Y | 03's test scenes; B-ST-5 | not yet measured (RBSM prototype: −7.5% to +6% [MEAS r03]) |
+| PH-4 | G-D2, G-P4 | Active bodies within the `SimProfile` cap. Overload, triggered only by work meters, follows 03's order: raise the fragment-size floor; coarsen fluid columns; stretch structural latency; shrink cosmetic counts; never drop a tick | all: ≤ cap; 0 dropped ticks | all | all | a | c | Y | counters; B-DET-2 config (ii) | not yet measured |
+| PH-5 | G-D2 | Rigid bodies: µs per body per tick; tunnelling at 40 m/s | all: ≤ 7 µs (LOW units); 0 | all | all | a, b | c | P: tunnelling Y; µs unvalidated (CAL-1) | B-RB-1..3, B-CCD-1 (M4 gate 3) | not yet measured |
+| PH-6 | G-D6 | Integer fields (water, granular, fire) on DS7, DS8, DS9 | all: per-tick meter ≤ cap; PH-1 = 0 | all | all | a | c | Y | B-FL-1 / B-GR-1 / B-FIRE-1 | not yet measured |
+| PH-7 | G-D3 | L2 structural solver: fractures missed vs full RBSM on DS4; certificate on every committed fracture; core-ms to a 10⁻² residual on 03's building, LL = 9 MiB | all: 0 missed; 100% certified; ≤ 48 core-ms (LOW units) | all | all | a, b | c | P: missed fractures Y; core-ms unvalidated (CAL-1) | B-ST-1 / B-ST-5 / B-ST-6 → ADR 0012 | not yet measured |
+| PH-8 | G-D5, G-D2 | Debris: share of visible debris mass held as bodies 10 ticks after fracture; ledger | all: ≥ 95%; PH-1 = 0 | all | all | a | c | Y | B-BAKE+ (O10, M4 gate 7) | not yet measured |
+| PH-9 | G-D3 | L1 BCG analysis cost on a 10⁵-node BCG | all: p99 ≤ 1 ms (LOW units) | all | all | a, b | c | P: unvalidated (CAL-1) | B-ST-4 | not yet measured |
+
+Notes:
+
+- DE-1 to DE-4, PH-1 to PH-4 are [ALLOC r07 §2.2]. DE-1 is extended to DS7–DS10 per SYN §3.1.
+- DE-2's byte caps are now a second guard behind a µs copy budget (D21). The µs value is **TODO**
+  (ADR 0011).
+- DE-3's ≤ 2 frames matches the SYN §5.1 latency contract [ALLOC]: an edit is in epoch N+1 and on
+  screen at the next frame.
+- DE-4 rests on 63–760 Mvox/s per core [MEAS r01]. It covers sphere removal on terrain only. Fill
+  with palette growth, `ExtractFragment` and N3 insertion are unmeasured and not covered
+  (c-dest F14). Their criteria are **TODO** (ADR 0010).
+- **DE-5 restated** (D28, c-eng E2, R1). 07's per-tier "≤ 2 s / ≤ 2 s / ≤ 1 s" is superseded: one
+  event on 03's building is estimated at 2.7 s on LOW [EST c-eng E2]. The DS5 storm shortfall is
+  25× / 13× / 5× on LOW / MID / HIGH [EST c-eng E2]. "≤ 2 s after the last event" is
+  [ALLOC c-skep H3]; "120 ticks" is that value × the 60 Hz tick (D2), a unit conversion only.
+- DE-6 is [ALLOC c-dest F3]. DE-7 is [ALLOC SYN §3.2, c-eng E3]: DS3 touches ≈ 312 k bricks and
+  needs ≥ 0.31–0.56 core-s if applied in one tick [EST c-eng E3].
+- DE-8 and PH-5 to PH-8 are [ALLOC SYN §3.2 and §2]. PH-9 is [ALLOC c-skep L2].
+- PH-7's "LL = 9 MiB" needs a stated geometry: cachegrind accepts 9 MiB only at 9-way of the
+  ways tried (16, 12, 9) (ADR 0004; §7 item 15).
+- PH-1 tolerances in 03 §6.6:
+  - voxel mass 0;
+  - water and granular 1/4096 of a 10 cm cell, exactly 0 drift;
+  - fuel → products 0;
+  - heat 0 drift.
+- **PH-2 conflict:** 03 §6.6 states "no gain > 1% of system KE per simulated second" (B-RB-2). The
+  stricter 07 value stands until ADR 0015 (§7 item 5).
+- PH-4 capacity: 450 / 900 / 2,300 bodies at ≈ 7 µs each [EST r03, D29]. Under R1 these are tier
+  capacities. The `SimProfile` cap is one value per game or world.
+
+### 4.5 Graphics
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GX-1 | G-G2, G-E2 | Integer render outputs vs the `vx-raycast` CPU twin, decoded to world voxel coordinates (VB voxel id, face, hit mask), at `LP_NUM_THREADS` 1 and 4 with pinned `GALLIUM_OVERRIDE_CPU_CAPS`. 2²⁰ rays per view on W-TG, W-CITY, W-RUB, incl. axis-aligned rays from integer and half-integer origins | all: Class I 0 mismatches; Class F 0 mismatches outside oracle ties; oracle false-accept rate 0 | all | all | a | l | Y | B-ORACLE-1 (M3 gate 1); M1 gate 2: every traversal mode vs T1, 0 hit mismatches | not yet measured |
+| GX-2 | G-E2 | Float images vs stored golden. Golden key = (Mesa version, LLVM version, llvmpipe ISA caps, OS arch) | identical hash; hash change without an ADR fails; FLIP p99 > 0.05 fails | same | same | a | c, l | Y | B-GOLD-1+, SC1–SC5 frames 0, 60, 600 (M3 gate 3) | not yet measured |
+| GX-3 | G-G1 | Image vs path-traced reference (static scenes): FLIP mean ≤ τ₁, p99 ≤ τ₂ | τ₁, τ₂ = **TODO** (B-ARCH-9) | tighter τ, **TODO** | tighter τ, **TODO** | a | l | Y (once τ is set) | B-ARCH-9 sets τ: 0 false positives and ≥ 95% defect detection on injected defects | not yet measured |
+| GX-4 | G-G1, G-G5 | Light leaks: interior/exterior irradiance ratio. Walls of 1, 2 and 3 voxels at every sub-cell offset, with floor and ceiling junctions (07 tested only a closed 1-voxel box) | ≤ 10⁻³ (07); < 10⁻³ (c-dest F10) | same | same | a | c, l | Y | B-L4+ | not yet measured |
+| GX-5 | G-G5 | GI after an edit: frames to within 10% of converged radiance, DS1 on SC2 | ≤ 30 | ≤ 20 | ≤ 15 | a | l (frames, not ms) | Y | B-L-correctness (M5 gate 2) | not yet measured |
+| GX-6 | G-G1 | Luminance flicker on a slow pan vs a 64-spp temporal reference | ≤ τ_f, **TODO** | same | same | a | l | Y (once τ_f is set) | 02's B8 flicker metric | not yet measured |
+| GX-7 | G-G7 | Path-trace mode: time to converge (FLIP against 4096 spp) | best effort | ≤ 10 s | ≤ 2 s | a, c | l (quality), g (time) | P | M8 | not yet measured |
+| GX-8 | G-G1, G-G5, G-G6 | Lighting correctness: VSRC, sky, froxels against a path-traced reference after convergence (furnace and energy tests; Cornell-like voxel box; SC1) | all: ≤ 5% mean error | all | all | a | l | Y | B-L-correctness (M5 gate 1) | not yet measured |
+| GX-9 | G-G5, G-P4 | VSRC update caps: destruction tile updates per frame; new-tile cap vs B-L14 p99 demand at the tier's maximum traversal speed | 4k tiles; ≥ 1.3× | 12k; ≥ 1.3× | 40k; ≥ 1.3× | a | c, l | Y | B-L5 / B-L8 / B-L14 | not yet measured |
+| GX-10 | G-G3, G-A3 | No authored textures or UVs: the material schema (04 §6.2) has no texture or UV field; texture/UV assets loaded per reference scene; `material_lint` (plausible albedo, metal F0, energy conservation; 04 §6.2) on every material table | all: 0 fields; 0 assets; 0 lint failures | all | all | a | c, l | Y | schema test; asset-load counter; `material_lint` | not yet measured |
+| GX-11 | G-G4 | Smooth surfaces: B-SMOOTH FLIP against a 4× supersampled reference and steps per ray, W-TG and W-RUB (SYN §3.2) | O7 rule decides the method (SYN §2.7); absolute threshold **TODO** | same | same | a | l | P: method choice Y; no absolute threshold | B-SMOOTH (M5 gate 4) | not yet measured |
+
+Notes:
+
+- GX-1 to GX-7 are [ALLOC r07 §2.2].
+- GX-1 is amended by D4, D19 and c-eng E4. Brick slots are not stable test outputs; compare after
+  decoding to world coordinates. The golden key in GX-2 is from c-eng E11.
+- Path-traced references cost 380–790 s per scene [EST c-eng E15]. They are nightly artifacts;
+  PR tests use 64–256 spp (c-eng E15).
+- GX-4 and GX-9: 04's caps are [ALLOC r04]; the 1.3× rule is [ALLOC D25]. On LOW at 20 m/s the
+  current new-tile cap is 85–103% used [MEAS c-gpu E4].
+- GX-8 is [ALLOC SYN §3.2].
+- **GX-10, GX-11 are verifier-added** (no criterion in the sources; §7 item 16). GX-10's 0
+  thresholds restate AGENTS.md §1 and 04 L8 ("no authored textures"); 04's albedo range is
+  0.02–0.9 [RECALLED r04]. GX-11's method rule is [ALLOC SYN §2.7]: adopt 02 N4 only if FLIP
+  improves by ≥ 15% at ≤ 10% more steps per ray.
+
+### 4.6 Determinism (G-E2)
+
+| Id | Goal | Metric | Threshold (all tiers) | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|
+| DT-1 | G-E2 | State-hash equality per lane per tick: 1, 2, 3, 7 workers (07: 1/2/4/8) × 10 runs × debug/release × `x86-64-v3`/AVX-512 builds; DS1–DS10, 10⁴ ticks | 100% equal; any mismatch fails CI | a | c | Y | B-DET-2 / B-SIMD-DET (M4 gate 4) | not yet measured |
+| DT-2 | G-E2 | Rewind and re-step every tick | no divergence | a | c | Y | CI mode | not yet measured |
+| DT-3 | G-E2 | Schedule fuzzing: randomised job order and steal seeds | no divergence | a | c | Y | 07 N4; B-DET-2 | not yet measured |
+| DT-4 | G-E2 | No GPU → simulation data path; audio never feeds simulation | none (static check plus test) | a | c | Y | lint and readback audit | not yet measured |
+| DT-5 | G-E2 | Cross-OS / cross-CPU same-binary determinism | stretch goal (07 §8.7 asks the owner) | a | g | N | Windows vs Linux replay; B-STR-8 for generators | not yet measured |
+| DT-6 | G-E2 | Independence from presentation and load, DS4 and DS5 headless: (i) no camera, another camera path, 20 interleaved `render.capture` calls; (ii) 1 and 2 cores stolen; (iii) 1, 2, 4 workers; (iv) LOW vs HIGH `SimProfile` | hash lanes equal across (i)–(iii); in (iv) they differ only when the profile differs | a | c | Y | B-DET-2 (c-eng E1) | not yet measured |
+| DT-7 | G-E2, G-P4 | Far edits and fixed-latency jobs with injected random I/O and generation latency, DS6 and cascading collapse, 1/2/4 threads | hash equality; due-tick misses counted; `sim_stall_ms` = 0 | a | c | Y | B-FAR-DET-1 (c-dest F4); c-skep M3 | not yet measured |
+| DT-8 | G-E2 | Static enforcement: `Instant::now` and `SystemTime::now` banned in simulation crates (clippy `disallowed-methods`); crate-graph test that simulation crates do not depend on render or camera types | 0 violations | a | c | Y | CI lint + crate-graph test (ADR 0002, 0003) | not yet measured |
+| DT-9 | G-E2 | Foundations: `dmath`, RNG and hash goldens across `x86-64-v3` and AVX-512 builds; `vx-jobs` ordered combine over 1,000 runs, 1–7 workers, schedule fuzzing | exact; 1 bit pattern | a | c | Y | M0 gates 2 and 3 | not yet measured |
+| DT-10 | G-M7, G-E2 | Generator determinism: serial vs parallel; between the two build targets | 0 mismatches | a | c | Y | M2 gate 1 (05's prototype: 0 mismatches over 9.4 M voxels [MEAS r05]) | not yet measured |
+
+DT-1 to DT-5 are [ALLOC r07 §2.2]. DT-1's worker counts and build variants are amended by SYN §3.2
+and R2. DT-6 to DT-10 are from c-eng E1, c-dest F4, c-skep M3 and SYN §6.
+
+### 4.7 AI-native development and tooling
+
+| Id | Goal | Metric | Threshold (all tiers) | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|
+| AI-1 | G-A4 | Runtime state reachable through VXP with a JSON Schema | 100% of registered types | a | c | Y | schema coverage test | not yet measured |
+| AI-2 | G-A1, G-A2 | Headless run and `render.capture` → PNG | works on lavapipe | a | l | Y | CI (M3: `vxe --headless`) | not yet measured |
+| AI-3 | G-A5 | Shader hot reload, edit → new pixels | ≤ 0.5 s | b | c, l | Y | timestamped | not yet measured |
+| AI-4 | G-A5 | Rust hot restart, edit → running, at 100 edited chunks | ≤ 3 s | b | c | Y | B-ARCH-7 (06) | not yet measured |
+| AI-5 | G-A6 | Runtime with network disabled and no AI calls | runs | a | c | Y | network-namespace test | not yet measured |
+| AI-6 | G-A2 | Benchmark provenance: every number in `docs/benchmarks/` has provenance JSON (command, machine, commit, date; AGENTS.md rule 1), plus `exit_status`, `stderr_tail`, `artifact_exists`; pipelines use `pipefail`; non-zero exit or missing artifact means no result | 100% | a | c | Y | lint (c-eng E6) | not yet measured |
+| AI-7 | G-A2, G-A4 | A VXP JSONL session replays DS4; hash-lane bisection of an injected divergence | identical state hashes; located to the exact tick and subsystem | a | c | Y | M7 gates 1, 2 | not yet measured |
+| AI-8 | G-A2 | Every criterion with Where = c runs in CI with work meters asserted | 100% | a | c | Y | M7 gate 3 | not yet measured |
+
+AI-1 to AI-6 are [ALLOC r07 §2.2]; AI-6 is extended by c-eng E6. AI-7 and AI-8 are SYN §6 M7 gates.
+
+### 4.8 Game development
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GM-1 | G-M4 | Navigation query p99; repair after a 2.5 m blast (core-ms) | ≤ 1 ms; ≤ 5 ms (07). Benchmark gate: HPA* ≤ 0.5 ms; repair ≤ 2.5 ms (SYN) | same | same | a, b | c | P: unvalidated (CAL-1) | B-NAV-1/2 on DS1 in W-CITY | not yet measured (06 prototype: HPA* query 0.39–0.48 ms; repair after a 1.5–2.5 m blast 2.4 ms mean, 4.4 ms max [MEAS r06]) |
+| GM-2 | G-M2 | 100 animated voxel characters, GPU ms | — | ≤ 1.5 ms | — | c | g (correctness on l) | N | B-ANIM-1 | not yet measured |
+| GM-3 | G-M6 | Genre templates of 06 §6.11 (FPS, RPG, RTS/colony, survival/building, vehicles), each a game crate plus data: engine-crate changes needed; headless replay per template | 0 changes; each replay runs with equal hash lanes on repeat | same | same | a | c | Y | crate-graph test; headless replay | not yet measured |
+
+Notes:
+
+- GM-1 and GM-2 are [ALLOC r07 §2.2]. The SYN gate values are [ALLOC SYN §3.2].
+- The two GM-1 sources disagree (§7 item 8). 07's ≤ 5 ms repair bound sits above 06's 4.4 ms
+  max; SYN's ≤ 2.5 ms sits just above 06's 2.4 ms mean, and the max already exceeds it.
+- **GM-3 is verifier-added** (§7 item 16); 06 §6.11 states the genre list but no criterion.
+- Other game goals map to criteria in other groups (§5).
+
+### 4.9 Audio (G-M5, AGENTS.md rule 9; ruling R4: c-aud §8 governs)
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| AU-1 | G-M5 | Audio underruns over 30 min of DS5 at 48 kHz | 0 | 0 | 0 | a (Ir), c | c (Ir), g | P | B-AUD-OBJ (M6 gate 1); soak on hardware | not yet measured |
+| AU-2 | G-M5 | Audio callback time, p99.9, at the tier's voice counts | ≤ 50% of the quantum, on the reference low-tier CPU | same | same | b, c | c (rel.), g | P | G-BUDGET (c-aud §8.9) | not yet measured |
+| AU-3 | G-M5 | Objective QA: report 10 §4.2 gates as amended by c-aud §8.9 (table below) | all gates pass on every reference scene | same | same | a | c | Y | `vx-audio-qa`; B-AUD-OBJ | not yet measured |
+| AU-4 | G-M5 | Physical accuracy: modes vs FEM; BEM radiation; clicks; underruns. 08's object set + DS5 (14k events/s ensemble) | modes within 2%; BEM within 1 dB; 0 clicks; 0 underruns over 30 min | same | same | a | c | Y | B-AUD-OBJ (M6 gate 1) | not yet measured |
+| AU-5 | G-M5, G-P6 | Audio CPU (synthesis + propagation + render), core-ms per 16.67 ms, DS5 and SC5 | ≤ 10.8 (LOW units) | ≤ 22.5 | ≤ 51.7 | a, b | c | P: unvalidated (CAL-1) | B-AUD-CPU (M6 gate 2) | not yet measured |
+| AU-6 | G-M5 | Constant-latency scheduling: onset sample − (t_event·fs + L_sched), L_sched = 1 tick + 1 render quantum (≈ 19.3 ms at 60 Hz and 128 frames); event reaches the output a constant ≤ 2 audio buffers after its epoch | 0 samples, or ≤ 1 when sub-sample interpolated | same | same | a | c | Y | G-SCHED | not yet measured |
+| AU-7 | G-M5, G-E2 | Determinism: the render is a pure function of event stream, listener path and tier config; real-time tier decisions vs offline render | identical | same | same | a | c | Y | G-LOD-DET | not yet measured |
+| AU-8 | G-M5, G-P5 | Audio memory: fixed pools, no allocation in the callback | ≤ 64 MB budget (c-aud §8.8); RAM allocation 0.15 GB | 0.25 GB | 0.5 GB | a | c | Y | pool counters | not yet measured (c-aud estimate ≈ 50 MB) |
+| AU-9 | G-M5 | Rule 9 artefacts: rendered WAVs, stems and objective reports under `docs/audio/`; no AI-generated assets; every reference scene passes every gate with zero loaded clips | 100% | same | same | a | c | Y | G-ZERO; M6 gate 3 | not yet measured |
+| AU-10 | G-M5 | Owner gate, blind real-vs-synthetic 2AFC per category. Pass: one-sided 95% Clopper–Pearson upper bound on pooled accuracy ≤ 0.65. A category also fails if any expert scores ≥ 12/16. Panel ≥ 8 listeners incl. ≥ 3 audio professionals; sessions ≤ 30 min | ≤ 118 / 200 correct (also ≤ 93 / 160; ≤ 193 / 320) | same | same | c | h | N: needs listeners and the recording programme (owner dependencies, R4) | B-2AFC (M9) | not yet measured |
+| AU-11 | G-M5 | Supporting listening tests: MUSHRA-lite; material identification; scene plausibility (MOS) | no significant regression; ≥ 80% material ID; MOS not lower than recorded foils by > 0.5 [ASSUMPTION] | same | same | c | h | N | c-aud §8.10.2 | not yet measured |
+
+Notes:
+
+- AU-1 and AU-2 are [ALLOC r07 §2.2], restated by c-aud §8.9 G-BUDGET.
+- 07 states 256-frame buffers and "2.67 ms". 09 and c-aud §8.5 use a 128-frame quantum. The
+  quantum is unresolved (§7 item 9).
+- AU-4 and AU-5 are [ALLOC SYN §3.2]; AU-5 derives from c-aud §8.6 [ESTIMATE/ASSUMPTION].
+- AU-6 is c-aud §8.5 with the SYN §5.1 latency contract [ALLOC]. AU-7 is c-aud §8.1 and §8.5.
+- AU-8's RAM allocation is [ALLOC SYN §5.4].
+- AU-10 is c-aud §8.10.1 [DERIVED with scipy, c-aud] and D33. AU-11 is c-aud §8.10.2.
+- Report 10's QA layers: L1 white-box invariants, L2 black-box metrics, L3 human listening (not
+  the loudness gates L1′ / L2 / L3 in the table below). The AU-3 table mixes L1 checks (e.g. T1, O1,
+  E4) and L2 checks; AU-10 and AU-11 are L3. Report 10 §1: "A commit needs L1+L2; a milestone
+  needs L3."
+
+**AU-3 gate table** (10 §4.2, amended by c-aud §8.9; thresholds as the sources state them, several
+[ASSUMPTION] until ABX-calibrated per c-aud §8.10.2):
+
+| Gate | Pass | Gate | Pass |
+|---|---|---|---|
+| P1 | ≤ −1.0 dBTP | T1 / T2 / T3 | ±1% / ±5% (η ≤ 0.05), ±10% otherwise / ±5% |
+| P2 | 0 clipped samples | S1 / S2 | ≤ 0.9 / ≤ 0.5 |
+| P3 | 0 NaN / Inf / subnormal | S3′ (replaces S3) | recorded corpus 5–95% range ± 20% [ASSUMPTION] |
+| D1 / D2 | ≤ −80 dB / ≤ −80 dBFS | O1 / O2 | ±10% / ±3 dB |
+| N1 | 0, or ≤ −120 dBFS | R1 / R2 | ≥ 3 dB for ≥ 90% of pairs / bit-identical |
+| C1 / C2 / C3 | 0 / 0 / ≤ −90 dB or fade ≥ 5 ms | V1 / V2 | ±10% / ±1.5 dB |
+| Z1 / Z2 | ≤ −80 dB / ≤ −55 dB | E1 / E2 / E3 / E4 | 1 ± 1e-6 / ≤ 1 / ≤ 0.5 dB / residual < 2% |
+| A1 / A2 / A3 | ≤ −60 dB / 0 / ≤ −50 dB | X1 / X2 | identical / ≤ 48 samples |
+| L1′ (replaces L1) | ±1.5 dB per event; slope within ±1 dB/doubling of white-box | L2 / L3 | ≤ 6 LU / ± 2 LU |
+| G-CONTACT | 0 violations | G-EV | identical f32 value (audio e(v) = physics e(v)) |
+| G-INSITU | ±20% [ASSUMPTION] | G-PROXY | median f₁ ratio 1.00 ± 0.03; mode-count ratio ≥ 0.95 |
+| G-ENS | rate ±10%; band energy ±1.5 dB | G-BOUNCE | ±2% |
+| G-IMPORT | 0 failures | G-ZERO, G-SCHED, G-LOD-DET, G-BUDGET | see AU-9, AU-6, AU-7, AU-2 |
+
+The metric definitions are in 10 §4.2 and c-aud §8.9.
+
+### 4.10 Engineering
+
+| Id | Goal | Metric | Threshold (all tiers) | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|
+| EN-1 | G-E5 | Clean `cargo build --workspace`, dev profile (opt 1, deps opt 3), this 4-vCPU VM | ≤ 120 s, **provisional**: to be re-fixed after B-COMP-2 (c-eng E5) | b | c | Y | B-COMP-1 (07): `--timings`, 3 samples on an idle VM | not yet measured (B-0001 covers candidate crates only, see note) |
+| EN-2 | G-E5 | Incremental: leaf-body edit → test binary; `vx-core` signature edit | ≤ 3 s; ≤ 30 s | b | c | Y | B-COMP-1; B-ARCH-3 | not yet measured |
+| EN-3 | G-E5 | `cargo test --workspace`; `cargo clippy --workspace -D warnings` | ≤ 5 min; ≤ 2 min | b | c | Y | CI timer (M0 gate 1 requires both to pass) | not yet measured |
+| EN-4a | G-E3, G-E1, G-E6 | Direct third-party dependencies, each justified in `docs/DEPENDENCIES.md` | ≤ 8 [ALLOC c-eng E5], **provisional** (§7 item 14) | a | c | Y | `cargo tree` lint | not yet measured (DEPENDENCIES.md approves 1 crate, glam) |
+| EN-4b | G-E3, G-E5 | Clean-build CPU-seconds of the third-party closure (`cargo build --timings`) | ≤ budget, **TODO** (B-COMP-2) | a, b | c | Y | B-COMP-2 | not yet measured |
+| EN-4c | G-E3 | Transitive crate count per target (Linux, Windows, macOS) | reported; growth flagged in CI | a | c | Y | `cargo tree --target` | not yet measured |
+| EN-5 | G-E5 | Layering: `cargo test -p <any simulation crate>` builds neither wgpu nor winit; presentation crates never depend on `vx-sim`; edges only as in ARCHITECTURE §3 | 0 violations; leaf edit ≤ 1 s (SYN B-ARCH-3, metric **TODO**, §7 item 10) | a | c | Y | B-ARCH-3 (M3 gate 4); crate-graph test | not yet measured |
+| EN-6 | G-E4 | `unsafe` only in `*_unsafe.rs` modules (named crates: vx-gpu, vx-audio-out, vx-platform, vx-jobs); `// SAFETY:` on every block; tests per module; Miri where possible | 0 violations | a | c | Y (Miri not installed [MEAS c-eng E8]) | `clippy::undocumented_unsafe_blocks` = deny (Cargo.toml); module lint | not yet measured |
+| EN-7 | G-E5 | No proc-macro crates in L0–L2 | 0 | a | c | Y | crate-graph test | not yet measured |
+| EN-8 | G-E1, G-E6 | Workspace source is Rust (shaders WGSL); no third-party crate replaces an item on ADR 0003 §3's built-in-house list (06 §1 item 9) without an ADR | 0 violations | a | c | Y | crate-graph test; `docs/DEPENDENCIES.md` review | not yet measured |
+
+Notes:
+
+- EN-1 to EN-3 are [ALLOC r07 §2.2].
+- **EN-1 is at risk:** the wgpu closure alone used 240–268 CPU-s for a clean dev build and 135 for
+  release [MEAS c-eng E5].
+- B-0001 measured candidate crates in isolation on this VM (2026-12-15, rustc 1.97.0, one noisy
+  sample, upper bounds): wgpu 31 at 86 crates, 29.7 s clean debug and 60.3 s clean release; winit
+  0.30 at 83 crates, 26.0 s / 41.4 s [MEAS B-0001]. Neither is a workspace measurement.
+- **EN-4 (≤ 60 unique crates, 07) is replaced, provisionally,** by EN-4a–c (c-eng E5). SYN does
+  not decide this (ADR 0003; §7 item 14). wgpu + glam alone is 83
+  crates on Linux and 95 on Windows; adding winit makes 150 on Linux and 270 across all targets
+  [MEAS c-eng E5].
+- 06 A1 states other compile budgets: leaf rebuild + relink ≤ 2 s, core ≤ 10 s, clean ≤ 3 min,
+  `cargo check` of one crate ≤ 1 s [ALLOC r06]. The lead must reconcile them with EN-1, EN-2 and
+  B-ARCH-3 (§7 item 10).
+- EN-6: AGENTS.md §3 says Miri is available; c-eng E8 found it is not installed here.
+- **EN-8 is verifier-added** (§7 item 16): G-E1 and G-E6 are policy goals with no metric in the
+  sources.
+
+---
+
+## 5. Goal coverage
+
+| Goal | Criteria | Gap |
+|---|---|---|
+| G-P1 | PF-1, PF-2, PF-3, PF-4, PF-5, PF-11, ME-5 | — |
+| G-P2 | PF-7, ME-3, DE-4 | — |
+| G-P3 | PF-7, PF-8 | — |
+| G-P4 | DE-1, DE-2, DE-3, DE-6, DE-7, PF-9, PH-4, GX-9, DT-7 | — |
+| G-P5 | ME-1 to ME-4, PF-8, AU-8 | — |
+| G-P6 | PF-1, PF-3, PF-4, PF-6, PF-9, PF-10, PF-11 | "Fully exploits high-end" has only PF-6's HIGH value; the 8 → 16 core run needs hardware |
+| G-P7 | ST-1 to ST-4, ST-6 | — |
+| G-P8 | Tier definitions (§1.2) | Reference PCs for M8 are an owner dependency (07 §8.7) |
+| G-G1 | GX-3, GX-6, GX-8, PF-12 | "Elden-Ring-class" has no direct metric; GX-3 τ values are **TODO** (B-ARCH-9). The per-tier GI quality gap is an open owner question (07 §8.7) |
+| G-G2 | GX-1, PF-11 | — |
+| G-G3 | GX-10 (verifier-added) | GX-10 needs lead confirmation (§7 item 16) |
+| G-G4 | GX-11 (verifier-added) | O7 (B-SMOOTH) decides the method; no absolute threshold in the sources (§7 item 16) |
+| G-G5 | GX-4, GX-5, GX-8, GX-9, PF-12 | — |
+| G-G6 | GX-8 (sky, froxels), PF-12 | **TODO:** no quality criterion for weather or clouds |
+| G-G7 | GX-7 | — |
+| G-D1 | DE-4 (removal only) | **TODO:** fill, `ExtractFragment` and N3 insertion rates (c-dest F14) |
+| G-D2 | PH-4, PH-5, PH-8, DE-6 | — |
+| G-D3 | DE-5, DE-8, PH-3, PH-7, PH-9 | N_L2 is **TODO** (ADR 0012) |
+| G-D4 | PH-3 | **TODO:** no criterion for material-specific fracture patterns or deformation |
+| G-D5 | PH-8, ST-5 | — |
+| G-D6 | PH-6 | Smoke has no simulation criterion; GPU cost only (PF-5 particles/water/smoke row) |
+| G-D7 | PH-1, PH-2 | PH-2 tolerance conflict (§7 item 5) |
+| G-D8 | DE-2, DE-7 (edits in general) | **TODO:** no fill or construction throughput criterion (c-dest F14) |
+| G-A1 | AI-2, AI-7 | — |
+| G-A2 | AI-2, AI-6, AI-7, AI-8 | — |
+| G-A3 | DT-10, GX-10 (verifier-added) | GX-10 runs 04's `material_lint` (albedo 0.02–0.9 [RECALLED r04]); no other material-authoring criterion |
+| G-A4 | AI-1, AI-7 | — |
+| G-A5 | AI-3, AI-4 | — |
+| G-A6 | AI-5 | — |
+| G-M1 | ST-1, ST-2, PF-8 | — |
+| G-M2 | GM-2 | No CPU-side animation criterion |
+| G-M3 | ST-5, PH-1 (across reload), DT-1 | — |
+| G-M4 | GM-1 | Crowd scale (B-NAV-2, 10³–10⁴ agents [r06]) has no threshold |
+| G-M5 | AU-1 to AU-11 | AU-10 and AU-11 need humans and recordings |
+| G-M6 | GM-3 (verifier-added) | GM-3 needs lead confirmation (§7 item 16) |
+| G-M7 | DT-10 | — |
+| G-E1, G-E6 | EN-4a, EN-8 (verifier-added) | Policy goals; EN-8 needs lead confirmation (§7 item 16) |
+| G-E2 | DT-1 to DT-10, GX-1, GX-2, AU-7 | — |
+| G-E3 | EN-4a, EN-4b, EN-4c | EN-4a–c provisional (§7 item 14); EN-4b budget **TODO** |
+| G-E4 | EN-6 | Miri not installed here |
+| G-E5 | EN-1, EN-2, EN-3, EN-5, EN-7 | EN-1 provisional |
+
+---
+
+## 6. What agents in this container can verify
+
+| Verdict here | Criteria |
+|---|---|
+| **Y**: full pass/fail here | PF-7, PF-8, PF-10; ME-2, ME-3, ME-4, ME-5; ST-1, ST-5; DE-2, DE-3, DE-5, DE-6, DE-7; PH-1, PH-2, PH-3, PH-4, PH-6, PH-8; GX-1, GX-2, GX-4, GX-5, GX-8, GX-9, GX-10 (and GX-3, GX-6 once τ is set); DT-1 to DT-4, DT-6 to DT-10; AI-1 to AI-8; GM-3; AU-3, AU-4, AU-6, AU-7, AU-8, AU-9; EN-1 to EN-8 |
+| **P**: proxy or VM half here; final verdict needs CAL-1 factors or hardware | PF-3, PF-4, PF-6, PF-9; ME-1; ST-2, ST-3, ST-6; DE-4, DE-8; PH-5, PH-7, PH-9; GX-7, GX-11; GM-1; AU-1, AU-2, AU-5 |
+| **N**: real hardware or humans only | PF-1, PF-2, PF-5, PF-11, PF-12; ST-4; DE-1; DT-5; GM-2; AU-10, AU-11 |
+
+Order of first runs here: SYN §3.2 priority 1 (CAL-1 VM half, B-ISA, B-DET-2, B-ORACLE-1,
+B-GOLD-1+), then priority 2.
+
+---
+
+## 7. Open items for the lead (contradictions and gaps in the sources)
+
+1. **Capacity formula.** SYN §5.3 uses (cores − 1); SYN §5.1 and 06 use W = cores − 2; B-TICK
+   uses W = 2 on LOW. c-eng E9 recommends one formula W × T × u, with W from 06's thread plan and
+   u from B-PAR-1.
+2. **CAL-1 units.** SYN §5.3 states every column "in LOW units", but CAL-1 produces a factor per
+   tier. Should MID and HIGH budgets be in MID and HIGH units?
+3. **ST-1 vs the LOW speed cap.** ST-1 requires 0 holes at ≤ 40 m/s on every tier. SYN §5.3 adds a
+   LOW traversal speed cap, unvalued, and c-gpu E4 found the VSRC new-tile cap saturated at 20 m/s
+   on LOW.
+4. **DE-5 N_L2** and **DE-7 K** need values (ADRs 0012 and 0010).
+5. **PH-2:** ≤ 0.1%/s (07) vs ≤ 1% of system KE per simulated second (03 §6.6). 07 §8.7 also
+   lists PH-2's tolerance as an owner question.
+6. **PH-3:** 07's HIGH ±10% is tier-dependent and conflicts with R1. This file keeps ±15% for the
+   default `SimProfile`.
+7. **PH-4:** 03's tier body budgets (450 / 900 / 2,300) are read as capacities under R1. The
+   default `SimProfile` body cap has no value yet.
+8. **GM-1:** 07 (query ≤ 1 ms; repair ≤ 5 ms) and SYN B-NAV (query ≤ 0.5 ms; repair ≤ 2.5 ms)
+   disagree. 06 measured repair at 2.4 ms mean and 4.4 ms max, so SYN's bound fails on the max
+   unless it is meant as a mean.
+9. **Audio quantum:** 256-frame buffers (07 AU-1) vs a 128-frame quantum (09, c-aud §8.5). It
+   changes the ms value of AU-2.
+10. **Compile budgets:** EN-1 / EN-2 (07), B-ARCH-3 "leaf edit ≤ 1 s" (SYN, metric not defined) and
+    06 A1 disagree. B-COMP-2 should run before EN-1 and EN-4b are fixed (c-eng E5).
+11. **LOW-iGPU:** c-skep M6's split of LOW into LOW-dGPU and LOW-iGPU is not adopted by SYN.
+12. **Goals without criteria:** G-G6 (weather and cloud quality), G-D4 (fracture patterns), G-D8
+    (fill and construction throughput), and GX-3 / GX-6 τ values (§5). G-G3, G-G4, G-A3, G-M6,
+    G-E1 and G-E6 now rest only on verifier-added criteria (item 16).
+13. **Owner questions from 07 §8.7:** refresh rates, whether DT-5 is required, the per-tier GI
+    quality gap, the 1 cm voxel target, PH-2's tolerance, and who supplies the M8 hardware.
+14. **EN-4a–c** carry c-eng E5's proposal, which SYN does not adopt (ADR 0003 Follow-ups). They
+    are provisional until the lead accepts or replaces them.
+15. **9 MiB LL geometry** (§1.6, PH-7): cachegrind accepts 9 MiB at 9-way and rejects 16-way and
+    12-way (ADR 0004). M0 gate 4 and B-ST-1 must state the geometry.
+16. **Verifier-added criteria** GX-10, GX-11, GM-3 and EN-8 fill goals that had none. They use no
+    new numbers (0 thresholds, SYN §2.7's O7 rule, or **TODO**). The lead confirms or removes
+    them.

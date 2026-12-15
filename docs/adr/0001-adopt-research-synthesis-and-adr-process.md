@@ -84,8 +84,8 @@ Evidence tags and abbreviations (SYN, c-gpu, c-dest, c-eng, c-skep, c-aud, rNN) 
 
 ## Verification
 
-- Every D1–D33 and O1–O13 is owned by exactly one ADR (README maps); a reviewer checks the maps
-  against SYN §1–§2.
+- Every D1–D33 and O1–O13 has exactly one primary owning ADR (README maps; secondary ADRs that
+  apply a decision are listed separately); a reviewer checks the maps against SYN §1–§2.
 - Every milestone exit gate in SYN §6 that names an ADR points to an existing file in this
   directory.
 - Every number in `docs/adr/` carries an evidence tag and a source (AGENTS.md rule 1).

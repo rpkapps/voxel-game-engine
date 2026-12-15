@@ -1,0 +1,852 @@
+# ARCHITECTURE.md: engine architecture and subsystem contracts
+
+- **Status:** adopted with [ADR 0001](adr/0001-adopt-research-synthesis-and-adr-process.md)
+  (2026-12-15). The basis is `docs/research/SYNTHESIS.md` (SYN): consensus decisions D1–D33 are
+  accepted, O1–O13 keep their defaults until their experiments decide, and the crate layout (SYN §4)
+  and roadmap M0–M9 (SYN §6) are adopted.
+- **Changes** need an ADR (AGENTS.md rule 5). The contract crates (§5) freeze at the end of M1;
+  the cross-subsystem interfaces are in §6.
+- **Acceptance criteria** are in [ACCEPTANCE.md](ACCEPTANCE.md). Criterion ids (PF-1, DE-5, …) refer to it.
+- **Evidence tags** are as in ACCEPTANCE.md. All budgets in §8 are allocations [ALLOC] or estimates
+  [EST]/[ESTIMATE]. **Nothing in the engine has been measured yet.**
+- **TODO** marks anything the sources do not yet specify. Each TODO names the ADR or benchmark
+  that must close it.
+
+**Lead-architect rulings** (ADR 0001), binding on everything below:
+
+| Id | Ruling |
+|---|---|
+| R1 | Simulation outcome never depends on tier, machine load, camera or wall clock (D2, c-eng E1). Tiers change presentation parameters only. `SimProfile` values are fixed per game or world and recorded in saves. |
+| R2 | The benchmark/CI baseline is `x86-64-v3` (AVX2 + BMI2 + FMA available to the compiler). Simulation code must not rely on FMA contraction; Rust never contracts implicitly. AVX-512 builds are an equivalence-tested variant. Valgrind gates run on `x86-64-v3` builds. |
+| R3 | GPU workgroups are 64 invocations; screen-space kernels use 8×8 (D22). |
+| R4 | Audio follows c-aud §8 (`critiques/audio-realism.md`), which supersedes conflicting parts of reports 08–10. The human 2AFC gate and the recording programme are owner dependencies. |
+| R5 | ADR 0001 is "Adopt the research synthesis and the ADR process". |
+
+---
+
+## 1. Goals → design
+
+| Goal (AGENTS.md §1; ids from ACCEPTANCE §3) | Design decisions | Main crates | Criteria |
+|---|---|---|---|
+| G-P1 runtime performance | Trace-first compute rendering, no near-field meshing (D15); P0–P7 frame (D17); wgpu on one queue (D16); 64-invocation workgroups with the B-ISA register gate (D22, R3); main thread limited to orchestration (SYN §5.3) | vx-render, vx-gpu, vx-raycast | PF-1–PF-5, PF-10, PF-11 |
+| G-P2 cm-scale voxels | 2.5 cm voxels, B8P 8³ bricks, 512-bit N2 occupancy, u16 palette, rank-compacted indices (D11): 1.1–2.9 B per surface voxel [MEAS r01] | vx-voxel | ME-3, PF-7, DE-4 |
+| G-P3 billions of voxels | 64³ chunks; clipmap LOD bricks (O2 default); seed + journal (D5); no memory proportional to world size | vx-world, vx-lod, vx-gen, vx-io | PF-7, PF-8 |
+| G-P4 frame rate under destruction | Edit admission and slicing (D13); one immutable epoch per tick (D10); per-brick copy-on-write (D12); work meters (D8); staged structural analysis with a latency class (D28); VSRC caps sized for destruction (D25); fixed-latency jobs | vx-world, vx-struct, vx-epoch, vx-jobs | DE-1–DE-3, DE-6, DE-7, PF-9 |
+| G-P5 minimal RAM/VRAM | B8P; TLSF / OffsetAllocator segments, overhead 1.5–3.4% vs buddy 44–46% [MEAS r05]; zstd-3 per 256³ region, 2.9–5.2× [MEAS r05]; O(Δ) residency (D14) | vx-world, vx-io | ME-1–ME-4 |
+| G-P6 low end to high end | One algorithm per feature, scaled by parameters (D18); tier presets through `LodPolicy` (D20); one `SimProfile` for all tiers (R1) | vx-lod, vx-render, vx-light | PF-1, PF-6, PF-9 |
+| G-P7 loading and streaming | Chunk-local deterministic generator (D5); LOD0 production (O3); O(Δ) residency; staging ring with a µs budget (D21) | vx-gen, vx-io, vx-world, vx-gpu | ST-1–ST-6 |
+| G-G1 lighting and atmosphere | VSRC (D24); GPU sun depth map plus near shadow rays (O8); Hillaire sky, Nubis-style clouds, froxel fog, AgX (D26) | vx-light | GX-3, GX-5, GX-8, PF-12 |
+| G-G2 voxel-native geometry | Trace-first (D15); bodies as OBB proxies that march their brick sets (D17) | vx-render, vx-raycast | GX-1 |
+| G-G3 no textures or UVs | 32 B procedural material record; per-voxel `pcg3d` variation; procedural noise and weathering (04 §6.2) | vx-material | GX-10 (verifier-added) |
+| G-G4 smooth surfaces | O7: normals from the occupancy gradient by default; 02 N4 dual-grid trilinear surface only if B-SMOOTH passes (ADR 0005) | vx-render | GX-11 (verifier-added) |
+| G-G5 dynamic GI | VSRC with budgeted tile updates, light-change regions first (D24, D25) | vx-light | GX-4, GX-5, GX-9 |
+| G-G6 weather and volumetrics | Clouds and froxels (D26); weather state as deterministic simulation output (04 §6.7) | vx-light, vx-sim | GX-8, PF-12; weather/cloud quality TODO |
+| G-G7 path tracing | Path-trace mode, also the source of golden references (`render.pathtrace_ref`) | vx-render, vx-light | GX-7 |
+| G-D1 everything destructible | CPU-authoritative edits on B8P (D1, D13); no GPU edit operators (D23) | vx-world | DE-4 |
+| G-D2 physics-driven destruction | TGS-Soft rigid bodies with voxel point shells (D29); fracture from structural failure; N3 bake (D30) | vx-rigid, vx-struct | PH-4, PH-5, PH-8 |
+| G-D3 structural integrity | Brick-component graph (D27); L0 → L1 → L1.5 → L2 with certificates (D28) | vx-struct | DE-5, DE-8, PH-3, PH-7, PH-9 |
+| G-D4 material-specific fracture | `PhysMaterial` with fracture pattern and grain (03 §6.2) | vx-struct, vx-material | PH-3; TODO |
+| G-D5 persistent rubble | N3 bake into the world; snapshots hold full simulation state (c-dest F7) | vx-struct, vx-io, vx-sim | PH-8, ST-5 |
+| G-D6 water, fire, smoke, granular | Integer granular CA on 10 cm cells; integer virtual-pipe water; fire on a 40 cm grid (D29); moving-matter rendering is O12 | vx-fields | PH-6 |
+| G-D7 conservation | Exact integer mass ledger; energy ledger (D29, 03 §6.6) | vx-fields, vx-struct, vx-world | PH-1, PH-2 |
+| G-D8 construction | `EditOp::Fill` through the same admission path (01 §6.12, ADR 0010) | vx-voxel, vx-world | DE-2, DE-7 (edits in general); throughput TODO |
+| G-A1 no editor | VXP is the only control surface (D9); headless `vxe` | vx-ctl, vxe | AI-2, AI-7 |
+| G-A2 autonomous testing | Sessions are replays; per-subsystem hash lanes (D9); work meters in CI (D8); scenario runner; benchmark records | vx-test, vx-bench | AI-6–AI-8 |
+| G-A3 procedural models and materials | Generator programs (SDF, grammar, L-system); JSON material tables | vx-gen, vx-material | DT-10, GX-10 |
+| G-A4 machine-readable inspection | `vx-reflect` schemas for every type; one stats registry with dotted names (c-eng E14) | vx-reflect, vx-trace, vx-ctl | AI-1 |
+| G-A5 hot reload | WGSL preprocessor hot reload; JSON config and material reload; snapshot-based hot restart (06) | vx-gpu, vx-material, vx-sim | AI-3, AI-4 |
+| G-A6 no AI at runtime | VXP compiled out of release builds unless opted in; MCP shim optional (D9, 06) | vx-ctl, vx-mcp | AI-5 |
+| G-M1 seamless open worlds | Clipmap streaming with toroidal tables | vx-world, vx-lod | ST-1, ST-2 |
+| G-M2 animated characters | Characters as bone fragments (06); OBB proxies (D17) | vx-anim, vx-render | GM-2 |
+| G-M3 persistent worlds | Seed + command journal + checkpoints (D5, ADR 0017) | vx-io, vx-sim | ST-5 |
+| G-M4 navigation through destruction | Column walk masks, HPA*, flow fields, blast repair (SYN §4.2) | vx-nav, vx-space | GM-1 |
+| G-M5 environmental audio | c-aud §8 (D31–D33, R4) | vx-audio* | AU-1–AU-11 |
+| G-M6 multiple genres | Typed entity tables and scripts (06) | vx-entity, vx-sim | GM-3 (verifier-added) |
+| G-M7 procedural worlds | Chunk-local generator (D5) | vx-gen | DT-10 |
+| G-E1, G-E6 Rust first, from scratch | std-first crates; own JSON, PNG, WAV, job system and audio backends (SYN §4.2) | all | EN-4a, EN-8 (verifier-added) |
+| G-E2 determinism | D1–D5, R1, R2 | vx-core, vx-jobs, vx-sim | DT-1–DT-10 |
+| G-E3 minimal dependencies | wgpu, winit and zstd confined to one crate each (D7) | vx-gpu, vx-platform, vx-io | EN-4a–c |
+| G-E4 memory safety | `unsafe` only in `*_unsafe.rs` in four named crates (SYN §4.1) | vx-gpu, vx-audio-out, vx-platform, vx-jobs | EN-6 |
+| G-E5 fast compilation | Small crates in strict layers (D7): leaf rebuild 0.46–0.56 s vs 1.7–2.0 s monolith [MEAS r06] | all | EN-1–EN-3, EN-5 |
+
+---
+
+## 2. Layers
+
+```
+L4 apps         vxe (runner: headless, VXP, replay)      vxctl (VXP CLI)      vx-mcp (optional shim)
+                 |
+L3 edges/tools  vx-platform (winit)  vx-ctl (VXP server)  vx-test  vx-audio-qa  vx-bench
+                 |
+L2 simulation   vx-world  vx-struct  vx-rigid  vx-fields  vx-nav  vx-anim  vx-entity
+                     \________________________________________________________/
+                                              vx-sim  (tick, SimProfile, replay, hash lanes)
+                                                 | publishes epochs (one way)
+                                                 v
+L2 presentation vx-gpu (wgpu) -> vx-light -> vx-render
+                vx-audio-synth   vx-audio-prop   vx-audio-out  -> vx-audio
+                 |  (presentation depends on contracts only, never on vx-sim)
+L1 contracts    [vx-voxel]  [vx-lod]  [vx-epoch]  [vx-material schema]
+L1 shared       vx-raycast (CPU twin)  vx-space  vx-io (zstd)  vx-gen  vx-jobs
+L0 foundations  vx-core (glam)  vx-json  vx-reflect  vx-trace  vx-image  vx-wav
+```
+
+Legend:
+
+- `[ ]` marks a contract crate: frozen at the end of M1, changed only by an ADR.
+- In the presentation rows, `A -> B` means B depends on A: `vx-render` depends on `vx-light`, which
+  depends on `vx-gpu`.
+- The vertical arrow under `vx-sim` is data flow (epochs through `vx-epoch`), not a crate
+  dependency.
+- Full edges are in §3.
+
+**Rules** (SYN §4.1; [ADR 0003](adr/0003-workspace-layering-and-dependency-policy.md)):
+
+1. Dependencies point downward. Edges inside one layer are allowed only as listed in §3, and the
+   graph must be acyclic (ADR 0003). Simulation crates never depend on presentation crates.
+2. Presentation crates depend on the contracts `vx-epoch`, `vx-voxel` and `vx-lod`, never on `vx-sim`.
+3. Heavy external dependencies sit at the leaves, one crate each:
+   - wgpu in `vx-gpu` only;
+   - winit in `vx-platform` only;
+   - zstd in `vx-io` only.
+
+   `cargo test -p <any simulation crate>` never compiles wgpu or winit (B-ARCH-3, EN-5).
+4. A contract change rebuilds every dependent; the ADR records the cost. A 12-crate cascade took
+   ≈ 1 s on synthetic code [MEAS r06].
+5. No proc-macro crates in L0–L2. `unsafe` only in `*_unsafe.rs` modules with `// SAFETY:` comments,
+   concentrated in `vx-gpu`, `vx-audio-out`, `vx-platform` and `vx-jobs` (AGENTS.md rule 7).
+6. Each crate owns its oracle tests: optimised path against a reference (AGENTS.md rule 3).
+   Benchmarks use `vx-bench`.
+7. Determinism lints apply to simulation crates: `Instant::now` / `SystemTime::now` are banned
+   through clippy `disallowed-methods`, and a crate-graph test keeps render and camera types out
+   (c-eng E1; [ADR 0002](adr/0002-determinism-contract.md)).
+
+---
+
+## 3. Crates
+
+**Tracks** (SYN §4.3), used as owner tracks below:
+
+| Track | Scope |
+|---|---|
+| F | foundations (M0) |
+| C | contracts and CPU twin (M1) |
+| 1 | world and streaming |
+| 2 | destruction |
+| 3 | render |
+| 4 | audio |
+| 5 | tooling |
+| — | no track assigned by SYN (§11 item 14) |
+
+**Status** (docs/STATUS.md; checked 2026-12-15):
+
+- The 8 foundation crates exist as skeletons (each `src/lib.rs` is 3 lines). M0 implementation is in
+  progress.
+- Every other crate is **not started**.
+
+| Layer | Crate | Responsibility (SYN §4.2) | Workspace deps | External | Track | Milestone | Status |
+|---|---|---|---|---|---|---|---|
+| L0 | vx-core | glam re-exports, fixed point, `dmath`, counter RNG, hashing, generational handles and pools, bitsets, Morton | — | glam 0.34 | F | M0 | skeleton; in progress |
+| L0 | vx-json | JSON value, lenient parser, canonical writer | — | — | F | M0 | skeleton; in progress |
+| L0 | vx-reflect | `macro_rules!` records: defaults, JSON I/O, JSON Schema, field paths | vx-json | — | F | M0 | skeleton; in progress |
+| L0 | vx-trace | spans, counters, histograms, work meters, Chrome trace | vx-core, vx-json | — | F | M0 | skeleton; in progress |
+| L0 | vx-image | PNG with own DEFLATE, PPM, PFM, FLIP-ready float images | vx-core | — | F | M0 | skeleton; in progress |
+| L0 | vx-wav | WAV I/O | vx-core | — | F | M0 | skeleton; in progress |
+| L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting | vx-core, vx-trace | — | F | M0 | skeleton; in progress |
+| L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | not started |
+| L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | not started |
+| L1 | **vx-epoch** | **Contract.** Dirty brick lists, body poses, field slices, light-change regions, audio event records | vx-core, vx-voxel | — | C | M1 | not started |
+| L1 | vx-material | Material table (render, physics, acoustic), **schema (contract)**, hot reload | vx-core, vx-reflect, vx-json | — | C (schema) | M1 (schema) | not started |
+| L1 | vx-raycast | CPU twin of every GPU traversal kernel; layout constants, tie-aware oracle, step counters; gameplay rays clamped to the simulation window | vx-core, vx-voxel | — | C | M1 | not started |
+| L1 | vx-space | Free-space labelling for navigation, flight and the audio air graph | vx-core, vx-voxel, vx-jobs | — | — | — | not started |
+| L1 | vx-io | Region files (zstd-3), journal, checkpoints, crash consistency | vx-core, vx-voxel, vx-json | zstd | 1 | M2 | not started |
+| L1 | vx-gen | Chunk-local deterministic generator programs (SDF, grammar, L-system); integer core | vx-core, vx-voxel, vx-material, vx-reflect | — | 1 | M2 | not started |
+| L2 sim | vx-world | Chunk storage, TLSF segments, brick copy-on-write and repack, admission and slicing, O(Δ) residency, PENDING, distance-field upkeep | vx-voxel, vx-lod, vx-io, vx-gen, vx-jobs, vx-material, vx-epoch, vx-trace | — | 1 | M2 | not started |
+| L2 sim | vx-struct | BCG, L0/L1/L1.5/L2, certificates, N3 bake | vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
+| L2 sim | vx-rigid | TGS-Soft, point shells, CCD, sleeping | vx-core, vx-voxel, vx-jobs, vx-trace | — | 2 | M4 | not started |
+| L2 sim | vx-fields | Granular CA, virtual-pipe water, fire grid, ledger | vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
+| L2 sim | vx-nav | Column walk masks, HPA*, flow fields, steering, blast repair | vx-space, vx-jobs | — | — | — | not started |
+| L2 sim | vx-anim | Skeletons, clips, IK, bone-fragment poses | vx-core, vx-reflect | — | — | — | not started |
+| L2 sim | vx-entity | Typed entity tables | vx-core, vx-reflect | — | — | — | not started |
+| L2 sim | vx-sim | Tick function, commands, `SimProfile`, replay, snapshots, hash lanes, epoch publication | vx-world, vx-struct, vx-rigid, vx-fields, vx-nav, vx-anim, vx-entity, vx-epoch, vx-raycast, vx-jobs | — | — (M4 scope) | M4 | not started |
+| L2 pres | vx-gpu | wgpu device, WGSL preprocessor and hot reload, staging ring (µs budget), segmented buffers, timestamps | vx-core, vx-trace | wgpu 31 (`ash` only via `as_hal`) | 3 | M3 | not started |
+| L2 pres | vx-light | VSRC, sun map + near shadow rays, sky, clouds, froxels | vx-gpu, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material | — | 3 | M5 | not started |
+| L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies, resolve, TAAU, post, debug views | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 | not started |
+| L2 pres | vx-audio-synth | Modal/FEM/BEM tables, contact, statistical surfaces, ensemble | vx-core, vx-material, vx-epoch, vx-wav | — | 4 | M6 | not started |
+| L2 pres | vx-audio-prop | Air graph, Eyring, FDN, HRTF | vx-core, vx-space, vx-epoch, vx-material | — | 4 | M6 | not started |
+| L2 pres | vx-audio-out | ALSA (dlopen), WASAPI, CoreAudio; constant-latency scheduler | vx-core | TODO: c-aud §8.7 names `windows-sys` (WASAPI) and `cpal` behind a feature for early listening; `windows-sys` is not in DEPENDENCIES.md, and `cpal` is only in its Rejected table ("kept only as a possible optional backend") | 4 | M6 | not started |
+| L2 pres | vx-audio | Mixer and LOD | vx-audio-synth, vx-audio-prop, vx-audio-out, vx-epoch, vx-jobs | — | 4 | M6 | not started |
+| L3 | vx-platform | winit adapter | vx-core | winit 0.30 | — | — | not started |
+| L3 | vx-ctl | VXP server | vx-json, vx-reflect, vx-trace | — | 5 | M7 | not started |
+| L3 | vx-test | Golden images (FLIP port), hash goldens, scenario runner, replay verification | vx-core, vx-json, vx-image, vx-wav, vx-trace | — | 5 | M7 | not started |
+| L3 | vx-audio-qa | AR(32) click detector, loudness, mode fit (std only) | vx-core, vx-wav | — | 4 | M6 | not started |
+| L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | vx-core, vx-json, vx-trace | — | F / 5 | M0 | skeleton; in progress |
+| L4 | vxe | Engine runner: headless, VXP, replay | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | — | M3 (`--headless`) | not started |
+| L4 | vxctl | VXP CLI client | vx-json, vx-ctl | — | 5 | M7 | not started |
+| L4 | vx-mcp | Optional MCP shim | vx-json, vx-ctl | — | 5 | M7 | not started |
+
+External dependency evidence:
+
+- glam is the only approved crate in `docs/DEPENDENCIES.md`. wgpu, winit and zstd still need entries.
+- wgpu + glam pulls 83 crates on Linux; adding winit makes 150 [MEAS c-eng E5].
+- The wgpu closure takes 240–268 CPU-s for a clean dev build [MEAS c-eng E5].
+- zstd 0.14.5: 4 crates (10 with build dependencies), 5.3 s clean debug [MEAS r06].
+
+---
+
+## 4. Per-tick data flow and latency (SYN §5.1)
+
+```
+[platform thread]  input events --> Command(tick = N+1) --> command queue (journaled by vx-io before effect)
+                                                        |
+[sim, fixed 60 Hz; vx-sim on vx-jobs, W = cores - 2]    v
+  T1 commands, gameplay, scripts, AI decisions (focus points update vx-lod windows)
+  T2 edit admission: EditOp -> slices (SimProfile edit budget, work units); far edits -> fixed-latency jobs
+  T3 vx-world apply: brick COW into edit arena, masks, chunk distance field, mass ledger, EditReport
+  T4 vx-struct: incremental BCG L0 -> L1 max-flow -> L1.5 section statics -> L2 jobs (fixed latency, certificate)
+        -> fractures -> N3 bake (O10 policy) -> new bodies
+  T5 vx-rigid: TGS-Soft, point shells, CCD, contact events
+  T6 vx-fields: granular, water, fire (integer), ledger check
+  T7 vx-nav repairs, vx-anim poses
+  T8 state-hash lanes, replay ring, work meters
+  T9 publish epoch E(N): dirty BrickIds + gens, body poses, field slices, light-change regions, audio events
+                                                        |
+                 +--------------------------------------+-----------------------------+
+                 v                                                                    v
+[render, per display frame; interpolates E(N-1) .. E(N)]                [audio thread; constant latency]
+  P0 staging ring: brick payloads, masks, headers (µs budget)            events -> contact / modal / ensemble
+  P1 scatter into pools; distance-field segments                          air graph update from dirty regions
+  P2 OBB proxies (bodies, characters) -> visibility buffer                Eyring + FDN, HRTF, mixer
+  P3 primary trace (vx_trace) -> visibility buffer                        -> vx-audio-out backend
+  P4 resolve + materials
+  L  VSRC tile updates (budgeted; light-change regions first), sun map + near shadow rays, sky, froxels
+  P5 TAAU   P6 particles / water surface / smoke   P7 post (AgX), UI
+[background, below tick priority]  residency (O(delta)), generation (O3), decompression, pack I/O
+```
+
+- The journal records input `Command`s, not derived `EditOp`s (c-dest F7;
+  [ADR 0017](adr/0017-persistence-seed-journal-checkpoints.md)).
+- Threads (06 §6.3): one main/sim thread; W = available cores − 2 workers; one low-priority
+  background queue; one real-time audio thread. The worker formula is disputed (§11 item 1).
+
+**Latency contracts** [ALLOC SYN §5.1]:
+
+| Path | Contract | Criterion |
+|---|---|---|
+| Input → command | ≤ 1 tick | — |
+| Local edit → visible | in epoch N+1, on screen at the next frame: ≤ 2 frames at 60 Hz | DE-3 |
+| Detach after damage | ≤ 1 tick after the admitting slice (L0) | DE-5 (i) |
+| Structural collapse after damage | a latency class in ticks per `SimProfile`, N_L2 = TODO (ADR 0012) | DE-5 (ii) |
+| Bulk edit | fully applied within K ticks, deterministic and recorded; K = TODO (ADR 0010) | DE-7 |
+| Far edit | lands at due tick t + k; k from a deterministic work estimate (ADR 0010 §4) | DT-7 |
+| Audio | constant ≤ 2 audio buffers after its epoch; onset = t_event·fs + L_sched, L_sched = 1 tick + 1 quantum ≈ 19.3 ms (c-aud §8.5) | AU-6 |
+| Audio propagation parameters | one tick plus smoothing, ≈ 60–130 ms (09 §4.2) | — |
+
+---
+
+## 5. Subsystem contracts: contract crates
+
+### 5.1 `vx-voxel`: format, keys, queries, edits
+
+Decided by [ADR 0005](adr/0005-voxel-format-b8p.md),
+[ADR 0006](adr/0006-brickid-copy-on-write-repack-and-presentation-epochs.md) and
+[ADR 0010](adr/0010-edit-admission-and-slicing.md). Sources: 01 §6, D11–D13, c-gpu F2/L3/L4, c-dest §6.
+
+**Units and keys (01 §6, 05 §6.10)**
+
+| Item | Definition |
+|---|---|
+| Voxel size | `VOXEL = 0.025 m`, a build constant (also the only resolution on every tier: D18, ADR 0011 §4) |
+| World coordinate | `IVec3` (i32) voxel coordinates |
+| Brick | 8³ voxels; `BrickKey = IVec3 >> 3` |
+| Chunk | 64³ voxels (8³ bricks); 01: `ChunkKey = IVec3 >> 6`. 05 uses `ChunkKey { lod: u8, x, y, z: i32 }`. TODO: one definition (ADR 0005/0007) |
+| Region | 256³ voxels, the zstd-3 disk unit; 05: `RegionKey = ChunkKey >> 2` |
+| `MaterialId` | `u16`, 0 = empty / air |
+| `BrickId` | stable 32-bit id, assigned at residency and retired at eviction, never changed by edits (D12) |
+| Generation | per `BrickId`, bumped only when that brick's occupancy or materials change; `u16` (02, c-gpu) |
+
+**Brick payload (B8P, 01 §6)**
+
+```
+u32 header : palette_len:8 | idx_bits_log2:3 (0,1,2,4,8,16 -> 0..5, 7 = none) | full:1 | has_sdf:1 | rsv:19
+[u64; 8] occ   (omitted if full; bit i = block(2x2x2)*64 + x4 + 4*z4 + 16*y4, "N2 layout": one u64 per 4^3 block)
+[u16; k] palette (padded to 4 B)
+[u32; ...] indices in rank order at idx_bits
+```
+
+- Lookup takes at most 7 popcounts (01 §6.2). Payloads are 87–133 B per mixed brick [MEAS r01].
+  Storage is in 16 B granules within 64 KiB pages, allocated deterministically (LIFO per class).
+- Optional header aids, all off until B-FMT-1 shows a win (D11):
+  - the T4 4³-cell mask;
+  - a coverage byte;
+  - exposed-only compaction when the index width is ≥ 4 bits.
+- TODO (ADR 0005): c-gpu L3 asks to align `occ` to 8 B. With a u32 header, 2 of 8 words straddle
+  32 B sectors. c-gpu L3 also asks to interleave masks and split hot data from cold.
+
+**Chunk node (01 §6)**
+
+```
+u32 flags | lod:4 | uniform_mat:16;  u32 brick_ref_base;  u32 edit_version;  u32 rsv;
+[u64; 8] nonempty_brick_mask;  [u64; 8] full_brick_mask;
+[u32; popcount] brick_ref: bit31 = uniform -> material in low 16 bits; else payload offset (16 B units)
+```
+
+- A chunk entry is one of: empty, with a Chebyshev distance d of 0–15 chunks; uniform; or a pointer.
+- Top level: a GPU toroidal table of 8-byte chunk entries per LOD, and a CPU
+  `BTreeMap<ChunkKey (Morton), ChunkSlot>`.
+- O1 default B adds a chunk-level AADF. The sector AADF sits behind a format flag
+  ([ADR 0008](adr/0008-traversal-acceleration.md)). **TODO:** the bit layout of the chunk AADF
+  (ADR 0005/0008).
+- `BrickId` placement is **Proposed** (ADR 0006 §1): a per-chunk side array parallel to `brick_ref`.
+  Generation and `light_page` live in dense arrays indexed by `BrickId`, and none of them moves on
+  repack.
+  - c-gpu F2 proposed the payload header instead (+4 B). ADR 0006 rejects it because uniform
+    bricks have no payload.
+  - c-dest F2 proposed (LOD, toroidal coordinate) identity.
+  - Lead confirmation is pending.
+
+**Interfaces (01 §6.12)**
+
+```rust
+pub type MaterialId = u16; // 0 = empty
+pub struct BrickOcc(pub [u64; 8]);
+pub trait VoxelQuery {
+    fn material(&self, p: IVec3) -> MaterialId;
+    fn brick_occupancy(&self, b: BrickKey) -> BrickView<'_>;   // Empty | Uniform(m) | Mixed(&payload)
+    fn overlap(&self, aabb: IAabb, filter: MatFilter) -> OverlapSummary;
+    fn raycast(&self, ray: &Ray, t_max: f32, filter: MatFilter) -> Option<VoxelHit>;
+}
+pub enum EditOp {
+    Carve { shape: SdfShape, filter: MatFilter },
+    Fill  { shape: SdfShape, mat: MaterialId, replace: MatFilter },
+    ExtractFragment { voxels: FragmentSelection },
+    BakeFragment    { id: FragmentId, pose: Pose },
+}
+pub struct EditReport { pub removed: MatCounts, pub added: MatCounts, pub dirty: Vec<BrickKey> /* Morton-sorted */ }
+pub trait VoxelStore: VoxelQuery {
+    fn apply(&mut self, tick: u64, ops: &[EditOp]) -> EditReport;
+    fn stats_json(&self) -> Json;
+    fn gpu_delta(&mut self) -> GpuDelta;
+}
+```
+
+**Invariants**
+
+- Simulation never sees pool slots, offsets or `BrickId` allocation order. Simulation identity is a
+  spatial key or a fragment id (01 §6.1, ADR 0006).
+- Iteration order is Morton. Edits apply per tick in sequence-number order; chunks may apply in
+  parallel, and the result is independent of thread count (01 §6.6).
+- Per-material voxel counts are exact (PH-1).
+- `vx-voxel` code is Class I (integer-exact) (D4).
+- **LOD rule (01):** a parent voxel is occupied iff ≥ 2 of its 8 children are, with the majority
+  material. Coarse LODs are render-only, and shell-only outside the simulation window. Interiors of
+  shell-only LODs read as uniform solid, never empty (c-gpu L4, ADR 0007).
+- **Attribute planes** keyed by `BrickKey` (01):
+  - damage and temperature, u8 per voxel (512 B per active brick);
+  - fluid and granular state;
+  - SDF residual;
+  - an acoustic plane of about 4 B per 8³ brick: class 8 bits, porosity 4 bits, mass per area
+    3 × 6-bit log (09 §4.1).
+- **TODO:** 09's acoustic reduction rule for the 10 cm LOD conflicts with 01's majority rule. In
+  09's rule, a 10 cm voxel is acoustically solid if its 4³ children block one axis completely, with
+  a test that a 1-voxel wall stays sound-tight. To be settled in ADR 0005 / ADR 0016.
+- **TODO:** concrete types for `SdfShape`, `MatFilter`, `FragmentSelection`, `GpuDelta` and
+  `VoxelHit`.
+
+**`EditReport` as amended** (D13, ADR 0006 §3, ADR 0010): changed bricks (Morton-sorted, with new
+generations), the exact per-material mass delta, and the dirtied BCG nodes. 01's struct above
+lacks the generations and BCG nodes. TODO: final struct (ADR 0010).
+
+### 5.2 `vx-lod`: `LodPolicy`, focus points, simulation windows
+
+Decided by [ADR 0007](adr/0007-lodpolicy-focus-points-and-simprofile-windows.md). Sources: D20,
+c-gpu M5, c-eng E1/E10.
+
+```rust
+pub struct LodPolicy { internal_res, vfov, px_per_voxel_at_handoff, window_shape /* full | annular */, hysteresis }
+```
+
+- **Clipmap ring math:** ring k has voxel size 2.5·2ᵏ cm, with toroidal addressing.
+- **`LodPolicy` is a presentation parameter.** Tier presets choose its values (R1 allows this).
+  Every consumer reads it: renderer, streaming, lighting, audio and the budget tables. No subsystem
+  computes its own hand-off distance.
+- **Focus points are simulation state:** player entities, gameplay anchors, AI agents and active
+  events, ordered by id. Every simulation decision that used distance to the camera uses distance
+  to the nearest focus point. The render camera is never an input to `vx-sim`.
+- **Simulation windows:** shape and radius around each focus point, plus field-activity radii.
+  These are `SimProfile` values (§6.1). The render LOD0 window is a `LodPolicy` value and may
+  differ from them.
+- **Gameplay queries** (light level, line of sight) clamp rays to the simulation window and use a
+  deterministic far term beyond it. They are rate-limited, cached per cell and metered.
+  100 NPCs querying every tick would cost 2.2–4.4 core-ms per frame [EST c-eng E10].
+- **TODO (ADR 0007 values):**
+  - The hand-off conventions disagree: 01/05 put LOD0 hand-off at 17.2 / 34.4 / 68.8 m, 02 at
+    7.8 / 23.4 / 31.2 m. World-VRAM budgets differ by 3.8× / 1.85× / 3.5× [EST c-gpu M5].
+  - 02's presets use LOD0 ±24 / ±32 / ±48 m. 05's simulation windows of 96 / 128 / 192 m are
+    capacities only.
+  - The default simulation window for the flagship game is not chosen.
+
+### 5.3 `vx-epoch`: the presentation epoch
+
+Decided by [ADR 0006 §3, §6](adr/0006-brickid-copy-on-write-repack-and-presentation-epochs.md).
+Sources: D10, c-dest F3/§6, c-gpu M10, 02 §6.4, 04 §6.7, c-aud §8.1.
+
+**Contents of epoch E(N)**, published once per tick and immutable:
+
+| Field | Content | Source |
+|---|---|---|
+| tick | N | D10 |
+| dirty bricks | (`BrickId`, generation), Morton-sorted; per changed brick a 4³-block change mask (1 bit per N2 block); face-neighbour bricks whose exposure changed (generation unchanged) | ADR 0006 §3, c-dest §6 |
+| body poses | `BodyInstance { id, brick_set, transform, aabb }` | 02 §6.4 |
+| field slices | fluid heights; fire temperature; smoke and dust densities | 03 §6.8, c-gpu M10 |
+| light-change regions | `EditRegion { aabb, gen, bricks touched }` | 04 §6.7 |
+| audio events | typed event records (§6.4) | c-aud §8.1 |
+
+**Invariants**
+
+- Render, lighting and audio consume whole epochs only.
+- The renderer switches to an epoch only when all of its uploads are resident. A budget overflow
+  delays the whole epoch.
+- Extraction and bake deltas outrank streaming uploads.
+- Ghost and hole voxels per frame: 0 (B-ATOM-1, DE-6).
+- Rendering interpolates E(N−1)..E(N) and may run at 120 Hz.
+- Data flows simulation → epoch → presentation only.
+- Bulk edits publish at slice-group epochs (ADR 0010).
+- Every simulation → GPU stream has a work meter and a share of the upload µs budget (c-gpu M10,
+  ADR 0011 §5). Sizing [EST c-gpu M10]:
+  - fire temperature: 512 B per burning brick at 15 Hz, about 1.25 MB per frame at 10 k burning
+    bricks;
+  - fluid heights: about 0.8 MB per 30 Hz tick.
+  c-gpu M10 recommends emitter aggregates plus 4-bit temperature for exposed voxels only.
+
+**TODO**
+
+- The byte layout of field slices and the moving-matter representation (O12,
+  [ADR 0013](adr/0013-moving-matter.md)). No water rendering until O12 is decided.
+- Epoch memory ownership and how many epochs are retained. 06 §6.3 publishes snapshots through a
+  triple buffer.
+- Whether the weather state rides the epoch. 04 §6.7 calls it a deterministic simulation output.
+
+### 5.4 `vx-material` schema
+
+Sources: 04 §6.2, 03 §6.2, 08 §4.3, 09 §4.1, c-aud §8.1. The schema is a contract (frozen at the
+end of M1); table values hot-reload from JSON.
+
+| Part | Fields | Source |
+|---|---|---|
+| Id space | `MaterialId = u16` (0 = air), ≤ 65,535 entries | 04 §6.2 |
+| Render record, 32 B, one GPU storage buffer | `albedo_srgb [u8;3]`, `albedo_var u8`, `roughness u8`, `metallic u8`, `f0_or_ior u8`, `flags u8` (smooth, foliage, water, glass, emissive, mossable, rustable), `emission [f16;3]`, `emission_temp_k u16`, `translucency u8`, `porosity u8`, `noise { kind, scale_log2, octaves, amp_albedo, amp_normal, amp_rough }`, `weathering { moss, dirt, edge_wear, rust, fresh_tint [u8;3], fresh_tau_log2 }` | 04 §6.2 |
+| Physics (`PhysMaterial`) | `density`, `e_mod`, `g_mod`, `f_t`, `f_c`, `cohesion`, `mu`, `fy`, `eps_u`, `anisotropy: Option<Grain>`, `pattern` (Voronoi, GlassRadial, Splinter, Ductile, Crumble), `restitution`, `friction`, `burn: Option<Combustion>`, `granular: Option<Granular>` | 03 §6.2 |
+| Acoustic, structure-borne | η(f) at 8 octave points (no Rayleigh damping); p_y_eff; crackle energy fraction; h_nom; in-situ η_tot(f) per construction class | 08 §4.3, c-aud §8.1 |
+| Acoustic, propagation | density; α(f) in 8 octave bands; scattering coefficient; optional TL override; values from published tables with citations | 09 §4.1 |
+| Material pairs | e(v) per material pair, shared by physics and audio (gate G-EV: identical f32) | c-aud §8.1 |
+
+**Invariants**
+
+- Per-voxel variation is `pcg3d(world_voxel_xyz ^ material_seed)`. A fragment stores its world
+  offset at fracture time so it keeps its look (04 §6.2).
+- `material_lint` checks plausible albedo (0.02–0.9 [RECALLED r04]), metal F0 ranges and energy conservation
+  (04 §6.2).
+- A reload that changes simulation-relevant fields enters the simulation only as a
+  `Command::SetConfig { path, value }` (06 §6.3), so it is journaled and replays stay deterministic.
+
+**TODO**
+
+- The scalar `PhysMaterial.restitution` (03) conflicts with c-aud's per-pair e(v) table
+  (ADR 0015 / [ADR 0016](adr/0016-audio-architecture.md)).
+- Construction-class ids for in-situ damping.
+- The JSON schema file and the migration rule for schema changes.
+
+---
+
+## 6. Subsystem contracts: cross-subsystem interfaces
+
+### 6.1 `SimProfile` (owned by `vx-sim`; window radii in `vx-lod`)
+
+- Holds every budget that changes simulation results, in **work units**.
+- Stored in the save and replay header and in `TickInput` metadata.
+- Default: one profile for all tiers, sized for LOW (D2, R1, c-eng E1). A different profile is an
+  explicit, recorded game setting.
+- Overload decisions come only from deterministic work meters, never from time (c-eng E1).
+
+| Field (known) | Source | Value |
+|---|---|---|
+| Edit budget per tick; single-tick admission threshold | D13, ADR 0010 | TODO (ADR 0010) |
+| L2 iteration caps; collapse latency class N_L2; coalescing rule | D28, ADR 0012 | TODO (B-ST-5) |
+| Field sub-steps and active-cell caps (03: fluids 30 Hz on even ticks, granular 30 Hz on odd ticks, fire 15 Hz) | D2, 03 §6.1 | TODO (ADR 0015 / 0013). 03 §4.6 says fire 10 Hz (c-skep L2) |
+| Body cap; fragment-size floor (overload step 1) | PH-4, 03 §6.7 | TODO. Capacities 450 / 900 / 2,300 bodies [EST r03] |
+| Simulation window shape and radius per focus point; field-activity radii | ADR 0007 §4 | TODO |
+| Fixed-latency quotas and unit costs (due tick = f(work estimate)) | ADR 0010 §4, c-skep M3 | TODO |
+| Bake budget (voxel writes per tick) | 03 §6.1 step 8, O10 | TODO (B-BAKE+) |
+
+### 6.2 Edits: `EditOp` → admission → `EditReport` ([ADR 0010](adr/0010-edit-admission-and-slicing.md))
+
+| Stage | Rule |
+|---|---|
+| Producer | `Command::Edit(EditOp)` at tick + 1. Each op carries a sequence number and the tick of its command |
+| Admission | Estimate work units (bricks touched, from the op's AABB) deterministically before execution. Ops at or below the single-tick threshold apply whole; larger ops become Morton-ordered chunk slices |
+| Slicing | Each tick applies slices up to the `SimProfile` edit budget. The ledger is exact per slice. Each slice's dirty set drives BCG L0. K ticks to completion is deterministic and recorded |
+| Main thread | Only enqueues: ≤ 0.5 ms synchronous whatever the edit size (DE-2) |
+| Far edits | Outside the simulation window: a fixed-latency job over the connected structure; a BCG flood treats non-resident chunks as "generate first", never as anchored. If late, the tick blocks and `sim_stall_ms` records it; the outcome is unchanged |
+| PENDING | Physics never reads a PENDING brick. Touching one forces deterministic generation first, which is metered |
+| Derived work | LOD parents, SDF residual, lighting invalidation and upload staging run as metered jobs off the dirty list |
+| Output | `EditReport` (§5.1); the epoch dirty list (§5.3) |
+
+TODO:
+
+- Costs of `Fill` with palette growth, `ExtractFragment` and N3 insertion, which are unmeasured
+  (c-dest F14).
+- 06 fixes nav repair at due = t + 6 (100 ms). ADR 0010 derives k from a work estimate. One rule is
+  needed.
+
+### 6.3 Traversal: `vx_trace`, `VxHit` and the CPU twin
+
+Decided by [ADR 0011 §3](adr/0011-gpu-api-kernel-and-upload-rules.md),
+[ADR 0002](adr/0002-determinism-contract.md) and ADR 0008. Sources: 02 §6.2/§6.4, D4, D19, c-eng E4.
+
+| Item | Definition |
+|---|---|
+| Kernel | WGSL `vx_trace`, shared by every GPU ray user. Its CPU twin in `vx-raycast` is the specification; the kernel and its twin change in the same commit |
+| Output | 02: `VxHit { t, brick_slot, level, voxel_idx, face, gen }`. Amended: `brick_slot` → `BrickId` (ADR 0006: the VB stores `BrickId`). Test comparisons decode to world voxel coordinates, because slots are not stable outputs (c-eng E4) |
+| Visibility buffer | `RGBA32Uint`: depth f32, brick id, voxel/face/level/gen (02 §6.3). TODO: exact bit packing (ADR 0011) |
+| Parameters | `t_hand(ℓ) = s_ℓ / (θ·κ)`, κ = 2 on LOW and 1 on HIGH (02); a `cone` argument lets GI and shadow callers stop early; step caps 128 sector/brick + 64 voxel (02). TODO: caps under O1 default B (ADR 0008) |
+| Class I | Integer-exact (mask maintenance, VB ids, compaction): bit-identical CPU vs GPU; exact hash goldens |
+| Class F | Float: compared against an f64 oracle that treats ties within 1 ulp-scaled ε as "either answer". No FMA contraction; guarded reciprocals (c-eng E4 used a ±1e-8 guard); comparison order is part of the specification; no infinities, NaNs or subnormals; finiteness asserted in the CPU twin under `debug_assertions` |
+| Gates | B-ORACLE-1 (GX-1); B-ISA (PF-10); M1: every traversal mode matches T1 with 0 hit mismatches on 2²⁰ rays per view |
+| Gameplay rays | `vx-raycast` clamps them to the simulation window (§5.2). `gameplay_light_level` is CPU-side: 1 sun + 16 fixed sky + 1 ray per light, about 20 rays per query (04 §6.7) |
+
+### 6.4 Audio event records ([ADR 0016](adr/0016-audio-architecture.md); c-aud §7.3, §8.1)
+
+Physics emits typed events into a lock-free per-tick buffer, published with the epoch (§5.3).
+
+```rust
+pub struct AudioEvent {                 // impact; produced from physics, deterministic, timestamped
+    pub id: EventId, pub kind: EventKind, pub t: SimTime /* tick + TOI fraction */,
+    pub pos: Vec3, pub normal: Vec3, pub v_n: f32, pub v_t: f32, pub impulse: f32,
+    pub mass: [f32; 2], pub mat: [MaterialId; 2], pub feature: ContactFeature,
+    pub body: [Option<BodyId>; 2], pub crush_energy: f32, pub local_thickness: f32,
+}
+```
+
+| Kind | Fields (c-aud §8.1) |
+|---|---|
+| impact | TOI fraction, v_n, v_t, J, masses, materials, contact feature, local surface thickness from a DDA under the contact, crush energy |
+| contact-persist | slip speed, normal force (sliding, rolling) |
+| fracture | bond-damage energy released, crack length, spawned fragments, dust mass |
+| granular flux | per active 10 cm cell: mass moved, drop height |
+| fluid entrainment | height-field curvature and velocity events, pour volume flux |
+| combustion | heat-release rate per burning cluster, moisture state |
+
+**Rules**
+
+- One impact event per body pair per manifold per TOI. Corners that touch at different TOIs
+  produce separate events. Resting contacts need a hysteresis threshold before they emit
+  micro-impacts.
+- The audio render is a pure function of (event stream, listener path, tier configuration). Audio
+  never feeds simulation. NPC hearing runs its own deterministic query on the simulation side
+  (09 §4.2).
+- Tier assignment, voice stealing and mode truncation depend only on events, listener state and
+  tier configuration, never on measured CPU time. A deadline miss fades to silence and is logged
+  as a defect (c-aud §8.5).
+- Acoustic geometry is the 10 cm LOD-2 occupancy, read through a read-only snapshot (09 §4.1).
+  Propagation runs at 10 / 20 / 30 Hz per tier and publishes a `PropagationFrame` through a triple
+  buffer (09 §4.2).
+- Developer recordings bind through `LayerSource`, `Layer`, `BindMode` and `ClipMeta`
+  (c-aud §7.3).
+  - Every reference scene must pass every gate with zero clips loaded (G-ZERO).
+  - Imports pass P1–P3, C1–C3, D1, A1 and a metadata check (G-IMPORT).
+  - AI-generated clips are banned by policy (rule 9).
+
+**TODO** (ADR 0016):
+
+- Structs for the five non-impact kinds.
+- `EventId` assignment order.
+- The `SimTime` type.
+- Whether `EventKind` lives in `vx-epoch`.
+- The 128-frame quantum (09, c-aud) vs 07's 256-frame buffers.
+- Patent US 9,937,422 review before the affected propagation code (D32).
+
+### 6.5 Commands and VXP ([ADR 0018](adr/0018-engine-runtime-jobs-tick-entities-vxp.md); 06 §6.3, §6.5)
+
+```rust
+pub struct TickInput { pub tick: u64, pub cmds: Vec<Command> }   // cmds sorted by (source, seq)
+pub enum Command {
+    Player { slot: u8, input: PlayerInput },          // buttons u32, axes i16x4, look i16x2
+    Edit(EditOp),
+    Spawn { kind: KindId, init: Json }, Despawn(EntityId),
+    SetConfig { path: String, value: Json },          // data hot reload, agent tweaks
+    ScriptMsg { target: EntityId, bytes: Vec<u8> },
+    Agent { method: String, params: Json },           // VXP mutations
+}
+```
+
+**Framing and semantics**
+
+- One JSON-RPC 2.0 object per line on stdin/stdout, with logs on stderr. A socket transport uses
+  the same framing.
+- Requests are served between ticks, against the last completed tick.
+- Mutations become `Command`s at tick + 1, so agent sessions are replays (D9).
+- Engine error codes are −32000…−32099 (for example `TICK_IN_PAST`, `SCHEMA_VIOLATION`,
+  `BUDGET_EXCEEDED`), with `data.path`.
+- VXP is compiled out of release builds unless opted in. MCP is an optional thin shim (`vx-mcp`).
+
+| Namespace | Methods (06 §6.5 selection) |
+|---|---|
+| `rpc` | `discover`, `schema(type?)` |
+| `engine` | `info` (build id, git hash, features, tier, GPU adapter), `caps`, `quit` |
+| `sim` | `pause`, `resume`, `step{ticks}`, `run_until{predicate, max_ticks}`, `hash{lanes?}`, `tick` |
+| `world` | `summary{aabb}`, `voxels{aabb, lod, format}` → file, `raycast`, `edit{op}`, `ledger`, `stats` |
+| `entity` | `list{kind, filter}`, `get{id, fields}`, `patch{id, json}`, `spawn`, `despawn`, `watch{id, fields}` |
+| `render` | `capture{camera, size, view}` → PNG path, `pathtrace_ref{spp}` |
+| `perf` | `frame_stats`, `budgets`, `trace{ticks}` → Chrome trace JSON, `counters` |
+| `replay` | `record{start\|stop}`, `load`, `seek{tick}`, `verify` |
+| `snapshot` | `save`, `load`, `diff{a, b}` |
+| `config` | `get{path}`, `set{path, value}`, `reload`, `diff` |
+| `gen` | `validate{program}`, `preview{program, view}` → PNG + stats, `place{program, at}` |
+| `nav` | `path{from, to, class}`, `stats`, `debug_capture` |
+| `audio` | `render_wav{replay, from, to}`, `metrics{wav}` |
+| `test` | `golden{scene, ref}` → FLIP stats + diff PNG |
+
+- `render.capture` with any camera must not change simulation state (DT-6).
+
+**TODO** (ADR 0018):
+
+- The replay file format.
+- The `run_until` predicate language.
+- How `world.edit` reports admission and slicing of large ops.
+- The method list beyond 06's "selection".
+
+### 6.6 Cross-cutting runtime contracts
+
+| Item | Contract | Source |
+|---|---|---|
+| Job system | `Jobs::for_each_ordered(items, f) -> Vec<R>`: static decomposition, dynamic scheduling, results in item order. `launch_fixed(due, f)`: the result becomes visible exactly at `due`. No rayon on simulation paths; ordered combine gave 1 bit pattern vs rayon's 21 [MEAS r06] | 06 §6.3, D3 |
+| Reductions | Same bits for any SIMD width: fixed-width lanes; no `std::simd` in Class I code | D3, c-eng E8 |
+| RNG | `rng(seed, tick, stream, index) = hash64(...)`, with no sequential state | 06 §6.3 |
+| Entity ids | `EntityId { index: u32, generation: u32 }`, allocated lowest index first | 06 §6.2 |
+| Tick phases | `Phase { name, deps, run, hash(&mut HashLanes), stats }`, a static graph built once | 06 §6.3 |
+| Hash lanes | Per-subsystem state hashes per tick; bisection locates a divergence to one tick and subsystem | D9, AI-7 |
+| Work meters | `WorkMeter { unit, used, cap }` per frame or tick for every capped quantity; CI asserts used ≤ cap (07 N1); `sim_stall_ms` = 0 | D8, c-skep M3 |
+| Stats | One registry in `vx-reflect` with dotted names (`render.p3.ms`, `phys.l2.iters`, `light.vsrc.tiles_new`), units in `x-unit`, a WorkMeter flag on capped counters; `FrameRecord` stores its dense vector; VXP serves the schema | c-eng E14 |
+| Ledger | `Ledger { per_material: BTreeMap<MaterialId, [i64; Bucket::COUNT]> /* world, fragments, fluid, particles, products */, energy_j }`. BCG ordering uses `(BrickKey Morton, comp)` | 03 §6.2 |
+| Persistence | World = (seed, `gen_hash`, world plan) + command journal + latest checkpoint. A journal record is written before its effects; checkpoints go through temp file, fsync, rename, directory fsync. Snapshots hold full simulation state: bodies, field planes, bond damage, pending fixed-latency jobs | D5, 05 §6.7, c-dest F7, ADR 0017 |
+| Generator | `ChunkGenerator::generate(key, scratch) -> ChunkBlob` is a pure function of (seed, `gen_hash`, world plan, key); occupancy and material decisions are integer-only | 05 §6.10, ADR 0009 |
+| Lighting input | `LightingFrameInput { camera, sun, atmosphere, weather, analytic_lights, edits: &[EditRegion], media, frame }` | 04 §6.7 |
+| Uploads | Mapped staging ring (3 × the per-frame cap); one copy per contiguous block; payloads before table patches in the same submission; budget in µs of measured copy time; byte caps 8 / 16 / 32 MB as a second guard | D21, ADR 0011 §5 |
+
+---
+
+## 7. Determinism summary ([ADR 0002](adr/0002-determinism-contract.md))
+
+- The simulation is CPU-authoritative; the GPU is cosmetic only (D1).
+- Over 2²⁰ rays, plain f32 CPU vs lavapipe gave 0 hit mismatches. FMA contraction gave 182,
+  `rcp` 376 and an f64 reference 429 [MEAS c-eng E4].
+- Fixed 60 Hz tick. No wall clock. Focus points replace the camera. `SimProfile` is recorded (D2, R1).
+- Builds: `x86-64-v3` baseline plus an AVX-512 equivalence variant (R2).
+- Golden key = (Mesa version, LLVM version, llvmpipe ISA caps, OS arch). CI exports a fixed
+  `GALLIUM_OVERRIDE_CPU_CAPS` level and records `driverInfo` in every result (c-eng E11). GX-1 runs
+  at `LP_NUM_THREADS` 1 and 4 (07).
+- Icount gates run inline with a single worker and LL pinned (`--LL=33554432,16,64`), with
+  9 / 16 / 32 MiB variants (D8, c-eng E12).
+
+---
+
+## 8. Budgets (allocations and estimates, not measurements)
+
+### 8.1 GPU frame budget: ms p50 [ALLOC SYN §5.2, from 07 §4.3]
+
+Every value is an estimate until B1 and B-L6 run on real GPUs. SYN §7 quotes 07 §4.3: GPU numbers
+are uncalibrated FP32-scaled estimates, "probably ±2×".
+
+| Pass | LOW 720p→1080p @60 | MID 1080p→1440p @60 | HIGH 1440p→4K @60 | HIGH-120 | Note |
+|---|---|---|---|---|---|
+| P0/P1 upload + scatter | 0.5 | 0.5 | 0.4 | 0.3 | GPU edit operators dropped (D23); µs budget (D21) |
+| P2 bodies and characters | 1.0 | 1.0 | 0.8 | 0.5 | O5 |
+| P3 primary trace | 3.0 | 2.0 | 1.0 | 0.8 | B1 rule (PF-11); O1 may lower it |
+| P4 resolve + materials | 0.4 | 0.5 | 0.5 | 0.3 | — |
+| Lighting, atmosphere, post | 3.6 | 5.1 | 5.4 | 3.0 | HIGH-120 uses MID-class VSRC parameters (D18); B-L6 (PF-12) |
+| TAAU | 0.5 | 0.6 | 0.8 | 0.5 | — |
+| Particles, water surface, smoke | 1.0 | 1.2 | 1.0 | 0.5 | O12 |
+| GPU cosmetic simulation | 0.5 | 0.8 | 1.5 | 0.3 | never feeds simulation (D1) |
+| UI and debug | 0.2 | 0.2 | 0.2 | 0.1 | — |
+| **Sum / reserve** (against 12.5 or 6.25 ms) | 10.7 / 1.8 | 11.9 / 0.6 | 11.6 / 0.9 | 6.3 / −0.05 | MID: dynamic-resolution floor at 900p internal. HIGH-120: cut particles to 0.45 ms |
+
+Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
+
+### 8.2 CPU tick budget: core-ms per 16.67 ms tick [SYN §5.3]
+
+**Unvalidated until CAL-1** publishes the tier conversion factors (c-skep H1).
+
+- Capacity is (cores − 1) × 16.67 × 0.75 with 4 / 8 / 16 cores: 37.5 / 87.5 / 187.5 [ESTIMATE].
+- The capacity formula is disputed (§11 item 1).
+
+| Subsystem | LOW | MID | HIGH | Source |
+|---|---|---|---|---|
+| Physics, structure, fields (L2 within it: 1.6 / 3.2 / 8) | 8 | 16 | 40 | 03 / 06 [EST] |
+| Audio (synthesis + propagation + render) | 10.8 | 22.5 | 51.7 | c-aud 0.65 / 1.35 / 3.1 cores × 16.67 ms [ESTIMATE from EST c-aud]; 06 had 5.0 / 12.6 / 24.1 |
+| Navigation, animation, gameplay, inspection | 3.0 | 5.5 | 10.5 | 06 §4.4 rows summed |
+| Streaming and generation: target | 8 | 16 | 32 | [ALLOC r06] |
+| **Sum at target** | **29.8** | **60.0** | **134.2** | fits 37.5 / 87.5 / 187.5 |
+| Streaming and generation: demand with the measured generator | 35–39 (c-skep H2) | 72–77 (r05: 4.3–4.6 cores) | not measured | |
+| **Sum at measured demand** | **≈ 57–61** | **≈ 116–121** | — | does not fit on LOW or MID; O3 must close it |
+
+- **Main thread:** ≤ 4 ms (≤ 3 ms at 120 Hz), PF-3. It does only input, tick orchestration,
+  interpolation and submission.
+- **Rule:** if O3 cannot bring generation to its target, generation runs below tick priority and
+  render quality drops. LOW also gets a traversal speed cap, value TODO (ADR 0009). c-gpu E4 found
+  the VSRC new-tile cap saturated at 20 m/s.
+- **LOW tick critical path (B-TICK, PF-9):** span ≤ 12 ms in LOW units with W = 2; stall = 0; each
+  sub-rate solver's per-tick peak ≤ 1.25× its average [ALLOC c-skep H2].
+- **03's per-tier physics split** (core-ms per frame) [EST r03 §6.7]. Under R1 these are capacity
+  figures.
+
+  | Work | LOW | MID | HIGH |
+  |---|---|---|---|
+  | BCG, L0/L1, bake | 1.2 | 2.4 | 6 |
+  | L2/L3 | 1.6 | 3.2 | 8 |
+  | Rigid bodies | 3.2 | 6.4 | 16 |
+  | Fluids, granular, fire | 2.0 | 4.0 | 10 |
+
+- **Audio voices per tier** (presentation) [ESTIMATE/ASSUMPTION c-aud §8.6]:
+
+  | Item | LOW | MID | HIGH |
+  |---|---|---|---|
+  | Tier A voices | 32 | 64 | 128 |
+  | Active mode cap | 4096 | 10 k | 24 k |
+  | Tier B voices | 128 | 256 | 512 |
+  | Tier C clusters | 8 | 16 | 32 |
+
+### 8.3 Memory [ALLOC SYN §5.4, from 07 §4.4]
+
+| | LOW | MID | HIGH |
+|---|---|---|---|
+| VRAM cap (ME-1) | 2.0 GB | 4.0 GB | 14.0 GB |
+| RAM cap (ME-2) | 3.0 GB | 6.0 GB | 12.0 GB |
+
+| VRAM pool | LOW | MID | HIGH | Evidence |
+|---|---|---|---|---|
+| World geometry and materials | 0.60 | 1.60 | 5.0 GB | vs 0.37 / 1.31 / 4.5 [EST r05] and 0.235 / 0.82 / 2.8 [EST r01]; B-REP-LIT reconciles them |
+| Lighting | 0.10 | 0.20 | 0.65 GB | [EST r04: 95 / 200 / 640 MB] |
+| Render targets | 0.15 | 0.35 | 0.90 GB | [ALLOC] |
+| Dynamic bodies | 0.15 | 0.30 | 0.80 GB | [ALLOC] |
+| Fluids and particles | 0.10 | 0.25 | 0.80 GB | [ALLOC] |
+| Upload staging (3 × per-frame cap) | 0.025 | 0.05 | 0.10 GB | 07 §4.4 from 02's 8 / 16 / 32 MB; D21 |
+| Pipelines, descriptors, driver internal | 0.20 | 0.25 | 0.30 GB | [ESTIMATE r07]; in 07 §4.4, not listed in SYN §5.4 |
+| Reserve | 0.68 | 1.0 | 5.45 GB | [ALLOC] |
+
+| RAM pool | LOW | MID | HIGH | Evidence |
+|---|---|---|---|---|
+| World near field and journal | 0.6 | 1.5 | 4.0 GB | [ALLOC] |
+| Simulation planes and BCG | 0.4 | 0.8 | 2.0 GB | [ALLOC] |
+| Bodies | 0.1 | 0.3 | 0.8 GB | [ALLOC] |
+| Audio | 0.15 | 0.25 | 0.5 GB | [ALLOC]; c-aud estimates ≈ 50 MB within a 64 MB budget |
+| Navigation | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |
+| Streaming I/O and decompression | 0.10 | 0.2 | 0.4 GB | [ALLOC r07]; not listed in SYN §5.4 |
+| Replay ring and inspection | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |
+| Code, runtime, driver user mode, pipeline caches | 0.50 | 0.6 | 0.8 GB | [ESTIMATE r07]; not listed in SYN §5.4 |
+| Reserve | 1.05 | 2.15 | 3.1 GB | [ALLOC] |
+
+- The rows marked "not listed in SYN §5.4" are taken from 07 §4.4. SYN's reserve values are 07's,
+  which already account for these rows, so the rows sum to the caps within rounding.
+- For comparison, the reference engine measured 8.0 GB of RAM [READ by r07].
+- **No memory scales with world size:** PF-8. Disk: the journal grows with edits; checkpoints
+  compact it; region files hold zstd-3 chunk blobs.
+- The GPU pool reserves 10% for destruction growth. When the pool is full, far rings coarsen and
+  no edit is dropped (ADR 0006 §4, 05 §6.4).
+
+---
+
+## 9. Open questions O1–O13 (SYN §2)
+
+- Thresholds in the rules are [ALLOC SYN §2] unless a source is named.
+- SYN states explicit defaults only for O1, O2 and O13 (ADR 0001). For the others, the owning ADR
+  records an **interim position** that needs the lead's confirmation.
+
+| # | Question | SYN default | Interim position (ADR) | Deciding experiment | Pre-registered rule | When |
+|---|---|---|---|---|---|---|
+| O1 | Traversal acceleration | **B:** masks + chunk AADF; sector AADF behind a format flag | — ([0008](adr/0008-traversal-acceleration.md)) | B-AADF-1 (CPU), B2-INS (GPU) | A only if p50 primary GPU ≤ 0.85× B on LOW and MID **and** DS5 exact repair ≤ 2 ticks with the meter under cap. Proxy until GPU data: steps × VALU per step ≤ 0.85× B (B-ISA, Polaris) | M1; M8 |
+| O2 | Far field | **Clipmap bricks** | — ([0007](adr/0007-lodpolicy-focus-points-and-simprofile-windows.md)) | B-FAR | DAG only if ≥ 2× smaller at equal ray cost on W-TG-L and W-CITY at LOD ≥ 3 (01's rule) | M1+; GPU confirms |
+| O3 | LOD0 production on LOW | none stated | Build the integer chunk-local generator; generation below tick priority; LOW speed cap as last resort ([0009](adr/0009-lod0-production.md)) | B-STR-2, B-GEN-X, B-COLD-1 | (a) CPU generation if ≥ 550 m²/s per LOW core; else (c) dual generator if bit-exact and touched ≤ 25% of the LOD0 intake; else (b) baked LOD0 for authored regions + LOW speed cap. Saves stay seed + journal | M2 |
+| O4 | L2 structural solver | none stated | L0/L1/L1.5 first; L2 behind a `StructuralSolver` interface; full-RBSM f64 reference ([0012](adr/0012-structural-solver-staging.md)) | B-ST-1, B-ST-5, B-ST-6 | Cheapest that meets: ≤ 48 LOW core-ms to a 10⁻² residual on the 27.6 k-node building (LL 9 MiB); bounded DS5 backlog, converge ≤ 2 s after the last event; 0 missed fractures vs full RBSM on DS4 | M4 |
+| O5 | Bodies in secondary rays | none stated (rule fallback: overlay + baked contact shadows) | Overlay ([0015](adr/0015-physics-and-destruction-architecture.md)) | B-BODY-1 (counts here; GPU ms) | BVH if p99 ≤ 0.3 ms at the tier body budget on MID; else overlay with baked contact shadows | M4; M8 |
+| O6 | History validation granularity | none stated | Per-`BrickId` generation ([0014](adr/0014-lighting-architecture.md)) | B-HIST-1 (lavapipe) on DS10, DS5 | Coarsest with FLIP ≤ 1.1× voxel validation and rejected history ≤ 2× the voxel level | M5 |
+| O7 | Smoothing at 2.5 cm | none stated | Normals from the occupancy gradient; 02 N4 trilinear surface only if B-SMOOTH passes; 01 N4 SDF plane reserved ([0005](adr/0005-voxel-format-b8p.md)) | B-SMOOTH | 02 N4 only if FLIP improves ≥ 15% at ≤ 10% more steps per ray (SYN §2.7 names it "01 N4"; see ADR README) | M5 |
+| O8 | Low-sun shadows | none stated | Sun depth map + traced near shadow rays ([0014](adr/0014-lighting-architecture.md)) | B-L5, B-L8 | Traced near shadows within the radius where p99 shadow-ray cost ≤ 0.6 ms on LOW at a 3° sun; map beyond. 3° costs 1.6–4.8× of 35° [MEAS c-gpu E2] | M5 (counts); M8 (ms) |
+| O9 | VSRC page granularity | none stated | 04's page per brick with size classes ([0014](adr/0014-lighting-architecture.md)) | B-L14 (4³ / 8³ / 16³) | Smallest page with allocator ops ≤ 2,000 p99 and the lowest p99 allocated ÷ visible tiles. Allocation is 1.2–6.6× visible [MEAS c-gpu E6] | M5 |
+| O10 | Debris bake policy | none stated | 03's: bake sleeping bodies under a per-tick voxel-write budget ([0015](adr/0015-physics-and-destruction-architecture.md)) | B-BAKE+ on DS1–DS4, DS10 | Lowest p99 bake core-ms per tick with PH-1 = 0 and ≥ 95% of visible debris mass as bodies within 10 ticks | M4 |
+| O11 | HIGH-tier GI add-on | D18 prefers a VSRC parameter | None, VSRC only ([0014](adr/0014-lighting-architecture.md)) | B-L15+ (HIGH GPU) | Add-on only if FLIP improves ≥ 20% at equal time | M8 |
+| O12 | Moving matter (water, granular) | none stated | No render representation; no water rendering before the ADR ([0013](adr/0013-moving-matter.md)) | B-MM-1, B-FL-1 on DS7, DS9 | Lowest per-tick upload bytes holding field meters under cap and PH-1 = 0 | M4 |
+| O13 | Binding model | **Segmented buffers** sized by `max_storage_buffer_binding_size` | — ([0011](adr/0011-gpu-api-kernel-and-upload-rules.md)) | B-BIND | Binding arrays only if they save ≥ 10% of P3 on all three vendors | M8 |
+
+---
+
+## 10. ADR index
+
+Directory: [`docs/adr/`](adr/), with its own index in [README.md](adr/README.md). Statuses are
+in each file.
+
+| ADR | Topic | Decides | File |
+|---|---|---|---|
+| 0001 | Adoption of SYNTHESIS and the ADR process | adoption; R1–R5 | [0001](adr/0001-adopt-research-synthesis-and-adr-process.md) |
+| 0002 | Determinism contract | D1–D4; R1; R2 for simulation | [0002](adr/0002-determinism-contract.md) |
+| 0003 | Workspace layering and dependency policy | D7; SYN §4; B-ARCH-3 | [0003](adr/0003-workspace-layering-and-dependency-policy.md) |
+| 0004 | Benchmark discipline | D8; R2; CAL-1; B-ISA; B-TICK | [0004](adr/0004-benchmark-discipline.md) |
+| 0005 | Voxel format B8P | D11; format side of O2 and O7 | [0005](adr/0005-voxel-format-b8p.md) |
+| 0006 | `BrickId`, copy-on-write, repack, presentation epochs | D10, D12, D14 (GPU pool) | [0006](adr/0006-brickid-copy-on-write-repack-and-presentation-epochs.md) |
+| 0007 | `LodPolicy`, focus points, `SimProfile` windows | D20, D2 (windows); O2 | [0007](adr/0007-lodpolicy-focus-points-and-simprofile-windows.md) |
+| 0008 | Traversal acceleration | O1; D15 | [0008](adr/0008-traversal-acceleration.md) |
+| 0009 | LOD0 production | O3 | [0009](adr/0009-lod0-production.md) |
+| 0010 | Edit admission and slicing | D13 | [0010](adr/0010-edit-admission-and-slicing.md) |
+| 0011 | GPU API, kernel and upload rules | D16–D19, D21–D23; R3; O13 | [0011](adr/0011-gpu-api-kernel-and-upload-rules.md) |
+| 0012 | Structural solver staging | D27, D28; O4 | [0012](adr/0012-structural-solver-staging.md) |
+| 0013 | Moving matter | O12 | [0013](adr/0013-moving-matter.md) |
+| 0014 | Lighting architecture | D24–D26; O6, O8, O9, O11 | [0014](adr/0014-lighting-architecture.md) |
+| 0015 | Physics and destruction | D29, D30; O5, O10 | [0015](adr/0015-physics-and-destruction-architecture.md) |
+| 0016 | Audio architecture | D31–D33; R4 | [0016](adr/0016-audio-architecture.md) |
+| 0017 | Persistence: seed, journal, checkpoints | D5; D14 (disk) | [0017](adr/0017-persistence-seed-journal-checkpoints.md) |
+| 0018 | Engine runtime: job system, tick pipeline, entity store, VXP | D3 (mechanics), D6, D9; tick pipeline; thread plan | [0018](adr/0018-engine-runtime-jobs-tick-entities-vxp.md) |
+
+---
+
+## 11. Known gaps and inconsistencies
+
+1. **Worker count and capacity.** W = cores − 2 (SYN §5.1, 06 §6.3) vs capacity (cores − 1) ×
+   16.67 × 0.75 (SYN §5.3, 07) vs W = 2 on LOW (B-TICK). c-eng E9 recommends one formula, W × T × u.
+   ADR 0018 adopts W = cores − 2 and leaves the capacity formula as a follow-up for the lead.
+2. **CAL-1 units.** SYN §5.3 calls every column "LOW units", but CAL-1 produces per-tier factors.
+3. **`BrickId` placement.** The payload header (c-gpu F2), (LOD, toroidal coordinate) identity
+   (c-dest F2) and a per-chunk side array (ADR 0006, Proposed) compete. Lead confirmation is pending.
+4. **`ChunkKey`.** 01 uses `IVec3 >> 6`; 05 uses `{ lod: u8, x, y, z: i32 }`. They are not unified.
+5. **`VxHit.brick_slot`** (02) vs `BrickId` in the visibility buffer (ADR 0006). The VB bit packing
+   is not specified.
+6. **Chunk-AADF bit layout** under O1 default B, and the step caps for B, are not specified.
+7. **LOD hand-off convention.** 01/05 vs 02 differ by 1.85–3.8× in world VRAM [EST c-gpu M5]. No
+   values are chosen, and the default simulation window is open.
+8. **Restitution.** The scalar in `PhysMaterial` (03) vs the per-pair e(v) table shared with audio
+   (c-aud, G-EV).
+9. **Acoustic LOD rule** (09: solid if one axis fully blocked) vs 01's majority rule (≥ 2 of 8
+   children).
+10. **Fire rate.** 03 §4.6 says 10 Hz, 03 §6.1 and §6.5 say 15 Hz (c-skep L2).
+11. **Far-job due ticks.** 06 uses nav repair at t + 6; ADR 0010 derives k from a work estimate.
+12. **Upload µs budget.** D21 gives no value. The P0/P1 allocation is 0.5 / 0.5 / 0.4 / 0.3 ms,
+    and B6's threshold is 0.5 ms p99.
+13. **Memory rows.** SYN §5.4 omits 07 §4.4's pipelines/driver, navigation, streaming I/O, replay
+    and code rows, although its reserves assume them. §8.3 restores them from 07; the lead should
+    confirm.
+14. **Crates without a track or milestone in SYN:** vx-space, vx-nav, vx-anim, vx-entity,
+    vx-platform. vx-sim and vxe appear only through M4 and M3 scope.
+15. **Dependencies not yet approved in `docs/DEPENDENCIES.md`:** wgpu, winit, zstd and c-aud
+    §8.7's `windows-sys` are absent; `cpal` (feature-gated in c-aud §8.7) is listed only under
+    Rejected, "kept only as a possible optional backend".
+16. **Layer rule wording.** SYN §4.1 rule 1 says "only layers below", while §4.2 lists edges inside
+    a layer: vx-reflect → vx-json; vx-trace → vx-json; vx-epoch, vx-raycast and vx-io → vx-voxel;
+    vx-space → vx-jobs; vx-gen → vx-material; vx-sim → the other L2 simulation crates. ADR 0003
+    allows the listed edges if acyclic.
+17. **Miri.** AGENTS.md §3 says it is available; c-eng E8 found it is not installed.
+18. **Audio layers.** SYN D33's one-line description of L1 / L2 / L3 lists tools (AR(32) click
+    detector, M_max loudness check, `vx-audio-qa`). Report 10 defines them as white-box invariants,
+    black-box metrics and human listening; this document follows report 10 and c-aud.
+19. **LOW-iGPU.** c-skep M6's split of LOW into LOW-dGPU and LOW-iGPU is not adopted.
+20. **Cachegrind LL geometry.** The ADR README (open question 6) reports that cachegrind rejects a
+    9 MiB LL at 16-way and 12-way and accepts it at 9-way. M0 gate 4 and B-ST-1 need a stated
+    geometry.

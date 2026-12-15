@@ -107,15 +107,19 @@ The per-crate responsibilities and workspace dependencies are those of the SYN �
 
 **Follow-ups**
 
-- ACCEPTANCE.md must replace EN-4. c-eng E5 proposes: direct third-party dependencies ≤ 8, a
-  budget on third-party clean-build CPU-seconds, and the transitive count reported per target.
-  SYNTHESIS does not decide this (open).
+- EN-4 must be replaced. c-eng E5 proposes: direct third-party dependencies ≤ 8, a budget on
+  third-party clean-build CPU-seconds, and the transitive count reported per target.
+  SYNTHESIS does not decide this. ACCEPTANCE.md carries c-eng E5's three gates as EN-4a–c,
+  marked provisional until the lead decides (open, README).
 - B-COMP-2 (c-eng E5): dependency `codegen-units` and debuginfo settings, shared target dir or
   sccache for worktrees.
 - Decide whether SYN §4.1 rule 1 ("depends only on layers below") is amended to allow the
   intra-layer edges of the §4.2 table, or the table is re-layered (open, README).
 - Trim winit to the needed backends or keep it behind the platform trait so a hand-written layer
   can replace it (c-eng E5).
+- Give `vx-gpu` compiled doc-tests for every wgpu call pattern the engine uses (buffer, pipeline,
+  dispatch, readback, timestamps), so agents copy verified code across wgpu API changes
+  (c-eng E13).
 
 ## Verification
 
