@@ -19,7 +19,8 @@ designs everything around them.
 
 **Measurement machine.** 4 vCPU Intel Xeon @ 2.30 GHz, 15 GB RAM, Rust 1.97.0, release build.
 The prototype is scalar Rust and does not use AVX-512. This is a shared cloud VM: identical runs
-varied by up to 1.6× in multi-threaded throughput, so ranges are reported. GPU numbers cannot be
+varied by up to 2.5× in multi-threaded throughput (under 20% single-threaded), so ranges are
+reported. GPU numbers cannot be
 measured here.
 
 ---
@@ -45,7 +46,7 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
    Disk use scales with how much has been destroyed and built, not with world size. A pristine
    16 km² world costs 0 bytes beyond the executable. By comparison:
    - the reference engine bakes everything: 36.6 GB for 3.8 km² [READ];
-   - a full bake in our format would be about 5–10 GB/km² at 2.5 cm and 30–60 GB/km² at 1 cm
+   - a full bake in our format would be about 5–11 GB/km² at 2.5 cm and 33–68 GB/km² at 1 cm
      [ESTIMATE, §4.4].
 2. **Generation is deterministic by construction.**
    - Each chunk evaluates every feature that can reach it, in a canonical global order ("gather"
@@ -73,7 +74,7 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
    - mixed bricks −53%;
    - chunk bytes in RAM and VRAM −44% (16.9 → 9.5 B per 2.5 cm column);
    - compressed bytes −16%;
-   - generation time unchanged;
+   - generation time unchanged within VM noise;
    - 0 non-solid voxels in 7,336 deferred bricks.
 
    This is the reference engine's lossy `collapseHidden`, made lossless by regenerability.
@@ -94,8 +95,9 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
      A reference-style fixed 512 B per brick needs **4.2–4.3× the bytes** of B8P chunk blobs
      [MEASURED].
 7. **Disk.**
-   - Pack files: append-only 64 MiB segments, a footer index, and one seekable compressed frame
-     per chunk. There is not one file per region.
+   - Pack files: append-only 64 MiB segments, a footer index, and one independently decodable
+     compressed frame per 256³ region (per-chunk frames cost 2–12% more [MEASURED]). There is not
+     one file per region.
    - Reads use positional `read_at` on a small I/O thread pool. There is no mmap on the streaming
      path; io_uring is an optional backend for later.
    - The decompressed chunk image is byte-identical to the GPU blob, so there is no transcode
@@ -103,7 +105,7 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
 8. **Codec.** zstd level 3 (C libzstd through the `zstd` crate), applied to a stream-split
    region image with one frame per 256³ region.
    - On B8P regions of report 01's scenes: ratio 2.9–5.2 on natural content (33 on the synthetic
-     buildings scene), decode 0.6–1.2 GB/s per core [MEASURED].
+     buildings scene), decode 0.8–1.2 GB/s per core [MEASURED].
    - LZ4 files are 42–72% larger and only 1.1–2.4× faster to decode on this data.
    - The pure-Rust `ruzstd` decoder is 3.9–5.5× slower.
    - My order-0 rANS coder loses to zstd on every scene.
@@ -119,8 +121,8 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
 10. **Bandwidth.** Intake is I = 8v/(q·θ·s₀) LOD-columns per second.
     - Sprinting at MID that is 3.5 M columns/s ≈ 33 MB/s of chunk images, about 7 MB/s from
       disk.
-    - At 1 cm voxels intake rises 2.5×. The resident set barely changes (the same columns per
-      ring, plus two rings). A fully baked world grows 6.25×.
+    - At 1 cm voxels intake rises 2.5×. The resident set barely changes: the same columns per
+      level, plus one or two levels (+0.17–0.33 GB at MID). A fully baked world grows 6.25×.
 
 ---
 
@@ -209,14 +211,15 @@ I read `src/world/WorldStream.{h,cpp}`, `VoxelWorld.{h,cpp}`, `Renderer::syncWor
    - With the coarse table that is roughly 3.3 GB of VRAM for world data, at 1 B per voxel
      regardless of content.
    - Report 01 measured that this layout is 3.9–5.9× larger than B8P. My allocator trace measures
-     4.3× (§4.5).
+     4.2–4.3× (§4.5).
 5. **Lossy far field.** There is no LOD between 20 cm and 1.6 m, and LOD switches are pure
    distance pops. The docs list distant shimmer and "no mips" as known gaps.
 6. **Pre-generation cost.** The full island took **4,437 s on an M4 Mac mini for 470.9 M bricks and
    36.6 GB** (`docs/GOTHIC.md`). That is 106 k stored bricks/s of wall clock including compression
    and light baking, and **9.6 GB per km² of land**.
    - The README ("about 8 GB", "a few minutes") and the wiki ("about 5 minutes", "about 14 GB",
-     27 M bricks) give older, smaller figures. I treat GOTHIC.md (13 Dec) as current.
+     27 M bricks) give older, smaller figures. I use GOTHIC.md, which describes the current
+     full-island build.
 
 ### 3.2 Where content comes from: generate, pre-generate, or hybrid
 
@@ -254,9 +257,10 @@ cheaper than shipping voxels.
   - Nanite: page streaming driven by the previous frame's cluster requests [SNIPPET].
   - Only what is visible becomes resident. The cost is nondeterministic timing and one frame of
     lag. It is used here only as an additive refinement and eviction signal (N7).
-- **Distant Horizons** (Minecraft LOD mod) keeps LOD data in SQLite with zstd block compression.
-  Its changelog reports 6× faster reads after replacing stream compression with block compression
-  [SNIPPET]. That is evidence for independently decodable small frames (§6.6).
+- **Distant Horizons** (Minecraft LOD mod) keeps LOD data in SQLite with zstd block compression
+  [SNIPPET changelog]. That is a precedent for independently decodable small frames (§6.6). The
+  page could not be re-fetched in this session (host blocked), so no speed claim is taken from
+  it.
 - **Downsampling rule.** Occupancy is kept if ≥ 2 of 8 children are set, with the majority
   material (report 01 §6.7, Aokana). Direct generation at level k (§4.2) must stay *visually*
   consistent with it; it does not have to be bit-identical, because LOD ≥ 1 is render-only.
@@ -286,8 +290,8 @@ cheaper than shipping voxels.
 |---|---|---|---|
 | Fixed slots, 512 B per brick (reference) | O(1) | none internal, but 1 B per voxel regardless of content | 4.2–4.3× the bytes [MEASURED] |
 | Buddy, power-of-two | O(log n) | up to 2× | 45–46% over live [MEASURED] |
-| TLSF (Masmano et al. 2004) | O(1) via two-level bitmaps | "slightly smaller than best fit" per its authors [SNIPPET] | real-time standard |
-| OffsetAllocator (Aaltonen) | O(1): 256 bins of 3-bit-mantissa floats, 2× LZCNT | "float bins waste up to +12.5% (+6.25% on average)" | metadata kept outside the managed memory, "suitable for sub-allocating … GPU heaps" [READ README]; a Rust port exists (`offset-allocator`) [SNIPPET] |
+| TLSF (Masmano et al. 2004) | O(1) via two-level bitmaps | comparable to best fit, per its authors [SNIPPET] | real-time standard |
+| OffsetAllocator (Aaltonen) | O(1): 256 bins of 3-bit-mantissa floats, 2× LZCNT | "float bins waste up to +12.5% (+6.25% on average)" | metadata kept outside the managed memory, "suitable for sub-allocating … GPU heaps" [READ README]; a Rust port exists (`offset-allocator`) [RECALLED] |
 | Size-class slab (report 01's 16-B granule classes in 64 KiB pages) | O(1) | page-level | 2.4–5.3% over live brick bytes in my trace [MEASURED] |
 | Arena / frame allocators (CPU) | O(1) | reset per frame or job | for decode and generation scratch |
 
@@ -295,15 +299,15 @@ cheaper than shipping voxels.
 
 - **Staging rings.** Host-visible, write-combined memory plus a copy, or direct writes into
   DEVICE_LOCAL|HOST_VISIBLE memory where ReBAR or unified memory exposes it.
-  - Without ReBAR the window is 256 MB, and GPUOpen advises ≤ 64 MB per allocation [SNIPPET VMA
-    docs / GPUOpen].
+  - Without ReBAR the device-local, host-visible window is typically 256 MB [SNIPPET VMA
+    docs].
   - In wgpu, `Queue::write_buffer` and `util::StagingBelt` [READ source]. Direct mapping of
     device-local memory needs the native-only `MAPPABLE_PRIMARY_BUFFERS` feature [READ
     `wgpu-types` features].
   - The default `max_storage_buffer_binding_size` is 128 MiB and `max_buffer_size` 256 MiB
     [READ `wgpu-types/limits.rs`]. This fixes the pool segment size.
-- **GPU decompression.** DirectStorage + GDeflate reports 13 GB/s in 3DMark against 3.4–5.9 GB/s
-  uncompressed, and 22–33 GB/s on PCIe 4/5 SSDs after driver updates [SNIPPET].
+- **GPU decompression.** In 3DMark's DirectStorage test, GDeflate reached up to about 13 GB/s,
+  against about 3 GB/s uncompressed [SNIPPET].
   - Not needed at our rates (§4.1), and Windows-only. Revisit only if cold-load decode on LOW CPUs
     becomes the bottleneck (B-STR-6).
 
@@ -324,8 +328,8 @@ cheaper than shipping voxels.
 - **io_uring.** "Naively replacing traditional I/O interfaces with io_uring does not necessarily
   yield performance benefits" (Jasny et al. 2025 [READ abstract]). Haas and Leis (VLDB 2023) show
   that reaching full NVMe IOPS needs a co-designed engine [SNIPPET].
-- **Our I/O is low-IOPS and large-block.** A full MID cold load is about 840 requests of about
-  250 KB (§4.7), so a 2–4 thread `pread` pool is enough. io_uring would need an extra crate or
+- **Our I/O is low-IOPS and large-block.** A full MID cold load is about 2,200 region reads
+  averaging about 85 KB (§4.7), so a 2–4 thread `pread` pool is enough. io_uring would need an extra crate or
   about 300 lines of unsafe syscall glue.
 - **mmap** (Crotty, Leis and Pavlo, CIDR 2022 [SNIPPET]) brings:
   - page-fault stalls on whatever thread touches the data;
@@ -545,13 +549,43 @@ occupancy masks, palettes and index bits (report 01's B8P fields).
 5. **N1 helps memory much more than disk.** Compressed LOD0 shrinks 16% against 44% raw: hidden
    full bricks are strata and dirt noise that zstd already compresses fairly well.
 6. **Frame granularity.** Per-chunk frames cost 2–12% more than per-region frames. Use one frame
-   per region of 4³ chunks: 50–190 KB compressed and about 0.5–0.6 MB raw on the test terrain.
+   per region of 4³ chunks: 50–250 KB compressed and 0.5–1.1 MB raw on the test terrain.
 7. **Coarse levels compress 7–9×**, so far rings are cheap on disk as well as to generate.
 
 
 ### 4.4 Disk per km² [ESTIMATE from measured per-scene numbers]
 
-⟨DISK_TABLE⟩
+Compressed sizes use zstd −3 on the stream-split image (§4.3). The LOD-pyramid factor (all levels
+over LOD0) is measured on the generator as 1.13 (5.40 → 6.09 KB/m²) and 1.16 with N1 (4.52 →
+5.22). I apply 1.14 to report 01's scenes. KB = 1,024 B and GB = 10⁹ B; the 2.4% difference is
+ignored. The 1 cm column multiplies by 2.5² = 6.25: content is surface-dominated, so bricks per m²
+scale as 1/s² while bytes per brick stay roughly constant [ESTIMATE, unverified].
+
+| Content | LOD0 KB/m² | Full pyramid at 2.5 cm, GB/km² | Full pyramid at 1 cm, GB/km² |
+|---|---|---|---|
+| Generator terrain, all levels measured | 5.40 | 6.1 | 38 |
+| Generator terrain with N1 | 4.52 | 5.2 | 33 |
+| Report 01 terrain scene | 4.99 | 5.7 | 36 |
+| Report 01 foliage scene | 6.56 | 7.5 | 47 |
+| Report 01 rubble scene | 4.85 | 5.5 | 35 |
+| Report 01 buildings scene (synthetic, too regular) | 0.36 | 0.4 | 2.6 |
+| **Mix: 50% terrain, 30% forest, 15% built-up, 5% ruins** [ESTIMATE] | 4.76 | **5.4** | **34** |
+| The same mix with 2× vertical content (tall trees, interiors, caves) [ESTIMATE] | 9.5 | **10.9** | **68** |
+| Reference engine as shipped (1 B per voxel, zstd −3, includes baked light) [READ] | n/a | 9.6 per km² of land | n/a |
+
+**What that means for a 16 km² world.**
+
+- A full bake would take **85–175 GB at 2.5 cm and 0.55–1.1 TB at 1 cm**. That rules out
+  shipping or pre-generating LOD0 for large worlds, and supports seed + journal.
+- What we actually store:
+  - **Pristine world:** 0 B.
+  - **LOD ≥ 2 bake** (optional, §4.7): 0.127 KB/m² ≈ 2 GB. LOD ≥ 3 alone: about 0.43 GB.
+  - **Generation cache:** bounded by its cap. At 4.5 KB/m², 8 GB holds about 1.8 km² of LOD0,
+    i.e. a 13 km walked corridor 4r₀ = 138 m wide at MID.
+  - **Edits:** §6.7.
+- The scenes are only 6.4 m tall, so absolute numbers carry a ±2× content uncertainty. The
+  ratios between rows are more reliable than the absolute values.
+
 
 ### 4.5 GPU pool fragmentation under streaming and destruction [MEASURED]
 
@@ -569,14 +603,23 @@ occupancy masks, palettes and index bits (report 01's B8P fields).
 |---|---|---|---|---|---|
 | LOW (17 m) | 59.0 MiB | 61.0 MiB (+3.4%; worst moment +6.2%) | 86.0 MiB (+46%) | +5.3% over brick bytes | 251.7 MiB (4.27×) |
 | MID (34 m) | 217.5 MiB | 222.9 MiB (+2.5%; worst +3.5%) | 316.0 MiB (+45%) | +2.4% | 937.3 MiB (4.31×) |
-| HIGH (68 m) | ⟨H1⟩ | ⟨H2⟩ | ⟨H3⟩ | ⟨H4⟩ | ⟨H5⟩ |
-| MID storm (50% of steps edit, ×U(0.4, 2.2)) | ⟨S1⟩ | ⟨S2⟩ | ⟨S3⟩ | ⟨S4⟩ | ⟨S5⟩ |
+| HIGH (68 m) | 837.4 MiB | 849.9 MiB (+1.5%; worst +2.0%) | 1,207.5 MiB (+44%) | +1.0% | 3,606.4 MiB (4.31×) |
+| MID storm (50% of steps edit, sizes ×U(0.4, 2.2)) | 222.8 MiB | 229.2 MiB (+2.9%; worst +5.1%) | 322.5 MiB (+45%) | +5.6% | 937.1 MiB (4.21×) |
+
+The traces performed 3.3 M (LOW), 6.5 M (MID), 13.3 M (HIGH) and 6.9 M (storm) allocator
+operations. The storm adds about 67,000 copy-on-write chunk rewrites [ESTIMATE: 0.5 × 30,000 steps
+× 4.5 chunks]. Its op count rises only 5% over MID, because streaming churn dominates allocator
+traffic even under heavy destruction.
+
+The trace's residency convention (4 levels to 8·r₀, LOD0 without N1) differs from §4.6. Use it for
+fragmentation ratios, not absolute budgets.
 
 **Reading the table.**
 
-- The best-fit simulation is an upper bound on TLSF quality; TLSF's authors report it slightly
-  better than best fit [SNIPPET].
-- An O(1) OffsetAllocator adds up to 12.5% rounding [READ].
+- TLSF is a good-fit approximation of best fit, and its authors report fragmentation comparable
+  to best fit [SNIPPET]. The best-fit simulation is therefore a reasonable proxy, not a proof.
+- An O(1) OffsetAllocator adds up to 12.5% (6.25% on average) bin rounding [READ]. B-STR-3
+  measures the real allocators.
 - **Chunk blobs win:**
   - one allocation per chunk instead of about 150 to 800;
   - O(1) metadata per chunk;
@@ -586,14 +629,18 @@ occupancy masks, palettes and index bits (report 01's B8P fields).
 
 ### 4.6 Memory budgets per tier [ESTIMATE]
 
-**VRAM, world geometry.** Full rings to 2,176 m, terrain-like content, N1 on, no visibility
-culling, pool slack 1.1×.
+**VRAM, world geometry.**
 
-| Tier | q | r₀ | LOD0 | Rings | Total (×1.1) | Budget (S4) |
-|---|---|---|---|---|---|---|
-| LOW | 2 | 17 m | 56 MB | 213 MB | **0.30 GB** | ≤ 0.5 GB |
-| MID | 1 | 34 m | 225 MB | 727 MB | **1.05 GB** | 1–2 GB |
-| HIGH | 0.5 | 69 m | 900 MB | 2.41 GB | **3.6 GB** | 4–8 GB |
+- Full clipmap windows to 2,200 m (§4.1), terrain-like content, N1 on, no visibility culling.
+- Columns per level: 5.94·10⁶ (LOW), 2.38·10⁷ (MID), 9.51·10⁷ (HIGH).
+- Bytes per LOD-column: 9.47, 10.66, 8.69, 7.42, then 7 for k ≥ 4.
+- Pool slack 1.1× (§4.5 plus reserve).
+
+| Tier | q | r₀ | Levels | LOD0 | Coarser levels | Total ×1.1 | Annular rings ×1.1 | Without N1 | Budget (S4) |
+|---|---|---|---|---|---|---|---|---|---|
+| LOW | 2 | 17.2 m | 0–6 | 56 MB | 284 MB | **0.37 GB** | 0.30 GB | +44 MB | ≤ 0.5 GB |
+| MID | 1 | 34.4 m | 0–5 | 225 MB | 970 MB | **1.31 GB** | 1.05 GB | +177 MB | 1–2 GB |
+| HIGH | 0.5 | 68.8 m | 0–4 | 901 MB | 3.21 GB | **4.5 GB** | 3.6 GB | +706 MB | 4–8 GB |
 
 Content with buildings and forest is about 1–1.3× terrain per column (report 01 Table B).
 Visibility-driven residency could reduce these by up to 20× (Aokana: 2–12% resident [READ]).
@@ -615,37 +662,55 @@ at LOD2) decode from the RAM cache.
 
 ### 4.7 Cold start and fast travel [ESTIMATE]
 
-**MID cold set ≈ 0.95 GB of chunk images.**
+**MID cold set ≈ 1.2 GB of chunk images.** That is 6 levels × 2.38·10⁷ columns; compressed it
+is ≈ 186 MB (LOD0 69 MB, plus 117 MB for the coarser levels at 4.9 B per column summed).
 
-- **Disk read.** At a compression ratio ⟨R⟩ the set is ⟨COLD_READ⟩ to read: ⟨COLD_NVME⟩ on a
-  3 GB/s NVMe, ⟨COLD_SATA⟩ on a 0.5 GB/s SATA SSD, and ⟨COLD_HDD⟩ plus seeks on a 150 MB/s HDD
-  [RECALLED drive speeds].
-- **Decode** at ⟨DEC⟩ per core.
-- **Upload** at 16 MB per frame takes 60 frames (1 s). Coarse levels come first, and they are
-  small: LOD ≥ 3 is about 3π(r₀/s₀)² × 7 B × 3 rings ≈ 375 MB at MID.
+- **Disk read** [RECALLED drive speeds]:
+  - 3 GB/s NVMe: 0.06 s.
+  - 0.5 GB/s SATA SSD: 0.37 s.
+  - 150 MB/s HDD: 1.2 s sequential. The set is about 2,200 region reads (6 × 2.38·10⁷ / 65,536
+    columns per region) averaging about 85 KB, so a random layout would cost about 2,200 × 8 ms ≈
+    18 s of seeks. Packs must therefore be ordered by (level, Morton) so coarse levels are bulk
+    sequential reads.
+- **Decode:**
+  - libzstd at 0.9–1.7 GB/s per core (§4.3): 0.7–1.3 core-seconds, or 0.25–0.45 s on 3 workers.
+  - `ruzstd`: about 4.5× that.
+- **Upload:**
+  - At 16 MB per frame, 75 frames (1.25 s at 60 fps).
+  - During a fast-travel fade the budget can rise to 64 MB per frame: 0.3 s. The real PCIe and
+    driver cost is B-STR-5.
+  - Coarse levels go first. The coarsest window (≈ 167 MB) arrives in 3–10 frames.
 
-**Never-visited destination.** Generating the cold set from scratch with the measured 4-thread
-rates takes:
+**Cached fast travel ≈ 0.3–0.5 s to full detail on an SSD with a raised upload budget, and ≈ 1.3 s
+at the normal MID budget.** S3 is met only if the transition raises the upload budget.
 
-| Level | Area / rate | Time |
+**Never-visited destination.** Generating the MID cold set with the measured 4-thread rates
+(ranges from §4.2):
+
+| Level | Window area | Time |
 |---|---|---|
-| LOD0 | π(68 m)² / 1,258 m²/s | 11.5 s |
-| LOD1 | π(136² − 68²) / 4,900 | 8.9 s |
-| LOD2 | 174 k m² / 33 k | 5.3 s |
-| LOD3 | 697 k / 188 k | 3.7 s |
-| LOD4+ | extrapolated | ≈ 3 s |
-| **Total** | | **≈ 32 s on this 4-core VM** |
+| LOD0 | π(68.8 m)² = 14,900 m² | 10.8–26.9 s |
+| LOD1 | 59,500 m² | 5.4–12.5 s |
+| LOD2 | 238,000 m² | 2.9–7.2 s |
+| LOD3 | 952,000 m² | 2.8–5.1 s |
+| LOD4, LOD5 | 3.8 + 15.2 km² | ≈ 5–9 s [ESTIMATE: rate ×4.5 per level] |
+| **Total** | | **≈ 27–61 s on this 4-core VM** |
 
 That fails S3 by an order of magnitude, so the design must:
 
 1. **Pre-generate fast-travel destinations and the predicted path** on idle cores (N6). Fast
    travel is a known, finite set.
-2. **Bake LOD ≥ 3 at install or first run.** LOD3 at about 7.4 B/column × 25 columns/m² ≈
-   185 B/m² raw ≈ ⟨LOD3_DISK⟩ compressed, so about ⟨LOD3_16⟩ for 16 km². Generation runs at about
-   190 k m²/s, i.e. ≈ 1.5 min for 16 km² on this VM.
-3. **Gate player control only on LOD0 within the sim radius.** For an 8 m radius that is 201 m² ≈
-   0.16 s.
-4. **Optionally generate render-only far rings on the GPU (N4).**
+2. **Bake coarse levels at install or first run.**
+   - LOD ≥ 3 compresses to about 27 MB/km² (LOD3 20 MB/km² measured, LOD4+ about 6.6 MB/km²
+     estimated), so 0.43 GB for 16 km². It takes 1–1.8 min of 4 cores on this VM.
+   - LOD2 adds about 101 MB/km² (1.6 GB for 16 km², 3–8 min). It can be filled in the
+     background during the first sessions.
+3. **Refine progressively, and gate player control only on LOD0 within the sim radius.** For an
+   8 m radius that is 201 m², 0.15–0.36 s on 4 threads. The rest of the LOD0 disc shows LOD1
+   (voxels twice the target size on screen) for the 11–27 s it takes to refine.
+4. **Meet S3 for arbitrary teleports** only with a generator at least 4–8× faster (B-STR-2) or
+   with GPU generation of the render-only levels (N4). Until then, S3 for never-visited arbitrary
+   destinations is **not met**, and that is stated as a risk (§8).
 
 ---
 
@@ -665,14 +730,17 @@ combination [MEASURED].
   - Materials are materialized by re-running the generator for that brick when an edit makes a
     neighbour non-full, or when the brick enters the simulation window and a core is idle.
 - *Measured on terrain.* 130.9 deferred against 107.3 remaining mixed bricks per m²; B per column
-  16.9 → 9.5; a hidden-and-full check over 7,336 bricks found 0 non-solid voxels; ⟨N1_SPEED⟩.
+  16.9 → 9.5; compressed −16% (5.40 → 4.52 KB/m², zstd −3 split); a hidden-and-full check over
+  7,336 bricks found 0 non-solid voxels. Generation time is unchanged within VM noise or up to
+  about 10% slower (1 thread 288–335 against 318–347 m²/s): the hidden test costs about what the
+  skipped encoding saves.
 - *Risk.*
   - Exposure latency: a 1 m blast exposes about 500 bricks ≈ 6 ms of one core [ESTIMATE:
     80 k bricks/s per core].
   - Mass and inertia queries need per-material counts. Store a 1-byte "material histogram id" or
     generate lazily.
-  - Mitigation: never defer inside the simulation window once it has been materialized in the
-    background.
+  - Mitigation: inside the simulation window, materialize deferred bricks in the background
+    ahead of need, so N1 saves memory mainly in the GPU-only rings.
 
 **N2. Speed-adaptive LOD0 radius** — combination (common in flight simulators [RECALLED]).
 
@@ -743,7 +811,8 @@ checkpoint, specialized to a regenerable base).
 - `ChunkKey { lod: u8, x: i32, y: i32, z: i32 }`: a 64³-voxel chunk at level `lod`. The voxel
   size is 2.5·2^lod cm, the s₀ build constant from report 01.
 - `RegionKey = ChunkKey >> 2`: 4³ chunks, i.e. 256³ voxels at every level (report 01 §6.11). It
-  is the I/O, cache and LRU unit, at about 0.25–1.1 MB raw ⟨REGION_COMP⟩.
+  is the I/O, cache and LRU unit, at about 0.5–1.1 MB raw and 50–250 KB compressed on the test
+  terrain [MEASURED, §4.3].
 - `BrickKey` and the brick-in-chunk index follow report 01.
 - Every collection visible to the simulation is ordered by Morton order of keys. Pool offsets are
   never visible to the simulation.
@@ -758,8 +827,8 @@ base           = RamCache.get(key) ?? DiskCache.get(key, gen_hash) ?? Generator.
 - **`Generator`** is `fn gen(&self, key: ChunkKey, scratch: &mut GenScratch) -> ChunkBlob`. It
   takes no `&mut self`, does no I/O and keeps no global state. Its inputs are `(seed, gen_hash,
   Arc<WorldPlan>)`.
-  - `WorldPlan` is the small global layout: roads, sites, rivers, biome balance. The reference
-    computes its plan in about 30 ms [READ].
+  - `WorldPlan` is the small global layout: roads, sites, rivers, biome balance. It is computed
+    once per seed and is itself deterministic.
 - **`DiskCache`** holds pack files keyed by `(RegionKey, gen_hash)`. It is LRU by region with a
   user-set cap (LOW 2 GB, MID 8 GB, HIGH 32 GB by default). Deleting it loses nothing.
 - **`DeltaStore`** holds brick-level diffs plus LOD-pyramid diffs (§6.7). It is authoritative and
@@ -775,7 +844,7 @@ Retiring`.
 
 **Each frame:**
 
-1. **Desired set.** Clipmap rings around the camera position p and around p + v·T_lead (T_lead is
+1. **Desired set.** Clipmap windows around the camera position p and around p + v·T_lead (T_lead is
    the measured p95 request-to-resident latency), extended by a 10–25% hysteresis margin. Add
    every simulation window (gameplay, physics islands, far edits), and the predicted set (N6) at
    lowest priority.
@@ -787,7 +856,7 @@ Retiring`.
    **Evict** chunks outside the desired set and hysteresis, LRU first, when the pool is above
    90%. If still above, apply N3.
 4. **Publish completed uploads** (§6.4).
-5. **Emit `StreamStats`** (§6.10).
+5. **Emit `StreamStats`** (§6.11).
 
 **Far edits (S8).** An `EditOp` outside the LOD0 window registers a temporary simulation window.
 The op is applied at the first tick when all chunks in its footprint are `Resident(LOD0)`, and
@@ -836,19 +905,30 @@ scheduling the event a few ticks ahead.
 ```
 segment file (≤ 64 MiB):  [record]*  footer
 record  : magic u32 | kind u8 (Base|Delta|LodDelta|Snapshot) | codec u8 | lod u8 | rsv u8
-          | key (i32 x3) | gen_hash u64 | raw_len u32 | comp_len u32 | content_hash u64 (xxh64 of raw)
-          | crc32c u32 (header+payload) | payload (one independently decodable frame per chunk, region-grouped)
+          | key (i32 x3: RegionKey for Base, ChunkKey for deltas) | gen_hash u64
+          | raw_len u32 | comp_len u32 | content_hash u64 (64-bit hash of raw, in house)
+          | crc32c u32 (header+payload)
+          | payload (one independently decodable frame: Base = stream-split image of the
+          |          region's 64 chunk records; Delta = one chunk's brick diff)
 footer  : sorted index [(RegionKey, offset, len)] | count | crc | magic
 ```
 
 - **Write.** Append-only, region records in Morton order. A cold set is therefore a few large
   sequential reads, which matters for HDD.
-- **Read.** One `read_at` per region (0.1–0.3 MB) [ESTIMATE].
+- **Read.** One `read_at` per region (50–250 KB compressed [MEASURED, §4.3]).
 - **GC.** When a segment's live fraction drops below 50%, copy its live records into the active
   segment and delete the file.
 - **Validation.** CRC failure counts as a cache miss and triggers regeneration for `Base`. For
   `Delta` it is a hard error that names the record.
-- **Codec** behind a trait: `Codec::{encode, decode_into(&mut [u8])}`. ⟨CODEC_CHOICE⟩
+- **Codec** behind a trait: `Codec::{encode, decode_into(&mut [u8])}`.
+  - **Default:** zstd −3 (libzstd via the `zstd` crate) on the stream-split region image, one
+    frame per region. Cache, delta and snapshot records use the same codec.
+  - **Cost:** the crate adds about 12 s to a clean build (it compiles C) and nothing to
+    incremental builds.
+  - **Justification:** files 1.5–2× smaller than the pure-Rust encoder, and 4–5× faster decode
+    (§4.3).
+  - **Fallback:** a decode-only `ruzstd` path stays possible for targets where C is unwelcome.
+  - **Custom codec:** deferred to B-STR-1.
 
 ### 6.7 Persistence of modified world state
 
@@ -868,8 +948,9 @@ footer  : sorted index [(RegionKey, offset, len)] | count | crc | magic
     4. truncate the journal.
 - **Size.**
   - A 1 m crater touches about 526 bricks × about 110 B ≈ 58 KB raw (report 01 Table C), about
-    ⟨CRATER_COMP⟩ compressed, plus about 1/7 for the pyramid.
-  - 10,000 craters come to ⟨CRATER_10K⟩.
+    18 KB compressed at the rubble scene's ratio of 3.2, plus about 1/7 for the pyramid ≈ 21 KB
+    [ESTIMATE].
+  - 10,000 craters come to about 210 MB at 2.5 cm and about 1.3 GB at 1 cm [ESTIMATE].
   - The same craters as pure `EditOp`s are 10,000 × 32 B = 320 KB. This is why analytic edits stay
     as ops until physics touches them (N8).
 - **Generator hot reload (S10).** Delta bricks are absolute content, so they stay valid. Unedited
@@ -884,7 +965,8 @@ footer  : sorted index [(RegionKey, offset, len)] | count | crc | magic
    overlaps the chunk, in a canonical order, with order-sensitive writes (set-if-empty) in that
    order. Seam test in CI.
 3. Floats are used only with IEEE basic operations and `sqrt`. No `sin`, `exp`, `powf` or other
-   libm calls (they differ across platforms in the last ulp [SNIPPET Rust forum and RFC 3514]).
+   libm calls, whose results may differ across platforms in the last ulp [SNIPPET RFC 3514; Rapier
+   determinism guide].
    Use in-house polynomials or integer noise. No float reductions in nondeterministic order.
 4. For large coordinates the integer lattice index is computed in `i64` and only the in-cell
    fraction is `f32`. The prototype's `(x as f32)/400` loses precision beyond about 2^24 voxels
@@ -956,19 +1038,31 @@ world plan and generator (worldgen).
 ### 7.1 Run in this session (throwaway prototype, not committed)
 
 Directory: `/tmp/claude-0/s/285910156668/scratchpad/proto-streaming/`, a single `src/main.rs`
-plus `src/scenes.rs` copied from report 01's prototype. Dependencies: `zstd 0.13`,
-`lz4_flex 0.14`, `ruzstd 0.9`.
+plus `src/scenes.rs` copied from report 01's prototype. Dependencies: `zstd 0.13.6` (libzstd
+1.6.0), `lz4_flex 0.14.2`, `ruzstd 0.9.1`.
 
-Commands:
+Commands (binary `proto_streaming`, release build, built in several target directories as the
+code evolved; the final source has all modes):
 
-- `cargo build --release`
-- `./target/release/proto_streaming alloc` (generation plus allocator traces)
-- `… defer`
-- `… codec`
-- `… genrep`
-- `EDIT_P=0.5 STORM=1 … allocstorm`
+| Mode | What it measures | Output file |
+|---|---|---|
+| `gen` / `alloc` | Seam test, per-level generation throughput for 1/2/4 threads, hash identity, order independence; then the LOW/MID/HIGH allocator traces | `out_gen_alloc.jsonl` (first run, overlapped with other jobs), `out_alloc2.jsonl` |
+| `defer` | N1 correctness check plus N1 throughput | `out_defer.jsonl`, `out_defer4.jsonl` |
+| `codec` | §4.3 scene codec table | `out_codec.jsonl` |
+| `genrep` | 3 repetitions × N1 off/on × 1/4 threads, with hashes | `out_genrep.jsonl` |
+| `gencodec` | §4.3 generator-output compression per level | `out_gencodec.jsonl` |
+| `EDIT_P=0.5 STORM=1 … allocstorm` | Generation again, then the MID storm trace | `out_storm.jsonl` |
 
-Outputs are JSON lines in `out_*.jsonl`. ⟨RUN_NOTES⟩
+**Facts about the runs.**
+
+- Run on 2026-12-15, Rust 1.97.0, repo at `74abd60`.
+- Machine: 4 vCPU Xeon @ 2.30 GHz, 15 GB RAM, Linux 6.18, shared VM.
+- Every hash and correctness check passed in every run: 3 runs of per-level thread and order
+  checks, 2 seam runs, 2 N1 checks.
+- Throughput numbers are reported as min–max over the runs.
+- Some runs overlapped with others (the first `gen` run and `gencodec`). That depresses their
+  multi-threaded throughput, which is why §4.2 gives ranges.
+- No number in this report comes from a GPU.
 
 ### 7.2 Proposed
 
@@ -977,45 +1071,53 @@ Outputs are JSON lines in `out_*.jsonl`. ⟨RUN_NOTES⟩
 | B-STR-1 | Codec ratio and decode speed on *engine* content and chunk-sized frames | Run the §4.3 harness on real worldgen output and post-destruction snapshots. Compare per-chunk and per-region frames, zstd with a trained dictionary, and an in-house split-stream rANS. | CPU |
 | B-STR-2 | Can an optimized generator sustain ≥ 2× the LOD0 intake on LOW CPUs? | Port the real generator; SIMD noise; measure m²/s per core per level against §4.1 targets, with N1 on and off. | CPU (relative); LOW-tier CPU for absolute |
 | B-STR-3 | O(1) allocator cost and fragmentation | Implement OffsetAllocator- and TLSF-style allocators. Replay §4.5 traces plus recorded game traces; ns per op and high-water. | CPU |
-| B-STR-4 | End-to-end streaming correctness and latency | A trace-driven simulator of the full pipeline (real decode and generation, throttled I/O model, upload budget). Metrics: hole-frames, p99 latency, peak RAM/VRAM for walk, sprint, vehicle, turnaround and teleport. | CPU (I/O modelled) |
+| B-STR-4 | End-to-end streaming correctness and latency | A trace-driven simulator of the full pipeline (real decode and generation, throttled I/O model, upload budget). Metrics: hole-frames, p99 latency, peak RAM/VRAM for walk, sprint, vehicle, turnaround and teleport. Compare full windows against annular rings, and N2 on against off. | CPU (I/O modelled) |
 | B-STR-5 | Upload cost on real GPUs | Staging ring vs `write_buffer` vs ReBAR direct; GPU frame-time impact at 8/16/32 MB per frame | real GPU; lavapipe for correctness |
 | B-STR-6 | Cold-start and fast-travel time to the first frame and to full detail | Measure on NVMe, SATA SSD and HDD with caches cold and warm, generation vs cache hit | real machines; CPU parts here |
 | B-STR-7 | Crash consistency and journal replay | Fault injection (kill -9 at random points, truncated writes, CRC flips), then verify recovery to the last group commit. Replay time vs journal size. | CPU |
 | B-STR-8 | Cross-platform generation determinism | Fixed key set hashes on x86-64 Linux/Windows and aarch64 macOS, in CI | x86 here; others need machines |
 | B-STR-9 | Visibility-feedback residency (N7) vs pure rings | VRAM saved vs extra hole-frames on recorded paths | real GPU; lavapipe for correctness |
-| B-STR-10 | `pread` pool vs io_uring | Random 128 KB–1 MB reads at queue depth 4–64 on NVMe | real NVMe (this VM's disk is not representative) |
+| B-STR-10 | `pread` pool vs io_uring | Random 50–250 KB region reads (the measured frame sizes) at queue depth 4–64 on NVMe, SATA SSD and HDD | real NVMe (this VM's disk is not representative) |
 | B-STR-11 | N1 exposure cost | Destruction scripts in the simulation window: materialization latency, frame-time spikes, memory | CPU |
 | B-STR-12 | Destruction storm memory | The §4.5 storm trace extended with real `EditOp` statistics from physics | CPU |
-| B-STR-13 | Compile-time cost of codec dependencies | Clean and incremental builds: `zstd` (C) vs `ruzstd` vs `lz4_flex` vs in-house | CPU |
+| B-STR-13 | Compile-time cost of codec dependencies | Clean and incremental builds inside the engine workspace: `zstd` (C) vs `ruzstd` vs `lz4_flex` vs in-house. A first clean-build pass is done (§4.3: 11.7 / 1.5 / 0.7 s). | CPU |
 
 ---
 
 ## 8. Risks and open questions
 
 1. **Generation speed is the critical path.** The measured unoptimised terrain generator needs
-   about 4.2 cores to sustain a MID sprint, and real content will be heavier. If B-STR-2 cannot
-   reach about 2× intake on LOW CPUs, LOD0 must be pre-baked for the playable area. That would
-   cost ⟨BAKE_COST⟩ of disk, and the design falls back toward the reference's approach for LOD0
-   only.
+   4.3–4.6 cores to sustain a MID sprint, and real content will be heavier.
+   - If B-STR-2 cannot reach about 2× intake on LOW CPUs, LOD0 must be pre-baked for the playable
+     area. That would cost 5–11 GB/km² of disk at 2.5 cm (85–175 GB for 16 km², §4.4), and the
+     design would fall back toward the reference's approach for LOD0 only.
+   - **S3 is not met today for never-visited, arbitrary teleport targets.** Full-detail
+     generation of the MID window takes 27–61 s on 4 cores (§4.7). Pre-generated fast-travel
+     nodes, baked coarse levels and progressive refinement cover the common cases. Arbitrary
+     targets need a generator ≥ 4–8× faster, or N4.
 2. **N1 exposure spikes and mass bookkeeping** (see N1). Open: whether physics needs exact
    per-material counts for unexposed volume, or analytic generator integrals suffice.
 3. **Direct-LOD vs downsampled mismatch.** Direct generation at level k differs from the
    majority-downsampled LOD0, which can pop at ring boundaries. Edited areas use downsampled LOD
    deltas, so edited and unedited regions use different rules. Needs a visual metric (SSIM, as in
    Aokana) on a real GPU.
-4. **Budget estimates assume terrain-like content and full rings.** Dense forest and city may
-   exceed MID budgets; N3 and N7 must cover that. Unverified.
-5. **Deltas against an evolving base.** If the generator changes after release, edited bricks keep
+4. **Budget estimates assume terrain-like content and full windows without visibility
+   culling.** Dense forest and city may exceed MID budgets; N3 and N7 must cover that.
+   Unverified.
+5. **Upload bandwidth during fast travel.** A MID cold set (1.2 GB) at the normal 16 MB per frame
+   takes 1.25 s. Meeting S3 needs a temporarily raised upload budget, whose real cost on PCIe 3
+   ×16 LOW systems is unknown (B-STR-5).
+6. **Deltas against an evolving base.** If the generator changes after release, edited bricks keep
    their old content beside new unedited bricks, producing seams. Policy: freeze `gen_hash` per
    save, and run an explicit migration tool.
-6. **Persistent rubble growth.** Long sessions with constant destruction grow the delta store
+7. **Persistent rubble growth.** Long sessions with constant destruction grow the delta store
    without bound. A compaction policy is needed (for example, re-basing a fully rubble-filled
    region into its own "baked" record), as are product decisions on save size.
-7. **Far edits stall simulation ticks** until LOD0 is resident (S7). Gameplay must budget for the
+8. **Far edits stall simulation ticks** until LOD0 is resident (S7). Gameplay must budget for the
    latency (B-STR-4 provides the p99).
-8. **Multiplayer** (server-authoritative deltas) is compatible with the record format but not
+9. **Multiplayer** (server-authoritative deltas) is compatible with the record format but not
    designed here.
-9. **1 cm voxels.** Intake ×2.5 and per-crater delta bytes ×6.25 [ESTIMATE]. Generation per m² at
+10. **1 cm voxels.** Intake ×2.5 and per-crater delta bytes ×6.25 [ESTIMATE]. Generation per m² at
    LOD0 rises about 6.25× while the LOD0 area intake falls 2.5×, so the net generation load per
    second is about 2.5× that of 2.5 cm. Possible only with strong caching and N1/N2.
 
@@ -1049,7 +1151,7 @@ Marked by what I did with each source in this session.
 - Crassin, Neyret, Lefebvre, Eisemann. *GigaVoxels*, I3D 2009:
   https://hal.archives-ouvertes.fr/inria-00345899
 - Tanner, Migdal, Jones. *The Clipmap: A Virtual Mipmap*, SIGGRAPH 1998:
-  https://history.siggraph.org/?p=116547
+  https://www.graphicon.ru/oldgr/library/siggraph/98/papers/tanner/tanner.pdf
 - Losasso, Hoppe. *Geometry Clipmaps*, SIGGRAPH 2004: https://hhoppe.com/proj/geomclipmap/
 - Karis et al. *Nanite*, SIGGRAPH 2021 Advances:
   https://advances.realtimerendering.com/s2021/Karis_Nanite_SIGGRAPH_Advances_2021_final.pdf
@@ -1058,10 +1160,9 @@ Marked by what I did with each source in this session.
 - Barrett. *Sparse Virtual Textures*: https://silverspaceship.com/src/svt
 - Masmano et al. *TLSF*, ECRTS 2004, and SPE 2008:
   https://www.cs.york.ac.uk/rts/publications/Masmano2008.html
-- `offset-allocator` Rust port: https://github.com/pcwalton/offset-allocator
 - Crotty, Leis, Pavlo. *Are You Sure You Want to Use MMAP in Your DBMS?*, CIDR 2022:
   https://www.pdl.cmu.edu/ftp/Database/p13-crotty.pdf
-- Haas, Leis. *What Modern NVMe Storage Can Do, And How To Exploit It*, PVLDB 16(9), 2023:
+- Haas, Leis. *What Modern NVMe Storage Can Do, And How To Exploit It*, PVLDB 16, 2023:
   https://www.vldb.org/pvldb/vol16/p2090-haas.pdf
 - Pillai et al. *All File Systems Are Not Created Equal*, OSDI 2014:
   https://www.usenix.org/conference/osdi14/technical-sessions/presentation/pillai
@@ -1072,7 +1173,6 @@ Marked by what I did with each source in this session.
 - WebGPU sparse resources discussion: https://github.com/gpuweb/gpuweb/issues/455
 - VMA usage patterns and ReBAR:
   https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/usage_patterns.html
-- GPUOpen, *Using Vulkan Device Memory*: https://gpuopen.com/learn/vulkan-device-memory/
 - NVIDIA GDeflate / DirectStorage:
   https://developer.nvidia.com/blog/accelerating-load-times-for-directx-games-and-apps-with-gdeflate-for-directstorage
   and https://www.tomshardware.com/video-games/pc-gaming/3dmark-gets-new-directstorage-benchmark-gdeflate-measures-transfer-rates-from-nvme-ssd-to-gpu-vram
@@ -1081,15 +1181,17 @@ Marked by what I did with each source in this session.
 - McKendrick. *Continuous World Generation in No Man's Sky*, GDC 2017:
   https://gdcvault.com/play/1024265/
 - van Muijden. *GPU-Based Procedural Placement in Horizon Zero Dawn*, GDC 2017:
-  https://www.guerrilla-games.com/read/gpu-based-procedural-placement-in-horizon-zero-dawn
+  https://www.guerrilla-games.com/media/News/Files/GDC2017_VanMuijden_GPUBasedProceduralPlacementInHorizonZeroDawn.pdf
 - Teardown frame breakdown: https://acko.net/blog/teardown-frame-teardown/
 - Teardown multiplayer determinism:
   https://80.lv/articles/teardown-developer-breaks-down-multiplayer-and-voxel-destruction-tech
 - AMD Brixelizer: https://gpuopen.com/manuals/fidelityfx_sdk/techniques/brixelizer/
 - Rust float semantics, RFC 3514: https://rust-lang.github.io/rfcs/3514-float-semantics.html
-- Platform libm differences: https://users.rust-lang.org/t/f64-ln-1p-platform-specific-behavior/77113
+- Rapier physics determinism guide: https://rapier.rs/docs/user_guides/rust/determinism/
 
 **[RECALLED]** (not verified here)
+- A Rust port of OffsetAllocator exists (`offset-allocator` crate, by Patrick Walton):
+  https://crates.io/crates/offset-allocator
 - Typical drive bandwidths (NVMe 3–7 GB/s, SATA SSD about 0.5 GB/s, HDD 100–250 MB/s), PCIe 3.0 ×16
   at about 12–13 GB/s in practice.
 - Common 64 KiB sparse page granularity.

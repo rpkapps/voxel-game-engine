@@ -50,8 +50,9 @@ Key decisions, each with its main evidence:
      emitters, fragment links. It uses typed SoA tables, generational ids and deterministic
      iteration order.
    - Entities number 10²–10⁴. Voxels number 10⁹–10¹⁰.
-   - Cost of the alternatives: `bevy_ecs` 0.20 pulls 80 crates and takes 36.9 s clean (debug);
-     `hecs` pulls 5 crates and takes 2.2 s [MEASURED].
+   - Cost of the alternatives: `bevy_ecs` 0.20 has a dependency tree of 80 crates and takes
+     36.9 s clean (debug); `hecs` has 5 crates and takes 2.2 s [MEASURED]. Tree sizes here and
+     below include the probe crate, as in B-0001.
 2. **Determinism uses static decomposition, dynamic scheduling and an ordered combine.**
    - Work items are chunks, structures or islands, listed in key order. Any thread may run any
      item. Each result goes to the item's slot, and slots are combined in index order.
@@ -97,9 +98,9 @@ Key decisions, each with its main evidence:
    - Tet-cage inverse deformation (Luton & Tricard, HPG 2025) is the HIGH-tier option for
      soft-skinned creatures [SNIPPET].
 8. **Audio at engine level** wires typed simulation events (contact, fracture, splash, combustion)
-   to modal synthesis, then to report 09's propagation, then to the mixer.
-   - Fragment sound proxies come from the exact integer moments report 03 already computes
-     (N10, Zheng & James-style ellipsoid soundbanks [SNIPPET]).
+   to report 08's synthesis, then to report 09's propagation, then to the mixer.
+   - The fracture event carries report 03's exact integer moments. These give report 08's
+     shape-class key directly (N10).
    - Audio never feeds the simulation.
 9. **Dependencies.** Buy, each justified in DEPENDENCIES.md:
    - wgpu + naga (report 02);
@@ -170,8 +171,7 @@ Key decisions, each with its main evidence:
   dependency.
   - Our engine crates are small, and lld already links fast. The synthetic benchmark's whole leaf
     rebuild, link included, took 0.46 s [MEASURED].
-  - **Not needed initially.** Benchmark B-ARCH-3 re-measures this once the binary exceeds about
-    50 MB of debug info.
+  - **Not needed initially.** Benchmark B-ARCH-3 re-measures link time as the real engine grows.
 - **Flat workspace.** matklad recommends a flat `crates/` directory under a virtual manifest for
   projects of 10 k to 1 M lines [SNIPPET]. Crate boundaries are the unit of parallel and
   incremental compilation.
@@ -182,12 +182,13 @@ Key decisions, each with its main evidence:
   | 1 crate | 7.8 s | 1.72–2.00 s | 1.51–1.83 s | 1.45–2.20 s |
   | 12 crates | 4.4 s | 0.46–0.56 s | 0.97–1.11 s | 0.96–1.05 s |
 
-  The 12-crate layout used O0 and line tables. With `opt-level = 1` it took 12.4 s clean and
-  0.95–1.20 s for a leaf edit.
+  Both rows used O0 and line tables. With `opt-level = 1`, the 1-crate layout took 14.2 s clean
+  and 1.65–2.36 s per leaf edit, and the 12-crate layout took 12.4 s clean and 0.95–1.20 s per
+  leaf edit.
 - **Dev opt level.** The same nav code ran at 214 / 57 / 40 ns per column at O0 / O1 / O2. The
   scalar reference ran at 13 499 / 799 / 423 ns. BFS took 4.25 / 0.98 / 0.62 ms per chunk
-  [MEASURED]. Voxel-scale tests at O0 are 4–17× slower than at O1, and O1 roughly doubles rebuild
-  time. **Use O1 for workspace crates and O3 for dependencies.** A `check` loop covers pure type
+  [MEASURED]. Voxel-scale tests at O0 are 4–17× slower than at O1. O1 roughly doubles the
+  12-crate leaf rebuild (0.5 → 1.1 s). **Use O1 for workspace crates and O3 for dependencies.** A `check` loop covers pure type
   iteration.
 - **Proc macros.** syn-based derives cost compile time on every rebuild of the deriving crate.
   serde + serde_json with `derive` measured 14 crates and 7.2 s clean; nanoserde 3 crates and
@@ -392,13 +393,14 @@ in the synthetic benchmark [MEASURED]) plus exec plus restore (B-ARCH-7).
 ### 3.10 Audio (engine level only)
 
 - Propagation is report 09's.
+- Synthesis is report 08's ("modal-plus": voxel-FEM modal banks per shape class and material).
 - **Synthesis precedents:**
   - modal synthesis driven by audio-rate contact forces (FoleyAutomatic, SIGGRAPH 2001)
     [SNIPPET];
   - fracture sound from precomputed *ellipsoidal* modal proxies, ~500× faster than per-fragment
     modal analysis (Zheng & James 2010) [SNIPPET].
 - Our fragments already carry exact integer mass moments (report 03 N2). The inertia ellipsoid is
-  therefore free, and it maps directly onto an ellipsoid-proxy soundbank (N10).
+  therefore free, and it feeds report 08's shape-class selection (N10).
 
 ---
 
@@ -481,7 +483,7 @@ enters `docs/benchmarks/`.
 | Option | Crates / clean | Determinism | Sandbox | Speed | Agent authoring |
 |---|---|---|---|---|---|
 | Native Rust in a `game` crate | 0 | Same as engine | None | 1× | Excellent |
-| wasmi 2.0 (interpreter) | 17 / 15.2 s [MEASURED] | "Deterministic execution" and fuel metering are listed features [SNIPPET]. NaN bit patterns follow host float ops: check them. | Full; no WASI unless granted | Interpreter; register-based since 0.32, 80–100% faster than the old engine [SNIPPET]. Absolute vs native **not measured** (B-ARCH-6). | Agents write Rust and compile to wasm32 |
+| wasmi 2.0 (interpreter) | 17 / 15.2 s [MEASURED] | "Deterministic execution" and fuel metering are listed features [SNIPPET]. NaN bit patterns follow host float ops: check them. | Full; no WASI unless granted | Interpreter. A register-machine engine replaced the v0.31 stack machine; the benchmarks README [READ] and changelog [SNIPPET] report large speedups but give no absolute figures. Absolute vs native **not measured** (B-ARCH-6). | Agents write Rust and compile to wasm32 |
 | wasmtime (Cranelift JIT) | 167 / 99.6 s [MEASURED] | `cranelift_nan_canonicalization`, `relaxed_simd_deterministic`, fuel instead of epochs [SNIPPET] | Full | Near-native JIT [RECALLED] | Same |
 | Rhai | 28 / 16.9 s [MEASURED] | Dynamic typing; f64 | Good | Tree-walking, slow [RECALLED] | A new language |
 | Custom bytecode VM | 0 | Designable (NaN canonicalization, fixed point) | Full | Unknown; equal effort could beat wasmi on domain ops | Needs a compiler and a spec agents have never seen |
@@ -524,11 +526,19 @@ enters `docs/benchmarks/`.
 | Navigation (repairs + queries) | 1 | 2 | 4 |
 | Animation (poses, seam splat on CPU if no GPU path) | 0.5 | 1 | 2 |
 | Gameplay + scripts | 1 | 2 | 4 |
-| Streaming, decompression, worldgen | 4 | 8 | 16 |
+| Streaming, decompression, worldgen (report 05): target | 8 | 16 | 32 |
 | Inspection/protocol (dev only) | ≤ 0.5 | ≤ 0.5 | ≤ 0.5 |
-| **Sum (excl. main)** | **≈ 20** of ~50 available | **≈ 42** of ~100 | **≈ 95** of ~250 |
+| **Sum (excl. main)** | **≈ 24** of ~50 available | **≈ 50** of ~100 | **≈ 107** of ~200 |
 
-"Available" means workers × 16.7 ms with ~25% held back for OS and driver threads.
+"Available" means cores × 16.7 ms × 0.75, with 4 / 8 / 16 cores for LOW / MID / HIGH. The
+remaining 25% is held back for OS and driver threads.
+
+**The streaming row is the largest unresolved budget.** Report 05 measured that a MID-quality
+sprint at 8 m/s needs ≈ 4.3–4.6 cores of generation with its unoptimised prototype generator. That
+is ≈ 72–77 core-ms per frame [READ, report 05 §1]. The targets above assume report 05's cache,
+velocity prefetch, speed-adaptive LOD0 radius and idle-core pre-generation close that gap. If they
+do not, generation must run below tick priority and lower its quality before any tick is
+dropped.
 
 ---
 
@@ -594,14 +604,20 @@ enters `docs/benchmarks/`.
   - Generated buildings are checked by report 03's L1 max-flow test *before* placement.
     Unsupported designs are rejected with a machine-readable reason. Agents iterate on that
     feedback.
-- **N9. Audio regression from replays.** Rendering a replay's audio offline at 48 kHz is
-  deterministic. Report 09's and AGENTS rule 9's objective checks (clipping, clicks, DC, aliasing,
-  T60 against target) run in CI on WAVs from scripted demolitions. A human listening pass is still
-  required.
-- **N10. Sound proxies from exact fragment moments.** The inertia tensor from report 03's integer
-  moments gives the principal axes. These select an ellipsoid proxy in a Zheng & James-style modal
-  soundbank, scaled by material. The cost per fracture event is one 3×3 eigensolve
-  [ESTIMATE: < 1 µs].
+- **N9. Audio regression from replays.** Report 10 already specifies a deterministic offline
+  harness that writes WAV stems and checks them with objective metrics. This report only adds the
+  coupling:
+  - any recorded replay, including an agent session (N3), can be fed to that harness through
+    `audio.render_wav`;
+  - every demolition bug report therefore doubles as an audio regression case.
+
+  A human listening pass is still required (rule 9).
+- **N10. Sound proxies from exact fragment moments** (an interface note, not new here). Report 08
+  already selects modal banks per (shape class, material), matching principal inertias "in the
+  spirit of Zheng & James' ellipsoid proxies" [READ, report 08 §4].
+  - The architecture contribution is the data path: report 03's exact integer moments go into the
+    `FractureEvent`, so the key needs no voxel scan.
+  - The cost per event is one 3×3 symmetric eigensolve [ESTIMATE: < 1 µs].
 - **N11. Perf contracts.** Every subsystem declares per-tier budgets in its manifest (§4.4).
   Scenario runs report p50, p99 and max against them via VXP. CI gates CPU instruction counts on
   this VM and wall time only on real-GPU runners. Budget misses are counted as failures even
@@ -655,8 +671,8 @@ Rules:
 
 1. **Dependency direction.** L(n) may depend only on L(<n). Simulation crates never depend on
    presentation crates.
-2. **Keep L0 small and stable.** An edit in L0 rebuilds everything: ~1 s per crate layer on
-   synthetic code [MEASURED].
+2. **Keep L0 small and stable.** An edit in L0 rebuilds every dependent crate. On synthetic code
+   the whole 12-crate cascade took ≈ 1 s, against ≈ 0.5 s for a leaf edit [MEASURED].
 3. **No proc-macro crates** in L0–L2.
 4. **Profiles:**
    - `[profile.dev] opt-level = 1, debug = "line-tables-only", incremental = true`;
@@ -897,8 +913,8 @@ pub struct NavChunk {                      // 64x64 columns x 64 cells (6.4 m at
 
 1. `vx_phys` emits `ContactEvent`, `FractureEvent`, `SplashEvent` and `CombustionEvent`, each with
    an impulse, materials and the fragment inertia ellipsoid.
-2. `vx_audio::synth` turns these into modal voices, using material mode tables scaled by the
-   proxy ellipsoid (N10).
+2. `vx_audio::synth` (report 08) turns these into voices, choosing banks by shape class and
+   material (N10).
 3. Report 09's propagation spatializes them.
 4. The mixer applies f32 headroom and a limiter (rule 9).
 5. Output: an OS backend, or offline WAV for VXP.
@@ -1003,6 +1019,10 @@ Absolute values must be re-measured before ADRs cite them.
 
 **Open questions for other domains:**
 
+- report 05: whether generation fits the streaming row of §4.4 (see the note there);
+- reports 08 and 10: the `FractureEvent` and `ContactEvent` field list, and how the offline audio
+  harness takes a replay and a time window;
+
 - report 01: an API for LOD-2 masks per chunk (N1 needs `word != 0` per 4³ block, without
   decoding payloads);
 - report 03: the settle-event schema and the format of fragment inertia data;
@@ -1017,7 +1037,7 @@ Absolute values must be re-measured before ADRs cite them.
 Read = full text or the cited code or section was read in this session. Snippet = only a search
 snippet or abstract. Recalled = memory.
 
-1. AGENTS.md and reports 01, 02, 03, 04, 09 of this repository (interfaces, budgets) — READ.
+1. AGENTS.md and reports 01, 02, 03, 04, 09 of this repository (interfaces, budgets) — READ. Reports 05, 08 and 10 — READ (summaries and the cited sections only).
 2. Reference engine, github.com/yoshie3000/voxel-engine (`README.md`, `docs/ARCHITECTURE.md`, `src/app/Options.h`) — READ (local read-only clone).
 3. Rust 1.90 LLD default: https://blog.rust-lang.org/2025/09/01/rust-lld-on-1.90.0-stable — SNIPPET.
 4. Rust project goal, cg_clif performance 2026: https://rust-lang.github.io/rust-project-goals/2026/improve-cg_clif-performance.html — SNIPPET.
