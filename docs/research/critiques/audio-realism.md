@@ -43,8 +43,9 @@ backed by new measurements or derivations in §2–§3.
    about 0.03 GPa. First yield in a steel–steel sphere contact starts at **4.7 mm/s** for mild steel
    [DERIVED]. Real contacts at game speeds are elastic-plastic or crushing. For the concrete chunk,
    with limiting pressures of 0.1–1 GPa, that lengthens the contact by 1.2–3.6×, drops the
-   restitution to 0.08–0.54, and narrows the force bandwidth by 1.3–4.3× (Proto B, §2.3). It also removes the "crunch": the non-elastic micro-fracture noise that is most
-   of what heavy rubble sounds like.
+   restitution to 0.08–0.54, and narrows the force bandwidth by 1.3–4.3× (Proto B, §2.3). The
+   elastic model also has no "crunch": the non-elastic micro-fracture noise that is most of what
+   heavy rubble sounds like.
 2. **Damping is free-free, but most sounding bodies in a game are not free.** Report 08's granite
    slab rings for 0.96 s at 452 Hz. A floor or wall embedded in a structure loses energy into the
    connected structure. A widely used building-acoustics model for in-situ heavy elements
@@ -222,7 +223,7 @@ The exact-solve time scales as about DOF^2.56 over this range.
 | Method vs exact | f₁ error: median (min…max) | First-10-mode error, median (range) | Mode count vs exact |
 |---|---|---|---|
 | Coarse 5 cm FEM, small fragments | −10 % (−38…+25 %) | 145 cents (38–604) | 79 % |
-| Coarse 5 cm FEM, fragments > 300 voxels | −5 % (−8…+2 %) | 74–127 and 26–102 cents | 90 % |
+| Coarse 5 cm FEM, fragments > 300 voxels | −5 % (−8…+2 %) | 74–127 cents (300–1000 voxels); 26–102 cents (> 1000) | 90 % |
 | Inertia-matched box | **+17 %** (−0.6…+60 %) | **272 cents** (108–510) | **74 %** (59–96 %) |
 | Volume-matched box | +23 % (−1…+67 %) | 343 cents (101–645) | 70 % |
 | Inertia box after dividing out its median bias (1.171) | 0 % (−15…+37 %), \|p90\| 26 % | – | – |
@@ -248,12 +249,12 @@ The exact-solve time scales as about DOF^2.56 over this range.
   A Rust solver ten times faster would still need 4.8 h and 10 min. The collapse itself lasts
   seconds, and fragments make most of their sound while falling. **What players hear in a
   collapse is the proxy.**
-- **The coarse 5 cm solve is a good refinement for large fragments.** It runs 10–20× faster than
-  the exact solve, with a first-10-mode error of 26–127 cents. It is poor for small fragments,
+- **The coarse 5 cm solve is a good refinement for large fragments.** It runs about 10–21× faster
+  than the exact solve, with a first-10-mode error of 26–127 cents. It is poor for small fragments,
   where coarsening destroys the shape.
 - **Limitations:**
   - Voronoi cells are rounder than real impact fragments, which are power-law sized, anisotropic
-    and splintered. Real fragments will make proxies look *worse*.
+    and splintered. Real fragments are likely to make proxies look *worse* (not measured).
   - The "exact" reference is itself one element per voxel. Report 08's T2 (higher-mode accuracy)
     is still open.
   - Only eigenvalues were solved. Mode shapes, surface gains and the radiation solve add more time.
@@ -369,7 +370,7 @@ ERB is the Glasberg–Moore bandwidth, 24.7·(4.37·f_kHz + 1) Hz [READ, Wikiped
 - Explicit modes matter below that crossover, where single partials are resolvable. For this slab
   that is about 27 modes below 1.4 kHz.
 - **Unknown:** the crossover where listeners stop hearing a difference. It is an [ASSUMPTION] to
-  calibrate by ABX (3 modes per ERB is my starting value).
+  calibrate by ABX (4 modes per ERB is my starting value).
 
 ---
 
@@ -437,7 +438,7 @@ What a recording contains that a modal render lacks, with the physical model ado
 |---|---|---|
 | Rocking and chatter after landing | Several corners touching within 10–200 ms | Physics TOI events per corner, deduplicated per body pair, never merged across corners |
 | Rattle of loose parts | Contacts between fragments resting on fragments | Low-threshold micro-impact events from contact velocity jitter, with hysteresis |
-| Air squeeze ("whump") of a falling slab or door | Air volume pushed out of the closing gap | Monopole p = ρ·Q̇/(4πr) with Q = A·dh/dt [DERIVED; standard monopole], band-limited |
+| Air squeeze ("whump") of a falling slab or door | Air volume pushed out of the closing gap | Monopole p = ρ·Q̇/(4πr) with Q = A·dh/dt [RECALLED standard monopole; applying it here is an untested PROPOSAL], band-limited |
 | Crunch and crackle | Crushing and micro-fracture | Stochastic process with energy taken from the contact's crush energy (§8.2) |
 | Dust and chips | Fracture and contact debris below the fragment floor | Ensemble renderer (cosmetic debris statistics from the CPU spawn record) |
 | Scrape onset and stop | Stick-slip and transitions | Report 08's surface profile plus stick-slip for metal and wood |
@@ -462,8 +463,8 @@ What a recording contains that a modal render lacks, with the physical model ado
 | "Median synthetic rating ≤ 30" | 10 §4.4 | No anchor calibration and no statistical basis | – | Real-vs-synthetic 2AFC equivalence gate (§8.10) |
 | Per-source string pulling for every audible source | 09 §4.3 | 0.09 ms per source × hundreds of collapse sources | 09 §3.9 | Cluster by air-graph node (§8.4) |
 | 6–12 early-reflection taps for all sources | 09 §4.5 | Impulsive events need more, plus distant discrete echoes | Design argument; BF6 player feedback [SNIPPET, anecdotal] | Per-impulse taps (§8.4) |
-| Listening-set README object sizes | `docs/audio/prototype-08-modal/README.md` | Still wrong in HEAD: it says 12×6×6, 40×5×1 and 20×20×3 cm; the true sizes are 24×12×12, 80×10×2 and 60×60×6 cm, as report 08 §1 notes | README [READ] | Owner of that file must fix it (I may not edit it) |
-| Peak-normalised listening copies | same | Each file is normalised to −3 dBTP, so loudness and velocity cannot be judged | README [READ] | Ship loudness-matched and calibrated sets as well |
+| Listening-set README object sizes | `docs/audio/prototype-08-modal/README.md` | Said 12×6×6, 40×5×1 and 20×20×3 cm; the true sizes are 24×12×12, 80×10×2 and 60×60×6 cm, as report 08 §1 notes | README [READ] | **Resolved** in commit 5763374, after this critique flagged it (sizes corrected, caveats added) |
+| Peak-normalised listening copies | same | Each file is normalised to −3 dBTP, so loudness and velocity cannot be judged | README [READ]; 5763374 now states this caveat | Ship loudness-matched and calibrated sets as well (still open) |
 
 ---
 
@@ -630,7 +631,7 @@ function of the event stream, the listener path and the tier configuration.
 | Impact, soft or plastic (wood across grain, dirt, sand, rubber) | Elastic-plastic or viscoplastic contact; ground as a damped low-frequency response (08 §4.4) | Grain spray for loose soil; air squeeze for flat landings | Soil modulus and flow resistivity tables (10 §3.10) | Validation |
 | Body response, free fragment or prop | Modal bank: exact FEM (≤ 300 voxels, async), coarse 5 cm FEM (large fragments, async), **bias-corrected box proxy** at once | Continuum fills the proxy's mode deficit; per-fragment perturbation from the measured proxy-error spread | Proto A bias 1.171, 74 % mode count (to be re-measured on real fracture patterns) | Fit mode for hero props |
 | Body response, thin panel (window, door, sheet metal, plank) | Explicit plate modes from the detected panel extent and **nominal sheet thickness h_nom**, BEM or analytic radiation | Rattle against the frame (micro-impacts) | h_nom, η(f) | Fit mode |
-| Body response, static world surface | **Local mobility** (plate 1/(8√(Dρh)) with h from the DDA thickness; half-space for terrain [RECALLED, Miller–Pursey]); explicit low modes below the crossover; statistical bands above; radiation on **both faces** | – | Crossover at 3 modes/ERB [ASSUMPTION]; in-situ η_tot(f) measured | Validation (in-situ taps) |
+| Body response, static world surface | **Local mobility** (plate 1/(8√(Dρh)) with h from the DDA thickness; half-space for terrain [RECALLED, Miller–Pursey]); explicit low modes below the crossover; statistical bands above; radiation on **both faces** | – | Crossover at 4 modes/ERB [ASSUMPTION, start value]; in-situ η_tot(f) measured | Validation (in-situ taps) |
 | Structure low modes (optional, phase A5) | Lanczos on the structural solver's (03) stiffness K and mass M, lowest 10–30 modes, async after edits | Excited by heavy-contact low-frequency force | 03 RBSM model | – |
 | Rolling, sliding, scraping | 08 §4.6 surface-profile excitation; stick-slip oscillator for metal and wood squeal | Micro-impacts on corners while tumbling | Roughness spectra per material [ASSUMPTION, fit] | Grain mode for scrapes |
 | Fracture and structural creak | Crack transient on the parent bank (08) + crackle process with rate ∝ d(damage)/dt from 03's L2 solver (creaking before collapse) | Dust and chips through the ensemble | Released strain energy per bond | Validation |
@@ -682,7 +683,7 @@ Adopt report 09 (§4.1–§4.9) with these amendments:
 2. **Impulsive early reflections.**
    - For events whose crest factor or onset ratio marks them impulsive (impacts above a loudness
      threshold, explosions, gunfire), compute 16–32 reflection taps from reflector patches.
-   - Add discrete echoes from large surfaces up to 1 s away (17–170 m), outdoors as well.
+   - Add discrete echoes from large surfaces with delays of 50 ms to 1 s, outdoors as well.
    - Non-impulsive sources keep 09's 6–12 shared taps.
 3. **Ground reflection.** One extra delayed tap per L0 voice outdoors, with a spherical-wave
    reflection coefficient from the Delany–Bazley ground impedance (10 §3.10 table) [RECALLED
@@ -772,7 +773,7 @@ listening can start early.
 | Canonical proxy banks | about 8 MB (200 classes × 40 KB) [ESTIMATE] | §8.3 |
 | HRTF set | about 2 MB (≈ 2000 directions × 2 ears × 128 taps × 4 B) [ESTIMATE] | 09 |
 | Event and ensemble buffers | ≤ 4 MB | Fixed pools |
-| **Total** | **≈ 50–64 MB** | Fixed pools, no allocation in the callback |
+| **Total** | **≈ 50 MB** (sum of the rows); budget 64 MB with about 25 % headroom | Fixed pools, no allocation in the callback |
 
 Latency from event to ear is about 25–40 ms, with constant scheduling (§8.5).
 
@@ -878,7 +879,7 @@ and analyse the results.
 
 | Phase | Scope | Verifiable milestone (all objective gates via CI; listening as stated) |
 |---|---|---|
-| A0 Decisions (now) | ADRs: synthesis architecture (this report), propagation (09 + amendments), QA (10 + §8.9). Cross-domain contracts: shared e(v), sheet h_nom, event schema with 03. Start the recording programme. Fix the 08 listening README | ADRs merged; event schema reviewed by the physics owner; first 30 calibrated recordings with metadata in a `refs/` store |
+| A0 Decisions (now) | ADRs: synthesis architecture (this report), propagation (09 + amendments), QA (10 + §8.9). Cross-domain contracts: shared e(v), sheet h_nom, event schema with 03. Start the recording programme. Add loudness-matched and calibrated copies of the 08 listening set | ADRs merged; event schema reviewed by the physics owner; first 30 calibrated recordings with metadata in a `refs/` store |
 | A1 Offline core | `audio-qa` crate (10) with analytic vectors; `qa-render` harness with event log; resonator kernel (SoA, FTZ/DAZ); contact generator (elastic + plastic, 16× OS + FIR); sphere click; WAV backend | Gates P, D, C, Z, A, T1, O1, G-CONTACT and X1 green; 6 materials × 3 speeds rendered; **2AFC on single impacts** vs own recordings (first data, not yet a pass gate) |
 | A2 Bodies and surfaces | Fragment proxy classes + bias data; Rust sparse eigensolver (B-AUD-FEM); coarse/exact async pipeline; world-surface local mobility + statistical bands; panel detection + h_nom; crackle process fitted to recordings | G-PROXY, G-INSITU and G-EV green; B-AUD-FEM within 2× of scipy; **2AFC pass on single impacts and 10-hit sequences** for stone, concrete, wood, metal, glass |
 | A3 Collapse | Event extraction from 03 rigid bodies, granular flux, cosmetic spawn records; tier A/B/C LOD; ensemble renderer; deterministic voice budget; constant-latency scheduler | G-ENS, G-LOD-DET, G-SCHED and G-BOUNCE green; a scripted 60 s collapse renders deterministically and within the §8.6 low-tier budget on the reference machine; **2AFC on collapse excerpts** vs recorded demolition foils |
@@ -935,9 +936,9 @@ Tags as in the legend. Report-internal references are to `docs/research/`.
 
 1. Report 08, `docs/research/08-audio-synthesis.md` [READ]
 2. Report 09, `docs/research/09-audio-propagation.md` [READ]
-3. Report 10, `docs/research/10-audio-quality-assurance.md` (working tree) [READ]
+3. Report 10, `docs/research/10-audio-quality-assurance.md` [READ; working tree at review time, since committed]
 4. Report 03, `docs/research/03-physics-destruction.md` §1, §2, §6 [READ]
-5. `docs/audio/prototype-08-modal/README.md` [READ]
+5. `docs/audio/prototype-08-modal/README.md` [READ, before and after commit 5763374]
 6. Clarke et al., "RealImpact: A Dataset of Impact Sound Fields for Real Objects", CVPR 2023, https://arxiv.org/abs/2306.09944 (PDF via export.arxiv.org) [READ: materials, setup]
 7. "Normal Collisions of Spheres: A Literature Survey on Available Experiments", https://arxiv.org/abs/1204.0001 [READ: Thornton–Ning parametrisation, Lifshitz & Kolsky 1964 summary]
 8. Thornton, C. "Coefficient of Restitution for Collinear Collisions of Elastic-Perfectly Plastic Spheres", J. Appl. Mech. 64(2):383–386, 1997, https://doi.org/10.1115/1.2787319 [SNIPPET: bibliographic; model details RECALLED]
