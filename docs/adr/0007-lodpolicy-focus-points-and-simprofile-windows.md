@@ -76,7 +76,10 @@ at LOD ≥ 3 (GPU confirms).
   field), are rate-limited, cached per cell and metered (c-eng E10).
 - 05's per-tier window sizes (96 / 128 / 192 m) become capacity figures only. The default
   `SimProfile` window for the flagship game is not yet chosen (c-eng E1 recommends one profile
-  sized for LOW; open, README).
+  sized for LOW; open, README). Settled by ADR 0019 L5: the default profile is sized for LOW
+  capacity, and its window is 05's LOW figure, 96 m. L5 calls it a radius; 05 §4.6 uses 96 m as
+  the side of a square window (96² m² × 1,600 columns/m² gives its 140–250 MB), so the window
+  shape is to be confirmed by the lead.
 - The render LOD0 window is a `LodPolicy` value and may differ from the simulation window.
 
 ## Consequences
@@ -96,7 +99,8 @@ at LOD ≥ 3 (GPU confirms).
 **Follow-ups**
 
 - Re-derive 05/07 world-VRAM and 04 VSRC budgets from one `LodPolicy` per tier (B7 / B-RES sweep).
-- Choose the default `SimProfile` window (owner decision with B-TICK and B-STR-2 data).
+- Choose the default `SimProfile` window (owner decision with B-TICK and B-STR-2 data). Settled
+  by ADR 0019 L5 (96 m, the LOW figure); a game may record a larger profile.
 
 ## Verification
 

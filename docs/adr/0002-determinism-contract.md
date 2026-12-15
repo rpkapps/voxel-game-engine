@@ -149,7 +149,8 @@
 - FTZ/DAZ is mandatory on the audio thread (D31). Add a test that simulation workers run with
   default floating-point control state, since the audio setting must not leak into simulation.
 - Which `SimProfile` a game ships with is a per-game decision; c-eng E1 recommends a default sized
-  for LOW (open, README).
+  for LOW (open, README). Settled by ADR 0019 L5: one default profile sized for LOW capacity, with
+  quotas in work units; a game may record a larger profile, never chosen by the machine.
 
 ## Verification
 

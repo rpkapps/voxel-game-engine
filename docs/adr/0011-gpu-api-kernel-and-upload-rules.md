@@ -116,6 +116,9 @@ lighting parameters (D18).
   adapter's `max_storage_buffer_binding_size`. Hot traversal data (chunk nodes, occupancy) goes in
   the first segment where possible.
 - The 128 MiB × default-limits path is kept and tested for lavapipe and conformance (c-gpu M4).
+- Segment size: ADR 0019 L17 sets 128 MiB segments as the GPU pool default (wgpu 31's default
+  `max_storage_buffer_binding_size`) and keeps larger segments where the adapter allows them under
+  O13 (B-BIND), Proposed.
 - B-BIND rule: binding arrays are adopted only if they save ≥ 10% of P3 on all three vendors.
 
 ## Consequences

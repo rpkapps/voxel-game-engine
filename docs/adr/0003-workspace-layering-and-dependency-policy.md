@@ -80,6 +80,8 @@ The per-crate responsibilities and workspace dependencies are those of the SYN �
 ### 3. Dependency policy
 
 - Every third-party crate is justified in `docs/DEPENDENCIES.md` with a measured cost (rule 6).
+  ADR 0019 L23: wgpu, winit, zstd and `windows-sys` are listed there as Planned; each becomes
+  Accepted only in the commit that adds it to a `Cargo.toml`, with its measured clean-build cost.
 - Accepted at their leaves by Accepted ADRs: glam (`vx-core`), wgpu + naga (`vx-gpu`, ADR 0011),
   winit behind a platform trait (`vx-platform`), zstd (`vx-io`, ADR 0017), `windows-sys` for
   WASAPI (2 crates [MEAS r09]) in `vx-audio-out` (ADR 0016). `cpal` only as an optional,
@@ -110,11 +112,14 @@ The per-crate responsibilities and workspace dependencies are those of the SYN �
 - EN-4 must be replaced. c-eng E5 proposes: direct third-party dependencies ≤ 8, a budget on
   third-party clean-build CPU-seconds, and the transitive count reported per target.
   SYNTHESIS does not decide this. ACCEPTANCE.md carries c-eng E5's three gates as EN-4a–c,
-  marked provisional until the lead decides (open, README).
+  marked provisional until the lead decides (open, README). Settled by ADR 0019 L21: EN-4a–c are
+  accepted (EN-4a ≤ 8 direct third-party dependencies); EN-4b's budget is TODO until B-COMP-2.
 - B-COMP-2 (c-eng E5): dependency `codegen-units` and debuginfo settings, shared target dir or
   sccache for worktrees.
 - Decide whether SYN §4.1 rule 1 ("depends only on layers below") is amended to allow the
-  intra-layer edges of the §4.2 table, or the table is re-layered (open, README).
+  intra-layer edges of the §4.2 table, or the table is re-layered (open, README). Settled by
+  ADR 0019 L3: this ADR's wording governs; intra-layer edges are allowed if the crate graph stays
+  acyclic and each edge is listed in ARCHITECTURE.md.
 - Trim winit to the needed backends or keep it behind the platform trait so a hand-written layer
   can replace it (c-eng E5).
 - Give `vx-gpu` compiled doc-tests for every wgpu call pattern the engine uses (buffer, pipeline,
@@ -124,7 +129,10 @@ The per-crate responsibilities and workspace dependencies are those of the SYN �
 ## Verification
 
 - **B-ARCH-3** (SYN §3.2): leaf edit ≤ 1 s; `cargo test -p vx-struct` never builds wgpu
-  [ALLOC SYN §3.2]. M3 exit gate (4): simulation crates build and test without wgpu.
+  [ALLOC SYN §3.2]. M3 exit gate (4): simulation crates build and test without wgpu. ADR 0019 L22
+  defines the leaf-edit metric (wall time of `cargo build -p <leaf crate>` after a one-line change
+  to a function body, warm cache, dev profile, this VM, median of 3 runs); ≤ 1 s stays provisional
+  until B-COMP-2.
 - Crate-graph test in CI: no simulation crate depends (transitively) on `vx-gpu`, `vx-render`,
   `vx-light`, `vx-platform` or camera types (c-eng E1).
 - `cargo tree` per target recorded in `docs/benchmarks/` when a dependency is added.

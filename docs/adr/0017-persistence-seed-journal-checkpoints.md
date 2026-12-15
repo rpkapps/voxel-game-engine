@@ -108,7 +108,9 @@ float reductions (ADR 0002 §4); i64 lattice indices for large coordinates.
 
 **Follow-ups**
 
-- Measure replay time per tick of journal on DS4/DS7 and choose N.
+- Measure replay time per tick of journal on DS4/DS7 and choose N. ADR 0019 L16 confirms that the
+  journal records input `Command`s (derived `EditOp`s are not journaled); replay time on load and
+  the checkpoint interval stay TODO until B-PERSIST-1 measures them in M2.
 - Record the semantics change against 05 §6.7 (which journaled `EditOp`s) in `docs/STATUS.md` when
   `vx-io` is implemented.
 - If O3 selects baked LOD0 (ADR 0009), add its region kind here.

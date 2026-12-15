@@ -136,7 +136,11 @@ Commands are journaled before they take effect (ADR 0017). RNG is counter-based:
 
 - One capacity formula for ACCEPTANCE.md (c-eng E9): SYN §5.1 uses W = cores − 2 workers, while
   SYN §5.3 computes capacity as (cores − 1) × 16.67 × 0.75; B-TICK uses W = 2. The lead must
-  reconcile them (open, README).
+  reconcile them (open, README). Settled by ADR 0019 L6: the thread plan stays (W = cores − 2);
+  the main/sim thread executes tick jobs alongside the workers, so `vx-jobs` must let the
+  submitting thread help execute its batch until the batch completes. Tick capacity is
+  C = (W + 1) × 16.67 ms × u = (cores − 1) × 16.67 ms × u, with u = 0.75 until B-PAR-1 measures
+  it; the audio real-time thread is outside C.
 - Re-measure dispatch costs with `vx-bench` (c-skep M1); B-ARCH-5 (entity store vs hecs vs
   bevy_ecs).
 

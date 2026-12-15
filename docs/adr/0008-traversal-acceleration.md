@@ -92,6 +92,8 @@ from B-ISA on Polaris): A must be ≤ 0.85× B.
 **Follow-ups**
 
 - Fix the 8-byte chunk-entry encoding for six per-direction distances (ADR 0005 follow-up).
+  Settled by ADR 0019 L15: six 4-bit distances capped at 15 in the 8-byte entry; `vx-voxel` fixes
+  the exact bit layout in M1 and tests the CPU traversal twin against a brute-force reference.
 - Re-run on W-TG-L and W-CITY (horizon views; c-skep L3) and on literature scenes (B-REP-LIT).
 
 ## Verification

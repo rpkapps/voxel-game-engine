@@ -29,6 +29,7 @@ architect's rulings R1–R5.
 | [0016](0016-audio-architecture.md) | Audio architecture | Accepted; human gate and recordings are owner dependencies | D31–D33, R4 | M6 gates 1–5; M9 (B-2AFC) |
 | [0017](0017-persistence-seed-journal-checkpoints.md) | Persistence: seed + journal + checkpoints | Accepted | D5, D14 (disk) | M2 gates 1, 3; M7 gate 1 |
 | [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
+| [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
 
 ## Evidence tags
 
@@ -46,6 +47,8 @@ the forms used by the critiques:
 | `[DERIVED c-aud]` / `[ASSUMPTION c-aud]` | Derived statistic / assumed start value in c-aud |
 | `[READ …]` / `[SNIPPET …]` / `[RECALLED …]` | Read from a source; seen only in a snippet; from memory, unchecked |
 | `[untagged in rNN]` | The source states the number without a tag or derivation; quoted verbatim, not decision-grade |
+| `[MEAS ADR NNNN]` | A check run for that ADR; the ADR gives the command (introduced by ADR 0019) |
+| `[DERIVED ADR NNNN]` | Arithmetic done in that ADR from tagged inputs (introduced by ADR 0019) |
 
 Abbreviations: **SYN** `docs/research/SYNTHESIS.md`; **rNN** `docs/research/NN-*.md`;
 **c-gpu** `critiques/gpu-performance.md`; **c-dest** `critiques/destruction-physics.md`;
@@ -149,11 +152,14 @@ Primary owner first; secondary ADRs apply the decision.
 
 ## Open-question map (SYN §2)
 
+ADR 0019 L1 confirms the O3–O12 positions below as interim defaults; they stay Proposed until
+their experiments decide.
+
 | Question | ADR | Default / interim position | Source of the default | Deciding experiment |
 |---|---|---|---|---|
 | O1 traversal acceleration | 0008 | B: masks + chunk AADF | SYN §2.1 (explicit) | B-AADF-1, B2-INS |
 | O2 far field | 0007 | clipmap bricks | SYN §2.2 (explicit) | B-FAR |
-| O3 LOD0 production | 0009 | CPU generator (integer occupancy), generation below tick priority, LOW speed cap last | derived from SYN §2.3, §5.3 | B-STR-2, B-GEN-X, B-COLD-1 |
+| O3 LOD0 production | 0009 | CPU generator (integer occupancy), generation below tick priority, LOW speed cap last (the LOW-only cap is excluded by ADR 0019 L8: a world-wide `SimProfile` speed limit through a new ADR instead) | derived from SYN §2.3, §5.3 | B-STR-2, B-GEN-X, B-COLD-1 |
 | O4 L2 solver | 0012 | L0/L1/L1.5 first; L2 behind an interface; full RBSM as oracle | derived from SYN §2.4, D28 | B-ST-1, B-ST-5, B-ST-6 |
 | O5 bodies in secondary rays | 0015 | overlay, baked contact shadows | rule fallthrough, SYN §2.5 | B-BODY-1 |
 | O6 history validation | 0014 | per-`BrickId` generation | D12; coarsest candidate | B-HIST-1 |
@@ -163,64 +169,105 @@ Primary owner first; secondary ADRs apply the decision.
 | O10 bake policy | 0015 | bake sleeping bodies under a voxel-write budget | 03 §6.1 step 8 | B-BAKE+ |
 | O11 HIGH GI add-on | 0014 | none (VSRC only) | D24 and the O11 rule | B-L15+ |
 | O12 moving matter | 0013 | none; no render path yet | SYN §2.12 ("ADR required before any water rendering") | B-MM-1, B-FL-1 |
-| O13 binding model | 0011 | segmented buffers sized by `max_storage_buffer_binding_size` | SYN §2.13 (explicit) | B-BIND |
+| O13 binding model | 0011 | segmented buffers sized by `max_storage_buffer_binding_size` (segment size: ADR 0019 L17) | SYN §2.13 (explicit) | B-BIND |
 
 ## Open questions for the lead
 
 Gaps and contradictions found in the sources while writing these ADRs. None is decided here
-unless the owning ADR says so.
+unless the owning ADR says so. [ADR 0019](0019-lead-rulings-on-open-items.md) settles or defers
+each one; its ruling (L1–L30) is noted under each item, and the owning ADRs point to it.
 
 1. **Interim defaults.** SYN states explicit defaults only for O1, O2 and O13. The positions for
    O3–O12 (table above) are derived and need confirmation.
+   *Settled: ADR 0019 L1.* Confirmed as interim defaults; they stay Proposed until their
+   experiments decide.
 2. **Default `SimProfile`.** R1 turns per-tier simulation figures into capacities (03's L2 quotas
    1.6 / 3.2 / 8 core-ms and bodies 450 / 900 / 2,300; 05's windows 96 / 128 / 192 m; 07 DE-5 per
    tier). The per-world values (window, body budget, L2 quota, edit budget, field rates) are not
    chosen; c-eng E1 recommends one profile sized for LOW (ADR 0007).
+   *Settled: ADR 0019 L5.* One default profile sized for LOW capacity, in work units: window
+   96 m, 450 bodies, L2 quota 1.6 LOW core-ms, fire 15 Hz; the edit budget stays TODO
+   (B-EDIT-SLICE).
 3. **R1 conflicts inside the corpus.** O10's candidate "bake by size and visibility class" and
    c-gpu F3's screen-area bake priority make a world edit depend on presentation; ADR 0015
    restricts bake rules to simulation state. c-skep M3 option (b) (completion ticks as replay
    inputs) is excluded by R1 (ADR 0010).
+   *Settled: ADR 0019 L2.* Both exclusions confirmed; presentation inputs may order only
+   cosmetic work.
 4. **Worker count.** SYN §5.1 and 06 use W = cores − 2; SYN §5.3 and 07 compute capacity as
    (cores − 1) × 16.67 × 0.75; B-TICK uses W = 2 (c-eng E9). One formula is needed (ADR 0018).
+   *Settled: ADR 0019 L6.* W = cores − 2 workers plus the main/sim thread executing tick jobs:
+   C = (cores − 1) × 16.67 ms × u, u = 0.75 until B-PAR-1; the audio real-time thread is outside C.
 5. **Segment size.** D14 says "128 MiB segments"; O13's default sizes segments by the adapter's
    `max_storage_buffer_binding_size` (c-gpu M4). ADR 0006 reads 128 MiB as the default-limits /
    lavapipe path.
+   *Settled: ADR 0019 L17.* 128 MiB segments by default (wgpu 31's default limit); larger
+   segments where the adapter allows them stay with O13 (B-BIND, Proposed).
 6. **9 MiB LL pin.** Cachegrind rejects 9 MiB at 16-way and 12-way and accepts it at 9-way
    (checked 2026-12-15, ADR 0004). M0 gate 4 and B-ST-1 need a stated geometry.
+   *Settled: ADR 0019 L18.* `--LL=9437184,9,64`, `--LL=16777216,16,64`, `--LL=33554432,16,64`
+   (CI default).
 7. **Miri** is not available for the installed stable toolchain [MEAS c-eng X7, re-checked];
    AGENTS.md rule 7 needs a nightly toolchain or a recorded exception.
+   *Settled: ADR 0019 L19.* Pinned `nightly-2026-12-01` with Miri, used only for
+   `cargo +nightly-2026-12-01 miri test -p <crate>`; builds stay on stable 1.97.0.
 8. **EN-4** (≤ 60 crates) cannot pass with wgpu and winit (83 / 150 crates [MEAS c-eng X4]);
    c-eng E5's replacement gates are not adopted by SYN (ADR 0003).
+   *Settled: ADR 0019 L21.* EN-4a–c replace EN-4.
 9. **D18 vs 04 §6.6.** The single algorithm per lighting feature (direct light, micro-visibility,
    final gather) is not named (ADR 0014).
+   *Deferred: ADR 0019 L28,* to the start of M5; the B-L suite picks one algorithm per feature.
 10. **Thin-shell light leaks** (c-dest F10) are not addressed by SYN; ADR 0014 adds B-L4+ with
     c-dest's < 10⁻³ target as a follow-up.
+    *Deferred: ADR 0019 L28,* to the start of M5 (B-L4+ first runs in M5, L4).
 11. **`BrickId` placement and dirty sets.** ADR 0006 proposes a per-chunk side array (uniform
     bricks have no payload header) and adopts c-dest's dirty-set definition (exposure neighbours,
     per-4³-block mask); confirm before the M1 freeze.
+    *Settled: ADR 0019 L14.* Confirmed for M1; B-ID-1 and B-COW-1 can still overturn it through a
+    new ADR.
 12. **Chunk entry encoding.** 01's 8-byte chunk entry holds one Chebyshev distance; O1's default B
     needs per-direction chunk distances (ADR 0005, 0008).
+    *Settled: ADR 0019 L15.* 8 bytes; six 4-bit per-direction distances capped at 15 beside the
+    kind tag; `vx-voxel` fixes the exact bit layout in M1.
 13. **Journal semantics.** ADR 0017 journals input `Command`s (SYN §5.1, c-dest F7) instead of
     05's `EditOp`s; journal replay time on load and the checkpoint interval are unmeasured.
+    *Settled: ADR 0019 L16.* The journal records `Command`s; replay time and checkpoint interval
+    stay TODO until B-PERSIST-1 (M2).
 14. **Layering rule.** SYN §4.1 rule 1 ("depends only on layers below") contradicts intra-layer
     edges in the §4.2 table (`vx-epoch → vx-voxel`, `vx-light → vx-gpu`, `vx-sim → vx-world`,
     `vx-space → vx-jobs`) (ADR 0003).
+    *Settled: ADR 0019 L3.* ADR 0003 governs: intra-layer edges are allowed if acyclic and listed
+    in ARCHITECTURE.md.
 15. **Fire rate.** 03 gives 10 Hz (§4.6) and 15 Hz (§6.1, §6.5) (c-skep L2).
+    *Settled: ADR 0019 L9.* 15 Hz, one fire step every 4th tick.
 16. **Audio allocations.** SYN §5.4 allocates 0.15 / 0.25 / 0.5 GB of RAM against c-aud's ≈ 50 MB
     (budget 64 MB); the audio CPU budget is about twice 06's allowance (ADR 0016).
+    *Settled: ADR 0019 L10.* RAM budget 64 MB; c-aud's CPU estimate governs; render quantum
+    128 frames; scheduling of MID/HIGH audio work beyond one core is decided in M6.
 17. **DE-3** "bulk convergence ≤ 0.5 s (≤ 64 k bricks)" must be restated in ticks under slicing
     (ADR 0010).
+    *Settled: ADR 0019 L13.* ≤ 30 simulation ticks from admission, counting every slice; first
+    visible change stays ≤ 2 frames.
 18. **Benchmark plan.** B-ATOM-1, B-ID-1, B-FAR-DET-1, B-L4+ and B-COMP-2 come from the critiques
     and are not in SYN §3.2; they should be added to the plan.
+    *Settled: ADR 0019 L4.* Added: B-COMP-2 (M0), B-ID-1 (M1), B-FAR-DET-1 (M2), B-ATOM-1 (M3),
+    B-L4+ (M5).
 19. **PH-2 tolerance.** 03 §6.6 allows "no gain > 1% of system KE per simulated second";
     ACCEPTANCE PH-2 carries 07's ≤ 0.1%/s, and 07 §8.7 lists it as an owner question (ADR 0015 §4).
+    *Settled: ADR 0019 L11.* ≤ 0.1% of system KE per simulated second, never sustained.
 20. **EN-4a–c.** ACCEPTANCE carries c-eng E5's three gates as EN-4a–c, marked provisional
     (item 8; ADR 0003 Follow-ups).
+    *Settled: ADR 0019 L21.* Accepted; EN-4a ≤ 8 direct dependencies; EN-4b's budget is TODO until
+    B-COMP-2 (M0).
 21. **Verifier-added criteria.** ACCEPTANCE GX-10, GX-11, GM-3 and EN-8 give G-G3, G-G4, G-A3,
     G-M6, G-E1 and G-E6 a criterion; no source states one. The lead confirms or removes them
     (ACCEPTANCE §7 item 16).
+    *Settled: ADR 0019 L24.* Confirmed; they introduce no new numbers.
 
 ## Known corrections to SYNTHESIS
+
+SYNTHESIS.md carries an "Errata" note that points to this table and to ADR 0019 (L30); its body
+is not rewritten.
 
 | Where | SYN says | Sources say |
 |---|---|---|
@@ -228,5 +275,5 @@ unless the owning ADR says so.
 | D7 | "winit (150 crates [MEAS c-eng E5])" | 150 is wgpu (trimmed) + glam + winit on Linux; winit 0.30 alone is 83 crates [MEAS B-0001, c-eng X4] |
 | §2.3 | cold start 27–61 s "[MEAS r05]" | 05 §4.7 is an [ESTIMATE] computed from measured generation rates |
 | D31 | "a statistical surface model is used … Its proxy bias is +17%" | +17% (median) is the inertia-matched box proxy's f₁ bias for fragments [MEAS c-aud §2.2], not a property of the statistical surface model |
-| §4.1 rule 1 | dependencies only on lower layers | the §4.2 table has intra-layer edges (open question 14) |
+| §4.1 rule 1 | dependencies only on lower layers | the §4.2 table has intra-layer edges (open question 14); ADR 0019 L3: allowed if the crate graph stays acyclic and each edge is listed in ARCHITECTURE.md |
 | §2.7 | "01 N4 proposes a dual-grid trilinear surface" | the dual-grid trilinear iso-surface is 02 N4; 01 N4 is the opt-in SDF-residual edit plane (ADR 0005 §4) |

@@ -10,7 +10,7 @@
 
   SYNTHESIS states explicit defaults for none of these four; the defaults above are read from SYN
   §0 item 4 (O8), D24 and the O11 rule (O11), and the reports' current designs (O6, O9). They need
-  the lead's confirmation.
+  the lead's confirmation. Confirmed as interim defaults by ADR 0019 L1.
 - **Date:** 2026-12-15
 - **Decides:** D24–D26; D18 for lighting; O6, O8, O9, O11 defaults and rules.
 - **Crate:** `vx-light`.
@@ -87,7 +87,8 @@
   VSRC parameters.
 - 04 §6.6's per-tier forks are not adopted as written. The single algorithm for direct many-light
   sampling, micro-visibility and the final gather is chosen by B-L6 / B-L7 per D18; c-eng E7's
-  example is RIS with M = 2…32 for direct light. This choice is open (README).
+  example is RIS with M = 2…32 for direct light. This choice is open (README). Deferred by
+  ADR 0019 L28 to the start of M5: the B-L suite picks one algorithm per lighting feature.
 
 ### 4. Shadows (D26, O8 default)
 
@@ -144,7 +145,8 @@ simulation window and a deterministic far term (ADR 0007 §4). Gameplay never re
 
 - **Thin shells** (c-dest F10, not addressed by SYNTHESIS): B-L4+ leak suite (1–3-voxel walls at
   every sub-cell offset) with target interior/exterior irradiance ratio < 10⁻³. If it fails, key
-  tiles by (cell, direction, air-side component) (c-dest F10). Open (README).
+  tiles by (cell, direction, air-side component) (c-dest F10). Open (README). Deferred by
+  ADR 0019 L28 to the start of M5; B-L4+ first runs in M5 (ADR 0019 L4).
 - Name the single algorithm per lighting feature (§3).
 - Path-traced golden references (the cinematic path tracer, 04 §6.6) have unbudgeted cost
   (c-eng E15).

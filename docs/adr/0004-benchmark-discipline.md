@@ -34,7 +34,8 @@ this VM has no GPU and is noisy. The measured facts:
 - **Build target changes conclusions:** report 03's bit-plane moments speed-up is 1.57× with
   `native` (AVX-512) and 4.89× with `x86-64-v3`; absolute cost +44% (208 vs 144 ns/brick)
   [MEAS c-skep §2.3]. Reports 01 and 05 built for baseline x86-64 without POPCNT [c-skep H1].
-  The workspace `.cargo/config.toml` sets no `target-cpu` today.
+  The workspace `.cargo/config.toml` set no `target-cpu` when this ADR was written (ADR 0019 L20
+  adds it).
 - **"Core-ms" is undefined:** measured on a 2.3 GHz server core whose ratio to a LOW desktop core
   is unknown; the error could be ±2× either way [c-skep H1].
 - **Averages hide spikes:** sub-rate solvers give per-tick peaks of 2–4× the average unless sliced,
@@ -123,6 +124,9 @@ No frame-time tail criterion is judged on this VM. Memory-bound wall time never 
   ranges.
 - CPU budgets are stated in LOW units. Until the factors are published, every core-ms budget is
   labelled "unvalidated".
+- Units clarified by ADR 0019 L7: `SimProfile` quotas are work units sized in LOW core-ms; a
+  per-tier budget column (PF-4, frame budgets) is in that tier's reference-CPU core-ms, converted
+  with that tier's CAL-1 factor.
 
 ### 7. B-ISA (SYN §3.2)
 
@@ -176,15 +180,20 @@ side.
 **Follow-ups**
 
 - Set `target-cpu=x86-64-v3` for benchmark and CI builds (the workspace config sets none today).
+  Settled by ADR 0019 L20: `.cargo/config.toml` adds `-C target-cpu=x86-64-v3` for
+  `x86_64-unknown-linux-gnu`.
 - **LL geometry for the 9 MiB pin.** Cachegrind needs a power-of-two set count. Checked while
   writing this ADR (`valgrind --tool=cachegrind --cache-sim=yes --LL=<size,assoc,64> /bin/true`,
   valgrind on this VM, 2026-12-15): 9 MiB is rejected at 16-way and 12-way ("Cache set count is
   not a power of two") and accepted at 9-way; 16 MiB and 32 MiB are accepted at 16-way. 96 MiB at
   16-way is rejected [MEAS c-eng X8]. M0 gate (4) and B-ST-1's "LL = 9 MiB" must state the
-  associativity (open, README).
+  associativity (open, README). Settled by ADR 0019 L18: `--LL=9437184,9,64` (LOW, 9 MiB),
+  `--LL=16777216,16,64` (16 MiB), `--LL=33554432,16,64` (32 MiB, CI default).
 - Miri is not available for the installed stable toolchain [MEAS c-eng X7; re-checked with
   `cargo miri --version` while writing this ADR]. AGENTS.md rule 7 ("Miri-tested where feasible")
-  needs either a nightly toolchain with Miri or a recorded exception (open).
+  needs either a nightly toolchain with Miri or a recorded exception (open). Settled by ADR 0019
+  L19: a pinned `nightly-2026-12-01` is installed only for `cargo +nightly-2026-12-01 miri test -p
+  <crate>`; builds stay on stable 1.97.0.
 - Run the A/A history nightly to populate the §4 fences.
 - B-STAT-2 (07 N3, paired-replay A/B variance reduction) is unmeasured.
 

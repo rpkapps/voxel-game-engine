@@ -3,6 +3,7 @@
 - **Status:** Accepted (D27, D28 staging). The L2 solver (O4) is **Proposed — interim position
   (§3) in force until B-ST-1, B-ST-5 and B-ST-6 decide by the rule below** (M4 exit gate 2).
   SYNTHESIS states no default for O4; the interim position needs the lead's confirmation.
+  Confirmed as the interim default by ADR 0019 L1.
 - **Date:** 2026-12-15
 - **Decides:** D27, D28; O4 rule and interim position.
 - **Crate:** `vx-struct`.
@@ -65,7 +66,8 @@
   E2). A slow L2 degrades latency, never frame time (SYN §7 risk 6).
 - L2 quotas are `SimProfile` values in work units (iterations or matvecs per tick), identical on
   every tier (R1). 03's 1.6 / 3.2 / 8 core-ms per tick are capacity figures for sizing the
-  profile.
+  profile. ADR 0019 L5: the default profile's L2 quota is sized at 1.6 LOW core-ms per tick until
+  CAL-1 converts it into work units. N_L2 (DE-5 (ii)) stays TODO (B-ST-5).
 - Priority among structures: recent damage, then distance to the nearest focus point (ADR 0007),
   then structure id.
 - Overload responses (03 §6.7 order: raise the fragment-size floor, coarsen fluid columns,
@@ -110,7 +112,8 @@ Choose the cheapest method that meets all three:
 
 - B-ST-3 (03): f32 vs f64 error data, needed for the certificate margin (c-eng E2).
 - B-ST-4 rule: L1 p99 ≤ 1 ms on a 10⁵-node BCG in LOW units (c-skep L2).
-- The LL = 9 MiB pin needs a stated associativity (ADR 0004 follow-up).
+- The LL = 9 MiB pin needs a stated associativity (ADR 0004 follow-up). Settled by ADR 0019 L18:
+  `--LL=9437184,9,64`.
 
 ## Verification
 

@@ -71,7 +71,8 @@ Evidence tags and abbreviations (SYN, c-gpu, c-dest, c-eng, c-skep, c-aud, rNN) 
 - Several Accepted decisions are only as good as their estimates (GPU budgets ±2× by 07 §4.3, as
   quoted in SYN §7 item 2). They will be revisited after CAL-1 and M8.
 - Where SYNTHESIS gives no explicit default (O3–O12 except as noted), the interim positions in
-  ADRs 0009, 0012–0015 need lead confirmation.
+  ADRs 0009, 0012–0015 need lead confirmation. Settled by ADR 0019 L1: they are confirmed as
+  interim defaults and stay Proposed until their experiments decide.
 
 **Follow-ups**
 

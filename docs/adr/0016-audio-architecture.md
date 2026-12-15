@@ -147,6 +147,11 @@ c-aud §8.11 phases A0–A6 run inside milestone M6 (parallel from M1).
 - B-AUD-FEM: the Rust sparse eigensolver must be within 2× of the scipy times before tier budgets
   are final (c-aud §8.3).
 - Reconcile the audio RAM allocation (0.15 GB on LOW, SYN §5.4) with c-aud's ≈ 50 MB estimate.
+  Settled by ADR 0019 L10: the audio RAM budget is 64 MB [EST c-aud §8.8]; SYN §5.4's
+  0.15 / 0.25 / 0.5 GB return to the general RAM budget. L10 also fixes the render quantum at
+  128 frames and keeps c-aud's CPU estimate.
+- ADR 0019 L10: on MID and HIGH the audio work exceeds one core; decide in M6 how the work beyond
+  one core is scheduled off the real-time thread.
 
 ## Verification
 

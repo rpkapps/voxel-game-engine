@@ -3,7 +3,8 @@
 - **Status:** Proposed — **interim position in force until B-STR-2, B-GEN-X and B-COLD-1 decide
   O3 by the rule below** (M2 exit gate 2). SYNTHESIS states no default for O3; the interim
   position is derived from SYN §2.3 and §5.3 and needs the lead's confirmation (README, open
-  questions).
+  questions). Confirmed as the interim default by ADR 0019 L1; ADR 0019 L8 excludes the LOW-only
+  speed cap (§1, §2 item 5).
 - **Date:** 2026-12-15
 - **Decides:** O3 (SYN §2.3) rule and interim position.
 
@@ -44,7 +45,9 @@
 - If B-STR-2 ≥ 550 m²/s per LOW core (content mix, LOW units via CAL-1): choose (a).
 - Else, if B-GEN-X is bit-exact and the area touched by simulation is ≤ 25% of the render LOD0
   intake: choose (c).
-- Else choose (b) for authored regions, plus a speed cap on LOW.
+- Else choose (b) for authored regions, plus a speed cap on LOW. (ADR 0019 L8: a tier-specific
+  speed cap is excluded by R1. If O3 cannot meet ST-1 on LOW, a new ADR either changes the
+  generator or sets a world-wide speed limit in the `SimProfile` for all tiers.)
 - In every case the save format stays seed + journal (D5, ADR 0017).
 
 B-STR-2 content mix (c-skep H5): 50% terrain, 30% forest, 15% built-up, 5% ruins, with 2×
@@ -61,7 +64,9 @@ vertical content.
 4. Generation runs below tick priority; when it cannot keep up, render quality drops (coarser LOD0
    ring, 05 N2), never simulation correctness (SYN §5.3 rule). Simulation-window chunks are
    generated first (ADR 0007).
-5. LOW gets a traversal speed cap as the last resort (SYN §5.3 rule).
+5. LOW gets a traversal speed cap as the last resort (SYN §5.3 rule). Excluded by ADR 0019 L8:
+   LOW may meet ST-1 only by degrading presentation (coarser LOD at the streaming frontier, slower
+   lighting refresh); the last resort is a world-wide `SimProfile` speed limit through a new ADR.
 6. S3 for never-visited arbitrary destinations is a stated risk, not met (05 §4.7).
 
 ## Consequences

@@ -96,6 +96,8 @@
 
 - A DS3-class cut is visibly progressive (≈ 4–8 s on LOW at 03's 1.2 core-ms row [EST c-eng E3]).
 - 07 DE-3's "bulk convergence ≤ 0.5 s (≤ 64 k bricks)" must be restated as K ticks per profile.
+  Settled by ADR 0019 L13: ≤ 30 simulation ticks from admission (0.5 s at 60 Hz), counting every
+  slice; DE-7's K and the `SimProfile` edit budget stay TODO until B-EDIT-SLICE (L5, L13).
 - A far event on a large structure has a due tick of ≈ 1 core-s of work or more (c-dest F4).
 
 **Follow-ups**

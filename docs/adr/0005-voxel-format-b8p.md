@@ -149,7 +149,10 @@ enabled.
   (SYN §3.2).
 - Chunk entry: 01's entry holds one Chebyshev distance (0–15 chunks). ADR 0008's default B needs
   per-direction distances (six, capped at 15 in the SYN §2.1 prototype); the 8-byte entry layout
-  must be fixed before the M1 freeze (open, README).
+  must be fixed before the M1 freeze (open, README). Settled by ADR 0019 L15: the entry stays
+  8 bytes; its empty form holds six per-direction chunk distances (+x, −x, +y, −y, +z, −z) of
+  4 bits each, capped at 15 (24 bits), beside the kind tag. `vx-voxel` fixes the exact bit layout
+  in M1, documents it in ARCHITECTURE.md and tests round trips for every kind.
 - Fill, palette growth, `ExtractFragment` and N3 insertion rates: B-EDIT-2 (01).
 
 ## Verification

@@ -2,7 +2,8 @@
 
 - **Status:** Accepted (D10, D12, D14 semantics). The physical placement of `BrickId` and
   generation (§1) is **Proposed — per-chunk side array in force until B-ID-1 and B-COW-1**,
-  to be confirmed before the M1 contract freeze.
+  to be confirmed before the M1 contract freeze (confirmed for the M1 implementation by
+  ADR 0019 L14; B-ID-1 and B-COW-1 can still overturn it through a new ADR).
 - **Date:** 2026-12-15
 - **Decides:** D10, D12, D14 (GPU-pool part; the disk part is in ADR 0017).
 - **Contract crates:** `vx-voxel` (`BrickId`, generation, `EditReport`), `vx-epoch` (epoch record).
@@ -94,7 +95,10 @@ Chunk blobs remain the unit for loading, streaming and disk (D12, ADR 0017).
   deterministic (LIFO per class). Allocation order is never simulation-visible.
 - Pool arenas live inside the storage-buffer segments of ADR 0011. The "128 MiB" of D14 is wgpu's
   default `max_storage_buffer_binding_size`; under O13's default the segment size is the adapter's
-  limit, and 128 MiB remains the lavapipe / default-limits path (c-gpu M4).
+  limit, and 128 MiB remains the lavapipe / default-limits path (c-gpu M4). Settled by ADR 0019
+  L17: the GPU pool uses 128 MiB segments by default (wgpu 31's default
+  `max_storage_buffer_binding_size`); larger segments where the adapter allows them are part of
+  O13 (B-BIND) and stay Proposed.
 - 10% of the pool is reserved for destruction growth. When the pool is full, far rings coarsen;
   an edit is never dropped (05 §6.4).
 
@@ -133,7 +137,9 @@ Chunk blobs remain the unit for loading, streaming and disk (D12, ADR 0017).
 **Follow-ups**
 
 - Confirm `BrickId` placement and generation width with B-ID-1 (c-gpu F2) and B-COW-1 before
-  the M1 freeze (open, README).
+  the M1 freeze (open, README). Settled by ADR 0019 L14: the per-chunk side array and c-dest's
+  dirty-set definition (edited bricks plus exposure neighbours, per-4³-block mask) are confirmed
+  for M1; B-ID-1 and B-COW-1 can still overturn them through a new ADR.
 - Every simulation→GPU stream (fire temperature, fluid heights, fragment geometry) gets a work
   meter and a share of the upload µs budget (c-gpu M10).
 

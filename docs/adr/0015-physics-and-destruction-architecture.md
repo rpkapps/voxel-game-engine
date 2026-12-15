@@ -7,7 +7,8 @@
     until B-BAKE+ (M4 exit gate 7).
 
   SYNTHESIS states no default for O5 or O10; these interim positions (O5: the rule's fallthrough
-  option; O10: 03 §6.1 step 8) need the lead's confirmation.
+  option; O10: 03 §6.1 step 8) need the lead's confirmation. Confirmed as interim defaults by
+  ADR 0019 L1; L2 confirms that bake rules may depend only on simulation state.
 - **Date:** 2026-12-15
 - **Decides:** D29, D30; O5 and O10 rules and interim positions. (D27, D28: ADR 0012.)
 - **Crates:** `vx-rigid`, `vx-fields`, `vx-struct` (fracture, N3 bake), `vx-sim`.
@@ -63,7 +64,8 @@
 - Sleeping by island energy change below ε for 0.5 s; woken by any dirty brick overlapping the
   AABB.
 - The active-body budget is a `SimProfile` value (R1). 03's 450 / 900 / 2,300 are capacity
-  estimates for sizing the profile.
+  estimates for sizing the profile. ADR 0019 L5: the default profile's cap is 450 (the LOW
+  figure).
 - Contact events go to audio through the epoch.
 
 ### 2. Fracture (03 §6.5)
@@ -81,7 +83,7 @@
   and enclosed water; coupling moves volume, never creates it.
 - Fire: per-voxel u8 temperature and fuel; heat released into a 40 cm air grid with fixed-point
   advection, buoyancy and diffusion. Its rate (10 or 15 Hz) is a `SimProfile` value to be fixed
-  (open, README).
+  (open, README). Settled by ADR 0019 L9: 15 Hz, one fire step every 4th tick.
 - Sub-rate solvers are sliced evenly over their period (B-TICK: peak ≤ 1.25× average).
 - GPU cosmetic effects (AVBD debris, MPM/FLIP spray) never feed simulation state (D1).
 
@@ -101,7 +103,9 @@ PH-1 = 0 is a CI gate.
 The mechanical-energy row is 03 §6.6's tolerance. ACCEPTANCE PH-2 carries 07's stricter
 "≤ 0.1%/s, never sustained" [ALLOC r07 §2.2], and 07 §8.7 lists this tolerance as an owner
 question. Until the lead picks one, B-RB-2 reports against both; this ADR does not decide it
-(README, open questions).
+(README, open questions). Settled by ADR 0019 L11: the gate is ≤ 0.1% of system kinetic energy
+per simulated second, never sustained; 03 §6.6's 1% is not used as the gate. If TGS-Soft cannot
+meet it on B-RB-2, a new ADR records the measured figure and the choice.
 
 ### 5. N3 bake (D30) and O10
 
@@ -145,7 +149,7 @@ question. Until the lead picks one, B-RB-2 reports against both; this ADR does n
 
 **Follow-ups**
 
-- Fix the fire rate (c-skep L2).
+- Fix the fire rate (c-skep L2). Settled by ADR 0019 L9 (15 Hz).
 - Persistence of bodies, field planes, bond damage and pending jobs (ADR 0017, c-dest F7).
 - Characters as per-bone rigid local grids (01 §6.10; 06).
 
