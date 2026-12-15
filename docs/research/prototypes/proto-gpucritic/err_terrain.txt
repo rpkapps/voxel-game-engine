@@ -1,0 +1,5 @@
+terrain built in 1.7s, 38256 mixed bricks
+
+real	0m7.526s
+user	0m10.683s
+sys	0m0.446s

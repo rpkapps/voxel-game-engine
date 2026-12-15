@@ -1,0 +1,6 @@
+{"scene":"terrain","exp":"E5_sectors","ray":"primary_8x4_tile","loads_per_ray":94.2,"distinct_32B_sectors_per_ray":1.28,"bytes_per_ray_if_no_L2_reuse":41}
+{"scene":"terrain","exp":"E5_sectors","ray":"incoherent_cosine_maxlen_0.5m","loads_per_ray":18.8,"distinct_32B_sectors_per_ray":4.45,"bytes_per_ray_if_no_L2_reuse":142}
+{"scene":"terrain","exp":"E5_sectors","ray":"incoherent_cosine_maxlen_-1m","loads_per_ray":23.4,"distinct_32B_sectors_per_ray":6.50,"bytes_per_ray_if_no_L2_reuse":208}
+{"scene":"city","exp":"E5_sectors","ray":"primary_8x4_tile","loads_per_ray":53.2,"distinct_32B_sectors_per_ray":0.72,"bytes_per_ray_if_no_L2_reuse":23}
+{"scene":"city","exp":"E5_sectors","ray":"incoherent_cosine_maxlen_0.5m","loads_per_ray":22.8,"distinct_32B_sectors_per_ray":5.77,"bytes_per_ray_if_no_L2_reuse":185}
+{"scene":"city","exp":"E5_sectors","ray":"incoherent_cosine_maxlen_-1m","loads_per_ray":54.4,"distinct_32B_sectors_per_ray":16.93,"bytes_per_ray_if_no_L2_reuse":542}

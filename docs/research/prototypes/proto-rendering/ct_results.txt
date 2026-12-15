@@ -1,0 +1,21 @@
+ct_ash debug_clean_s 9.969059568
+ct_ash release_clean_s 9.500062968
+ct_ash debug_incr_touch_main_s .270284431
+ct_ash deps 4
+ct_ash release_bin_bytes 510848
+"llvmpipe (LLVM 20.1.2, 256 bits)" api 4211006
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `ct_wgpu` (bin "ct_wgpu") due to 1 previous error
+ct_wgpu debug_clean_s 35.795589178
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `ct_wgpu` (bin "ct_wgpu") due to 1 previous error
+ct_wgpu release_clean_s 42.267481701
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `ct_wgpu` (bin "ct_wgpu") due to 1 previous error
+ct_wgpu debug_incr_touch_main_s .152045596
+ct_wgpu deps 83
+ls: cannot access 'target/release/ct_wgpu': No such file or directory
+./ct_run.sh: line 11: ./target/release/ct_wgpu: No such file or directory

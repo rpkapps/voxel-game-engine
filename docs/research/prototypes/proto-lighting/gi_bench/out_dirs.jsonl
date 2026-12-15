@@ -1,0 +1,4 @@
+{"scene":"terrain","surface_cell4_dirs_per_m2":1558.9,"surface_brick_dirs_per_m2":295.3}
+{"scene":"city","surface_cell4_dirs_per_m2":542.5,"surface_brick_dirs_per_m2":144.5}
+{"scene":"rubble","surface_cell4_dirs_per_m2":2973.7,"surface_brick_dirs_per_m2":1261.6}
+{"scene":"forest","surface_cell4_dirs_per_m2":9057.3,"surface_brick_dirs_per_m2":1334.8}

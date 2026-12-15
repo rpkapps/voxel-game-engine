@@ -1,0 +1,6 @@
+[package]
+name = "probe_tango_bench"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+tango-bench = "=0.9.0"

@@ -1,0 +1,4 @@
+== EVENT LOUDNESS vs IMPACT VELOCITY (unnormalised renders, max-momentary LUFS re arbitrary scale) ==
+  steel plate/steel ball   | v=0.5: tc 81 us | v=1: +6.20 LU/doubling (tc 71 us) | v=2: +6.18 LU/doubling (tc 62 us) | v=4: +6.15 LU/doubling (tc 54 us) | v=8: +6.13 LU/doubling (tc 47 us)
+  wood plate/steel ball    | v=0.5: tc 202 us | v=1: +6.15 LU/doubling (tc 176 us) | v=2: +6.14 LU/doubling (tc 153 us) | v=4: +6.12 LU/doubling (tc 133 us) | v=8: +6.11 LU/doubling (tc 116 us)
+  wood plate/rubber ball   | v=0.5: tc 2734 us | v=1: +7.29 LU/doubling (tc 2380 us) | v=2: +6.96 LU/doubling (tc 2072 us) | v=4: +6.72 LU/doubling (tc 1804 us) | v=8: +6.55 LU/doubling (tc 1570 us)

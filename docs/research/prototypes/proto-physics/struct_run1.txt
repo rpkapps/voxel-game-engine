@@ -1,0 +1,25 @@
+bit-trick correctness checks passed
+{"scene":"3-storey concrete building 11.2x10x11.2 m on slab","voxels":12487008,"build_ms":12}
+{"label_all_ms":15.5,"nonempty_bricks":27648,"ns_per_brick":562,"mean_dilation_iters":21.0,"bricks_with_>1_component":0}
+{"graph_build_ms":62.0,"nodes":27648,"edges":57708}
+{"scalar_voxel_bfs_ms":255.9,"voxels_visited":12487008}
+{"scenario":"intact","nodes":27648,"edges":57708,"detached_nodes":0,"detached_mass_kg":-0.0,"conn_bfs_ms":2.950,"precond_setup_ms":21963.6,"matvec_ms":1.513,"stress_check_ms":23.39,"max_disp_mm":0.7220,"warm":false,
+  "pcg_rtol_1e-2":{"iters":798,"rel":9.98e-3,"ms":2086.3,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.750,"max_c_MPa":1.919,"max_s_MPa":0.581},
+  "pcg_rtol_1e-3":{"iters":1510,"rel":9.91e-4,"ms":3640.2,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.752,"max_c_MPa":1.918,"max_s_MPa":0.580},
+  "pcg_rtol_1e-4":{"iters":2021,"rel":9.90e-5,"ms":5111.6,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.752,"max_c_MPa":1.918,"max_s_MPa":0.581},
+  "pcg_rtol_1e-6":{"iters":2621,"rel":9.91e-7,"ms":6450.2,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.752,"max_c_MPa":1.918,"max_s_MPa":0.581},
+  "final":StressReport { checked: 57708, fail_tension: 0, fail_shear: 0, fail_comp: 0, max_tension_mpa: 1.7519607555186294, max_comp_mpa: 1.917981980518478, max_shear_mpa: 0.5805276479489748 }, "failed_bond_count":0}
+{"scenarioA_removed_voxels":20208,"dirty_bricks":44,"edit_ms":1.00,"relabel_dirty_ms":2.267,"graph_rebuild_full_ms":57.3}
+{"scenario":"A_blast_column_r1m","nodes":27612,"edges":57632,"detached_nodes":0,"detached_mass_kg":-0.0,"conn_bfs_ms":3.011,"precond_setup_ms":22067.2,"matvec_ms":1.364,"stress_check_ms":23.17,"max_disp_mm":0.7074,"warm":true,
+  "pcg_rtol_1e-2":{"iters":736,"rel":9.92e-3,"ms":1810.7,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.731,"max_c_MPa":1.902,"max_s_MPa":0.574},
+  "pcg_rtol_1e-3":{"iters":1139,"rel":1.00e-3,"ms":3162.4,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.731,"max_c_MPa":1.900,"max_s_MPa":0.574},
+  "pcg_rtol_1e-4":{"iters":1935,"rel":9.92e-5,"ms":5186.1,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.730,"max_c_MPa":1.900,"max_s_MPa":0.574},
+  "pcg_rtol_1e-6":{"iters":2740,"rel":9.95e-7,"ms":6588.2,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.730,"max_c_MPa":1.900,"max_s_MPa":0.574},
+  "final":StressReport { checked: 57632, fail_tension: 0, fail_shear: 0, fail_comp: 0, max_tension_mpa: 1.7304309478275954, max_comp_mpa: 1.9003013033143261, max_shear_mpa: 0.5742773598188539 }, "failed_bond_count":0}
+{"scenario":"B_corner_supports_removed","nodes":27003,"edges":56396,"detached_nodes":0,"detached_mass_kg":-0.0,"conn_bfs_ms":2.327,"precond_setup_ms":21280.0,"matvec_ms":1.278,"stress_check_ms":25.05,"max_disp_mm":0.8206,"warm":true,
+  "pcg_rtol_1e-2":{"iters":1524,"rel":9.97e-3,"ms":3144.5,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.803,"max_c_MPa":3.149,"max_s_MPa":0.921},
+  "pcg_rtol_1e-3":{"iters":1890,"rel":9.96e-4,"ms":4746.1,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.803,"max_c_MPa":3.150,"max_s_MPa":0.921},
+  "pcg_rtol_1e-4":{"iters":2319,"rel":9.99e-5,"ms":6321.0,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.803,"max_c_MPa":3.150,"max_s_MPa":0.921},
+  "pcg_rtol_1e-6":{"iters":2921,"rel":9.97e-7,"ms":7910.3,"failed_bonds(t/s/c)":[0,0,0],"max_t_MPa":1.803,"max_c_MPa":3.150,"max_s_MPa":0.921},
+  "final":StressReport { checked: 56396, fail_tension: 0, fail_shear: 0, fail_comp: 0, max_tension_mpa: 1.8030650522861948, max_comp_mpa: 3.1498245972567513, max_shear_mpa: 0.9209201771801061 }, "failed_bond_count":0}
+{"scenarioC":"detach corner","graph_conn_ms":2.689,"detached_nodes":2817,"detached_voxels":1417728,"scalar_bfs_ms":215.5,"scalar_unreached_voxels":1417728}

@@ -1,0 +1,13 @@
+[package]
+name = "proto_streaming"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+zstd = "0.13"
+lz4_flex = "0.14"
+ruzstd = "0.9"
+
+[profile.release]
+debug = false
+opt-level = 3

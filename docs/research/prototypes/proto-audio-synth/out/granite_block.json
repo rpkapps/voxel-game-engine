@@ -1,0 +1,33 @@
+{
+ "name": "granite_block",
+ "h": 0.02,
+ "dims_vox": [
+  12,
+  6,
+  6
+ ],
+ "nvox": 432,
+ "ndof": 1911,
+ "mass_kg": 9.3312,
+ "n_modes": 36,
+ "f_min": 5280.5934763523765,
+ "f_max": 19853.857318310333,
+ "assemble_s": 0.04108071327209473,
+ "eig_s": 16.21783757209778,
+ "solver": "dense",
+ "iters": 0,
+ "sigma_median": 1.0,
+ "sigma_first": 0.4803735507371838,
+ "naive_vs_bem_dB_first_modes": [
+  1.8,
+  3.9,
+  3.9,
+  1.2,
+  2.0,
+  1.4
+ ],
+ "naive_vs_bem_dB_median": 0.0,
+ "drad_over_dmat_max": 0.012857871225808167,
+ "t60_at_fmin": 0.08267774982032157,
+ "t60_median": 0.027272199042835375
+}

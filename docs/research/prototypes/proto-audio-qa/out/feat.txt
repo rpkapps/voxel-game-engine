@@ -1,0 +1,10 @@
+== SPECTRAL FEATURES ==
+  flatness: white single-periodogram 0.552 (theory e^-gamma = 0.561), white Welch(2 s) 0.988, pink Welch 0.454, 1 kHz sine 1.96e-14
+  impacts (plate 0.4x0.3 m, strike (0.2,0.15) obs (0.13,0.11), v=2 m/s):
+    steel/steel-ball raw impulse   tc    61.5 us | attack(10-90%)  0.000 ms | E>10k in first 2 ms   -4.6 dB | centroid 0-85ms   2783 Hz -> 200-285ms    886 Hz | roll95   6504 Hz | flat 9.0e-6->6.9e-13 | harmonic-frac 0.00 (27 peaks) | DC -1.3e-6
+    steel/steel-ball Hertz         tc    61.5 us | attack(10-90%)  0.167 ms | E>10k in first 2 ms   -8.2 dB | centroid 0-85ms   2577 Hz -> 200-285ms    876 Hz | roll95   6492 Hz | flat 4.3e-6->3.9e-13 | harmonic-frac 0.00 (27 peaks) | DC -2.3e-6
+    glass/steel-ball Hertz         tc    84.2 us | attack(10-90%)  0.208 ms | E>10k in first 2 ms  -12.1 dB | centroid 0-85ms   1194 Hz -> 200-285ms    346 Hz | roll95   2871 Hz | flat 2.9e-7->4.9e-15 | harmonic-frac 0.00 (14 peaks) | DC -2.3e-5
+    wood/steel-ball Hertz          tc   153.3 us | attack(10-90%)  0.083 ms | E>10k in first 2 ms  -26.2 dB | centroid 0-85ms    312 Hz -> 200-285ms    311 Hz | roll95    316 Hz | flat 1.6e-10->5.7e-16 | harmonic-frac NaN (2 peaks) | DC 1.2e-8
+    wood/rubber-ball Hertz         tc  2071.7 us | attack(10-90%)  1.979 ms | E>10k in first 2 ms  -28.6 dB | centroid 0-85ms    311 Hz -> 200-285ms    311 Hz | roll95    316 Hz | flat 5.4e-13->2.5e-14 | harmonic-frac NaN (1 peaks) | DC 2.1e-8
+    steel, UNIFORM damping d=91.96/s (naive)  centroid 0-85ms 6720 Hz -> 200-285ms 6726 Hz
+    harmonic-frac: 10-harmonic tone 1.00 (10 peaks); free-free beam modes 0.17 (6 peaks)

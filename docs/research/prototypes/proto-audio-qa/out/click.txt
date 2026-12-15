@@ -1,0 +1,38 @@
+== CLICK DETECTION ==
+  clean-signal false alarms (events per 2 s; masks = declared onsets [-64, +1280] samples):
+    sine100        naive:    0 (masked    0)   AR:    0 (masked    0)
+    sine1000       naive:    0 (masked    0)   AR:    0 (masked    0)
+    sine5000       naive:    0 (masked    0)   AR:    0 (masked    0)
+      zero-run/repeat detector false alarms: 1
+    sine12000      naive:    0 (masked    0)   AR:    0 (masked    0)
+      zero-run/repeat detector false alarms: 1
+    sine18000      naive:    0 (masked    0)   AR:    0 (masked    0)
+    white          naive:    2 (masked    2)   AR:    0 (masked    0)
+    pink           naive:    8 (masked    8)   AR:    0 (masked    0)
+      AR flags at [1.941, 1.963] s
+    chirp          naive:    0 (masked    0)   AR:    2 (masked    2)
+    steel_impacts  naive:   25 (masked   15)   AR:    3 (masked    0)
+    wood_impacts   naive:   17 (masked   13)   AR:    5 (masked    0)
+    crackle        naive:   63 (masked    7)   AR:   56 (masked    0)
+  detection (hits/trials, 10 random positions per signal; hit = flag within +-1 ms); columns:
+    sine100 | sine1000 | sine5000 | sine12000 | sine18000 | white | pink | chirp | steel_impacts | wood_impacts | crackle
+    GainStep(0.1)  all (n=94, skipped quiet 16): naive   0.0% AR+zero-run  78.7% || AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 4/4 nv 0 | AR 0/0 nv 0
+    GainStep(0.3)  all (n=94, skipped quiet 16): naive   1.1% AR+zero-run  78.7% || AR 10/10 nv 1 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 4/4 nv 0 | AR 0/0 nv 0
+    GainStep(1.0)  all (n=94, skipped quiet 16): naive  11.7% AR+zero-run  78.7% || AR 10/10 nv 9 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 2 | AR 10/10 nv 0 | AR 4/4 nv 0 | AR 0/0 nv 0
+    GainStep(3.0)  all (n=94, skipped quiet 16): naive  21.3% AR+zero-run  78.7% || AR 10/10 nv 10 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 6 | AR 10/10 nv 1 | AR 4/4 nv 3 | AR 0/0 nv 0
+    Skip(1)        all (n=73, skipped quiet 17): naive   0.0% AR+zero-run  98.6% || AR 9/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | - | - | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 3/3 nv 0 | AR 0/0 nv 0
+    Skip(4)        all (n=73, skipped quiet 17): naive  32.9% AR+zero-run  86.3% || AR 10/10 nv 5 | AR 10/10 nv 7 | AR 10/10 nv 4 | AR 0/10 nv 0 | AR 10/10 nv 0 | - | - | AR 10/10 nv 4 | AR 10/10 nv 3 | AR 3/3 nv 1 | AR 0/0 nv 0
+    Skip(16)       all (n=73, skipped quiet 17): naive  42.5% AR+zero-run  72.6% || AR 10/10 nv 7 | AR 10/10 nv 9 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | - | - | AR 10/10 nv 5 | AR 10/10 nv 7 | AR 3/3 nv 3 | AR 0/0 nv 0
+    Spike(0.5)     all (n=94, skipped quiet 16): naive  36.2% AR+zero-run  78.7% || AR 10/10 nv 10 | AR 10/10 nv 9 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 8 | AR 10/10 nv 3 | AR 4/4 nv 4 | AR 0/0 nv 0
+    Spike(1.0)     all (n=94, skipped quiet 16): naive  41.5% AR+zero-run  78.7% || AR 10/10 nv 10 | AR 10/10 nv 10 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 8 | AR 10/10 nv 7 | AR 4/4 nv 4 | AR 0/0 nv 0
+    Spike(2.0)     all (n=94, skipped quiet 16): naive  57.4% AR+zero-run  78.7% || AR 10/10 nv 10 | AR 10/10 nv 10 | AR 10/10 nv 6 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 5 | AR 10/10 nv 9 | AR 10/10 nv 10 | AR 4/4 nv 4 | AR 0/0 nv 0
+    Spike(4.0)     all (n=94, skipped quiet 16): naive  71.3% AR+zero-run  78.7% || AR 10/10 nv 10 | AR 10/10 nv 10 | AR 10/10 nv 10 | AR 10/10 nv 2 | AR 10/10 nv 0 | AR 0/10 nv 1 | AR 0/10 nv 10 | AR 10/10 nv 10 | AR 10/10 nv 10 | AR 4/4 nv 4 | AR 0/0 nv 0
+    DcStep(0.01)   all (n=94, skipped quiet 16): naive   0.0% AR+zero-run  78.7% || AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 4/4 nv 0 | AR 0/0 nv 0
+    DcStep(0.03)   all (n=94, skipped quiet 16): naive   3.2% AR+zero-run  78.7% || AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 1 | AR 10/10 nv 0 | AR 4/4 nv 2 | AR 0/0 nv 0
+    DcStep(0.1)    all (n=94, skipped quiet 16): naive  17.0% AR+zero-run  78.7% || AR 10/10 nv 10 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 2 | AR 10/10 nv 0 | AR 4/4 nv 4 | AR 0/0 nv 0
+    DcStep(0.3)    all (n=94, skipped quiet 16): naive  23.4% AR+zero-run  78.7% || AR 10/10 nv 10 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 0/10 nv 0 | AR 0/10 nv 0 | AR 10/10 nv 7 | AR 10/10 nv 1 | AR 4/4 nv 4 | AR 0/0 nv 0
+    Dropout(128)   all (n=94, skipped quiet 16): naive  36.2% AR+zero-run 100.0% || AR 10/10 nv 10 | AR 10/10 nv 8 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 0 | AR 10/10 nv 1 | AR 10/10 nv 7 | AR 10/10 nv 4 | AR 4/4 nv 4 | AR 0/0 nv 0
+    Truncate(-30.0) all (n=10, skipped quiet 0): naive 100.0% AR+zero-run 100.0% || - | - | - | - | - | - | - | - | AR 0/0 nv 0 | AR 10/10 nv 10 | -
+    Truncate(-50.0) all (n=10, skipped quiet 0): naive 100.0% AR+zero-run 100.0% || - | - | - | - | - | - | - | - | AR 0/0 nv 0 | AR 10/10 nv 10 | -
+    Truncate(-70.0) all (n=0, skipped quiet 10): naive   0.0% AR+zero-run   0.0% || - | - | - | - | - | - | - | - | AR 0/0 nv 0 | AR 0/0 nv 0 | -
+  AR(32) detector cost: 86 ns/sample (f64 scalar)

@@ -1,0 +1,6 @@
+[rubble] generated in 1.18s
+[rubble] analyzed in 3.46s
+
+real	0m4.652s
+user	0m4.374s
+sys	0m0.268s

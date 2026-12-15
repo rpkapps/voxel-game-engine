@@ -1,0 +1,14 @@
+sequential naive f32 sum: -5.992393e5 (20.01 ms)
+deterministic pool, 1 threads: -5.992721e5 best 17.73 ms
+deterministic pool, 2 threads: -5.992721e5 best 9.43 ms
+deterministic pool, 3 threads: -5.992721e5 best 6.60 ms
+deterministic pool, 4 threads: -5.992721e5 best 6.60 ms
+deterministic: distinct bit patterns over 4 thread counts x 10 runs = 1
+rayon 1 threads: par_iter().sum() best 18.10 ms; par_chunks+ordered tree best 18.44 ms
+rayon 2 threads: par_iter().sum() best 9.78 ms; par_chunks+ordered tree best 10.35 ms
+rayon 3 threads: par_iter().sum() best 7.12 ms; par_chunks+ordered tree best 7.03 ms
+rayon 4 threads: par_iter().sum() best 6.86 ms; par_chunks+ordered tree best 6.73 ms
+rayon par_iter().sum(): distinct bit patterns over 4 thread counts x 10 runs = 21
+rayon par_chunks+ordered tree: distinct bit patterns = 1 (same value as own pool: true)
+dispatch of 64 empty tasks, 1 threads: own condvar pool 0.51 us, rayon 25.10 us
+dispatch of 64 empty tasks, 4 threads: own condvar pool 63.24 us, rayon 54.30 us

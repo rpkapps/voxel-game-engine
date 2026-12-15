@@ -1,0 +1,4 @@
+{"sectors":262144,"empty_sectors_w1":154815,"new_nonempty_sectors":539,"reset_naadf_policy":62989,"reset_exact":30126,"reset_naadf_frac_of_empty":0.407,"reset_exact_frac_of_empty":0.1946}
+{"exact_repair":{"sat_rebuild_ms_1core":0.82,"entries":30126,"box_sums":3658559,"repair_ms_1core":22.65,"identical_to_full_rebuild":30126}}
+{"single_insert_exact_reset_sectors":{"n":400,"mean":1550,"p50":892,"p90":4208,"max":9752},"naadf_cube_sectors_max":63504}
+view,variant,ray,mean,p50,p99,max,simd32_util,eff_lane_steps,hit_mismatch_vs_T1

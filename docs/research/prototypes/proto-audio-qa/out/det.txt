@@ -1,0 +1,2 @@
+== DETERMINISM ==
+  same order twice: hash ea65bb0b1cf8945e == ea65bb0b1cf8945e: true; reversed order hash ad5b7789c1c3b31e (equal: false), max |diff| = 1.19e-7 (4113 of 4800 samples differ)

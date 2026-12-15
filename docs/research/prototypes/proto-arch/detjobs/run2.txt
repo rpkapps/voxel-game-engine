@@ -1,0 +1,6 @@
+rayon par_chunks+ordered tree: distinct bit patterns = 1 (same value as own pool: true)
+spin pool dispatch of 64 empty tasks, 1 threads: 0.41 us
+spin pool dispatch of 64 empty tasks, 2 threads: 1.81 us
+spin pool dispatch of 64 empty tasks, 4 threads: 5360.66 us
+dispatch of 64 empty tasks, 1 threads: own condvar pool 0.49 us, rayon 21.16 us
+dispatch of 64 empty tasks, 4 threads: own condvar pool 58.00 us, rayon 45.72 us

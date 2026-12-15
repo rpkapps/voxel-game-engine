@@ -1,0 +1,1 @@
+fn main() { let xs = vec![1.0f32; 16]; let mut t = 0.0; t += core0::run0(&xs); t += sub1::run1(&xs); t += sub2::run2(&xs); t += sub3::run3(&xs); t += sub4::run4(&xs); t += sub5::run5(&xs); t += sub6::run6(&xs); t += sub7::run7(&xs); t += sub8::run8(&xs); t += sub9::run9(&xs); t += sub10::run10(&xs); println!("{t}"); }

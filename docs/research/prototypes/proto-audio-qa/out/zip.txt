@@ -1,0 +1,4 @@
+== ZIPPER NOISE (1 kHz, -6 dBFS, gain 0 -> -20 dB over 200 ms, block 128) ==
+  block-stepped                    sidebands at 1k +- k*375 Hz (k=1..10): -41.7 dB re carrier
+  per-sample linear within block   sidebands at 1k +- k*375 Hz (k=1..10): -89.1 dB re carrier
+  per-sample exact                 sidebands at 1k +- k*375 Hz (k=1..10): -110.8 dB re carrier

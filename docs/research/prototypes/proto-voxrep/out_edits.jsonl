@@ -1,0 +1,6 @@
+{"bench":"point_query_near_surface","n":4000000,"ns_per_query_ref":42.58,"ns_per_query_b8p":19.39,"ns_per_query_dag_inner_arrays":29.38}
+{"bench":"carve_sphere","radius_vox":8,"edits":200,"voxels_removed":256119,"bricks_touched":3436,"ref_bricks_touched":3436,"b8p_Mvox_per_s":64.7,"ref_Mvox_per_s":51.0,"dag_Mvox_per_s":45.0,"dag_hash_ops":20351,"b8p_us_per_edit":19.8,"ref_us_per_edit":25.1,"dag_us_per_edit":28.4}
+{"bench":"carve_sphere","radius_vox":20,"edits":200,"voxels_removed":4573383,"bricks_touched":24458,"ref_bricks_touched":24458,"b8p_Mvox_per_s":203.5,"ref_Mvox_per_s":140.6,"dag_Mvox_per_s":97.5,"dag_hash_ops":181645,"b8p_us_per_edit":112.4,"ref_us_per_edit":162.6,"dag_us_per_edit":234.5}
+{"bench":"carve_sphere","radius_vox":40,"edits":200,"voxels_removed":25974822,"bricks_touched":105206,"ref_bricks_touched":105206,"b8p_Mvox_per_s":342.1,"ref_Mvox_per_s":198.2,"dag_Mvox_per_s":133.6,"dag_hash_ops":919332,"b8p_us_per_edit":379.7,"ref_us_per_edit":655.2,"dag_us_per_edit":971.9}
+{"bench":"carve_sphere","radius_vox":80,"edits":40,"voxels_removed":32606233,"bricks_touched":101219,"ref_bricks_touched":101219,"b8p_Mvox_per_s":628.0,"ref_Mvox_per_s":284.8,"dag_Mvox_per_s":192.9,"dag_hash_ops":1066355,"b8p_us_per_edit":1298.1,"ref_us_per_edit":2862.6,"dag_us_per_edit":4226.2}
+{"verify":"ok","dag_nodes_after_edits_incl_garbage":453661}

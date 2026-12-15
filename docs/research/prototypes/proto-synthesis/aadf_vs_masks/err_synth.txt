@@ -1,0 +1,7 @@
+W0 built 10.2s mixed 797465
+W1 built 21.5s mixed 827728
+total 27.3s
+
+real	0m27.367s
+user	0m40.103s
+sys	0m0.625s

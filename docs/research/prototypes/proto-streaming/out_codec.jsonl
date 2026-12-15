@@ -1,0 +1,44 @@
+{"scene":"terrain","in_memory_bytes":17442160,"kb_per_m2_mem":26.0,"node_chunks":750,"mixed_bricks":148433,"mean_mixed_brick_B":109.1,"mean_node_chunk_KiB":22.71}
+{"scene":"terrain","codec":"zstd-1","raw_bytes":17447410,"comp_bytes":3890368,"ratio":4.48,"kb_per_m2":5.80,"comp_mb_s":492,"decomp_mb_s":1236}
+{"scene":"terrain","codec":"zstd-3","raw_bytes":17447410,"comp_bytes":3735288,"ratio":4.67,"kb_per_m2":5.57,"comp_mb_s":327,"decomp_mb_s":1220}
+{"scene":"terrain","codec":"zstd-3 decoded by ruzstd","raw_bytes":17447410,"comp_bytes":3735288,"ratio":4.67,"kb_per_m2":5.57,"comp_mb_s":327,"decomp_mb_s":312}
+{"scene":"terrain","codec":"zstd-9","raw_bytes":17447410,"comp_bytes":3453824,"ratio":5.05,"kb_per_m2":5.15,"comp_mb_s":68,"decomp_mb_s":1383}
+{"scene":"terrain","codec":"zstd-19","raw_bytes":17447410,"comp_bytes":3099024,"ratio":5.63,"kb_per_m2":4.62,"comp_mb_s":3,"decomp_mb_s":1196}
+{"scene":"terrain","codec":"ruzstd-fastest (pure Rust enc+dec)","raw_bytes":17447410,"comp_bytes":6099948,"ratio":2.86,"kb_per_m2":9.09,"comp_mb_s":78,"decomp_mb_s":445}
+{"scene":"terrain","codec":"zstd-3 stream-split","raw_bytes":17447410,"comp_bytes":3350834,"ratio":5.21,"kb_per_m2":4.99,"comp_mb_s":364,"decomp_mb_s":1199}
+{"scene":"terrain","codec":"lz4_flex","raw_bytes":17447410,"comp_bytes":5753638,"ratio":3.03,"kb_per_m2":8.57,"comp_mb_s":573,"decomp_mb_s":1373}
+{"scene":"terrain","codec":"lz4_flex stream-split","raw_bytes":17447410,"comp_bytes":5186706,"ratio":3.36,"kb_per_m2":7.73,"comp_mb_s":558,"decomp_mb_s":1542}
+{"scene":"terrain","codec":"custom split+rANS0","raw_bytes":17447410,"comp_bytes":6618406,"ratio":2.64,"kb_per_m2":9.86,"comp_mb_s":140,"decomp_mb_s":164}
+{"scene":"buildings","in_memory_bytes":8006304,"kb_per_m2_mem":11.9,"node_chunks":750,"mixed_bricks":71734,"mean_mixed_brick_B":104.3,"mean_node_chunk_KiB":10.42}
+{"scene":"buildings","codec":"zstd-1","raw_bytes":8011554,"comp_bytes":251492,"ratio":31.86,"kb_per_m2":0.37,"comp_mb_s":834,"decomp_mb_s":2828}
+{"scene":"buildings","codec":"zstd-3","raw_bytes":8011554,"comp_bytes":232063,"ratio":34.52,"kb_per_m2":0.35,"comp_mb_s":323,"decomp_mb_s":4226}
+{"scene":"buildings","codec":"zstd-3 decoded by ruzstd","raw_bytes":8011554,"comp_bytes":232063,"ratio":34.52,"kb_per_m2":0.35,"comp_mb_s":323,"decomp_mb_s":762}
+{"scene":"buildings","codec":"zstd-9","raw_bytes":8011554,"comp_bytes":166382,"ratio":48.15,"kb_per_m2":0.25,"comp_mb_s":175,"decomp_mb_s":3750}
+{"scene":"buildings","codec":"zstd-19","raw_bytes":8011554,"comp_bytes":129428,"ratio":61.90,"kb_per_m2":0.19,"comp_mb_s":11,"decomp_mb_s":4185}
+{"scene":"buildings","codec":"ruzstd-fastest (pure Rust enc+dec)","raw_bytes":8011554,"comp_bytes":618258,"ratio":12.96,"kb_per_m2":0.92,"comp_mb_s":90,"decomp_mb_s":684}
+{"scene":"buildings","codec":"zstd-3 stream-split","raw_bytes":8011554,"comp_bytes":242593,"ratio":33.02,"kb_per_m2":0.36,"comp_mb_s":688,"decomp_mb_s":2261}
+{"scene":"buildings","codec":"lz4_flex","raw_bytes":8011554,"comp_bytes":464041,"ratio":17.26,"kb_per_m2":0.69,"comp_mb_s":1440,"decomp_mb_s":4989}
+{"scene":"buildings","codec":"lz4_flex stream-split","raw_bytes":8011554,"comp_bytes":538539,"ratio":14.88,"kb_per_m2":0.80,"comp_mb_s":2061,"decomp_mb_s":3204}
+{"scene":"buildings","codec":"custom split+rANS0","raw_bytes":8011554,"comp_bytes":2525338,"ratio":3.17,"kb_per_m2":3.76,"comp_mb_s":160,"decomp_mb_s":173}
+{"scene":"rubble","in_memory_bytes":10338624,"kb_per_m2_mem":15.4,"node_chunks":382,"mixed_bricks":71803,"mean_mixed_brick_B":138.3,"mean_node_chunk_KiB":26.43}
+{"scene":"rubble","codec":"zstd-1","raw_bytes":10341298,"comp_bytes":3798509,"ratio":2.72,"kb_per_m2":5.66,"comp_mb_s":402,"decomp_mb_s":1176}
+{"scene":"rubble","codec":"zstd-3","raw_bytes":10341298,"comp_bytes":3551697,"ratio":2.91,"kb_per_m2":5.29,"comp_mb_s":110,"decomp_mb_s":589}
+{"scene":"rubble","codec":"zstd-3 decoded by ruzstd","raw_bytes":10341298,"comp_bytes":3551697,"ratio":2.91,"kb_per_m2":5.29,"comp_mb_s":110,"decomp_mb_s":146}
+{"scene":"rubble","codec":"zstd-9","raw_bytes":10341298,"comp_bytes":3312344,"ratio":3.12,"kb_per_m2":4.94,"comp_mb_s":33,"decomp_mb_s":1067}
+{"scene":"rubble","codec":"zstd-19","raw_bytes":10341298,"comp_bytes":3003020,"ratio":3.44,"kb_per_m2":4.47,"comp_mb_s":3,"decomp_mb_s":846}
+{"scene":"rubble","codec":"ruzstd-fastest (pure Rust enc+dec)","raw_bytes":10341298,"comp_bytes":4831501,"ratio":2.14,"kb_per_m2":7.20,"comp_mb_s":70,"decomp_mb_s":338}
+{"scene":"rubble","codec":"zstd-3 stream-split","raw_bytes":10341298,"comp_bytes":3251528,"ratio":3.18,"kb_per_m2":4.85,"comp_mb_s":143,"decomp_mb_s":810}
+{"scene":"rubble","codec":"lz4_flex","raw_bytes":10341298,"comp_bytes":4975895,"ratio":2.08,"kb_per_m2":7.41,"comp_mb_s":382,"decomp_mb_s":1662}
+{"scene":"rubble","codec":"lz4_flex stream-split","raw_bytes":10341298,"comp_bytes":4736946,"ratio":2.18,"kb_per_m2":7.06,"comp_mb_s":498,"decomp_mb_s":1979}
+{"scene":"rubble","codec":"custom split+rANS0","raw_bytes":10341298,"comp_bytes":4720666,"ratio":2.19,"kb_per_m2":7.03,"comp_mb_s":150,"decomp_mb_s":150}
+{"scene":"foliage","in_memory_bytes":14360256,"kb_per_m2_mem":21.4,"node_chunks":842,"mixed_bricks":147842,"mean_mixed_brick_B":91.9,"mean_node_chunk_KiB":16.66}
+{"scene":"foliage","codec":"zstd-1","raw_bytes":14366150,"comp_bytes":5022944,"ratio":2.86,"kb_per_m2":7.48,"comp_mb_s":425,"decomp_mb_s":1184}
+{"scene":"foliage","codec":"zstd-3","raw_bytes":14366150,"comp_bytes":5041661,"ratio":2.85,"kb_per_m2":7.51,"comp_mb_s":254,"decomp_mb_s":1130}
+{"scene":"foliage","codec":"zstd-3 decoded by ruzstd","raw_bytes":14366150,"comp_bytes":5041661,"ratio":2.85,"kb_per_m2":7.51,"comp_mb_s":254,"decomp_mb_s":257}
+{"scene":"foliage","codec":"zstd-9","raw_bytes":14366150,"comp_bytes":4824319,"ratio":2.98,"kb_per_m2":7.19,"comp_mb_s":65,"decomp_mb_s":1216}
+{"scene":"foliage","codec":"zstd-19","raw_bytes":14366150,"comp_bytes":4478361,"ratio":3.21,"kb_per_m2":6.67,"comp_mb_s":3,"decomp_mb_s":1026}
+{"scene":"foliage","codec":"ruzstd-fastest (pure Rust enc+dec)","raw_bytes":14366150,"comp_bytes":7215567,"ratio":1.99,"kb_per_m2":10.75,"comp_mb_s":63,"decomp_mb_s":411}
+{"scene":"foliage","codec":"zstd-3 stream-split","raw_bytes":14366150,"comp_bytes":4403044,"ratio":3.26,"kb_per_m2":6.56,"comp_mb_s":314,"decomp_mb_s":947}
+{"scene":"foliage","codec":"lz4_flex","raw_bytes":14366150,"comp_bytes":7366719,"ratio":1.95,"kb_per_m2":10.98,"comp_mb_s":361,"decomp_mb_s":1504}
+{"scene":"foliage","codec":"lz4_flex stream-split","raw_bytes":14366150,"comp_bytes":6250234,"ratio":2.30,"kb_per_m2":9.31,"comp_mb_s":459,"decomp_mb_s":1803}
+{"scene":"foliage","codec":"custom split+rANS0","raw_bytes":14366150,"comp_bytes":5914761,"ratio":2.43,"kb_per_m2":8.81,"comp_mb_s":137,"decomp_mb_s":148}

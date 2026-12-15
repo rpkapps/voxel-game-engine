@@ -1,0 +1,22 @@
+{"scene":"rubble","occupied":27976881,"surface":5703398,"bricks_nonempty":88191,"bricks_uniform":16388,"bricks_mixed":71803,"bricks_full_mixed":16686,"palette_hist_k1_k2_k3to4_k5to8_k9to16_k17plus":[11334, 13183, 39353, 7933, 0, 0],"b8p_unique_bricks":54703,"dag_leaves_total":593479,"dag_leaves_unique":182446,"dag_inner_unique":64668,"dag_colored_leaf_unique":260163,"svo_nodes":4668704,"t64_nodes":606692,"t64_nodes_pruned":606692,"morton_runs":2144826}
+{"scene":"rubble","format":"raw_dense_1B_bbox","bytes":268435456,"B_per_occupied":9.5949,"B_per_surface":47.0659}
+{"scene":"rubble","format":"ref_yoshie_64_8_8","bytes":38698416,"B_per_occupied":1.3832,"B_per_surface":6.7852}
+{"scene":"rubble","format":"ref_yoshie_collapsed_hidden(lossy)","bytes":38595984,"B_per_occupied":1.3796,"B_per_surface":6.7672}
+{"scene":"rubble","format":"ref_yoshie_zstd3_bricks","bytes":5734769,"B_per_occupied":0.2050,"B_per_surface":1.0055}
+{"scene":"rubble","format":"b8p_mask_palette_compacted","bytes":9929424,"B_per_occupied":0.3549,"B_per_surface":1.7410}
+{"scene":"rubble","format":"b8p_mask_palette_dense_idx","bytes":12644996,"B_per_occupied":0.4520,"B_per_surface":2.2171}
+{"scene":"rubble","format":"b8p_mask_raw1B_per_occupied","bytes":23893572,"B_per_occupied":0.8540,"B_per_surface":4.1894}
+{"scene":"rubble","format":"b8p_brick_dedup","bytes":7584180,"B_per_occupied":0.2711,"B_per_surface":1.3298}
+{"scene":"rubble","format":"b8p_zstd3","bytes":3716745,"B_per_occupied":0.1329,"B_per_surface":0.6517}
+{"scene":"rubble","format":"b8p_zstd9","bytes":3502772,"B_per_occupied":0.1252,"B_per_surface":0.6142}
+{"scene":"rubble","format":"t64_12B_nodes_1B_vox","bytes":35257185,"B_per_occupied":1.2602,"B_per_surface":6.1818}
+{"scene":"rubble","format":"t64_pruned_uniform","bytes":21645793,"B_per_occupied":0.7737,"B_per_surface":3.7952}
+{"scene":"rubble","format":"svo_esvo_geom_only_4B_node","bytes":18674816,"B_per_occupied":0.6675,"B_per_surface":3.2743}
+{"scene":"rubble","format":"svo_geom+1B_mat","bytes":46651697,"B_per_occupied":1.6675,"B_per_surface":8.1796}
+{"scene":"rubble","format":"svdag_geom_only","bytes":3303968,"B_per_occupied":0.1181,"B_per_surface":0.5793}
+{"scene":"rubble","format":"svdag_geom+mat_rle_morton","bytes":9738446,"B_per_occupied":0.3481,"B_per_surface":1.7075}
+{"scene":"rubble","format":"svdag_geom+mat_blockpal512","bytes":10470222,"B_per_occupied":0.3742,"B_per_surface":1.8358}
+{"scene":"rubble","format":"svdag_geom+mat_1B","bytes":31280849,"B_per_occupied":1.1181,"B_per_surface":5.4846}
+{"scene":"rubble","format":"dag_materials_in_leaves(lower bound)","bytes":13242042,"B_per_occupied":0.4733,"B_per_surface":2.3218}
+{"scene":"rubble","format":"mat_only_rle_morton","bytes":6434478,"B_per_occupied":0.2300,"B_per_surface":1.1282}
+{"scene":"rubble","format":"mat_only_blockpal512","bytes":7166254,"B_per_occupied":0.2561,"B_per_surface":1.2565}

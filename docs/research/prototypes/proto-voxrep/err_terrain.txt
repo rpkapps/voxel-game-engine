@@ -1,0 +1,6 @@
+[terrain_grass] generated in 0.78s
+[terrain_grass] analyzed in 3.93s
+
+real	0m4.736s
+user	0m4.331s
+sys	0m0.355s

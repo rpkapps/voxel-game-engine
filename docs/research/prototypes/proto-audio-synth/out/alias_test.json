@@ -1,0 +1,32 @@
+[
+ {
+  "r_mm": 4.0,
+  "R_eff_mm": 0.6,
+  "v": 4.43,
+  "tau_us": 35.2,
+  "worst_err_dB_point": -7.7,
+  "worst_err_dB_box": -7.7,
+  "worst_err_dB_fir": -77.5,
+  "exact_rolloff_dB_at_20k": -3.3
+ },
+ {
+  "r_mm": 4.0,
+  "R_eff_mm": 4.0,
+  "v": 2.0,
+  "tau_us": 28.2,
+  "worst_err_dB_point": -5.1,
+  "worst_err_dB_box": -6.1,
+  "worst_err_dB_fir": -100.0,
+  "exact_rolloff_dB_at_20k": -2.1
+ },
+ {
+  "r_mm": 10.0,
+  "R_eff_mm": 10.0,
+  "v": 2.0,
+  "tau_us": 70.6,
+  "worst_err_dB_point": -28.8,
+  "worst_err_dB_box": -22.9,
+  "worst_err_dB_fir": -93.3,
+  "exact_rolloff_dB_at_20k": -16.3
+ }
+]

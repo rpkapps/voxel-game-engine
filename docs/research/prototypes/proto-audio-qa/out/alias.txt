@@ -1,0 +1,3 @@
+== ALIASING ==
+  saw f0=1661.3 Hz: naive -13.8 dB, PolyBLEP -29.6 dB, additive -90.1 dB (alias energy re total)
+  hard clip of 7.1 kHz sine (+6 dB over FS): at 48 kHz -25.4 dB, 8x oversampled+ideal decimation -59.9 dB

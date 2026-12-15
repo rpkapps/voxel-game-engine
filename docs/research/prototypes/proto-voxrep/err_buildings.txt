@@ -1,0 +1,6 @@
+[buildings] generated in 0.20s
+[buildings] analyzed in 2.83s
+
+real	0m3.043s
+user	0m2.742s
+sys	0m0.277s

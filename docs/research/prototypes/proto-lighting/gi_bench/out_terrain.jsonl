@@ -1,0 +1,12 @@
+{"machine":"4-core Xeon AVX-512 VM","world_vox":[1024,512,1024],"voxel_m":0.025,"footprint_m2":655.36}
+{"scene":"terrain","build_s":1.5,"mixed_bricks":38256,"exposed_faces_per_m2":10703,"exposed_voxels_per_m2":3988,"surface_cells4_per_m2":338.5,"surface_bricks_per_m2":61.92,"faces_per_surface_brick":172.8}
+{"scene":"terrain","check":"hier_vs_ref_hit_voxel","rays":20000,"mismatches":0}
+{"scene":"terrain","ray":"diffuse","max_len_m":0.25,"mean_steps":9.6,"max_steps":26,"ref_dda_mean_steps":7.0,"hit_frac":0.797,"mean_hit_dist_m":0.067,"cpu_mrays_s_4thr_incl_10pct_ref":3.29}
+{"scene":"terrain","ray":"diffuse","max_len_m":1,"mean_steps":12.0,"max_steps":80,"ref_dda_mean_steps":13.9,"hit_frac":0.838,"mean_hit_dist_m":0.081,"cpu_mrays_s_4thr_incl_10pct_ref":2.99}
+{"scene":"terrain","ray":"diffuse","max_len_m":4,"mean_steps":14.0,"max_steps":263,"ref_dda_mean_steps":39.2,"hit_frac":0.839,"mean_hit_dist_m":0.083,"cpu_mrays_s_4thr_incl_10pct_ref":2.40}
+{"scene":"terrain","ray":"diffuse","max_len_m":16,"mean_steps":15.1,"max_steps":612,"ref_dda_mean_steps":97.5,"hit_frac":0.840,"mean_hit_dist_m":0.083,"cpu_mrays_s_4thr_incl_10pct_ref":1.86}
+{"scene":"terrain","ray":"diffuse","max_len_m":-1,"mean_steps":15.2,"max_steps":984,"ref_dda_mean_steps":103.0,"hit_frac":0.838,"mean_hit_dist_m":0.084,"cpu_mrays_s_4thr_incl_10pct_ref":2.33}
+{"scene":"terrain","ray":"sun","mean_steps":21.1,"occluded_frac":0.723}
+{"scene":"terrain","blast_r_m":0.25,"removed_voxels":1512,"new_exposed_faces":617,"bricks_touched":24,"ddgi_wake_probes_0.5m":64,"_1m":27,"_2m":27}
+{"scene":"terrain","blast_r_m":1,"removed_voxels":119157,"new_exposed_faces":13299,"bricks_touched":490,"ddgi_wake_probes_0.5m":343,"_1m":125,"_2m":64}
+{"scene":"terrain","blast_r_m":3,"removed_voxels":3234132,"new_exposed_faces":116442,"bricks_touched":8314,"ddgi_wake_probes_0.5m":3375,"_1m":729,"_2m":216}

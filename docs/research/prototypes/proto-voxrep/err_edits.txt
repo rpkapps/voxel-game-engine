@@ -1,0 +1,6 @@
+[terrain_grass] generated in 0.72s
+[terrain_grass] built mutable structures in 1.22s
+
+real	0m8.762s
+user	0m8.518s
+sys	0m0.205s

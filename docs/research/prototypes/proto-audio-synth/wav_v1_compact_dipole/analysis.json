@@ -1,0 +1,388 @@
+[
+ {
+  "file": "01_granite_block_raw_impulse.wav",
+  "seconds": 0.6,
+  "peak_dBFS": -44.10469976580343,
+  "true_peak_dBFS": -43.65415147851513,
+  "peak_dB_SPL_1m": 75.89530023419657,
+  "dc_rel_peak_dB": -101.85868247350753,
+  "energy_above_20k_dB": -31.13776300432002,
+  "worst_frame_hf_frac_dB": -26.82985831735978,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -17.66281890231335,
+  "last_sample_rel_peak_dB": -591.9249980236834,
+  "onset_centroid_hz": 11193.039485397869,
+  "onset_f95_hz": 19412.109375,
+  "onset_frac_above_10k": 0.6158348674233953,
+  "LUFS": -69.83738339664346,
+  "mode_decay_checks": [
+   {
+    "f": 5280.6,
+    "t60_meas": 0.0827,
+    "t60_pred": 0.0827,
+    "err_pct": -0.0
+   },
+   {
+    "f": 10627.6,
+    "t60_meas": 0.0411,
+    "t60_pred": 0.0411,
+    "err_pct": 0.0
+   },
+   {
+    "f": 8857.7,
+    "t60_meas": 0.0492,
+    "t60_pred": 0.0492,
+    "err_pct": -0.0
+   },
+   {
+    "f": 18985.5,
+    "t60_meas": 0.023,
+    "t60_pred": 0.023,
+    "err_pct": 0.1
+   }
+  ]
+ },
+ {
+  "file": "02_granite_block_hertz_v0.5.wav",
+  "seconds": 0.6,
+  "peak_dBFS": -30.3118964229091,
+  "true_peak_dBFS": -30.311896422598515,
+  "peak_dB_SPL_1m": 89.6881035770909,
+  "dc_rel_peak_dB": -131.24758692744274,
+  "energy_above_20k_dB": -33.55439340007143,
+  "worst_frame_hf_frac_dB": -33.18006543236382,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -108.55904394529416,
+  "last_sample_rel_peak_dB": -595.0320019240328,
+  "onset_centroid_hz": 8457.597799204672,
+  "onset_f95_hz": 14507.8125,
+  "onset_frac_above_10k": 0.3218286883148358,
+  "LUFS": -65.80422620235858,
+  "mode_decay_checks": [
+   {
+    "f": 5280.6,
+    "t60_meas": 0.0827,
+    "t60_pred": 0.0827,
+    "err_pct": -0.0
+   },
+   {
+    "f": 10627.6,
+    "t60_meas": 0.0411,
+    "t60_pred": 0.0411,
+    "err_pct": -0.0
+   },
+   {
+    "f": 8857.7,
+    "t60_meas": 0.0492,
+    "t60_pred": 0.0492,
+    "err_pct": -0.0
+   },
+   {
+    "f": 18985.5,
+    "t60_meas": 0.0194,
+    "t60_pred": 0.023,
+    "err_pct": -15.6
+   }
+  ]
+ },
+ {
+  "file": "03_granite_block_hertz_v2.wav",
+  "seconds": 0.6,
+  "peak_dBFS": -14.217956701791898,
+  "true_peak_dBFS": -13.746039192667187,
+  "peak_dB_SPL_1m": 105.7820432982081,
+  "dc_rel_peak_dB": -160.0722158080488,
+  "energy_above_20k_dB": -20.57771989931794,
+  "worst_frame_hf_frac_dB": -20.09633346381452,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -106.95733709011408,
+  "last_sample_rel_peak_dB": -596.3439975754327,
+  "onset_centroid_hz": 11068.982971975942,
+  "onset_f95_hz": 18216.796875,
+  "onset_frac_above_10k": 0.5817486614398809,
+  "LUFS": -50.24918577116503,
+  "mode_decay_checks": [
+   {
+    "f": 5280.6,
+    "t60_meas": 0.0827,
+    "t60_pred": 0.0827,
+    "err_pct": -0.0
+   },
+   {
+    "f": 10627.6,
+    "t60_meas": 0.0411,
+    "t60_pred": 0.0411,
+    "err_pct": -0.0
+   },
+   {
+    "f": 8857.7,
+    "t60_meas": 0.0492,
+    "t60_pred": 0.0492,
+    "err_pct": -0.0
+   },
+   {
+    "f": 18985.5,
+    "t60_meas": 0.0217,
+    "t60_pred": 0.023,
+    "err_pct": -5.7
+   }
+  ]
+ },
+ {
+  "file": "04_granite_block_hertz_v6.wav",
+  "seconds": 0.6,
+  "peak_dBFS": -2.1349427005055706,
+  "true_peak_dBFS": -1.6709247085000998,
+  "peak_dB_SPL_1m": 117.86505729949442,
+  "dc_rel_peak_dB": -151.25393388637966,
+  "energy_above_20k_dB": -15.38447282737527,
+  "worst_frame_hf_frac_dB": -14.936305179911693,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -105.2606100407216,
+  "last_sample_rel_peak_dB": -597.2237613895027,
+  "onset_centroid_hz": 12726.306232729397,
+  "onset_f95_hz": 19669.921875,
+  "onset_frac_above_10k": 0.7111058334811546,
+  "LUFS": -38.43577229100534,
+  "mode_decay_checks": [
+   {
+    "f": 5280.6,
+    "t60_meas": 0.0827,
+    "t60_pred": 0.0827,
+    "err_pct": -0.0
+   },
+   {
+    "f": 10627.6,
+    "t60_meas": 0.0411,
+    "t60_pred": 0.0411,
+    "err_pct": 0.0
+   },
+   {
+    "f": 8857.7,
+    "t60_meas": 0.0492,
+    "t60_pred": 0.0492,
+    "err_pct": -0.0
+   },
+   {
+    "f": 18985.5,
+    "t60_meas": 0.0218,
+    "t60_pred": 0.023,
+    "err_pct": -5.2
+   }
+  ]
+ },
+ {
+  "file": "05_granite_block_hertz_v2_other_point.wav",
+  "seconds": 0.6,
+  "peak_dBFS": -14.211633243248425,
+  "true_peak_dBFS": -13.738134141111406,
+  "peak_dB_SPL_1m": 105.78836675675157,
+  "dc_rel_peak_dB": -158.90116040542296,
+  "energy_above_20k_dB": -20.500465717171267,
+  "worst_frame_hf_frac_dB": -19.838457022602295,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -106.96280985260083,
+  "last_sample_rel_peak_dB": -599.9974303556676,
+  "onset_centroid_hz": 11358.308159642158,
+  "onset_f95_hz": 18410.15625,
+  "onset_frac_above_10k": 0.6131975283115471,
+  "LUFS": -50.279264470679465,
+  "mode_decay_checks": [
+   {
+    "f": 18240.8,
+    "t60_meas": 0.024,
+    "t60_pred": 0.0239,
+    "err_pct": 0.2
+   },
+   {
+    "f": 8857.7,
+    "t60_meas": 0.0492,
+    "t60_pred": 0.0492,
+    "err_pct": -0.0
+   },
+   {
+    "f": 18985.5,
+    "t60_meas": 0.0218,
+    "t60_pred": 0.023,
+    "err_pct": -5.2
+   },
+   {
+    "f": 15248.7,
+    "t60_meas": 0.0154,
+    "t60_pred": 0.0286,
+    "err_pct": -46.0
+   }
+  ]
+ },
+ {
+  "file": "06_oak_plank_hertz_stone_v3.wav",
+  "seconds": 3.0,
+  "peak_dBFS": 2.2985726514819107,
+  "true_peak_dBFS": 2.298572649983441,
+  "peak_dB_SPL_1m": 122.2985726514819,
+  "dc_rel_peak_dB": -116.3640127096294,
+  "energy_above_20k_dB": -72.46391459171195,
+  "worst_frame_hf_frac_dB": -77.61930656949627,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -110.84515687495937,
+  "last_sample_rel_peak_dB": -313.3750795047125,
+  "onset_centroid_hz": 3540.489058420774,
+  "onset_f95_hz": 6562.5,
+  "onset_frac_above_10k": 0.0012480299394459873,
+  "LUFS": -22.70330445614181,
+  "mode_decay_checks": [
+   {
+    "f": 847.1,
+    "t60_meas": 0.2594,
+    "t60_pred": 0.2594,
+    "err_pct": -0.0
+   },
+   {
+    "f": 649.4,
+    "t60_meas": 0.337,
+    "t60_pred": 0.337,
+    "err_pct": -0.0
+   },
+   {
+    "f": 122.6,
+    "t60_meas": 1.7937,
+    "t60_pred": 1.7938,
+    "err_pct": -0.0
+   }
+  ]
+ },
+ {
+  "file": "06b_oak_plank_hertz_stone_v3_UNCOUPLED_wrong_energy.wav",
+  "seconds": 3.0,
+  "peak_dBFS": 6.383726250992029,
+  "true_peak_dBFS": 6.453972783263722,
+  "peak_dB_SPL_1m": 126.38372625099203,
+  "dc_rel_peak_dB": -118.57343939621154,
+  "energy_above_20k_dB": -81.53183439370098,
+  "worst_frame_hf_frac_dB": -84.51044618402986,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -115.15809630288645,
+  "last_sample_rel_peak_dB": -315.65012998557603,
+  "onset_centroid_hz": 3647.371938886808,
+  "onset_f95_hz": 5191.40625,
+  "onset_frac_above_10k": 0.0002770965663434395,
+  "LUFS": -18.76804760447635,
+  "mode_decay_checks": [
+   {
+    "f": 847.1,
+    "t60_meas": 0.2594,
+    "t60_pred": 0.2594,
+    "err_pct": -0.0
+   },
+   {
+    "f": 649.4,
+    "t60_meas": 0.337,
+    "t60_pred": 0.337,
+    "err_pct": -0.0
+   },
+   {
+    "f": 122.6,
+    "t60_meas": 1.7934,
+    "t60_pred": 1.7938,
+    "err_pct": -0.0
+   }
+  ]
+ },
+ {
+  "file": "07_steel_bar_hertz_v1.5.wav",
+  "seconds": 12.0,
+  "peak_dBFS": -25.3708893896804,
+  "true_peak_dBFS": -25.289790926279792,
+  "peak_dB_SPL_1m": 94.6291106103196,
+  "dc_rel_peak_dB": -123.60169168461519,
+  "energy_above_20k_dB": -37.09282177417016,
+  "worst_frame_hf_frac_dB": -36.53599209508824,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -101.34119056149503,
+  "last_sample_rel_peak_dB": -288.9973939636173,
+  "onset_centroid_hz": 5256.73474067401,
+  "onset_f95_hz": 5701.171875,
+  "onset_frac_above_10k": 0.027173269655694308,
+  "LUFS": -42.3653048027442,
+  "mode_decay_checks": [
+   {
+    "f": 12626.1,
+    "t60_meas": 0.5674,
+    "t60_pred": 0.5674,
+    "err_pct": -0.0
+   },
+   {
+    "f": 18952.5,
+    "t60_meas": 0.3805,
+    "t60_pred": 0.3806,
+    "err_pct": -0.0
+   },
+   {
+    "f": 6310.3,
+    "t60_meas": 1.1414,
+    "t60_pred": 1.1416,
+    "err_pct": -0.0
+   }
+  ]
+ },
+ {
+  "file": "08_glass_pane_hertz_v1.wav",
+  "seconds": 6.0,
+  "peak_dBFS": -16.912158089512566,
+  "true_peak_dBFS": -16.491864406227702,
+  "peak_dB_SPL_1m": 103.08784191048744,
+  "dc_rel_peak_dB": -107.40828253700215,
+  "energy_above_20k_dB": -38.52477858677438,
+  "worst_frame_hf_frac_dB": -42.86141741601449,
+  "worst_frame_t": 0.0,
+  "first_sample_rel_peak_dB": -111.43170819113236,
+  "last_sample_rel_peak_dB": -326.6094542058314,
+  "onset_centroid_hz": 5268.821235490725,
+  "onset_f95_hz": 7658.203125,
+  "onset_frac_above_10k": 0.037257986030439866,
+  "LUFS": -36.2645098952376,
+  "mode_decay_checks": [
+   {
+    "f": 2794.2,
+    "t60_meas": 0.2905,
+    "t60_pred": 0.2905,
+    "err_pct": -0.0
+   },
+   {
+    "f": 1860.8,
+    "t60_meas": 0.4558,
+    "t60_pred": 0.4559,
+    "err_pct": -0.0
+   },
+   {
+    "f": 2433.5,
+    "t60_meas": 0.3876,
+    "t60_pred": 0.3876,
+    "err_pct": 0.0
+   },
+   {
+    "f": 610.3,
+    "t60_meas": 2.3181,
+    "t60_pred": 2.3186,
+    "err_pct": -0.0
+   }
+  ]
+ },
+ {
+  "file": "09_gravel_pour_on_granite_slab.wav",
+  "seconds": 4.0,
+  "peak_dBFS": -7.319720943895965,
+  "true_peak_dBFS": -5.932021951462353,
+  "peak_dB_SPL_1m": 112.68027905610403,
+  "dc_rel_peak_dB": -108.32063143364965,
+  "energy_above_20k_dB": -17.304847607162365,
+  "worst_frame_hf_frac_dB": -9.91799320236941,
+  "worst_frame_t": 2.509333333333333,
+  "first_sample_rel_peak_dB": -113.35765956122495,
+  "last_sample_rel_peak_dB": -224.86667491274272,
+  "onset_centroid_hz": 7630.643307594315,
+  "onset_f95_hz": 19558.59375,
+  "onset_frac_above_10k": 0.37723096199694184,
+  "LUFS": -35.44979054784227
+ }
+]

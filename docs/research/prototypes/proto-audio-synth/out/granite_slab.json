@@ -1,0 +1,33 @@
+{
+ "name": "granite_slab",
+ "h": 0.03,
+ "dims_vox": [
+  20,
+  20,
+  2
+ ],
+ "nvox": 800,
+ "ndof": 3969,
+ "mass_kg": 58.31999999999999,
+ "n_modes": 189,
+ "f_min": 451.8494508118637,
+ "f_max": 19960.7879497732,
+ "assemble_s": 0.06142020225524902,
+ "eig_s": 49.83547616004944,
+ "solver": "si",
+ "iters": 23,
+ "sigma_median": 1.0,
+ "sigma_first": 0.043164350394623595,
+ "naive_vs_bem_dB_first_modes": [
+  10.1,
+  9.7,
+  11.6,
+  7.9,
+  7.9,
+  1.8
+ ],
+ "naive_vs_bem_dB_median": 0.0,
+ "drad_over_dmat_max": 0.19503433457837607,
+ "t60_at_fmin": 0.9587492275835394,
+ "t60_median": 0.03461330273534874
+}

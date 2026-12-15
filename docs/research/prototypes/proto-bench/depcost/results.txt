@@ -1,0 +1,14 @@
+machine: 4 cores  Intel(R) Xeon(R) Processor @ 2.30GHz; rustc 1.97.0 (2d8144b78 2026-07-07); date 2026-12-15T20:28:13Z; load 1.43 1.22 1.52 1/158 25451
+criterion 0.8.2 unique_crates=49 clean_debug_s=12.032937893
+criterion 0.8.2 unique_crates=49 clean_release_s=19.605952638
+divan 0.1.21 unique_crates=19 clean_debug_s=4.162735309
+divan 0.1.21 unique_crates=19 clean_release_s=5.945295915
+tango-bench 0.9.0 unique_crates=48 clean_debug_s=8.054347934
+tango-bench 0.9.0 unique_crates=48 clean_release_s=12.364147604
+gungraun 0.20.1 unique_crates=31 clean_debug_s=8.541557697
+gungraun 0.20.1 unique_crates=31 clean_release_s=7.728294892
+brunch 0.12.1 unique_crates=4 clean_debug_s=.745776973
+brunch 0.12.1 unique_crates=4 clean_release_s=.929197100
+hdrhistogram 7.6.0 unique_crates=15 clean_debug_s=2.991895630
+hdrhistogram 7.6.0 unique_crates=15 clean_release_s=4.335840194
+end load 2.92 1.83 1.72 1/160 32680

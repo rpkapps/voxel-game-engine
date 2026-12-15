@@ -1,0 +1,13 @@
+[package]
+name = "gpudet"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+wgpu = { version = "31", default-features = false, features = ["std", "vulkan", "wgsl"] }
+pollster = "0.4"
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+incremental = true
+[profile.dev.package."*"]
+opt-level = 3

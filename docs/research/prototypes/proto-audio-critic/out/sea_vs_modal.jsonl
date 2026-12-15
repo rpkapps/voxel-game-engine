@@ -1,0 +1,29 @@
+{"modes_below_20k": 456, "n_per_Hz_theory": 0.024, "n_theory_20k": 480.0, "f1": 66.54067773228383, "Yinf": 2.2222222222222225e-06}
+{"fc": 31.2, "modes": 0}
+{"fc": 39.4, "modes": 0}
+{"fc": 49.6, "modes": 0}
+{"fc": 62.5, "modes": 1, "modes_per_ERB": 2.17, "dB_p10": -13.47, "dB_median": 2.58, "dB_p90": 9.09, "dB_mean_energy": 4.63}
+{"fc": 78.7, "modes": 0}
+{"fc": 99.2, "modes": 0}
+{"fc": 125.0, "modes": 0}
+{"fc": 157.5, "modes": 1, "modes_per_ERB": 1.14, "dB_p10": -18.46, "dB_median": -1.79, "dB_p90": 5.32, "dB_mean_energy": 0.87}
+{"fc": 198.4, "modes": 1, "modes_per_ERB": 1.0, "dB_p10": -18.72, "dB_median": -3.02, "dB_p90": 4.31, "dB_mean_energy": -0.17}
+{"fc": 250.0, "modes": 1, "modes_per_ERB": 0.89, "dB_p10": -19.98, "dB_median": -3.96, "dB_p90": 3.3, "dB_mean_energy": -1.27}
+{"fc": 315.0, "modes": 1, "modes_per_ERB": 0.8, "dB_p10": -22.37, "dB_median": -4.57, "dB_p90": 1.97, "dB_mean_energy": -2.4}
+{"fc": 396.9, "modes": 2, "modes_per_ERB": 1.47, "dB_p10": -10.95, "dB_median": -0.48, "dB_p90": 2.71, "dB_mean_energy": -0.17}
+{"fc": 500.0, "modes": 2, "modes_per_ERB": 1.36, "dB_p10": -13.52, "dB_median": -1.16, "dB_p90": 1.65, "dB_mean_energy": -1.08}
+{"fc": 630.0, "modes": 3, "modes_per_ERB": 1.91, "dB_p10": -8.3, "dB_median": -0.64, "dB_p90": 2.35, "dB_mean_energy": -0.46}
+{"fc": 793.7, "modes": 5, "modes_per_ERB": 3.0, "dB_p10": -5.92, "dB_median": 0.9, "dB_p90": 2.88, "dB_mean_energy": 0.75}
+{"fc": 1000.0, "modes": 5, "modes_per_ERB": 2.86, "dB_p10": -5.56, "dB_median": -0.45, "dB_p90": 1.65, "dB_mean_energy": -0.46}
+{"fc": 1259.9, "modes": 5, "modes_per_ERB": 2.75, "dB_p10": -6.87, "dB_median": -1.13, "dB_p90": 0.85, "dB_mean_energy": -1.25}
+{"fc": 1587.4, "modes": 8, "modes_per_ERB": 4.27, "dB_p10": -4.28, "dB_median": -0.26, "dB_p90": 1.9, "dB_mean_energy": -0.29}
+{"fc": 2000.0, "modes": 10, "modes_per_ERB": 5.19, "dB_p10": -3.9, "dB_median": 0.05, "dB_p90": 1.65, "dB_mean_energy": -0.16}
+{"fc": 2519.8, "modes": 14, "modes_per_ERB": 7.12, "dB_p10": -2.48, "dB_median": 0.32, "dB_p90": 1.72, "dB_mean_energy": 0.19}
+{"fc": 3174.8, "modes": 16, "modes_per_ERB": 8.0, "dB_p10": -2.41, "dB_median": -0.12, "dB_p90": 1.18, "dB_mean_energy": -0.25}
+{"fc": 4000.0, "modes": 20, "modes_per_ERB": 9.86, "dB_p10": -2.09, "dB_median": -0.01, "dB_p90": 1.38, "dB_mean_energy": -0.09}
+{"fc": 5039.7, "modes": 26, "modes_per_ERB": 12.67, "dB_p10": -1.37, "dB_median": 0.44, "dB_p90": 1.55, "dB_mean_energy": 0.26}
+{"fc": 6349.6, "modes": 37, "modes_per_ERB": 17.87, "dB_p10": -1.23, "dB_median": 1.04, "dB_p90": 2.4, "dB_mean_energy": 0.96}
+{"fc": 8000.0, "modes": 42, "modes_per_ERB": 20.14, "dB_p10": -3.87, "dB_median": -1.16, "dB_p90": 0.95, "dB_mean_energy": -1.04}
+{"fc": 10079.4, "modes": 53, "modes_per_ERB": 25.27, "dB_p10": -3.43, "dB_median": -0.47, "dB_p90": 1.72, "dB_mean_energy": -0.29}
+{"fc": 12699.2, "modes": 68, "modes_per_ERB": 32.27, "dB_p10": -3.71, "dB_median": 0.07, "dB_p90": 1.9, "dB_mean_energy": -0.04}
+{"fc": 16000.0, "modes": 88, "modes_per_ERB": 41.61, "dB_p10": -5.27, "dB_median": -1.74, "dB_p90": 1.09, "dB_mean_energy": -1.38}

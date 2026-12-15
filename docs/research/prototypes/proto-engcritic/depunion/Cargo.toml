@@ -1,0 +1,7 @@
+[package]
+name = "depunion"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+wgpu = { version = "31", default-features = false, features = ["std", "vulkan", "wgsl"] }
+glam = { version = "0.34", default-features = false, features = ["std"] }

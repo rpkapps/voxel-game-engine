@@ -1,0 +1,7 @@
+forest built in 27.2s, 152022 mixed bricks
+rubble built in 23.0s, 145421 mixed bricks
+city built in 1.3s, 52962 mixed bricks
+
+real	1m9.417s
+user	1m17.303s
+sys	0m1.191s

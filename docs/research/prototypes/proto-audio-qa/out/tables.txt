@@ -1,0 +1,67 @@
+== (a) Hertz contact: numerical integration vs closed form, force-spectrum bandwidth ==
+striker: steel ball R=1 cm, m=32.9 g, v=1 m/s
+  steel (A36) 200 GPa          tc=    70.7 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =     70.7 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   9.54 kHz, -10 dB at  16.69 kHz, at 20 kHz  -16.4 dB
+  aluminium 68 GPa             tc=    91.9 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =     92.0 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   7.63 kHz, -10 dB at  12.87 kHz, at 20 kHz  -42.3 dB
+  float glass 72 GPa           tc=    92.2 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =     92.2 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   7.63 kHz, -10 dB at  12.87 kHz, at 20 kHz  -41.3 dB
+  granite ~50 GPa*             tc=   102.7 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =    102.8 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   6.68 kHz, -10 dB at  11.44 kHz, at 20 kHz  -29.6 dB
+  concrete 30 GPa              tc=   122.9 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =    123.0 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   5.72 kHz, -10 dB at   9.54 kHz, at 20 kHz  -33.0 dB
+  oak along grain ~11 GPa      tc=   171.7 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =    171.8 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   4.29 kHz, -10 dB at   7.15 kHz, at 20 kHz  -40.2 dB
+  oak across grain ~1 GPa*     tc=   439.1 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =    439.4 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   1.91 kHz, -10 dB at   2.86 kHz, at 20 kHz  -76.4 dB
+  HDPE 1 GPa                   tc=   428.2 us (closed form 2.87(m^2/(R E*^2 v))^0.2 =    428.5 us), J/(2mv)=1.0000, |F(f)|/J: -3 dB at   1.91 kHz, -10 dB at   2.86 kHz, at 20 kHz  -64.3 dB
+  glass, v=  0.1 m/s: tc=146.1 us
+  glass, v=  1.0 m/s: tc=92.2 us
+  glass, v= 10.0 m/s: tc=58.1 us
+
+== (b) Rayleigh presets (NeuralSound femModel.py) -> loss factor and T60 ==
+  material       eta@125   eta@1k   eta@4k | T60@125  T60@1k  T60@4k (s) | c_L=sqrt(E/rho) m/s
+  Ceramic       7.72e-03 1.58e-03 2.75e-03 |   2.279   1.389   0.200 |   5164
+  Glass         1.35e-03 7.87e-04 2.55e-03 |  13.013   2.792   0.215 |   4883
+  Wood          7.80e-02 2.21e-02 5.27e-02 |   0.226   0.099   0.010 |   3830
+  Plastic       3.90e-02 1.11e-02 2.63e-02 |   0.451   0.199   0.021 |   1144
+  Iron          6.44e-03 1.42e-03 2.71e-03 |   2.729   1.544   0.203 |   5123
+  Polycarbonate 9.51e-04 2.59e-03 1.01e-02 |  18.501   0.848   0.055 |   1420
+  Steel         6.39e-03 9.84e-04 9.53e-04 |   2.753   2.234   0.577 |   5048
+  Tin           2.57e-03 5.07e-04 8.34e-04 |   6.844   4.339   0.659 |   2623
+
+== (c) constant loss factor eta -> T60 = 2.2/(eta f) (s) ==
+  eta=  1e-04: 125Hz  175.8960  500Hz   43.9740  1000Hz   21.9870  4000Hz    5.4967
+  eta=  3e-04: 125Hz   58.6320  500Hz   14.6580  1000Hz    7.3290  4000Hz    1.8323
+  eta=  1e-03: 125Hz   17.5896  500Hz    4.3974  1000Hz    2.1987  4000Hz    0.5497
+  eta=  3e-03: 125Hz    5.8632  500Hz    1.4658  1000Hz    0.7329  4000Hz    0.1832
+  eta=  1e-02: 125Hz    1.7590  500Hz    0.4397  1000Hz    0.2199  4000Hz    0.0550
+  eta=  3e-02: 125Hz    0.5863  500Hz    0.1466  1000Hz    0.0733  4000Hz    0.0183
+  eta=  1e-01: 125Hz    0.1759  500Hz    0.0440  1000Hz    0.0220  4000Hz    0.0055
+  eta=  3e-01: 125Hz    0.0586  500Hz    0.0147  1000Hz    0.0073  4000Hz    0.0018
+  exact constant: ln(10^3)/pi = 2.1988
+
+== (d) Ground absorption: Delany-Bazley (rigid-frame, semi-infinite, locally reacting) ==
+  snow / very soft (12.5 kPa s/m2)   DB random-inc: 0.71 0.82 0.89 0.92 0.93 0.92 | Miki random: 0.74 0.83 0.89 0.91 0.92 0.92 | normal(DB): 0.58 0.74 0.87 0.94 0.97 0.99 | X range 1.2e-02..3.9e-01
+  forest floor (31.5)                DB random-inc: 0.51 0.66 0.79 0.87 0.91 0.92 | Miki random: 0.57 0.70 0.80 0.87 0.91 0.92 | normal(DB): 0.37 0.53 0.69 0.83 0.92 0.97 | X range 4.8e-03..1.5e-01
+  loose soil / grass (80)            DB random-inc: 0.32 0.46 0.61 0.75 0.85 0.90 | Miki random: 0.39 0.52 0.65 0.77 0.85 0.90 | normal(DB): 0.21 0.32 0.47 0.64 0.79 0.90 | X range 1.9e-03..6.0e-02
+  pasture / grass (200)              DB random-inc: 0.19 0.28 0.41 0.56 0.71 0.82 | Miki random: 0.25 0.36 0.48 0.61 0.74 0.83 | normal(DB): 0.11 0.18 0.28 0.42 0.58 0.74 | X range 7.5e-04..2.4e-02
+  compacted field, gravel (500)      DB random-inc: 0.11 0.16 0.25 0.37 0.51 0.66 | Miki random: 0.16 0.23 0.32 0.44 0.57 0.70 | normal(DB): 0.06 0.09 0.15 0.24 0.37 0.53 | X range 3.0e-04..9.6e-03
+  compacted dirt road (2000)         DB random-inc: 0.04 0.07 0.11 0.16 0.25 0.37 | Miki random: 0.07 0.10 0.16 0.23 0.32 0.44 | normal(DB): 0.02 0.04 0.06 0.09 0.15 0.24 | X range 7.5e-05..2.4e-03
+  asphalt-like (20000)               DB random-inc: 0.01 0.01 0.02 0.04 0.06 0.09 | Miki random: 0.02 0.03 0.04 0.06 0.09 0.14 | normal(DB): 0.00 0.01 0.01 0.02 0.03 0.05 | X range 7.5e-06..2.4e-04
+  (DB validity 0.01 < X=rho f/sigma < 1)
+
+== (e) Water surface (plane wave, normal incidence) ==
+  Z_water=1.479e+06 rayl, Z_air=413.2 rayl, alpha = 4 Z1 Z2/(Z1+Z2)^2 = 1.12e-03
+
+== (f) Room checks: Sabine, Eyring, air absorption, critical distance ==
+  ISO 9613-1 (formula RECALLED) 20 C 50 % RH, dB/km at exact octave mid-bands 10^(0.3k):
+      125 Hz (exact   125.9):    0.45 dB/km -> energy m =  0.103 e-3 /m | pyroomacoustics 20C 30-50%:   0.1e-3, 50-70%:   0.1e-3
+      250 Hz (exact   251.2):    1.32 dB/km -> energy m =  0.303 e-3 /m | pyroomacoustics 20C 30-50%:   0.3e-3, 50-70%:   0.3e-3
+      500 Hz (exact   501.2):    2.73 dB/km -> energy m =  0.629 e-3 /m | pyroomacoustics 20C 30-50%:   0.6e-3, 50-70%:   0.6e-3
+     1000 Hz (exact  1000.0):    4.66 dB/km -> energy m =  1.074 e-3 /m | pyroomacoustics 20C 30-50%:   1.0e-3, 50-70%:   1.0e-3
+     2000 Hz (exact  1995.3):    9.86 dB/km -> energy m =  2.269 e-3 /m | pyroomacoustics 20C 30-50%:   1.9e-3, 50-70%:   1.7e-3
+     4000 Hz (exact  3981.1):   29.42 dB/km -> energy m =  6.774 e-3 /m | pyroomacoustics 20C 30-50%:   5.8e-3, 50-70%:   4.1e-3
+     8000 Hz (exact  7943.3):  103.91 dB/km -> energy m = 23.927 e-3 /m | pyroomacoustics 20C 30-50%:  20.3e-3, 50-70%:  13.5e-3
+  room (10, 8, 4) m, alpha=0.02: V=320 S=304: Sabine 8.47 s, Eyring 8.39 s, Eyring+air(1k) 6.85 s, r_c=sqrt(A/16pi)=0.35 m (0.057 sqrt(V/T_sab)=0.35 m)
+  room (10, 8, 4) m, alpha=0.1: V=320 S=304: Sabine 1.69 s, Eyring 1.61 s, Eyring+air(1k) 1.54 s, r_c=sqrt(A/16pi)=0.78 m (0.057 sqrt(V/T_sab)=0.78 m)
+  room (10, 8, 4) m, alpha=0.3: V=320 S=304: Sabine 0.56 s, Eyring 0.48 s, Eyring+air(1k) 0.47 s, r_c=sqrt(A/16pi)=1.35 m (0.057 sqrt(V/T_sab)=1.35 m)
+  room (40, 30, 15) m, alpha=0.03: V=18000 S=4500: Sabine 21.47 s, Eyring 21.14 s, Eyring+air(1k) 13.52 s, r_c=sqrt(A/16pi)=1.64 m (0.057 sqrt(V/T_sab)=1.64 m)
+  room (3, 3, 2.5) m, alpha=0.05: V=22 S=48: Sabine 1.51 s, Eyring 1.47 s, Eyring+air(1k) 1.42 s, r_c=sqrt(A/16pi)=0.22 m (0.057 sqrt(V/T_sab)=0.22 m)
+
+== (g) cross-check of the Rust true-peak tests with numpy FFT interpolation (x64) ==
+  fs/4 sine 45deg: sample peak -3.010 dB, FFT-x64 true peak 0.0000 dB
+  B=20 kHz band-limited pulse, 64 offsets: worst sample-peak under-read -2.640 dB (Rust: -2.640 dB)

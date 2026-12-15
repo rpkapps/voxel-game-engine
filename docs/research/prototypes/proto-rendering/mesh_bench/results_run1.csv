@@ -1,0 +1,7 @@
+kind,chunks,avg_solid_voxels,avg_faces,avg_quads,merge_ratio,avg_quad_bytes,mesh_median_us,mesh_p95_us,naive_occupancy_build_median_us,footprint_m2,quads_per_footprint_m2
+smooth,24,120375,4155,355,11.71,2839,58.8,86.6,322.2,2.403,148
+rough,24,119710,9128,5914,1.54,47311,137.4,204.7,336.3,2.403,2462
+rough_matnoise,24,119710,9128,7287,1.25,58293,210.7,271.8,387.5,2.403,3033
+grass,24,125865,25612,9913,2.58,79303,340.2,410.7,434.9,2.403,4126
+rubble,24,96158,23269,3475,6.70,27802,267.3,339.7,377.9,2.403,1447
+wall_damaged,24,54010,21238,12138,1.75,97101,348.9,440.0,348.2,2.403,5052

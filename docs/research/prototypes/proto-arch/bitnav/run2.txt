@@ -1,0 +1,7 @@
+gen world 1024x1024x64 (10 cm cells): 0.04 s
+walk mask 256x256 cols: bit-parallel 2.242 ms (34.2 ns/col), scalar ref 49.8 ms (760 ns/col), mismatching columns 0, walkable cells 74032
+full build 256 chunks: walk 21.5 ms (0.084 ms/chunk), label 9.4 ms, borders 2.4 ms, intra-BFS 141.2 ms (0.552 ms/chunk); nodes 1142208 (1.09/column), endpoints 2542 (max 21/chunk)
+before destruction: 200 random queries, reachable 173, reachability agreement 200/200; full A* 20.96 ms/query (168035 pops avg); HPA* 0.389 ms/query (365 pops avg, incl. 2 chunk BFS); HPA/opt cost ratio mean 1.0518 max 1.5870
+50 blasts (r 1.5-2.5 m): nav update mean 2.37 ms, median 2.38 ms, max 4.39 ms; dirty chunks mean 3.0, intra-rebuilt chunks mean 3.0
+incremental vs rebuild-from-scratch: walk identical true, abstract graph identical true
+after destruction: 200 random queries, reachable 159, reachability agreement 200/200; full A* 22.71 ms/query (161835 pops avg); HPA* 0.426 ms/query (363 pops avg, incl. 2 chunk BFS); HPA/opt cost ratio mean 1.0503 max 1.3019

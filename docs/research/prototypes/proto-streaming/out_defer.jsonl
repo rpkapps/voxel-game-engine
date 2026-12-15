@@ -1,0 +1,3 @@
+{"test":"defer_hidden_full_check","deferred_bricks":7336,"non_solid_voxels_found":0}
+{"test":"gen_defer_hidden","lod":0,"threads":1,"secs":8.322,"m2_per_s":315,"mixed_bricks_per_m2":107.3,"deferred_bricks_per_m2":130.9,"b8p_bytes_per_lod_column":9.47,"full_mixed_frac":0.303}
+{"test":"gen_defer_hidden","lod":0,"threads":4,"secs":2.084,"m2_per_s":1258,"mixed_bricks_per_m2":107.3,"deferred_bricks_per_m2":130.9,"b8p_bytes_per_lod_column":9.47,"full_mixed_frac":0.303}

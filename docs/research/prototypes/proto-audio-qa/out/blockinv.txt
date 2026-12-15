@@ -1,0 +1,4 @@
+block   32: step vs exact   -47.3 dB | lin vs exact  -105.4 dB | step(32) vs step(1)   -47.3 dB
+block  128: step vs exact   -35.1 dB | lin vs exact   -62.7 dB | step(128) vs step(1)   -35.1 dB
+block  512: step vs exact   -23.1 dB | lin vs exact   -49.9 dB | step(512) vs step(1)   -23.1 dB
+3 dB gain error over 100 ms in noise: residual re full-signal energy -33.1 dB

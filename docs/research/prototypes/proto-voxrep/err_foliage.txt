@@ -1,0 +1,6 @@
+[foliage] generated in 1.52s
+[foliage] analyzed in 4.48s
+
+real	0m6.023s
+user	0m5.528s
+sys	0m0.483s

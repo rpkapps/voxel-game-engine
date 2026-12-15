@@ -1,0 +1,22 @@
+date 2026-12-15T20:12:21Z rustc 1.97.0 (2d8144b78 2026-07-07) load 1.20 2.09 2.06
+mono clean: 14.155705024
+mono sub_body rep1: 1.651706498
+mono core_body rep1: 3.369571286
+mono core_addfn rep1: 1.713658388
+mono sub_body rep2: 2.020270095
+mono core_body rep2: 3.895403060
+mono core_addfn rep2: 2.920719973
+mono sub_body rep3: 2.355355872
+mono core_body rep3: 3.832365976
+mono core_addfn rep3: 1.721867662
+split clean: 12.404697220
+split sub_body rep1: 1.200353313
+split core_body rep1: 1.286212480
+split core_addfn rep1: 1.374684450
+split sub_body rep2: 1.101795818
+split core_body rep2: 1.256569938
+split core_addfn rep2: 1.072572794
+split sub_body rep3: .947286890
+split core_body rep3: 1.883300062
+split core_addfn rep3: 1.254492729
+load end 3.89 2.70 2.28

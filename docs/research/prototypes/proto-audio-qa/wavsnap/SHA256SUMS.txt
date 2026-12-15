@@ -1,0 +1,10 @@
+ece1c719a3970b5e  01_granite_block_raw_impulse.wav
+d246856193453591  02_granite_block_hertz_v0.5.wav
+507ba1fdb9937ba7  03_granite_block_hertz_v2.wav
+e3041d2f77d433bb  04_granite_block_hertz_v6.wav
+78cbe942a01d1485  05_granite_block_hertz_v2_other_point.wav
+711c2126990a95a1  06_oak_plank_hertz_stone_v3.wav
+95f21d26e83d09ce  06b_oak_plank_hertz_stone_v3_UNCOUPLED_wrong_energy.wav
+208c92d0218e7641  07_steel_bar_hertz_v1.5.wav
+8718e00b1e18b694  08_glass_pane_hertz_v1.wav
+7529d942a57a6d2c  09_gravel_pour_on_granite_slab.wav

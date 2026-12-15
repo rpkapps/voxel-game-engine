@@ -1,0 +1,22 @@
+{"scene":"foliage","occupied":23976785,"surface":7887529,"bricks_nonempty":165108,"bricks_uniform":17266,"bricks_mixed":147842,"bricks_full_mixed":16384,"palette_hist_k1_k2_k3to4_k5to8_k9to16_k17plus":[11292, 114945, 21605, 0, 0, 0],"b8p_unique_bricks":143557,"dag_leaves_total":1001336,"dag_leaves_unique":482814,"dag_inner_unique":152823,"dag_colored_leaf_unique":550107,"svo_nodes":6520277,"t64_nodes":1027925,"t64_nodes_pruned":1027925,"morton_runs":3330245}
+{"scene":"foliage","format":"raw_dense_1B_bbox","bytes":268435456,"B_per_occupied":11.1956,"B_per_surface":34.0329}
+{"scene":"foliage","format":"ref_yoshie_64_8_8","bytes":79789088,"B_per_occupied":3.3278,"B_per_surface":10.1159}
+{"scene":"foliage","format":"ref_yoshie_collapsed_hidden(lossy)","bytes":79762160,"B_per_occupied":3.3266,"B_per_surface":10.1124}
+{"scene":"foliage","format":"ref_yoshie_zstd3_bricks","bytes":10784574,"B_per_occupied":0.4498,"B_per_surface":1.3673}
+{"scene":"foliage","format":"b8p_mask_palette_compacted","bytes":13601268,"B_per_occupied":0.5673,"B_per_surface":1.7244}
+{"scene":"foliage","format":"b8p_mask_palette_dense_idx","bytes":20583428,"B_per_occupied":0.8585,"B_per_surface":2.6096}
+{"scene":"foliage","format":"b8p_mask_raw1B_per_occupied","bytes":25123508,"B_per_occupied":1.0478,"B_per_surface":3.1852}
+{"scene":"foliage","format":"b8p_brick_dedup","bytes":13291844,"B_per_occupied":0.5544,"B_per_surface":1.6852}
+{"scene":"foliage","format":"b8p_zstd3","bytes":5434397,"B_per_occupied":0.2267,"B_per_surface":0.6890}
+{"scene":"foliage","format":"b8p_zstd9","bytes":5266421,"B_per_occupied":0.2196,"B_per_surface":0.6677}
+{"scene":"foliage","format":"t64_12B_nodes_1B_vox","bytes":36311885,"B_per_occupied":1.5145,"B_per_surface":4.6037}
+{"scene":"foliage","format":"t64_pruned_uniform","bytes":22810957,"B_per_occupied":0.9514,"B_per_surface":2.8920}
+{"scene":"foliage","format":"svo_esvo_geom_only_4B_node","bytes":26081108,"B_per_occupied":1.0878,"B_per_surface":3.3066}
+{"scene":"foliage","format":"svo_geom+1B_mat","bytes":50057893,"B_per_occupied":2.0878,"B_per_surface":6.3465}
+{"scene":"foliage","format":"svdag_geom_only","bytes":8024472,"B_per_occupied":0.3347,"B_per_surface":1.0174}
+{"scene":"foliage","format":"svdag_geom+mat_rle_morton","bytes":18015207,"B_per_occupied":0.7514,"B_per_surface":2.2840}
+{"scene":"foliage","format":"svdag_geom+mat_blockpal512","bytes":11736646,"B_per_occupied":0.4895,"B_per_surface":1.4880}
+{"scene":"foliage","format":"svdag_geom+mat_1B","bytes":32001257,"B_per_occupied":1.3347,"B_per_surface":4.0572}
+{"scene":"foliage","format":"dag_materials_in_leaves(lower bound)","bytes":14555829,"B_per_occupied":0.6071,"B_per_surface":1.8454}
+{"scene":"foliage","format":"mat_only_rle_morton","bytes":9990735,"B_per_occupied":0.4167,"B_per_surface":1.2666}
+{"scene":"foliage","format":"mat_only_blockpal512","bytes":3712174,"B_per_occupied":0.1548,"B_per_surface":0.4706}

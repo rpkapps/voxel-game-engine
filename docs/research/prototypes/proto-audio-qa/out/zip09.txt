@@ -1,0 +1,2 @@
+step : energy >=16 kHz re signal during ramp   -61.6 dB | naive 4x-slope flags 0
+exact: energy >=16 kHz re signal during ramp  -199.1 dB | naive 4x-slope flags 0

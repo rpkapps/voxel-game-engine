@@ -1,0 +1,12 @@
+== LOUDNESS (BS.1770-4 K-weighting + gating) ==
+  K-weighting gain @   31.5 Hz: -7.790 dB
+  K-weighting gain @    100 Hz: -1.133 dB
+  K-weighting gain @   1000 Hz: +0.698 dB
+  K-weighting gain @   2000 Hz: +3.071 dB
+  K-weighting gain @   4000 Hz: +3.968 dB
+  K-weighting gain @  10000 Hz: +4.042 dB
+  mono 1 kHz sine, 0 dBFS peak, 5 s: -3.004 LKFS (BS.1770 expects -3.01)
+  stereo 1 kHz sine -23 dBFS/ch, 20 s: -22.993 LUFS (EBU Tech 3341 case 1 expects -23.0 +-0.1)
+  steel impact (1 s, peak -6 dBFS) + 0 s silence: integrated -26.43 LUFS, max-momentary -21.21 LUFS
+  steel impact (1 s, peak -6 dBFS) + 1 s silence: integrated -27.16 LUFS, max-momentary -21.21 LUFS
+  steel impact (1 s, peak -6 dBFS) + 5 s silence: integrated -27.16 LUFS, max-momentary -21.21 LUFS

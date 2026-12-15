@@ -1,0 +1,16 @@
+[package]
+name="app"
+version="0.1.0"
+edition="2024"
+[dependencies]
+core0 = { path = "../core0" }
+sub1 = { path = "../sub1" }
+sub2 = { path = "../sub2" }
+sub3 = { path = "../sub3" }
+sub4 = { path = "../sub4" }
+sub5 = { path = "../sub5" }
+sub6 = { path = "../sub6" }
+sub7 = { path = "../sub7" }
+sub8 = { path = "../sub8" }
+sub9 = { path = "../sub9" }
+sub10 = { path = "../sub10" }
