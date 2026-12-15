@@ -1,0 +1,6 @@
+machine: 4 cores Intel(R) Xeon(R) Processor @ 2.30GHz; rustc 1.97.0; date 2026-12-15T18:58:48Z
+NOTE: research agents were running concurrently on the same 4 cores; treat times as upper bounds
+glam: unique crates in tree=2  clean debug build=5.023023145s  clean release build=5.446884316s
+ash: unique crates in tree=4  clean debug build=10.869822109s  clean release build=11.453665812s
+winit: unique crates in tree=83  clean debug build=26.014948484s  clean release build=41.439314740s
+wgpu: unique crates in tree=86  clean debug build=29.718325311s  clean release build=60.279817907s
