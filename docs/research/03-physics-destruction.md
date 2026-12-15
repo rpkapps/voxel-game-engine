@@ -38,8 +38,8 @@ the brick-component graph (BCG). All GPU physics is cosmetic.**
    Connectivity, structural analysis, mass properties, fracture localisation and wake-ups all
    use this one graph. Measured on a 12.5 M-voxel concrete building:
    - labelling: 0.6 µs per brick;
-   - full-graph connectivity BFS: **2.6–4.0 ms**, against **216–382 ms** for a scalar voxel BFS
-     (≈ 70–120× faster);
+   - full-graph connectivity BFS: **2.3–4.0 ms**, against **215–382 ms** for a scalar voxel BFS
+     (≈ 65–95× faster when compared within the same run);
    - detached-fragment voxel counts are identical to the voxel BFS [MEASURED, §4.2].
 3. **Structural integrity uses a layered model, cheapest layer first:**
    - **L0** connectivity (detached parts fall);
@@ -403,10 +403,10 @@ noise. Iteration counts, stresses and voxel counts are exact.
 |---|---|
 | Bit-parallel brick-component labelling (6-connected, dilation within mask) | 27,648 bricks in 15.5–16.8 ms = **0.56–0.61 µs/brick**; mean 21.0 dilation steps (= Manhattan diameter of a full brick; a "full brick" fast path removes them) |
 | Relabel 44 dirty bricks after blast A | **0.012 ms** |
-| BCG build, full, including bond integrals | 62–74 ms (unoptimised; an incremental update touches only dirty bricks: ≈ 44/27,648 × 70 ms ≈ 0.1 ms [ESTIMATE]) |
-| Graph connectivity (CSR build + BFS from anchors), 27.6 k nodes / 57.7 k edges | **2.6–4.0 ms** |
-| Scalar 6-connected voxel BFS, same building | **216–382 ms** (12.49 M voxels) |
-| Scenario C detach | Graph: 2,817 nodes / 1,417,728 voxels (53 t) detached in 3.5–4.0 ms. Voxel BFS: the same 1,417,728 voxels in 215–382 ms |
+| BCG build, full, including bond integrals | 57–74 ms (unoptimised; an incremental update touches only dirty bricks: ≈ 44/27,648 × 70 ms ≈ 0.1 ms [ESTIMATE]) |
+| Graph connectivity (CSR build + BFS from anchors), 27.6 k nodes / 57.7 k edges | **2.3–3.5 ms** (≈ 65–90× faster than the voxel BFS in the same run) |
+| Scalar 6-connected voxel BFS, same building | **219–256 ms** (12.49 M voxels) |
+| Scenario C detach | Graph: 2,817 nodes / 1,417,728 voxels (53 t) detached in 2.7–4.0 ms. Voxel BFS: the same 1,417,728 voxels in 215–382 ms |
 
 ### 4.3 Structural solve [MEASURED unless marked]
 
@@ -418,17 +418,17 @@ noise. Iteration counts, stresses and voxel counts are exact.
 | 3 m | 2.943 MPa | 3.178 | 2.781 | no (borderline) |
 | 4 m | 5.229 MPa | 5.651 | 4.944 | **yes** |
 
-**Building, 20 cm nodes (27,648 nodes, 57,708 bonds; one matvec = 1.4–2.3 ms):**
+**Building, 20 cm nodes (27,648 nodes, 57,708 bonds; one matvec = 1.3–2.3 ms):**
 
 | Preconditioner | Iterations to 10⁻² / 10⁻³ / 10⁻⁴ | Matvecs at 10⁻² | Prototype time at 10⁻² |
 |---|---|---|---|
-| Block-Jacobi (6×6) | 798 / 1,510 / 2,021 | 799 | 2.8–3.3 s |
+| Block-Jacobi (6×6) | 798 / 1,510 / 2,021 | 799 | 2.1–3.3 s |
 | Two-level additive (rigid modes of 8³-brick aggregates, 360 × 6 coarse DOF) | 377 / 544 / 686 | 378 | 6.3 s (dense coarse solve dominates) |
-| Two-level symmetric multiplicative (ω = 0.6) | 196 / 286 / 366 | 591 | 5.0 s (dense coarse solve dominates) |
+| Two-level symmetric multiplicative (ω = 0.6) | 196 / 286 / 366 | 591 | 5.0–5.7 s (dense coarse solve dominates) |
 
 - **Scenario B:** block-Jacobi needs 1,631 iterations; two-level multiplicative needs 211.
 - **Warm start** from the pre-damage solution: initial relative residual 4.9–5.4, and it saves
-  only 5–7% of iterations. The released support force is concentrated and has to propagate
+  only 6.6–7.6% of iterations (A: 203 → 188; B: 211 → 195; B with block-Jacobi: 1,631 → 1,524). The released support force is concentrated and has to propagate
   through the whole structure.
 - **Stress results:** peak values at 10⁻² differ from those at 10⁻⁴ by < 0.2%, so a loose
   tolerance suffices for failure tests.
@@ -477,7 +477,7 @@ frozen at the pre-damage displacement. Peak tension is compared inside R − 0.6
 
 | Kernel | Result |
 |---|---|
-| Brick mass moments (count, Σx, Σx², Σxy … exact integers) | Naive 225–233 ns/brick; bit-plane popcount (N2 idea below) **143–149 ns/brick** (1.6×). A 10⁴-brick fragment takes ≈ 1.5 ms single-core [ESTIMATE from measured]. |
+| Brick mass moments (count, Σx, Σx², Σxy … exact integers) | Naive 225–233 ns/brick; bit-plane popcount (N2 idea below) **143–166 ns/brick** (≈ 1.4–1.6×). A 10⁴-brick fragment takes ≈ 1.5 ms single-core [ESTIMATE from measured]. |
 | Integer virtual-pipe water, 512² columns (10 cm), dense update | **8.3–10.7 ns per column-step** (2.2–2.8 ms per step). Volume 819,200,000 units before and after 400 steps: **exact**. Min depth 0 (no negative water). Identical state hash across runs. |
 
 ### 4.5 Structural model comparison (theory + measurements)
@@ -546,7 +546,7 @@ bodies bake quickly.
   risk.)*
   - First and second moments are Σ_k 2^k·popcount(occ ∧ X_k) and
     Σ_{j,k} 2^{j+k}·popcount(occ ∧ A_j ∧ B_k), giving exact integers per material.
-  - 1.6× over naive [MEASURED], with no float drift when bricks are added or removed. Edits
+  - ≈ 1.4–1.6× over naive [MEASURED], with no float drift when bricks are added or removed. Edits
     update the inertia incrementally by subtracting the removed brick moments.
 - **N3. Layered structural integrity L0–L3 with latency classes.** *(Combination; medium risk.)*
   - L0 connectivity and L1 max-flow neck check are instant.
