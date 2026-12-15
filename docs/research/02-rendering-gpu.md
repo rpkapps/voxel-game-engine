@@ -337,6 +337,12 @@ Scale NAADF's 3090 Ti numbers by FP32 lane throughput (lanes × boost clock [M])
 | safety / validation / AI debuggability | safe API, readable errors, `debugPrintf` ext (v31) [R] | unsafe everywhere; sync bugs are UB | same | — |
 | est. backend code | ~3–5k lines | ~10–15k lines (*est.*, from experience [M]) | same | — |
 
+The build figures are for a **feature-trimmed** wgpu (`default-features = false`,
+features `std`, `vulkan`, `wgsl`) and are single samples taken while other agents shared the 4 cores,
+so treat them as upper bounds. They complement `docs/benchmarks/0001-dependency-compile-time.md`
+(B-0001), which measured *default-feature* wgpu 31 at 86 crates, 29.7 s debug and 60.3 s release,
+and ash at 4 crates, 11.5 s release.
+
 lavapipe facts [X]: Vulkan 1.4.318, subgroup size 8, `maxStorageBufferRange` = 128 MiB,
 `max_buffer_size` 2 GiB, mesh shaders, ray query, int64 atomics, MDI count and timestamps all
 present. The world pool must therefore be split into ≤ 128 MiB segments, which is also the WebGPU
