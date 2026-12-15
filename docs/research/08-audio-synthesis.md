@@ -315,8 +315,12 @@ The models use loss factors η from §4.3. Damping is d = π·f·η + d_rad.
   - At the fixed listener direction (0.35, 0.5, 0.79), directional ÷ omni radiated energy is
     **2.08** (plank), **2.33** (bar) and **2.46** (pane): face-normal dipole lobes.
   - For the block it is **0.04 (−14 dB)**: the listener sits in a near-null for its dominant modes.
-  - The WAV energies agree with these predictions within +15 % (plank), +28 % (bar, which also has
-    the striker click) and coupled-equivalent (pane).
+  - Radiated energy in the v2 WAVs, converted to an omni equivalent as 4π·∫p²dt/(ρc), agrees with
+    the per-mode prediction:
+    - Pane: +5 %.
+    - Plank: +16 %, from the continuum, the click and close-mode interference; not decomposed.
+    - Bar: +36 %. It has 16 modes in degenerate clusters. Summing each cluster coherently predicts
+      a ratio of exactly 1.358.
 
 ### 3.5 Contact [MEASURED, DERIVED]
 
@@ -353,7 +357,7 @@ The models use loss factors η from §4.3. Damping is d = π·f·η + d_rad.
 - So "pings" from impulses are too bright and identical at every speed. With Hertz, brightness
   follows speed: onset spectral centroid is 6.5 / 7.7 / 8.5 kHz at 0.5 / 2 / 6 m/s (files 02–04).
 - A raw impulse also starts with a step. Its first sample is −17.7 dB relative to peak, against
-  −122 to −133 dB with Hertz pulses.
+  −111 to −133 dB with Hertz pulses.
 
 **Coupled vs decoupled.** The decoupled audit is in `out/energy_audit.json`; the coupled solve is in
 the Rust render log.
@@ -367,7 +371,8 @@ the Rust render log.
 
 - In the coupled plank case, 32 % of KE rebounds and 7.8 % becomes rigid motion.
 - Coupling lengthened τ by 14 %, cut F_max from 1462 to 1040 N, and lowered the peak by 4.1 dB.
-- **Rule:** use the coupled solve whenever the decoupled prediction of E_vib/KE exceeds a few percent.
+- **Rule:** use the coupled solve whenever the decoupled prediction of E_vib/KE exceeds 2 %.
+  Decoupled over-estimates are +6 % for the bar, +16 % for the pane and +85 % for the plank.
 
 ### 3.6 Acceleration noise: an error found and fixed [DERIVED, MEASURED]
 
@@ -413,8 +418,11 @@ the Rust render log.
 - For equal densities, the two bodies' dipole moments are equal and opposite (V·a = F/ρ). They cancel
   where *both* bodies are compact.
 - For the 9.3 kg block, the rigid velocity step is J/M = 4.8 mm/s. Its radiation above 1 kHz is at
-  most ≈1.3·10⁻⁸ J, about −32 dB relative to the striker's click [ESTIMATE: ρcA·2∫|J/(Mω)|²df over
-  1–20 kHz].
+  most ≈1.3·10⁻⁸ J [ESTIMATE: ρcA·2∫|J/(Mω)|²df over 1–20 kHz].
+  - File 03 radiates 6.2·10⁻⁶ J (omni-equivalent), almost all of it striker click, so this term is
+    ≈ −27 dB.
+  - In that file the click carries 4.3× the omni modal energy (1.45·10⁻⁶ J). The modal null at the
+    listener direction makes the difference larger still.
 - For the plank it is ≈ −25 dB [ESTIMATE].
 - Pebble–pebble contacts, where both bodies are compact, are rendered as a pair of opposite dipoles.
   The second dipole is delayed by the projected separation, (r₁ + r₂)·cosψ/c.
@@ -472,7 +480,8 @@ Notes on the table:
 - The 20–24 kHz energy is inside the FIR transition band, below Nyquist; it is not aliasing.
 - The one weak 15.25 kHz mode in 05 sits next to a stronger mode. STFT leakage is suspected but not
   proven.
-- All files end with a 50 ms raised-cosine fade. Every tail was ≤ −159 dB before the fade.
+- All files end with a 50 ms raised-cosine fade. Every impact file's tail was ≤ −159 dB relative to
+  peak before the fade; the gravel file's was not logged.
 - File 06 exceeds float full scale (+2.3 dBFS). The engine needs headroom and a limiter; this is not
   a synthesis error.
 - **Absolute SPLs are unvalidated** (T15).
@@ -560,6 +569,8 @@ physics events (typed, timestamped)            asset/async builders (worker thre
   ∝ (ρL³)^(−1/2), d_mat = π·f·η ∝ 1/L and d_rad ∝ L^(−1). The ratio d_rad/d_mat is invariant.
 - ka = 2π·f̂·c_s/c does not depend on L. So the normalised directivity and σ are invariant too.
 - A bank per (shape class, material) therefore covers every size exactly.
+- It must be solved up to 20 kHz × (L_max/L_ref), because larger instances bring more modes into the
+  audible band.
 - Rayleigh damping breaks this invariance. That is one reason to prefer loss-factor tables (§4.3).
 
 **Shape classes.**
@@ -692,7 +703,9 @@ None of this is prototyped.
   not an approximation.
 - **Shared receiving banks.** All impacts on one surface drive one bank. Cost is O(modes) per sample
   plus O(64·modes) per event, independent of how many particles are ringing.
-  - At 1000 events/s with 200 modes, that is 1.3·10⁷ MAC/s, ≈1–2 % of a core [ESTIMATE].
+  - At 1000 events/s with 200 modes, that is 1.3·10⁷ driven mode-samples/s. At the measured
+    driven-bank cost (variant A, 1.6–3.2 ns) this is ≈2–4 % of a core.
+  - Excitation generation adds ≈10⁵ flops per event [ESTIMATE].
 - **Pours without particle simulation.** Generate events from the mass flow rate and size
   distribution as an inhomogeneous Poisson process with bounces and restitution (§3.8), then apply
   the same physics.
