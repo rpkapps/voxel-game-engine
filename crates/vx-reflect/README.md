@@ -89,7 +89,8 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
 ### Writing and round trips
 
 * `T::from_json(&x.to_json()) == x` for all values of the implemented types with finite
-  floats. The same holds through text (`vx_json::to_string` followed by `parse`): integers stay
+  floats, except `Some(None)` in an `Option<Option<T>>`, which reads back as `None` (see
+  Known limitations). The same holds through text (`vx_json::to_string` followed by `parse`): integers stay
   integers and float bits are preserved. This is tested with random records.
 * Output is deterministic. Records write fields in declaration order, `BTreeMap` writes in key
   order and schema `$defs` are sorted by name.
@@ -100,20 +101,36 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   `vx_json::Number::from_f32`).
 * `f32::from_json` rounds the parsed `f64` to `f32`. Converting a decimal to `f64` and then
   to `f32` can differ from converting it straight to `f32` only when the `f64` is exactly
-  halfway between two `f32` values. In that case `from_json` picks the neighbour whose shortest
-  decimal parses to that same `f64`, if exactly one does. As a result:
-  * The shortest decimal of every finite `f32` (as Rust's `{}`/`{:?}` print it) reads back as
-    that `f32`. The ignored test `f32_shortest_decimal_exhaustive` checks this for all
-    4,278,190,080 finite values. Its 2026-12-15 run passed and found exactly two values where
-    the correction was needed because plain `as f32` gives the neighbour: ±7.038531e-26 (bits
-    `0x15AE43FD` and `0x95AE43FD`). A regular test covers both.
-  * A decimal that is not an `f32`'s shortest form but whose nearest `f64` is exactly an `f32`
-    midpoint is resolved ties-to-even. It can therefore be one ulp from correctly rounded
-    decimal-to-`f32` conversion. An example, asserted in the tests, is
-    `1.00000005960464477539062501`: correct rounding gives `1.0000001`, and this crate gives
-    `1.0`. The decimal has to lie within half an `f64` ulp of an `f32` midpoint, so this case
-    is rare, but it has not been ruled out for short decimals.
-* Integers are converted to `f32` with a single rounding.
+  halfway between two `f32` values. In that case `from_json` converts the `f64`'s shortest
+  round-trip decimal (Rust's `{:e}`) straight to `f32`. So for every finite `f64` in range the
+  result equals the correctly rounded `f32` of that shortest decimal. As a result:
+  * Every decimal whose value can be written with at most 15 significant digits reads as
+    correctly rounded decimal-to-`f32` conversion. Two such decimals differ by more than
+    1e-15 times the smaller one, and all decimals that parse to one `f64` lie in an interval
+    no wider than 2^-52 times its magnitude, so such a text is the `f64`'s shortest decimal.
+    This covers the shortest decimal of every `f32` and integers outside the `i64`/`u64`
+    range (which `vx_json` parses as floats) with at most 15 significant digits. Text written
+    by `to_json` also reads back exactly: it is either an `f32`'s shortest decimal or, for
+    the two values below, the exact value of the `f32`.
+  * Tests: the ignored test `f32_shortest_decimal_exhaustive` reads back the shortest decimal
+    of all 4,278,190,080 finite `f32` values. Plain `as f32` gets two of them wrong:
+    ±7.038531e-26 (bits `0x15AE43FD` and `0x95AE43FD`). The ignored test
+    `f32_short_decimals_at_f32_midpoints_exhaustive` enumerates all 2,139,095,039 positive
+    `f32` midpoints and checks all 72,881,414 decimals with at most 9 significant digits
+    whose nearest `f64` is one of them. Plain `as f32` (ties-to-even) gets 51 of them wrong
+    (and their negatives), for example `4.37236101e-35` and `9.3137999e-33`. The 2026-12-15
+    review measured this and replaced an earlier rule that only fixed the shortest decimals
+    of `f32` values. That rule misread the other 50 by one ulp. A regular test checks all 50
+    and their negatives, and a 200,000-case test compares `from_json` with the shortest-decimal
+    reference.
+  * A decimal with 16 or more significant digits whose nearest `f64` is exactly an `f32`
+    midpoint follows the side of the `f64`'s shortest decimal. It can therefore be one ulp
+    from correctly rounded decimal-to-`f32` conversion. Two examples are asserted in the
+    tests. `1.0000000596046447` correctly rounds to `1.0`, and this crate gives `1.0000001`.
+    The 88-digit exact expansion of the midpoint next to `7.038531e-26` correctly ties to the
+    even neighbour, and this crate gives `7.038531e-26`. The original text is not available
+    after `vx_json` parsing, so this cannot be fixed here.
+* Integers in the `i64`/`u64` range are converted to `f32` with a single rounding.
 
 ### Paths
 
@@ -142,11 +159,20 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   forms. Integral floats are accepted and fractional ones rejected. Non-finite and
   out-of-range floats are rejected, including the exact `F32_OVERFLOW` threshold. 200,000
   random `f32` bit patterns round-trip through text, both as `to_json` output and as Rust's
-  shortest decimal. The double-rounding midpoints are tested. Also covered: strings,
-  `Option`, `Box`, `Vec`, arrays, `BTreeMap` and glam types (with component paths), and
-  `Value` as an escape hatch. `f32_shortest_decimal_exhaustive` is `#[ignore]`d. Run it with
-  `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture`. Its
-  2026-12-15 run passed in 122 s on the shared 4-core machine.
+  shortest decimal. The double-rounding midpoints are tested (see `f32` accuracy above), and
+  200,000 random `f64` values near `f32` midpoints match the shortest-decimal reference.
+  Also covered: strings, `Option`, `Box`, `Vec`, arrays, `BTreeMap` and glam types (with
+  component paths), and `Value` as an escape hatch. `f32_shortest_decimal_exhaustive` and
+  `f32_short_decimals_at_f32_midpoints_exhaustive` are `#[ignore]`d. Run them with
+  `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture`.
+  * `f32_shortest_decimal_exhaustive` passed in 122 s on 2026-12-15 with the original
+    midpoint rule, on the shared 4-core machine. An independent re-run during review (same
+    day and machine, commit 581d990) passed in 115 s and reported the same two corrected
+    values. With the review's shortest-decimal rule it passed in 112 s and reported the same
+    two values.
+  * `f32_short_decimals_at_f32_midpoints_exhaustive` passed in 114 s on 2026-12-15 (same
+    machine, 4 threads, with the review's rule). With the original rule it fails at the first
+    of the 50 decimals listed in the tests.
 * **`tests/records.rs`.** Declared defaults. 2,000 random nested records round-trip through
   text. JSON field order follows declaration order. Partial nested records use their own
   defaults. Unknown fields and type errors are reported with exact messages and paths, and
@@ -163,7 +189,14 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   number, or an object gains an unknown field or loses a field. A minimal
   JSON Schema 2020-12 validator in `tests/common` (written for these tests; it panics on any
   keyword it does not implement) must accept a corrupted document exactly when `from_json`
-  does. More than 500 corrupted documents end up on each side.
+  does. More than 500 corrupted documents end up on each side. The corruptions include the
+  exact integer limits of the field types and the `f32` overflow threshold.
+  `python_jsonschema_validator_agrees_with_from_json` repeats the agreement check with an
+  independent validator, Python's `jsonschema` package (optional: it skips with a notice when
+  python3 or the package is missing). The generated document must pass
+  `Draft202012Validator.check_schema` (the official 2020-12 metaschema), and the third-party
+  validator must accept exactly the documents `from_json` accepts, over 4,000 valid and
+  corrupted scenes. Weakening the `f32` bound in the schema makes it fail.
 * **Unit tests and doctests.** Path splitting, error path accumulation, doc-comment
   normalisation, registry definition, name collisions and the crate and macro examples.
 

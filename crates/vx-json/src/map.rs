@@ -200,7 +200,14 @@ impl Map {
     }
 
     /// Keep only the entries for which `f` returns `true` (order preserved).
+    ///
+    /// Panic safety: if `f` panics, the entries visited so far have been filtered and the rest
+    /// are kept; the map stays consistent (lookups and inserts remain correct).
     pub fn retain(&mut self, mut f: impl FnMut(&str, &mut Value) -> bool) {
+        // Drop the index first: if `f` panics, `retain_mut` has already shifted entries, and a
+        // stale index would make lookups miss present keys (so `insert` could duplicate a key)
+        // or index out of bounds. Without an index, lookups fall back to a linear scan.
+        self.index = None;
         self.entries.retain_mut(|(k, v)| f(k, v));
         self.sync_index();
     }
@@ -471,6 +478,40 @@ mod tests {
             [("a", Value::from(1)), ("b", Value::from(2)), ("a", Value::from(3))].into_iter().collect();
         assert_eq!(m.keys().collect::<Vec<_>>(), ["a", "b"]);
         assert_eq!(m.get("a"), Some(&Value::from(3)));
+    }
+
+    /// Regression: a panic inside the `retain` predicate used to leave the hash index pointing at
+    /// pre-shift positions, so present keys were reported absent, `insert` appended a duplicate
+    /// key, and some lookups indexed out of bounds.
+    #[test]
+    fn retain_predicate_panic_leaves_map_consistent() {
+        let mut m: Map = (0..20).map(|i| (format!("k{i}"), Value::from(i))).collect();
+        assert!(m.has_index());
+        let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut seen = 0;
+            m.retain(|_, _| {
+                seen += 1;
+                assert!(seen != 5, "predicate panics on the fifth entry");
+                seen % 2 == 0
+            });
+        }));
+        assert!(caught.is_err());
+        let keys: Vec<String> = m.keys().map(str::to_string).collect();
+        assert!(keys.len() < 20, "some entries were filtered before the panic");
+        for (i, k) in keys.iter().enumerate() {
+            assert_eq!(m.index_of(k), Some(i), "{k}");
+            assert!(m.get(k).is_some(), "{k}");
+        }
+        for k in &keys {
+            assert!(m.insert(k.clone(), Value::Null).is_some(), "{k} must be replaced, not appended");
+        }
+        assert_eq!(m.len(), keys.len());
+        for i in 100..120 {
+            m.insert(format!("n{i}"), Value::from(i));
+        }
+        assert!(m.has_index());
+        assert_eq!(m.get("n119"), Some(&Value::from(119)));
+        assert_eq!(m.index_of(&keys[0]), Some(0));
     }
 
     #[test]

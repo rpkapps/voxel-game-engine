@@ -6,6 +6,7 @@ mod common;
 use common::{Rng, validate};
 use glam::{IVec3, Quat, Vec2};
 use std::collections::BTreeMap;
+use std::process::Command;
 use vx_json::{parse, to_string_pretty};
 use vx_reflect::{Reflect, SchemaRegistry, Value, enum_str, json, record, schema_for};
 
@@ -211,6 +212,20 @@ fn corrupt(rng: &mut Rng, v: &mut Value) {
         json!(3.4e39),
         json!("12"),
         json!(2147483648i64),
+        // Exact integer and float boundaries of the field types.
+        json!(-128),
+        json!(127),
+        json!(128),
+        json!(65535),
+        json!(65536),
+        json!(-2147483649i64),
+        json!(-0.0),
+        json!(3.0),
+        json!(1e19),
+        json!(18446744073709551616.0),
+        json!(vx_reflect::F32_OVERFLOW),
+        json!(-f64::from(f32::MAX)),
+        json!("-170141183460469231731687303715884105728"),
     ];
     // Choose a random path, then walk it mutably.
     let mut path = Vec::new();
@@ -276,4 +291,79 @@ fn schema_and_from_json_agree() {
         if by_schema.is_ok() { accepted += 1 } else { rejected += 1 }
     }
     assert!(accepted > 500 && rejected > 500, "accepted {accepted}, rejected {rejected}");
+}
+
+const JSONSCHEMA_SCRIPT: &str = r#"
+import json, sys
+from jsonschema import Draft202012Validator
+lines = open(sys.argv[1], encoding='utf-8').read().split('\n')
+schema = json.loads(lines[0])
+Draft202012Validator.check_schema(schema)
+validator = Draft202012Validator(schema)
+n = bad = valid = 0
+for line in lines[1:]:
+    if not line:
+        continue
+    ours = line[0] == '1'
+    inst = json.loads(line[2:])
+    theirs = validator.is_valid(inst)
+    n += 1
+    valid += theirs
+    if ours != theirs:
+        bad += 1
+        if bad <= 5:
+            errors = [e.message[:160] for e in validator.iter_errors(inst)][:2]
+            print('disagreement: from_json', ours, 'jsonschema', theirs, line[2:400], errors)
+print('documents', n, 'valid', valid, 'disagreements', bad)
+sys.exit(1 if bad else 0)
+"#;
+
+/// Independent cross-check with Python's `jsonschema` package (optional: skipped with a notice
+/// when python3 or the package is missing). The generated document must be a valid JSON Schema
+/// 2020-12 (checked against the official metaschema), and a third-party validator must accept
+/// exactly the documents that `from_json` accepts (valid scenes, and scenes corrupted as in
+/// `schema_and_from_json_agree`).
+#[test]
+fn python_jsonschema_validator_agrees_with_from_json() {
+    let available = Command::new("python3")
+        .args(["-I", "-c", "import json, jsonschema; jsonschema.Draft202012Validator"])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !available {
+        println!("python3 with the jsonschema package is not available: skipping cross-check");
+        return;
+    }
+    let doc = schema_for::<Scene>();
+    let mut text = vx_json::to_string(&doc).unwrap() + "\n";
+    let mut rng = Rng(0x015C_4E3A);
+    let (mut ok, mut err) = (0, 0);
+    for _ in 0..4000 {
+        let mut v = random_scene(&mut rng).to_json();
+        if rng.chance(3, 4) {
+            for _ in 0..1 + rng.below(2) {
+                corrupt(&mut rng, &mut v);
+            }
+        }
+        let accepted = Scene::from_json(&v).is_ok();
+        if accepted {
+            ok += 1
+        } else {
+            err += 1
+        }
+        text.push_str(if accepted { "1 " } else { "0 " });
+        text.push_str(&vx_json::to_string(&v).unwrap());
+        text.push('\n');
+    }
+    assert!(ok > 1000 && err > 1000, "accepted {ok}, rejected {err}");
+    let path = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("vx-reflect-{}-jsonschema.txt", std::process::id()));
+    std::fs::write(&path, text).unwrap();
+    let out = Command::new("python3")
+        .args(["-I", "-c", JSONSCHEMA_SCRIPT, path.to_str().unwrap()])
+        .output()
+        .expect("python3 failed to start");
+    let _ = std::fs::remove_file(&path);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    println!("{}", stdout.trim());
+    assert!(out.status.success(), "{stdout}\n{}", String::from_utf8_lossy(&out.stderr));
 }

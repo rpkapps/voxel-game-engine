@@ -6,7 +6,9 @@ mod common;
 use common::{Rng, random_value};
 use std::path::PathBuf;
 use std::process::Command;
-use vx_json::{Value, WriteOptions, parse, to_string, to_string_with};
+use vx_json::{
+    ParseOptions, Value, WriteOptions, parse, parse_with, to_string, to_string_pretty, to_string_with,
+};
 
 const SCRIPT: &str = r#"
 import json, random, struct, sys
@@ -78,6 +80,71 @@ elif mode == 'generate':
     with open(sys.argv[3], 'w', encoding='utf-8', newline='\n') as g:
         for _ in range(int(sys.argv[4])):
             g.write(json.dumps(list(styles(rand_value(rng, 4)))) + '\n')
+elif mode == 'verdict':
+    # Python's json module wrapped to enforce RFC 8259 exactly as vx-json's strict parser
+    # documents it: strict UTF-8, no BOM, no NaN/Infinity, no duplicate keys, no lone
+    # surrogates, numbers that overflow f64 rejected, integers beyond i64/u64 become floats.
+    # Input: length-prefixed (u32 little endian) byte strings. Output, one line per input:
+    # 'R' (reject) or 'A' + the value as ASCII compact JSON.
+    class Reject(Exception):
+        pass
+    def no_dups(pairs):
+        d = {}
+        for k, v in pairs:
+            if k in d:
+                raise Reject()
+            d[k] = v
+        return d
+    def bad_const(s):
+        raise Reject()
+    def pfloat(s):
+        f = float(s)
+        if f in (float('inf'), float('-inf')):
+            raise Reject()
+        return f
+    def pint(s):
+        i = int(s)
+        if -2**63 <= i <= 2**64 - 1:
+            return i
+        try:
+            return float(i)
+        except OverflowError:
+            raise Reject()
+    def has_surrogate(o):
+        if isinstance(o, str):
+            return any(0xD800 <= ord(c) <= 0xDFFF for c in o)
+        if isinstance(o, list):
+            return any(has_surrogate(x) for x in o)
+        if isinstance(o, dict):
+            return any(has_surrogate(k) or has_surrogate(v) for k, v in o.items())
+        return False
+    REJ = object()
+    def verdict(b):
+        try:
+            s = b.decode('utf-8', 'strict')
+        except UnicodeDecodeError:
+            return REJ
+        if s.startswith(chr(0xFEFF)):
+            return REJ
+        try:
+            o = json.loads(s, object_pairs_hook=no_dups, parse_constant=bad_const,
+                           parse_float=pfloat, parse_int=pint)
+        except (Reject, ValueError, RecursionError):
+            return REJ
+        return REJ if has_surrogate(o) else o
+    with open(sys.argv[2], 'rb') as f:
+        data = f.read()
+    out = []
+    pos = 0
+    while pos < len(data):
+        n = int.from_bytes(data[pos:pos + 4], 'little')
+        b = data[pos + 4:pos + 4 + n]
+        pos += 4 + n
+        o = verdict(b)
+        out.append('R' if o is REJ else 'A' + json.dumps(o, ensure_ascii=True, separators=(',', ':')))
+    with open(sys.argv[3], 'w', encoding='ascii', newline='\n') as g:
+        g.write('\n'.join(out) + '\n')
+    print('judged', len(out), 'inputs')
 elif mode == 'check':
     rng = random.Random(int(sys.argv[2]))
     bad = 0
@@ -209,4 +276,115 @@ fn python_generated_documents_survive_our_parse_and_write() {
     run(py2, &["check", "12345", ours.to_str().unwrap(), &count.to_string()]);
     let _ = std::fs::remove_file(generated);
     let _ = std::fs::remove_file(ours);
+}
+
+/// Bytes and tokens that tend to produce interesting parser states when spliced into a document.
+const BYTES: &[u8] =
+    b"{}[],:\"\\/*-+.eE0123456789tfnu \n\t\r\x00\x1f\x7f\x80\xbf\xc3\xa9\xe2\xed\xa0\xf0\xf4\xff";
+const TOKENS: &[&[u8]] = &[
+    b"\\u",
+    b"\\ud800",
+    b"\\udc00",
+    b"\\uD83D\\uDE00",
+    b"\\uD83D",
+    b"1e400",
+    b"-0",
+    b"0.",
+    b".5",
+    b"1e",
+    b"NaN",
+    b"Infinity",
+    b"-Infinity",
+    b"true",
+    b"null",
+    b"\xef\xbb\xbf",
+    b"01",
+    b"1E+2",
+    b"\xed\xa0\x80",
+    b"\xc0\xaf",
+    b"\xf4\x90\x80\x80",
+    b"18446744073709551616",
+    b"-9223372036854775809",
+    b"1e-400",
+    b"[]",
+    b"{}",
+    b"\"a\":",
+    b"\"a\":1,",
+    b"//",
+    b"/*",
+];
+
+fn mutate(rng: &mut Rng, text: &[u8]) -> Vec<u8> {
+    let mut bytes = text.to_vec();
+    for _ in 0..1 + rng.below(3) {
+        let len = bytes.len() as u64;
+        match rng.below(6) {
+            0 if len > 0 => {
+                bytes.remove(rng.below(len) as usize);
+            }
+            1 => bytes.insert(rng.below(len + 1) as usize, BYTES[rng.below(BYTES.len() as u64) as usize]),
+            2 if len > 0 => bytes[rng.below(len) as usize] = BYTES[rng.below(BYTES.len() as u64) as usize],
+            3 => {
+                let at = rng.below(len + 1) as usize;
+                let token = TOKENS[rng.below(TOKENS.len() as u64) as usize];
+                bytes.splice(at..at, token.iter().copied());
+            }
+            4 if len > 1 => {
+                let a = rng.below(len) as usize;
+                let b = (a + 1 + rng.below(8) as usize).min(bytes.len());
+                let chunk = bytes[a..b].to_vec();
+                let at = rng.below(bytes.len() as u64 + 1) as usize;
+                bytes.splice(at..at, chunk);
+            }
+            _ => bytes.truncate(rng.below(len + 1) as usize),
+        }
+    }
+    bytes
+}
+
+/// Differential test of accept/reject decisions: Python's `json` module, wrapped to enforce the
+/// RFC 8259 rules this crate documents, judges 60,000 randomly mutated documents (an independent
+/// reference for the *rejections*, which the other tests check only for self-consistency).
+/// Every verdict must agree, and every accepted document must give an identical value.
+#[test]
+fn python_agrees_on_accepting_and_rejecting_mutated_input() {
+    let Some(py) = python() else { return };
+    let (input, output) = (tmp("verdict-in.bin"), tmp("verdict-out.txt"));
+    let mut rng = Rng(0xD1FF_0001);
+    let docs: Vec<Vec<u8>> = (0..60_000)
+        .map(|_| {
+            let v = random_value(&mut rng, 3, true);
+            let text = if rng.chance(1, 2) { to_string(&v) } else { to_string_pretty(&v) }.unwrap();
+            mutate(&mut rng, text.as_bytes())
+        })
+        .collect();
+    let mut blob = Vec::new();
+    for d in &docs {
+        blob.extend_from_slice(&u32::try_from(d.len()).unwrap().to_le_bytes());
+        blob.extend_from_slice(d);
+    }
+    std::fs::write(&input, blob).unwrap();
+    run(py, &["verdict", input.to_str().unwrap(), output.to_str().unwrap()]);
+    let result = std::fs::read_to_string(&output).unwrap();
+    let lines: Vec<&str> = result.lines().collect();
+    assert_eq!(lines.len(), docs.len());
+    let (mut accepted, mut rejected) = (0, 0);
+    for (doc, line) in docs.iter().zip(&lines) {
+        let ours = parse_with(doc, &ParseOptions::strict());
+        let shown = String::from_utf8_lossy(doc);
+        match (ours, line.strip_prefix('A')) {
+            (Ok(v), Some(py_text)) => {
+                accepted += 1;
+                let theirs = parse(py_text).unwrap();
+                assert!(theirs.is_identical(&v), "values differ for {shown:?}: ours {v:?}, python {py_text}");
+            }
+            (Err(_), None) => rejected += 1,
+            (Ok(v), None) => panic!("we accept, python rejects {shown:?} (ours: {v:?})"),
+            (Err(e), Some(py_text)) => panic!("we reject ({e}), python accepts {shown:?} as {py_text}"),
+        }
+    }
+    println!("agreed on {accepted} accepted and {rejected} rejected documents");
+    assert!(accepted > 3000 && rejected > 30_000, "accepted {accepted}, rejected {rejected}");
+    let _ = std::fs::remove_file(input);
+    let _ = std::fs::remove_file(output);
 }

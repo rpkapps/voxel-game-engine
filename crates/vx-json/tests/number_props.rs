@@ -88,8 +88,8 @@ fn f32_round_trip_sampled() {
     }
 }
 
-/// Exhaustive check of every finite f32 (about 4.3e9 values; 18 minutes wall clock, 30 CPU
-/// minutes, in release mode on a shared 4-core machine). Also counts how many values the naive
+/// Exhaustive check of every finite f32 (about 4.3e9 values; 18 to 27 minutes wall clock in
+/// release mode on a shared 4-core machine, see the README). Also counts how many values the naive
 /// "shortest decimal -> f64 -> f32" path gets wrong (double rounding), which is why
 /// `Number::from_f32` verifies its result. The 2026-12-15 run counted 2 (+-7.038531e-26).
 /// Run with `cargo test -p vx-json --release --test number_props -- --ignored --nocapture`.

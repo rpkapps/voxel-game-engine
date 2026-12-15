@@ -151,18 +151,244 @@ fn f32_shortest_decimals_at_f64_midpoints_read_back_exactly() {
         let long = c.to_string(); // positional form, same digits
         assert_eq!(f32::from_json(&parse(&long).unwrap()).unwrap().to_bits(), bits, "{long}");
     }
-    // Exact midpoints that are not any f32's shortest decimal keep ties-to-even.
+    // Exact midpoints with a short decimal keep ties-to-even, as correct rounding does.
     assert_eq!(f32::from_json(&parse("16777217.0").unwrap()).unwrap(), 16_777_216.0);
     assert_eq!(f32::from_json(&parse("16777219.0").unwrap()).unwrap(), 16_777_220.0);
     assert_eq!(f32::from_json(&parse("-16777219.0").unwrap()).unwrap(), -16_777_220.0);
-    // Midpoint between 0 and the smallest subnormal (2^-150) ties to zero.
+    // The midpoint between 0 and the smallest subnormal (2^-150) has the shortest f64 decimal
+    // 7.006492321624085e-46, which lies below it, so it reads as zero.
     let half_min = f64::from(f32::from_bits(1)) / 2.0;
+    assert_eq!(format!("{half_min:e}"), "7.006492321624085e-46");
     assert_eq!(f32::from_json(&json!(half_min)).unwrap().to_bits(), 0);
-    // Documented limitation: a long decimal just above a midpoint rounds to the midpoint in f64,
-    // and the tie then goes to even, one ulp below correctly rounded decimal-to-f32.
+    // A long decimal just above the midpoint 1 + 2^-24 rounds to it in f64. Its shortest f64
+    // decimal 1.0000000596046448 is also above the midpoint, so the result is correct.
     let text = "1.00000005960464477539062501";
     assert_eq!(text.parse::<f32>().unwrap(), 1.000_000_1);
-    assert_eq!(f32::from_json(&parse(text).unwrap()).unwrap(), 1.0);
+    assert_eq!(f32::from_json(&parse(text).unwrap()).unwrap(), 1.000_000_1);
+    // Documented limitation: a 17-digit decimal just below that midpoint also rounds to it in
+    // f64 and then follows the shortest decimal up, one ulp above correctly rounded.
+    let text = "1.0000000596046447";
+    assert_eq!(text.parse::<f32>().unwrap(), 1.0);
+    assert_eq!(f32::from_json(&parse(text).unwrap()).unwrap(), 1.000_000_1);
+    // Documented limitation: the exact decimal expansion of the midpoint next to
+    // 7.038531e-26 (88 significant digits) ties to even when rounded correctly, but it reads
+    // as the neighbour that `7.038531e-26` denotes.
+    for (sign, bits) in [("", 0x15AE_43FDu32), ("-", 0x95AE_43FD)] {
+        let exact = format!(
+            "{sign}7.0385310000000002228169245060967777876943622661354282854517805390059947967529296875e-26"
+        );
+        let mid = (f64::from(f32::from_bits(bits)) + f64::from(f32::from_bits(bits + 1))) / 2.0;
+        assert_eq!(parse(&exact).unwrap().as_f64().unwrap().to_bits(), mid.to_bits(), "{exact}");
+        assert_eq!(exact.parse::<f32>().unwrap().to_bits(), bits + 1, "{exact}");
+        assert_eq!(f32::from_json(&parse(&exact).unwrap()).unwrap().to_bits(), bits, "{exact}");
+    }
+    // Integer text outside the i64/u64 range is a float in vx_json, so it goes through the
+    // f64 as well. 2^65 + 2^41 is an f32 midpoint, its shortest f64 decimal
+    // 3.689349034644236e19 lies above it, and 2^65 + 2^41 - 1 and + 1 both round to it in f64.
+    let mid = (1u128 << 65) + (1 << 41);
+    assert_eq!(format!("{:e}", mid as f64), "3.689349034644236e19");
+    let above = (mid + 1).to_string();
+    assert_eq!(above.parse::<f32>().unwrap().to_bits(), 0x6000_0001);
+    assert_eq!(f32::from_json(&parse(&above).unwrap()).unwrap().to_bits(), 0x6000_0001);
+    // Documented limitation: the 20-digit integer just below reads one ulp high.
+    let below = (mid - 1).to_string();
+    assert_eq!(below.parse::<f32>().unwrap().to_bits(), 0x6000_0000);
+    assert_eq!(f32::from_json(&parse(&below).unwrap()).unwrap().to_bits(), 0x6000_0001);
+}
+
+/// The positive decimals with at most 9 significant digits whose nearest f64 is exactly an f32
+/// midpoint and whose correctly rounded f32 is not the one ties-to-even picks, except
+/// `7.038531e-26` (tested above): 50 values, found by enumerating all f32 midpoints during the
+/// 2026-12-15 review (see `f32_short_decimals_at_f32_midpoints_exhaustive`). Rounding the f64
+/// with `as f32` reads all of them one ulp off, and so did the earlier rule that only
+/// corrected shortest decimals of `f32` values.
+const SHORT_DECIMALS_AT_MIDPOINTS: [&str; 50] = [
+    "437236101e-43",
+    "874472202e-43",
+    "465689995e-41",
+    "93137999e-40",
+    "186275998e-40",
+    "372551996e-40",
+    "745103992e-40",
+    "728956279e-39",
+    "772016847e-39",
+    "793547131e-39",
+    "411906365e-36",
+    "82381273e-35",
+    "164762546e-35",
+    "329525092e-35",
+    "659050184e-35",
+    "879816375e-35",
+    "175963275e-34",
+    "35192655e-33",
+    "483086909e-34",
+    "966173818e-34",
+    "14077062e-32",
+    "28154124e-32",
+    "56308248e-32",
+    "835013459e-33",
+    "112616496e-32",
+    "225232992e-32",
+    "450465984e-32",
+    "900931968e-32",
+    "320424033e-28",
+    "640848066e-28",
+    "988611533e-28",
+    "272314533e-25",
+    "544629066e-25",
+    "830628079e-23",
+    "890866267e-23",
+    "967498269e-19",
+    "585052973e13",
+    "949766107e15",
+    "804624287e18",
+    "896981543e20",
+    "537664439e25",
+    "703099651e25",
+    "868534863e25",
+    "206794015e26",
+    "41358803e27",
+    "82717606e27",
+    "165435212e27",
+    "330870424e27",
+    "661740848e27",
+    "616997587e28",
+];
+
+#[test]
+fn f32_short_decimals_at_f64_midpoints_round_correctly() {
+    for digits in SHORT_DECIMALS_AT_MIDPOINTS {
+        for text in [digits.to_string(), format!("-{digits}")] {
+            let correct: f32 = text.parse().unwrap();
+            let v = parse(&text).unwrap();
+            let x = v.as_f64().unwrap();
+            // The nearest f64 is exactly halfway between `correct` and its neighbour...
+            let other = if f64::from(correct).abs() < x.abs() {
+                f32::from_bits(correct.to_bits() + 1)
+            } else {
+                f32::from_bits(correct.to_bits() - 1)
+            };
+            assert_eq!((f64::from(correct) + f64::from(other)) / 2.0, x, "{text}");
+            // ...and ties-to-even picks the neighbour.
+            assert_eq!((x as f32).to_bits(), other.to_bits(), "{text}");
+            assert_eq!(f32::from_json(&v).unwrap().to_bits(), correct.to_bits(), "{text}");
+        }
+    }
+}
+
+/// Reference model: for any finite f64, `f32::from_json` equals the correctly rounded f32 of the
+/// f64's shortest round-trip decimal, and for any decimal text with at most 15 significant
+/// digits it equals correctly rounded decimal-to-f32 conversion. Inputs concentrate on f32
+/// midpoints and decimals near them.
+#[test]
+fn f32_from_json_matches_reference_model() {
+    let mut state = 0x5EED_F32Du64;
+    let mut next = move || {
+        // SplitMix64.
+        state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    };
+    let (mut midpoints, mut texts) = (0u32, 0u32);
+    for _ in 0..200_000 {
+        let r = next();
+        let bits = (r as u32) % 0x7F7F_FFFF; // b and b + 1 are finite
+        let (lo, hi) = (f32::from_bits(bits), f32::from_bits(bits + 1));
+        let sign = if r >> 63 == 1 { -1.0 } else { 1.0 };
+        let mid = sign * (f64::from(lo) + f64::from(hi)) / 2.0;
+        let x = match (r >> 32) % 3 {
+            0 => mid,
+            1 => f64::from_bits(mid.to_bits().wrapping_add((r >> 40) % 3).wrapping_sub(1)),
+            _ => sign * f64::from_bits(next() % 0x47EF_FFFF_E000_0000), // below F32_OVERFLOW
+        };
+        let reference: f32 = format!("{x:e}").parse().unwrap();
+        let got = f32::from_json(&json!(x)).unwrap();
+        assert_eq!(got.to_bits(), reference.to_bits(), "{x:e}");
+        midpoints += u32::from(x == mid);
+        // Short decimals near the midpoint: every precision from 1 to 15 significant digits.
+        for p in 0..15 {
+            let text = format!("{mid:.p$e}");
+            let correct: f32 = text.parse().unwrap();
+            let got = f32::from_json(&parse(&text).unwrap()).unwrap();
+            assert_eq!(got.to_bits(), correct.to_bits(), "{text}");
+            texts += 1;
+        }
+    }
+    assert!(midpoints > 60_000, "{midpoints}");
+    assert_eq!(texts, 3_000_000);
+}
+
+/// Every decimal with at most 9 significant digits whose nearest f64 is exactly the midpoint of
+/// two adjacent positive finite f32 values (2,139,095,039 midpoints; negative values are
+/// symmetric) reads as correctly rounded decimal-to-f32 conversion. Also checks that the
+/// decimals where ties-to-even would be wrong are exactly `SHORT_DECIMALS_AT_MIDPOINTS` plus
+/// `7.038531e-26`. Run with `cargo test -p vx-reflect --release --test primitives -- --ignored
+/// --nocapture f32_short_decimals_at_f32_midpoints_exhaustive`.
+#[test]
+#[ignore]
+fn f32_short_decimals_at_f32_midpoints_exhaustive() {
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()) as u32;
+    let handles: Vec<_> = (0..threads)
+        .map(|t| {
+            std::thread::spawn(move || {
+                let (mut hits, mut tie_wrong) = (0u64, Vec::new());
+                let mut b = t;
+                while b < 0x7F7F_FFFF {
+                    let lo = f64::from(f32::from_bits(b));
+                    let m = (lo + f64::from(f32::from_bits(b + 1))) / 2.0;
+                    let e10 = m.log10().floor() as i32;
+                    for n in 1..=9u32 {
+                        let (d_lo, d_hi) = (10u64.pow(n - 1), 10u64.pow(n));
+                        // A decimal d * 10^q with n digits whose nearest f64 is m has its
+                        // leading digit at 10^e10 give or take one.
+                        for e in [e10 - 1, e10, e10 + 1] {
+                            let q = e - n as i32 + 1;
+                            // m / 10^q; its rounding error is far below 1e-4 for n <= 9.
+                            let r = if q <= 0 { m * 10f64.powi(-q) } else { m / 10f64.powi(q) };
+                            let rr = r.round();
+                            if (r - rr).abs() > 1e-4 || rr < d_lo as f64 || rr >= d_hi as f64 {
+                                continue;
+                            }
+                            for d in [rr as u64 - 1, rr as u64, rr as u64 + 1] {
+                                // Trailing zeros: the same value is checked with fewer digits.
+                                if d % 10 == 0 || d < d_lo || d >= d_hi {
+                                    continue;
+                                }
+                                let text = format!("{d}e{q}");
+                                let v = parse(&text).unwrap();
+                                if v.as_f64().unwrap().to_bits() != m.to_bits() {
+                                    continue;
+                                }
+                                let correct: f32 = text.parse().unwrap();
+                                let got = f32::from_json(&v).unwrap();
+                                assert_eq!(got.to_bits(), correct.to_bits(), "{text}");
+                                hits += 1;
+                                if (m as f32).to_bits() != correct.to_bits() {
+                                    tie_wrong.push(text);
+                                }
+                            }
+                        }
+                    }
+                    b += threads;
+                }
+                (hits, tie_wrong)
+            })
+        })
+        .collect();
+    let (mut hits, mut tie_wrong) = (0, Vec::new());
+    for h in handles {
+        let (c, w) = h.join().unwrap();
+        hits += c;
+        tie_wrong.extend(w);
+    }
+    tie_wrong.sort();
+    let mut expected: Vec<String> = SHORT_DECIMALS_AT_MIDPOINTS.iter().map(|s| s.to_string()).collect();
+    expected.push("7038531e-32".to_string());
+    expected.sort();
+    assert_eq!(tie_wrong, expected);
+    println!("checked {hits} decimals at f32 midpoints; ties-to-even wrong for {}", tie_wrong.len());
 }
 
 /// Every finite f32's shortest decimal reads back exactly through `f32::from_json` (about 4.3e9

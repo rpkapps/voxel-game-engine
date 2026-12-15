@@ -27,7 +27,7 @@ let metrics = vx_trace::metrics_snapshot().to_json();      // vx_json::Value
 | Item | What it does |
 |---|---|
 | `is_enabled()`, `set_enabled(bool)` | The global switch: one relaxed `AtomicBool` load. Recording is off by default. |
-| `span!("name")`, `SpanGuard::enter(name)` | A span that covers the guard's lifetime and becomes a Chrome `X` event. A span started while recording is enabled is recorded when it ends, even if recording was disabled in between. A span started while disabled is never recorded. |
+| `span!("name")`, `SpanGuard::enter(name)` | A span that covers the guard's lifetime and becomes a Chrome `X` event. A span started while recording is enabled is recorded when it ends, even if recording was disabled in between. A span started while disabled is never recorded. The guard is neither `Send` nor `Sync` (a `compile_fail` doctest checks this), so a span always ends on the thread whose timeline it belongs to. |
 | `instant(name)` | A thread-scoped Chrome `i` event. |
 | `counter_add(name, u64)` | A saturating per-thread counter, summed over threads in the snapshot. Counters do not appear on the timeline. |
 | `gauge_set(name, f64)` | Records the latest value, which the snapshot reports as the value most recently set on any thread, ordered by a global sequence number. Each set also becomes a Chrome `C` event. Non-finite values are counted in `dropped_non_finite` instead of being recorded. |

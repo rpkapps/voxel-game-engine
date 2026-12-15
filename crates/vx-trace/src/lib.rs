@@ -39,6 +39,7 @@ pub use histogram::{BUCKETS, Histogram};
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{BuildHasherDefault, Hasher};
+use std::marker::PhantomData;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Instant;
@@ -200,11 +201,23 @@ fn with_state(f: impl FnOnce(&mut LocalState)) {
 const INACTIVE: u64 = u64::MAX;
 
 /// RAII guard for a span: the span covers the guard's lifetime. Usually created by [`span!`].
+///
+/// A guard is bound to the thread that created it (it is neither `Send` nor `Sync`): the span is
+/// recorded into that thread's buffer and drawn on that thread's timeline, so a guard dropped on
+/// another thread would put the span on the wrong track. Moving a guard to another thread does
+/// not compile:
+///
+/// ```compile_fail
+/// let guard = vx_trace::SpanGuard::enter("moved");
+/// std::thread::spawn(move || drop(guard));
+/// ```
 #[derive(Debug)]
 #[must_use = "a span ends when its guard is dropped; bind it to a named variable"]
 pub struct SpanGuard {
     name: &'static str,
     start_ns: u64,
+    /// Makes the guard `!Send` and `!Sync` (zero-sized).
+    _not_send: PhantomData<*const ()>,
 }
 
 impl SpanGuard {
@@ -212,11 +225,8 @@ impl SpanGuard {
     /// is inert.
     #[inline(always)]
     pub fn enter(name: &'static str) -> SpanGuard {
-        if is_enabled() {
-            SpanGuard { name, start_ns: now_ns() }
-        } else {
-            SpanGuard { name, start_ns: INACTIVE }
-        }
+        let start_ns = if is_enabled() { now_ns() } else { INACTIVE };
+        SpanGuard { name, start_ns, _not_send: PhantomData }
     }
 
     /// `true` if this span will be recorded when dropped.

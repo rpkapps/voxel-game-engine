@@ -57,9 +57,13 @@ assert_eq!(v.pointer("/tags/0").and_then(|t| t.as_str()), Some("a"));
   test `f32_round_trip_exhaustive` checks this for all 4,278,190,080 finite `f32` values.
   Its run on 2026-12-15 counted exactly 2 values where the shortest decimal double-rounds:
   ±7.038531e-26 (bits `0x15AE43FD` and `0x95AE43FD`). vx-reflect's exhaustive test lists the
-  same two. The run took 1073 s wall clock and 30 CPU minutes in release mode on the shared
-  4-core machine, which other jobs were using at the same time. `vx-reflect`'s `f32::from_json`
-  also reads the shortest decimal of these two values correctly.
+  same two. The run took 1073 s wall clock in release mode on the shared 4-core machine,
+  which other jobs were using at the same time. An independent re-run during review
+  (2026-12-15, release test binary built from commit 581d990, same machine, partly loaded by
+  other review jobs) passed with the same count of 2 and took 1575 s wall clock; its process
+  had used 48 CPU minutes after 22 minutes, so the CPU time is well above the 30 CPU minutes
+  first reported here, which was not reproduced. `vx-reflect`'s `f32::from_json` also reads
+  the shortest decimal of these two values correctly.
 
 ### Parser
 
@@ -93,6 +97,8 @@ assert_eq!(v.pointer("/tags/0").and_then(|t| t.as_str()), Some("a"));
   `insert`.
 * `remove` and `remove_index` are O(n): they shift entries to keep the order and rebuild the
   index.
+* `retain` is panic-safe: if its predicate panics, the map stays consistent (the index is
+  dropped before the predicate runs and rebuilt afterwards). A unit test checks this.
 * The random hash key affects only lookup speed, never any observable result.
 
 ### Writer
@@ -106,7 +112,7 @@ assert_eq!(v.pointer("/tags/0").and_then(|t| t.as_str()), Some("a"));
   other control characters use `\u00XX` with lowercase hex. With `ascii_only`, the output is
   byte-identical to Python's `json.dumps(..., ensure_ascii=True)` for documents without floats
   (tested).
-* Writing is O(output size).
+* Writing is O(output size), plus O(k log k) per object of k members when `sort_keys` is on.
 
 ### JSON Pointer
 
@@ -125,7 +131,7 @@ thread scheduling.
 
 * **Unit tests (`src/`).** Number formatting edge cases, including the double-rounding
   regression, `Map` behaviour checked against a reference `Vec` model under random operations,
-  `Value` accessors, parser error kinds, locations and paths, writer escapes and error paths,
+  `Map` consistency after a panicking `retain` predicate, `Value` accessors, parser error kinds, locations and paths, writer escapes and error paths,
   pointer edge cases and the `json!` macro.
 * **`tests/suite.rs`.** JSONTestSuite-style cases written for this crate: 95 documents that
   must be accepted, 149 that must be rejected and 18 invalid-byte documents, mostly invalid
@@ -149,7 +155,16 @@ thread scheduling.
   must equal ours byte for byte in three styles: ASCII compact, ASCII indent 2 and raw
   indent 2. A further 400 documents with floats are re-dumped by Python and must parse back to
   identical values. Python also generates 300 documents in five dump styles. We parse them,
-  re-write them, and Python checks that it reads back exactly its original objects.
+  re-write them, and Python checks that it reads back exactly its original objects. Finally,
+  a differential test feeds 60,000 randomly mutated documents (byte edits plus spliced tokens
+  such as lone surrogate escapes, BOMs, invalid UTF-8, `NaN`, `1e400`, leading zeros and
+  comments) to both parsers. Python's `json` is wrapped to apply the same RFC 8259 rules
+  (strict UTF-8, no BOM, no `NaN`/`Infinity`, no duplicate keys, no lone surrogates, `f64`
+  overflow rejected). Every accept/reject verdict must agree and every accepted value must be
+  identical. This is the independent check of the *rejection* decisions; injecting a parser
+  bug (accepting a lone `\udc00` escape, or leading zeros) makes it fail. A one-off run of
+  the same comparison on 997,081 mutated documents during the 2026-12-15 review found no
+  disagreement (103,151 accepted, 893,930 rejected).
 * **Doctests.** The examples in the crate documentation and the `json!` documentation.
 
 ## Known limitations
