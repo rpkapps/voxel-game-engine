@@ -15,7 +15,8 @@
 //! Wall records are *inconclusive* when either run started at 1-minute load > `max_load`
 //! (ADR 0004 §5), *invalid* when recorded with a reduced protocol (unless `allow_reduced`), and
 //! *incomparable* when CPU model, target_cpu or opt-level differ. Icount records are
-//! incomparable across target_cpu values.
+//! incomparable across target_cpu values, and their miss metrics also across iteration counts N
+//! (per-iteration misses of kernels with evolving state depend on N; exact Ir does not).
 //!
 //! The history fence is Q3 + 1.5·IQR (rustc-perf) of the magnitudes of historical relative
 //! changes for the same id and kind: consecutive records of the same arm, plus `|ab.ratio − 1|` of
@@ -328,6 +329,21 @@ fn compare_icount(ctx: &Ctx, b: &Json, c: &Json, out: &mut Vec<Comparison>) {
         if tb != tc {
             cmp.status = Status::Incomparable;
             cmp.notes.push(format!("target_cpu differs: {tb:?} vs {tc:?}"));
+            out.push(cmp);
+            continue;
+        }
+        // Per-iteration misses are measured over the iteration window N..2N, so for kernels whose
+        // state evolves across iterations they depend on N (A/A calibration 0002: 2.1% for the
+        // pointer chase at N = 16 vs 32). Exact Ir does not depend on N.
+        let (nb, nc) = (f(b, &["harness", "iters"]), f(c, &["harness", "iters"]));
+        if metric != "Ir" && nb != nc {
+            cmp.status = Status::Incomparable;
+            let show = |n: Option<f64>| n.map_or_else(|| "missing".to_string(), |v| v.to_string());
+            cmp.notes.push(format!(
+                "iteration count N differs ({} vs {}); pin --icount-iters to compare misses",
+                show(nb),
+                show(nc)
+            ));
             out.push(cmp);
             continue;
         }
@@ -688,6 +704,34 @@ mod tests {
         assert_eq!(missing.new_in_candidate.len(), 1);
         // Misses are reported but not gating by default.
         assert!(!worse.comparisons[1].gating && worse.comparisons[0].gating);
+    }
+
+    #[test]
+    fn icount_misses_are_incomparable_across_iteration_counts() {
+        let with_n = |ir: f64, n: u64| {
+            let text = icount_rec("k", ir, "x86-64-v3").to_compact();
+            json::parse(&text.replacen("\"ir_exact\":true", &format!("\"ir_exact\":true,\"iters\":{n}"), 1))
+                .unwrap()
+        };
+        let cfg = GateConfig { gate_misses: true, ..GateConfig::default() };
+        let rep = compare(&[with_n(1000.0, 16)], &[with_n(1000.0, 32)], &[], &cfg);
+        let st: Vec<(&str, Status)> = rep.comparisons.iter().map(|c| (c.metric.as_str(), c.status)).collect();
+        assert_eq!(
+            st,
+            [
+                ("Ir", Status::Unchanged),
+                ("L1_misses", Status::Incomparable),
+                ("LL_misses", Status::Incomparable)
+            ]
+        );
+        assert!(
+            rep.comparisons[1].notes[0].contains("iteration count N differs (16 vs 32)"),
+            "{:?}",
+            rep.comparisons[1].notes
+        );
+        // Same N: misses are compared.
+        let same = compare(&[with_n(1000.0, 32)], &[with_n(1000.0, 32)], &[], &cfg);
+        assert!(same.comparisons.iter().all(|c| c.status == Status::Unchanged));
     }
 
     #[test]

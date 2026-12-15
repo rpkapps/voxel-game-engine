@@ -79,6 +79,9 @@ key. Rules:
 
 - **icount Ir** regresses when `|cand/base − 1| > max(0.5 %, history fence)`.
 - **icount L1/LL misses** use a 2 % floor and are informational unless `--gate-misses` is given.
+  They are *incomparable* when the two records used different N: per-iteration misses of a
+  kernel whose state evolves between iterations depend on N (the A/A calibration measured 2.1 %
+  for the pointer chase between N = 16 and N = 32). Pin `--icount-iters` for miss baselines.
 - **wall** regresses when the ratio-of-medians bootstrap CI excludes 1 **and** the change is
   greater than `max(3 %, fence)`. A comparison is *inconclusive* when a run started at
   1-minute load > 1.5, *invalid* for reduced-protocol records (unless `--allow-reduced`), and
