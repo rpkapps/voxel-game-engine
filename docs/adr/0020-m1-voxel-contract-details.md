@@ -4,7 +4,7 @@
   gate 5) it may be revised in place, and every revision is listed under "Revision history". At
   the freeze it becomes Accepted, and later changes need a superseding ADR (AGENTS.md rule 5).
   §12's window shape is in force now: it corrects ADR 0019 L5 (see "Supersedes / Related").
-- **Date:** 2026-12-15 (revision 2)
+- **Date:** 2026-12-15 (revision 3)
 - **Decides:** the open details of the M1 contract crates `vx-voxel` and `vx-raycast`, and of
   `vx-lod`'s types (§12):
   - the TODOs left by ADRs 0005, 0006, 0007, 0008 and 0010 and by ARCHITECTURE §5.1, §5.2, §6.2
@@ -12,6 +12,8 @@
   - ADR 0019 L14 and L15 in concrete form.
   - It does **not** decide the `vx-epoch` record and its retention. ADR 0021 does that before
     `vx-epoch` is implemented, and M1 gate 5 waits for both.
+  - It leaves open: ARCHITECTURE §5.1's acoustic LOD rule (ADR 0005, ADR 0016), `GpuDelta` (M3,
+    ADR 0011) and §6.2's nav-repair due-tick rule.
 
 ## Context
 
@@ -43,7 +45,9 @@ Three of the claims it measured matter here:
   did, and every one of those 3,124 boxes contained occupied cells.
 - The i128 and Morton claims of revision 1 hold.
 
-Revision 2 resolves all 18 problems.
+Revision 2 resolves all 18 problems. A second independent review of revision 2, in two lenses,
+found 19 further problems (8 medium, 11 low, none high), each with replacement text, and
+confirmed revision 2's traversal rule and AADF upkeep by experiment. Revision 3 resolves them.
 
 ## Options considered
 
@@ -123,15 +127,19 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
   - Index j sits in word `j * w / 32`, at bit `(j * w) % 32` counted from the least significant
     bit. There is one index per occupied voxel, in rank (N2) order.
   - All padding, unused bits of the last index word and reserved fields are 0.
-- **Validation.** Decoders reject:
+- **Validation.** A decoder accepts a payload **iff it is the canonical encoding of the content it
+  decodes to**. A test decodes, re-encodes and compares bytes. In particular it rejects:
   - codes 6 and 7;
-  - non-zero reserved bits, or `has_sdf = 1`;
+  - non-zero reserved bits, `has_sdf = 1`, non-zero palette padding, or non-zero bits after the
+    last index;
   - `palette_len = 0` with a code other than 5;
-  - code 5 with a non-zero `palette_len`, or with at most 255 distinct materials;
-  - an index pointing past the palette;
-  - a palette that is not strictly ascending, or that contains 0;
-  - a width larger than needed;
-  - a `full` brick with an empty voxel;
+  - code 5 with a non-zero `palette_len`, or with at most 255 distinct non-zero materials;
+  - a code other than the smallest width that addresses `palette_len` entries (narrower or
+    wider);
+  - a palette that is not strictly ascending, contains 0, or has an entry no index uses;
+  - an index past the palette; in code 5, index 0 for an occupied voxel;
+  - `full = 0` with `occ` all zero or all ones;
+  - `full = 1` with one distinct material (that brick is inline uniform, §4);
   - wrong lengths.
 - **Canonical encoding.** Equal brick contents encode to identical bytes.
 - **Empty, uniform and full.**
@@ -170,8 +178,24 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
      - Otherwise: the payload's granule offset from the blob start, plus `brick_ref_base`.
   4. `brick_id: [u32; P]`, the side array (ADR 0019 L14), in the same order.
   5. Zero padding to 16 bytes, then the payloads in N2 rank order, each zero-padded to 16 bytes.
-  - `edit_version` starts at 0 and increments once per apply that changes the chunk, wrapping. It
-    is not part of `content_hash`.
+  - This contiguous N2 layout is required of serialised blobs (standalone and on disk). In a GPU
+    pool, payloads written by per-brick copy-on-write (ADR 0006 §2) may lie outside the blob until
+    repack; `brick_ref` is then the payload's absolute granule offset. Readers, including the
+    `vx-raycast` view trait, resolve payloads through `brick_ref`, never by slicing the blob.
+  - `edit_version` is 0 in a node written by the world builder and increments once per apply
+    whose net diff touches the chunk, wrapping. A node created by an apply (from Empty or
+    Uniform) has `edit_version` 1 after that apply. (ChunkKey, `edit_version`) is not unique
+    across a Node → Empty → Node sequence, and consumers must not assume it is. It is not part of
+    `content_hash`.
+  - A blob decoder also rejects:
+    - a `full_brick_mask` bit that does not equal "all 512 voxels non-empty", or that lies outside
+      `nonempty_brick_mask`;
+    - an inline `brick_ref` with material 0 or bits 16–30 set, or for a brick that is not full
+      single-material; a payload `brick_ref` for a full single-material brick;
+    - payload offsets that are not the contiguous, N2-ordered, 16-byte-aligned sequence above
+      (serialised blobs);
+    - non-zero header reserved bits or padding;
+    - a `brick_id` equal to `u32::MAX`, or repeated.
   - ADR 0005's `uniform_mat` field in the node is dropped: uniform chunks are entries.
 - **Representation rules.** Representation is canonical *at build*; after edits it depends on
   history. `content_hash` (§8) is defined so that the two representations hash alike.
@@ -179,10 +203,19 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     chunk Empty, a chunk that is all non-empty in one material Uniform, and anything else a Node.
   - Edits convert Uniform to Node when anything in the chunk changes. Bricks keep ids B + i.
   - A Node whose last non-empty brick empties becomes Empty, in the same apply.
-  - Edits never turn a Node into Uniform.
+  - Edits never turn a Node into Uniform, and **edits never create a Uniform entry**. A chunk that
+    is Empty at the start of an apply and non-empty at its end becomes a Node whatever its
+    content, and its bricks get single ids from the commit pass (§6). Only the world builder
+    writes Uniform entries.
 - **World extent (M1).**
   - The M1 `VoxelWorld` lives in `vx-voxel`. It covers a fixed, chunk-aligned LOD-0 extent given at
     creation, with a dense table of chunk entries.
+  - The extent is at most 2¹⁵ voxels (512 chunks) per axis; creation rejects anything larger.
+    §11's exactness precondition depends on this limit.
+  - **In M1, `VoxelWorld` stores LOD 0 only.** Every key it creates, reports, gives an id to or
+    hashes has `lod = 0`, and `brick(key)` with `lod > 0` is rejected. §9 is a pure function over
+    8 children. Storing LOD > 0 bricks, their ids and their updates (ADR 0010 §3 derived work)
+    comes with `vx-world` (M2), by revising or superseding this ADR.
   - Voxels outside the extent read as empty, edits do not change them, and rays do not test them
     (§11).
   - `vx-world` (M2) builds its streamed, toroidal store on the same entry and blob layouts.
@@ -212,13 +245,15 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
   - A chunk that became **Empty**: recompute every Empty entry within ±15 of it, and the chunk
     itself.
 - **Cost.** Slab emptiness tests use a summed-area table (3-D prefix counts) over chunk occupancy,
-  or another O(1)-per-test method. The upkeep reports a work meter (slab tests, entries
-  recomputed) through `vx-trace` (ADR 0010 §3: derived work is metered).
+  or another O(1)-per-test method. The apply result carries a work meter: slab tests, entries
+  recomputed, and summed-area cells rebuilt or updated, if any. `vx-voxel` depends on `vx-core`
+  only, so `vx-world` (M2) records the meter through `vx-trace` (ADR 0010 §3: derived work is
+  metered).
 
 ### 6. `BrickId` and generation (ADR 0006 §1, ADR 0019 L14)
 
 - `BrickId(u32)`, with `u32::MAX` invalid.
-- **Every non-empty brick has an id**, at every LOD:
+- **Every non-empty brick has an id** (at LOD 0 in M1, §4):
   - in a Node, it is in the side array;
   - in a Uniform chunk, it is B + N2 index.
 - **The world builder** allocates ids for chunks in Morton order, and within a Node for bricks in
@@ -252,11 +287,16 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     - else if `u·w ≥ |w|²`: `|q − b|² ≤ r²`;
     - else: `|u|²·|w|² − (u·w)² ≤ r²·|w|²`;
   - all of it computed in i128.
-- **Validation.** Done when an op is created:
-  - `r ≥ 0`;
-  - radius and per-axis extent at most 2²⁰ voxels;
-  - the AABB fits in i32 voxels.
-  - With these limits, |u|·|w| terms stay below 2¹¹⁸ (the review recomputed 2^117.2).
+- **Membership is evaluated only for voxels inside the op's clipped AABB.** Every voxel outside
+  it is outside the shape (the AABB formulas below guarantee this), and a reference
+  implementation evaluates the same voxels.
+- **Validation**, done in i128 when an op is created:
+  - `0 ≤ r ≤ 2²⁸` (2²⁰ voxels in Q8);
+  - capsule: `|b_i − a_i| ≤ 2²⁸` on each axis;
+  - box: `max_i − min_i ≤ 2²⁰` on each axis;
+  - the unclipped AABB fits in i32.
+  - For voxels in the AABB, `|u_i| ≤ 2²⁹ + 256` and `|w_i| ≤ 2²⁸`, so `|u|²·|w|²` and `(u·w)²`
+    stay below 2^117.2 and `r²·|w|²` below 2^113.6, far inside i128 [review revisions 1 and 2].
 - **Voxel AABB** (inclusive), with `ceil_div` and `floor_div` as Euclidean-style integer division
   on i64:
   - sphere: `lo = ceil_div(c − r − 128, 256)`, `hi = floor_div(c + r − 128, 256)` per axis;
@@ -299,21 +339,36 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     to a changed brick and the changed brick has a voxel that changed occupancy in the face layer
     next to it. This is the conservative rule.
   - BCG nodes are derived from `changed` by `vx-struct` (M4).
-- **`PresentationDelta`** is presentation-only and opaque, with no public fields.
-  - It holds the same changed bricks, each with its id, new generation and `block_mask`; the
-    retired (key, id) pairs; the allocated ids; and `exposure_changed` with ids. Every list is
-    Morton-sorted by key.
-  - Its parts are reachable only through an accessor documented "for `vx-epoch` only". A
-    crate-graph test (ADR 0003) checks that `vx-sim` does not call it.
+- **`PresentationDelta`** is presentation-only and opaque, with no public fields. It holds these
+  lists, each Morton-sorted by key:
+  - `changed`: every changed brick that is non-empty at the end of the apply, as (key, id,
+    generation after the apply, `block_mask`);
+  - `retired`: (key, id) for every brick non-empty at the start and empty at the end. These are
+    not in `changed`;
+  - `allocated`: (key, id) for every brick empty at the start and non-empty at the end. These are
+    also in `changed`, with the generation set by the allocation;
+  - `exposure_changed`: (key, id);
+  - `changed_entries`: every `ChunkKey` whose 8-byte entry differs between the start and the end
+    of the apply (kind changes and AADF nibbles rewritten by §5).
+  - Its parts are reachable only through an accessor documented "for `vx-epoch` only". Rust
+    visibility cannot restrict a `pub fn` to one crate, and a crate-graph test cannot see calls,
+    so a **source-scan test** enforces it: it fails if any file under `crates/vx-sim`,
+    `vx-world`, `vx-struct`, `vx-rigid`, `vx-fields` or `vx-nav` names the accessor. The test
+    lives in `vx-voxel` until `vx-test` exists (M2).
 - **`BrickView`** (§10) exposes no id, generation, offset or allocation data.
 - **`content_hash()`** is the XXH64 `StableHasher` of `vx_core` over a logical stream. Different
   edit histories that reach the same content hash alike; a test checks this.
   - The stream visits every chunk that is not all-empty, in Morton order.
-  - For each chunk it writes `lod` (u8), `x`, `y`, `z` (i32 LE), then the logical
-    `nonempty_brick_mask` and `full_brick_mask`.
+  - For each chunk it writes `lod` as one byte, then `x`, `y`, `z` as i32 LE (13 bytes), then
+    `nonempty_brick_mask` and `full_brick_mask` as 8 u64 LE words each (word i holds N2 indices
+    64i..64i+63, index j at bit j mod 64).
   - Then, for each non-empty brick in N2 rank order:
-    - tag 1 and the `u16` material if the brick is uniform;
-    - otherwise tag 2, a `u32` length and the canonical payload bytes.
+    - the byte 0x01 and the material as u16 LE if the brick is uniform;
+    - otherwise the byte 0x02, the payload length in bytes as u32 LE, and the §3 payload bytes
+      without §4's granule padding.
+  - Tags are single bytes, and nothing else is written. Bytes go through `StableHasher::write`
+    as one stream (never `write_usize`). A golden test pins the digest of a fixed two-chunk
+    world.
   - A Uniform chunk hashes exactly like a Node of 512 uniform bricks of its material.
   - Offsets, `brick_ref_base`, `edit_version`, node references, ids, generations and AADF data are
     excluded.
@@ -323,13 +378,18 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
 - A parent voxel is occupied iff at least 2 of its 8 children are non-empty.
 - Its material is the most frequent material among the non-empty children; **a tie goes to the
   smallest `MaterialId`**. The tie rule is new; 01 gives none.
+- In M1 this is a pure function in `vx-voxel` over the 8 children, tested exhaustively over the
+  2⁸ occupancy patterns with materials from {1, 2, 3} against a naive reference.
 
 ### 10. Queries
 
 - `VoxelQuery` provides:
   - `material(p)`;
   - `brick(key) -> BrickView` (Empty, Uniform or Mixed: occupancy and material access only);
-  - `overlap(aabb, filter) -> OverlapSummary`, with exact per-material counts.
+  - `overlap(aabb: IAabb { min: IVec3, max: IVec3 }, filter) -> OverlapSummary { counts:
+    Vec<(MaterialId, u64)> }`: `min` inclusive and `max` exclusive, as `Box`; per-material counts
+    of non-empty voxels in the box whose material passes `filter`, sorted by material, zero
+    entries omitted. Voxels outside the extent are empty.
 - Ray casting is provided by `vx-raycast` (§11). It is not a `VoxelQuery` method (this amends
   ARCHITECTURE §5.1).
 
@@ -339,13 +399,19 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
 
 - The origin is `cell + frac`.
 - Each `frac` component is finite and in [0, 1). A subnormal is flushed to +0.0.
-- Each `dir` component is finite, with |d| ≤ 1. It need not be normalised.
+- Each `dir` component is finite, with |d| ≤ 1. It need not be normalised. A subnormal component
+  is flushed to +0.0 at validation, like `frac`, so the guard maps it to +1e-8 both here and on a
+  GPU that flushes subnormals (which may read a negative subnormal as −0.0; the guard maps that
+  to +1e-8 too).
 - `t` is the ray parameter: point = origin + t·dir, in voxels. With a unit `dir`, t is a
   distance in voxels.
 - A query is `cast(ray, t_max)`, where `t_max` is a non-negative f32 and may be +∞.
 - `cell` lies within 2²³ voxels of the extent on every axis. M1 extents are at most 2¹⁵ voxels
-  per axis, so every `n − cell` a query evaluates is below 2²⁴ in magnitude and converts to f32
-  exactly. A ray that breaks this precondition is rejected, not traced.
+  per axis (§4), so every `n − cell` a query evaluates (with the clamp in Skips step 4) is at
+  most 2²³ + 2¹⁵ + 1 < 2²⁴ in magnitude and converts to f32 exactly.
+- `cast` validates every field and returns an error, never a traced result, when `frac` is
+  outside [0, 1) or not finite, `dir` is not finite or has |d| > 1, `t_max` is NaN or negative,
+  or `cell` is more than 2²³ from the extent. `frac = 1.0` is not normalised.
 
 **Arithmetic** (f32, normative, no `mul_add`, no other operation order):
 
@@ -359,7 +425,11 @@ argmin(tx,ty,tz) = if tx <= ty && tx <= tz { X } else if ty <= tz { Y } else { Z
 ```
 
 - −0.0 maps to +1e-8, as in c-eng E4's `select(-1e-8, 1e-8, d >= 0.0)`.
-- `cross(a, n)` is monotone non-decreasing in n for either sign of `inv[a]` [review, revision 1].
+- `cross(a, n)` is monotone non-decreasing **along the ray**: in k for
+  `n = bound(a, cell[a] + step[a]·k)`, k = 0, 1, 2, … (non-decreasing in n when step > 0,
+  non-increasing in n when step < 0). It is not strict: at |n − cell| ≥ 2²³ consecutive
+  crossings can be equal, and the merge then takes them in boundary order. Code must not assume
+  strictly increasing t on one axis [review, revision 2].
 
 **Canonical sequence** (the reference, mode **V**):
 
@@ -387,12 +457,14 @@ empty:
    b-boundary whose event `(cross(b, n), b)` sorts **lexicographically before** `(t*, a*)`. A
    floor estimate is corrected with `cross` itself. Neither floor(o + d·t*) nor a count of
    t ≤ t* may be used: the review measured both against the canonical sequence and both
-   mismatch.
+   mismatch. Counting on axis b stops at the first b-boundary that leaves the extent; a count
+   that reaches it means the ray has left the extent moving away, which is a Miss, as in mode V.
 5. Set `t_entry = t*` and `face = 2a* + (step[a*] < 0)`.
 
 **Entry into the extent.** For an origin outside the extent, the first tested voxel is the
 canonical sequence's first voxel inside the extent. An implementation may compute it with the
-same lexicographic counting (entering events), and must match mode V.
+same lexicographic counting (entering events), clamped as in Skips step 4, and must match
+mode V.
 
 **Hit record.** `VoxelHit { voxel: IVec3, face: u8, t: f32 }`. Rays take no material filter in M1:
 every non-empty voxel stops them.
@@ -410,9 +482,17 @@ every non-empty voxel stops them.
 
 - Each mode counts steps, following the prototype's counting convention, which `vx-raycast`'s
   README documents.
-- **Mode V against an f64 oracle:** the oracle computes the exact crossing order in f64. It
-  accepts either order where two crossings are within an ulp-scaled ε of each other (c-eng E4).
-  Mismatches are allowed only at such oracle ties.
+- **Mode V against an f64 oracle** (c-eng E4, whose f64 trace applies the same guard). The
+  oracle traces the **guarded** ray:
+  - `g[a] = guard(dir[a])` widened to f64; step, start voxel, extent and Miss rules as in mode V;
+  - crossings `((n − cell[a]) as f64 − frac[a] as f64) / g[a]`;
+  - a decision is an oracle tie when the two smallest candidate crossings differ by at most
+    ε = 2⁻²⁰·max(|t|, 1). A ray is tied if any decision before its hit is tied.
+  - Mode V may differ from the oracle in voxel or face only on tied rays.
+  - The guard is part of the reference geometry: an axis with |d| < 1e-8 crosses a boundary
+    every 1e8 units of t, so an axis-aligned ray whose `frac` lies within t·1e-8 of a boundary
+    crosses it in every mode and in the oracle. An unguarded oracle mismatched 35,368 of 200,000
+    such rays away from ties [review, revision 2].
 - **Scope:** a single LOD over the M1 extent. Clipmap-ring traversal (ADR 0007 §1) comes with M2
   and M3.
 
@@ -424,28 +504,39 @@ every non-empty voxel stops them.
   - `window_shape` (Full | Annular) and `hysteresis_chunks: u32`.
   - These are presentation parameters, so floats are allowed.
   - Hand-off distance uses 01/05's convention: `θ = vfov / res_y` and `d_k = s_k / (q·θ)`, with
-    `s_k = 0.025·2ᵏ m`.
+    `s_k = 0.025·2ᵏ m`. A LOD-k voxel spans q pixels at `d_k`; LOD k is used from `d_k` out to
+    `d_{k+1}`, and LOD 0 also covers [0, `d_0`] (05 §4.1).
   - vfov 60°, res_y 1440 and q = 2 / 1 / 0.5 give d₀ = 17.2 / 34.4 / 68.8 m (ADR 0007).
+  - **M1 freezes `Full` only.** `LodPolicy` validation rejects `Annular` until an ADR defines it
+    (05 §4.1's LOW option, under which a ring stores only its annulus and parents are not
+    resident under finer rings).
   - Tier presets are provisional until the M8 ADR.
-- **Rings.** Ring k uses LOD-k chunk coordinates.
-  - Rings are nested: the region of ring k + 1 covers the region of ring k.
-  - Ring k reaches at least `d_{k+1}`.
-  - Toroidal slot = Euclidean remainder of the chunk coordinate by the ring size per axis.
-  - A ring's centre moves only when the focus position is more than `hysteresis_chunks` away
-    from it.
+- **Rings** (presentation; they follow the view, never the `FocusPoint` list):
+  - Ring k is the cube of LOD-k chunk coordinates `[c_k − R, c_k + R]³`, with
+    `R = ceil(d_{k+1} / (1.6 m · 2ᵏ)) + h + 1` and `h = hysteresis_chunks`. The LOD-k chunk
+    side is 1.6 m · 2ᵏ, and `d_{k+1} / (1.6 m · 2ᵏ)` is the same at every k, so R is too. The
+    + 1 is one chunk of margin for the dithered transition band (01 §6.5).
+  - `c_k` follows the presentation view position (the camera). It moves to the view's LOD-k
+    chunk when the Chebyshev distance between them exceeds h. Every point within `d_{k+1}` of
+    the view then lies in ring k. Centres update coarse to fine within one update.
+  - Rings nest (ring k + 1's region covers ring k's) iff `R ≥ 3h + 1`; `LodPolicy` validation
+    checks it. No chunk is requested before its parent.
+  - Toroidal slot = `rem_euclid(chunk, 2R + 1)` per axis.
   - Entering and leaving sets are computed as O(Δ) slabs, and a test checks them against a naive
     set difference.
-  - A level is never requested before its parent.
-  - `vx-lod`'s README documents the exact extents.
 - **Focus points:** `FocusPoint { id: u64, pos: IVec3 }`, kept sorted by id. Distances are exact
-  squared i64.
+  squared Euclidean distances computed in i128; they never wrap.
 - **Simulation window** (ADR 0007 §4, ADR 0019 L5):
-  - `SimWindow { shape: Square | Circle, half_width_vox: u32 }`;
-  - the default profile uses **Square, side 96 m**: half-width 48 m = 1,920 voxels around each
-    focus point. 05 §4.6 uses 96 m as the side of a square: 96² m² × 1,600 columns/m² gives its
-    140–250 MB.
-  - Membership tests are exact. The chunks of the union of windows are enumerated in Morton
-    order (§1).
+  - `SimWindow { shape: Square | Circle, half_width_vox: u32 }`. It is a **column window** over
+    the world's whole vertical extent, as 05 §4.6 sizes it in columns.
+  - Membership is integer and inclusive. With Δ = p − f in i64: Square iff |Δx| ≤ hw and
+    |Δz| ≤ hw; Circle iff Δx² + Δz² ≤ hw² (in i128).
+  - The default profile uses **Square, half-width 1,920 voxels** around each focus point, so the
+    side is 2 · 1,920 + 1 = 3,841 voxels = 96.025 m. 05 §4.6 uses 96 m as the side of a square:
+    96² m² × 1,600 columns/m² × 9.5–16.9 B/column gives its 140–250 MB.
+  - A chunk belongs to the union of windows iff its voxel AABB intersects some focus point's
+    window, tested exactly by clamping f into the AABB. The union is listed once per chunk,
+    sorted by `ChunkKey` in Morton order (§1).
 
 ## Consequences
 
@@ -492,10 +583,16 @@ every non-empty voxel stops them.
 - **`vx-voxel`:**
   - exhaustive N2 tests;
   - Morton order against `u128`;
-  - codec round trips with 1, 2, 3, 15, 16, 17, 255, 256 and 512 distinct materials;
-  - decoder rejection tests;
+  - codec round trips against golden byte strings written by hand from §3, at every width
+    boundary: 1, 2, 3, 4, 5, 16, 17, 255, 256 and 512 distinct materials, each full and not full
+    where possible, plus a not-full brick with one material;
+  - one decoder rejection test per §3 and §4 rejection rule, and a decode → re-encode → compare
+    test on random payloads;
   - canonical bytes;
   - blob round trip;
+  - the `content_hash` golden digest of a fixed two-chunk world;
+  - the §9 LOD rule, exhaustively;
+  - the `PresentationDelta` source-scan test (§8);
   - the AADF golden test against a port of `aadf_build`;
   - incremental AADF equal to a full rebuild;
   - commit-pass ids invariant under chunk-order permutation;
@@ -504,11 +601,16 @@ every non-empty voxel stops them.
   - history-independence of `content_hash`.
 - **`vx-raycast`:**
   - every mode equal to mode V on 2²⁰ rays per view on every fixture, plus the adversarial
-    set: integer and half-integer origins, axis-aligned and 45° directions, −0.0 components,
-    origins on boundaries, and origins outside the extent;
-  - mode V against the f64 oracle, with mismatches only at ties.
-- **`vx-lod`:** hand-off values, ring nesting and coverage, toroidal addressing, O(Δ) deltas
-  against a naive difference, hysteresis, and window membership.
+    set: integer and half-integer origins, axis-aligned and 45° directions, ±0.0 and ±subnormal
+    components, components below 1e-8, `frac` near 1, origins on boundaries, origins outside the
+    extent (up to 2²³ away), and `t_max` of 0, finite and +∞;
+  - rejection of every invalid `cast` input listed in §11;
+  - mode V against the guarded f64 oracle, with mismatches only on tied rays.
+- **`vx-lod`:** hand-off values; ring extents, the `R ≥ 3h + 1` nesting check and coverage of
+  every point within `d_{k+1}` of the view; rejection of `Annular`; toroidal addressing; O(Δ)
+  deltas against a naive difference; hysteresis; window membership (inclusive bounds, column
+  window, chunk intersection) against brute force; i128 focus distances at extreme
+  coordinates.
 - An independent reviewer checks each crate against this ADR (AGENTS.md rule 8).
 
 ## Supersedes / Related
@@ -526,6 +628,8 @@ in force now:
 | ADR 0010 §1 | M1's op set has no fragment variants; BCG nodes are derived in `vx-struct`; counts are net |
 | ADR 0007 §4, ADR 0019 L5 | the default window is a square of side 96 m (±48 m), not a 96 m radius; in force now |
 | ARCHITECTURE §5.1 | `raycast` leaves `VoxelQuery`; the M1 `VoxelWorld` lives in `vx-voxel` |
+| ADR 0007 §1 | `Annular` is rejected until an ADR defines it; ring extents, centre rule and nesting condition are fixed |
+| SYN §6 M1 gates 2 and 4, ADR 0008 Verification | M1 uses W-RUB-M1 (no DS4 debris) for W-RUB; B-AADF-1's B-ISA instructions per step move to M3 with B-FMT-1 |
 
 Related: 0002, 0003, 0019 (L14, L15), 0021 (to come).
 
@@ -550,3 +654,18 @@ Related: 0002, 0003, 0019 (L14, L15), 0021 (to come).
   - the hit record;
   - `PresentationDelta` encapsulation;
   - reserved kind 3.
+- **Revision 3 (2026-12-15).** Resolves the 19 findings of the second independent review (two
+  lenses, both "sound with fixes"; it confirmed the revision 2 traversal rule exactly on about
+  307,000 rays and the AADF upkeep on 1,440 batches, with negative controls failing):
+  - §3: the decoder accepts only canonical encodings; the rejection list is complete;
+  - §4: blob-level validation; `brick_ref` under copy-on-write; `edit_version` of created nodes;
+    edits never create Uniform entries; the 2¹⁵ extent cap; M1 stores LOD 0 only;
+  - §7: membership only inside the clipped AABB; validation limits in i128;
+  - §8: `PresentationDelta`'s lists, including retired bricks and changed entries; a source-scan
+    test replaces the unworkable crate-graph test; the `content_hash` byte stream is pinned;
+  - §9 and §10: the LOD rule's test; `overlap`'s types;
+  - §11: subnormal directions flushed; full input validation; monotonicity stated along the ray;
+    counts clamped to the extent; the oracle traces the guarded ray;
+  - §12: `Annular` rejected in M1; ring extents, centre and nesting; column-window membership;
+    i128 focus distances;
+  - the "Decides" line, the amendments table and the Verification list.
