@@ -11,6 +11,8 @@
   [EST]/[ESTIMATE]. **Nothing in the engine has been measured yet.**
 - **TODO** marks anything the sources do not yet specify. Each TODO names the ADR or benchmark
   that must close it.
+- **Lead rulings on the open items** (L1–L30) are in
+  [ADR 0019](adr/0019-lead-rulings-on-open-items.md); the statements below follow them.
 
 **Lead-architect rulings** (ADR 0001), binding on everything below:
 
@@ -174,7 +176,7 @@ Legend:
 | L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies, resolve, TAAU, post, debug views | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 | not started |
 | L2 pres | vx-audio-synth | Modal/FEM/BEM tables, contact, statistical surfaces, ensemble | vx-core, vx-material, vx-epoch, vx-wav | — | 4 | M6 | not started |
 | L2 pres | vx-audio-prop | Air graph, Eyring, FDN, HRTF | vx-core, vx-space, vx-epoch, vx-material | — | 4 | M6 | not started |
-| L2 pres | vx-audio-out | ALSA (dlopen), WASAPI, CoreAudio; constant-latency scheduler | vx-core | TODO: c-aud §8.7 names `windows-sys` (WASAPI) and `cpal` behind a feature for early listening; `windows-sys` is not in DEPENDENCIES.md, and `cpal` is only in its Rejected table ("kept only as a possible optional backend") | 4 | M6 | not started |
+| L2 pres | vx-audio-out | ALSA (dlopen), WASAPI, CoreAudio; constant-latency scheduler | vx-core | `windows-sys` (WASAPI), Planned in DEPENDENCIES.md (ADR 0016, ADR 0019 L23); `cpal` stays rejected except as a possible optional, feature-gated backend (c-aud §8.7) | 4 | M6 | not started |
 | L2 pres | vx-audio | Mixer and LOD | vx-audio-synth, vx-audio-prop, vx-audio-out, vx-epoch, vx-jobs | — | 4 | M6 | not started |
 | L3 | vx-platform | winit adapter | vx-core | winit 0.30 | — | — | not started |
 | L3 | vx-ctl | VXP server | vx-json, vx-reflect, vx-trace | — | 5 | M7 | not started |
@@ -187,7 +189,10 @@ Legend:
 
 External dependency evidence:
 
-- glam is the only approved crate in `docs/DEPENDENCIES.md`. wgpu, winit and zstd still need entries.
+- glam is the only Accepted crate in `docs/DEPENDENCIES.md`. wgpu (ADR 0011), winit (ADR 0003),
+  zstd (ADR 0017) and `windows-sys` (ADR 0016) are listed there as Planned (ADR 0019 L23); each
+  becomes Accepted only in the commit that adds it to a `Cargo.toml`, with its measured clean-build
+  cost.
 - wgpu + glam pulls 83 crates on Linux; adding winit makes 150 [MEAS c-eng E5].
 - The wgpu closure takes 240–268 CPU-s for a clean dev build [MEAS c-eng E5].
 - zstd 0.14.5: 4 crates (10 with build dependencies), 5.3 s clean debug [MEAS r06].
@@ -227,7 +232,9 @@ External dependency evidence:
 - The journal records input `Command`s, not derived `EditOp`s (c-dest F7;
   [ADR 0017](adr/0017-persistence-seed-journal-checkpoints.md)).
 - Threads (06 §6.3): one main/sim thread; W = available cores − 2 workers; one low-priority
-  background queue; one real-time audio thread. The worker formula is disputed (§11 item 1).
+  background queue; one real-time audio thread. The main/sim thread executes tick jobs alongside
+  the workers: `vx-jobs` lets the submitting thread help execute its batch until it completes
+  (ADR 0019 L6).
 
 **Latency contracts** [ALLOC SYN §5.1]:
 
@@ -237,9 +244,9 @@ External dependency evidence:
 | Local edit → visible | in epoch N+1, on screen at the next frame: ≤ 2 frames at 60 Hz | DE-3 |
 | Detach after damage | ≤ 1 tick after the admitting slice (L0) | DE-5 (i) |
 | Structural collapse after damage | a latency class in ticks per `SimProfile`, N_L2 = TODO (ADR 0012) | DE-5 (ii) |
-| Bulk edit | fully applied within K ticks, deterministic and recorded; K = TODO (ADR 0010) | DE-7 |
+| Bulk edit | fully applied within K ticks, deterministic and recorded; K = TODO (B-EDIT-SLICE; ADR 0010). ≤ 64 k bricks converge within ≤ 30 ticks of admission, counting every slice (ADR 0019 L13) | DE-3, DE-7 |
 | Far edit | lands at due tick t + k; k from a deterministic work estimate (ADR 0010 §4) | DT-7 |
-| Audio | constant ≤ 2 audio buffers after its epoch; onset = t_event·fs + L_sched, L_sched = 1 tick + 1 quantum ≈ 19.3 ms (c-aud §8.5) | AU-6 |
+| Audio | constant ≤ 2 audio buffers after its epoch; onset = t_event·fs + L_sched, L_sched = 1 tick + 1 quantum ≈ 19.3 ms (c-aud §8.5); the quantum is 128 frames (ADR 0019 L10) | AU-6 |
 | Audio propagation parameters | one tick plus smoothing, ≈ 60–130 ms (09 §4.2) | — |
 
 ---
@@ -291,19 +298,26 @@ u32 flags | lod:4 | uniform_mat:16;  u32 brick_ref_base;  u32 edit_version;  u32
 [u32; popcount] brick_ref: bit31 = uniform -> material in low 16 bits; else payload offset (16 B units)
 ```
 
-- A chunk entry is one of: empty, with a Chebyshev distance d of 0–15 chunks; uniform; or a pointer.
+- A chunk entry is one of: empty with distance data; uniform; or a pointer. 01's empty form holds
+  one Chebyshev distance d of 0–15 chunks. ADR 0019 L15: the entry stays **8 bytes**, and its
+  empty form holds six per-direction chunk distances (+x, −x, +y, −y, +z, −z) of 4 bits each,
+  capped at 15 (24 bits), beside the kind tag.
 - Top level: a GPU toroidal table of 8-byte chunk entries per LOD, and a CPU
   `BTreeMap<ChunkKey (Morton), ChunkSlot>`.
 - O1 default B adds a chunk-level AADF. The sector AADF sits behind a format flag
-  ([ADR 0008](adr/0008-traversal-acceleration.md)). **TODO:** the bit layout of the chunk AADF
-  (ADR 0005/0008).
-- `BrickId` placement is **Proposed** (ADR 0006 §1): a per-chunk side array parallel to `brick_ref`.
+  ([ADR 0008](adr/0008-traversal-acceleration.md)). **TODO (M1, `vx-voxel`; ADR 0019 L15):** the
+  exact bit layout, documented here, with round-trip tests for every kind and the CPU traversal
+  twin tested against a brute-force reference.
+- `BrickId` placement is **Proposed** (ADR 0006 §1): a per-chunk side array parallel to `brick_ref`,
+  confirmed for the M1 implementation by ADR 0019 L14 (B-ID-1 and B-COW-1 can still overturn it
+  through a new ADR).
   Generation and `light_page` live in dense arrays indexed by `BrickId`, and none of them moves on
   repack.
   - c-gpu F2 proposed the payload header instead (+4 B). ADR 0006 rejects it because uniform
     bricks have no payload.
   - c-dest F2 proposed (LOD, toroidal coordinate) identity.
-  - Lead confirmation is pending.
+  - The dirty-set definition is c-dest's: edited bricks plus exposure neighbours, with a
+    per-4³-block mask (ADR 0019 L14).
 
 **Interfaces (01 §6.12)**
 
@@ -384,7 +398,8 @@ pub struct LodPolicy { internal_res, vfov, px_per_voxel_at_handoff, window_shape
     7.8 / 23.4 / 31.2 m. World-VRAM budgets differ by 3.8× / 1.85× / 3.5× [EST c-gpu M5].
   - 02's presets use LOD0 ±24 / ±32 / ±48 m. 05's simulation windows of 96 / 128 / 192 m are
     capacities only.
-  - The default simulation window for the flagship game is not chosen.
+  - The default `SimProfile` window is 05's LOW figure, 96 m (ADR 0019 L5). L5 calls it a radius;
+    05 §4.6 uses it as the side of a square (±48 m). The shape is open (§11 item 7).
 
 ### 5.3 `vx-epoch`: the presentation epoch
 
@@ -465,17 +480,19 @@ end of M1); table values hot-reload from JSON.
 
 - Holds every budget that changes simulation results, in **work units**.
 - Stored in the save and replay header and in `TickInput` metadata.
-- Default: one profile for all tiers, sized for LOW (D2, R1, c-eng E1). A different profile is an
-  explicit, recorded game setting.
+- Default: one profile for all tiers, sized for LOW capacity (D2, R1, c-eng E1; values in
+  ADR 0019 L5). Until CAL-1 converts LOW core-ms into work units, the LOW-capacity figures are the
+  sizing target. A different profile is an explicit, recorded game setting; the machine never
+  selects it.
 - Overload decisions come only from deterministic work meters, never from time (c-eng E1).
 
 | Field (known) | Source | Value |
 |---|---|---|
-| Edit budget per tick; single-tick admission threshold | D13, ADR 0010 | TODO (ADR 0010) |
-| L2 iteration caps; collapse latency class N_L2; coalescing rule | D28, ADR 0012 | TODO (B-ST-5) |
-| Field sub-steps and active-cell caps (03: fluids 30 Hz on even ticks, granular 30 Hz on odd ticks, fire 15 Hz) | D2, 03 §6.1 | TODO (ADR 0015 / 0013). 03 §4.6 says fire 10 Hz (c-skep L2) |
-| Body cap; fragment-size floor (overload step 1) | PH-4, 03 §6.7 | TODO. Capacities 450 / 900 / 2,300 bodies [EST r03] |
-| Simulation window shape and radius per focus point; field-activity radii | ADR 0007 §4 | TODO |
+| Edit budget per tick; single-tick admission threshold | D13, ADR 0010 | TODO (B-EDIT-SLICE; ADR 0019 L5) |
+| L2 iteration caps; collapse latency class N_L2; coalescing rule | D28, ADR 0012 | L2 quota sized at 1.6 LOW core-ms per tick (03 §6.7; ADR 0019 L5); caps in work units, N_L2 and coalescing TODO (B-ST-5) |
+| Field sub-steps and active-cell caps (03: fluids 30 Hz on even ticks, granular 30 Hz on odd ticks, fire 15 Hz) | D2, 03 §6.1 | Fire 15 Hz, one step every 4th tick (ADR 0019 L9); active-cell caps TODO (ADR 0015 / 0013) |
+| Body cap; fragment-size floor (overload step 1) | PH-4, 03 §6.7 | Body cap 450 (the LOW capacity, ADR 0019 L5; capacities 450 / 900 / 2,300 [EST r03]); fragment-size floor TODO |
+| Simulation window shape and radius per focus point; field-activity radii | ADR 0007 §4 | Window 96 m, 05's LOW figure (ADR 0019 L5; radius or square side is open, §11 item 7); field-activity radii TODO |
 | Fixed-latency quotas and unit costs (due tick = f(work estimate)) | ADR 0010 §4, c-skep M3 | TODO |
 | Bake budget (voxel writes per tick) | 03 §6.1 step 8, O10 | TODO (B-BAKE+) |
 
@@ -548,6 +565,8 @@ pub struct AudioEvent {                 // impact; produced from physics, determ
 - Tier assignment, voice stealing and mode truncation depend only on events, listener state and
   tier configuration, never on measured CPU time. A deadline miss fades to silence and is logged
   as a defect (c-aud §8.5).
+- The render quantum is 128 frames at 48 kHz (09, c-aud §8.5); 07's 256-frame buffers are
+  superseded (ADR 0019 L10).
 - Acoustic geometry is the 10 cm LOD-2 occupancy, read through a read-only snapshot (09 §4.1).
   Propagation runs at 10 / 20 / 30 Hz per tier and publishes a `PropagationFrame` through a triple
   buffer (09 §4.2).
@@ -563,7 +582,6 @@ pub struct AudioEvent {                 // impact; produced from physics, determ
 - `EventId` assignment order.
 - The `SimTime` type.
 - Whether `EventKind` lives in `vx-epoch`.
-- The 128-frame quantum (09, c-aud) vs 07's 256-frame buffers.
 - Patent US 9,937,422 review before the affected propagation code (D32).
 
 ### 6.5 Commands and VXP ([ADR 0018](adr/0018-engine-runtime-jobs-tick-entities-vxp.md); 06 §6.3, §6.5)
@@ -647,7 +665,12 @@ pub enum Command {
   `GALLIUM_OVERRIDE_CPU_CAPS` level and records `driverInfo` in every result (c-eng E11). GX-1 runs
   at `LP_NUM_THREADS` 1 and 4 (07).
 - Icount gates run inline with a single worker and LL pinned (`--LL=33554432,16,64`), with
-  9 / 16 / 32 MiB variants (D8, c-eng E12).
+  9 / 16 / 32 MiB variants (D8, c-eng E12): `--LL=9437184,9,64`, `--LL=16777216,16,64` and
+  `--LL=33554432,16,64` (ADR 0019 L18).
+- Builds use `-C target-cpu=x86-64-v3`, set in `.cargo/config.toml` (ADR 0019 L20).
+- Crates with `unsafe` pass Miri on their unsafe-covering tests before they are "done", using the
+  pinned `nightly-2026-12-01` (`cargo +nightly-2026-12-01 miri test -p <crate>`); builds stay on
+  stable 1.97.0 (ADR 0019 L19).
 
 ---
 
@@ -678,12 +701,16 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 **Unvalidated until CAL-1** publishes the tier conversion factors (c-skep H1).
 
 - Capacity is (cores − 1) × 16.67 × 0.75 with 4 / 8 / 16 cores: 37.5 / 87.5 / 187.5 [ESTIMATE].
-- The capacity formula is disputed (§11 item 1).
+- ADR 0019 L6 settles the formula: C = (W + 1) × 16.67 ms × u = (cores − 1) × 16.67 ms × u, with
+  W = cores − 2 workers plus the main/sim thread executing tick jobs; u = 0.75 until B-PAR-1
+  measures it. The audio real-time thread is outside C.
+- Units (ADR 0019 L7): each tier column is in that tier's reference-CPU core-ms, converted with its
+  CAL-1 factor; `SimProfile` quotas are work units sized in LOW core-ms.
 
 | Subsystem | LOW | MID | HIGH | Source |
 |---|---|---|---|---|
 | Physics, structure, fields (L2 within it: 1.6 / 3.2 / 8) | 8 | 16 | 40 | 03 / 06 [EST] |
-| Audio (synthesis + propagation + render) | 10.8 | 22.5 | 51.7 | c-aud 0.65 / 1.35 / 3.1 cores × 16.67 ms [ESTIMATE from EST c-aud]; 06 had 5.0 / 12.6 / 24.1 |
+| Audio (synthesis + propagation + render) | 10.8 | 22.5 | 51.7 | c-aud 0.65 / 1.35 / 3.1 cores × 16.67 ms [ESTIMATE from EST c-aud], which governs (ADR 0019 L10); 06's 5.0 / 12.6 / 24.1 is superseded. On LOW it fits on the audio real-time thread (10.8 ≤ 12.5 [DERIVED ADR 0019]); whether the sums below count it inside C is open (§11 item 1) |
 | Navigation, animation, gameplay, inspection | 3.0 | 5.5 | 10.5 | 06 §4.4 rows summed |
 | Streaming and generation: target | 8 | 16 | 32 | [ALLOC r06] |
 | **Sum at target** | **29.8** | **60.0** | **134.2** | fits 37.5 / 87.5 / 187.5 |
@@ -693,8 +720,10 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 - **Main thread:** ≤ 4 ms (≤ 3 ms at 120 Hz), PF-3. It does only input, tick orchestration,
   interpolation and submission.
 - **Rule:** if O3 cannot bring generation to its target, generation runs below tick priority and
-  render quality drops. LOW also gets a traversal speed cap, value TODO (ADR 0009). c-gpu E4 found
-  the VSRC new-tile cap saturated at 20 m/s.
+  render quality drops. c-gpu E4 found the VSRC new-tile cap saturated at 20 m/s on LOW. SYN's
+  LOW-only traversal speed cap is excluded by R1 (ADR 0019 L8): ST-1 holds on every tier, LOW may
+  degrade only presentation, and the fallback is a world-wide `SimProfile` speed limit through a
+  new ADR. Re-sizing the new-tile cap stays with B-L14 (M5).
 - **LOW tick critical path (B-TICK, PF-9):** span ≤ 12 ms in LOW units with W = 2; stall = 0; each
   sub-rate solver's per-tick peak ≤ 1.25× its average [ALLOC c-skep H2].
 - **03's per-tier physics split** (core-ms per frame) [EST r03 §6.7]. Under R1 these are capacity
@@ -739,7 +768,7 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 | World near field and journal | 0.6 | 1.5 | 4.0 GB | [ALLOC] |
 | Simulation planes and BCG | 0.4 | 0.8 | 2.0 GB | [ALLOC] |
 | Bodies | 0.1 | 0.3 | 0.8 GB | [ALLOC] |
-| Audio | 0.15 | 0.25 | 0.5 GB | [ALLOC]; c-aud estimates ≈ 50 MB within a 64 MB budget |
+| Audio | 0.15 | 0.25 | 0.5 GB | SYN §5.4's [ALLOC], not allocated to audio (ADR 0019 L10): audio's budget is 64 MB [EST c-aud §8.8: ≈ 50 MB on LOW], and the rest of this row returns to the general RAM budget |
 | Navigation | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Streaming I/O and decompression | 0.10 | 0.2 | 0.4 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Replay ring and inspection | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |

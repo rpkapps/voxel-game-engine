@@ -264,6 +264,17 @@ each one; its ruling (L1–L30) is noted under each item, and the owning ADRs po
     (ACCEPTANCE §7 item 16).
     *Settled: ADR 0019 L24.* Confirmed; they introduce no new numbers.
 
+Found while applying ADR 0019 (open):
+
+22. **Audio inside or outside C.** L6 puts the audio real-time thread outside the tick capacity C
+    and L10 fits LOW's audio on it, but SYN §5.3's sums and ACCEPTANCE PF-4 count audio inside C
+    (ACCEPTANCE §7 item 17).
+23. **Default window shape.** L5 lists the default window as a 96 m radius from 05; 05 §4.6 uses
+    96 m as the side of a square window (±48 m) (ACCEPTANCE §7 item 18; ADR 0007 §4).
+24. **Default segment size vs O13.** L17 makes 128 MiB the default GPU pool segment, while
+    ADR 0011's status line and §7 state O13's in-force default as segments that request the
+    adapter's `max_storage_buffer_binding_size`.
+
 ## Known corrections to SYNTHESIS
 
 SYNTHESIS.md carries an "Errata" note that points to this table and to ADR 0019 (L30); its body
