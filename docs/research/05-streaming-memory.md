@@ -43,8 +43,10 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
      pyramid, journaled.
 
    Disk use scales with how much has been destroyed and built, not with world size. A pristine
-   16 km² world costs 0 bytes beyond the executable. The reference engine bakes everything: 36.6 GB
-   for 3.8 km² [READ].
+   16 km² world costs 0 bytes beyond the executable. By comparison:
+   - the reference engine bakes everything: 36.6 GB for 3.8 km² [READ];
+   - a full bake in our format would be about 5–10 GB/km² at 2.5 cm and 30–60 GB/km² at 1 cm
+     [ESTIMATE, §4.4].
 2. **Generation is deterministic by construction.**
    - Each chunk evaluates every feature that can reach it, in a canonical global order ("gather"
      pattern).
@@ -53,13 +55,13 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
    - Measured: identical output hashes for 1, 2 and 4 threads and for reversed job order, at
      LOD 0 to 3. Chunked LOD0 output matches a monolithic reference generator with **0 mismatches
      in 9,437,184 voxels**, including grass blades that cross chunk borders [MEASURED].
-3. **Coarse LODs are generated directly, not downsampled from LOD0.** Cost per m² falls 5.6 to 7×
-   per level (LOD0 319–347 m²/s per core, LOD3 102k m²/s per core) [MEASURED]. Far rings are
+3. **Coarse LODs are generated directly, not downsampled from LOD0.** Cost per m² falls 5.5 to 8.7×
+   per level (LOD0 318–347 m²/s per core, LOD3 89k–109k m²/s per core) [MEASURED]. Far rings are
    therefore cheap and the far field never needs LOD0.
 4. **LOD0 generation is the bottleneck.** At MID quality a sprint at 8 m/s brings in about
-   1,090 m² of LOD0 per second, which is 3.1–3.5 of this machine's cores with the unoptimised
-   prototype generator [MEASURED + ESTIMATE]. Pure generate-on-demand is not enough on its own.
-   The design therefore adds:
+   1,100 m² of LOD0 per second, which is 3.2–3.5 of this machine's cores with the unoptimised
+   prototype generator. All levels together need 4.3–4.6 cores [MEASURED + ESTIMATE]. Pure
+   generate-on-demand is not enough on its own. The design therefore adds:
    - the cache;
    - velocity prefetch;
    - a speed-adaptive LOD0 radius (N2);
@@ -67,9 +69,14 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
    - lossless hidden-brick deferral (N1).
 5. **N1: lossless hidden-brick deferral.** A brick that is completely full, and whose neighbours
    are full too, is stored as a "procedural-pending" uniform reference. Its materials are
-   generated only when an edit exposes it. Measured on terrain: mixed bricks −53%, chunk bytes
-   −44% (16.9 → 9.5 B per 2.5 cm column), 0 non-solid voxels in 7,336 deferred bricks. This is the
-   reference engine's lossy `collapseHidden`, made lossless by regenerability.
+   generated only when an edit exposes it. Measured on terrain:
+   - mixed bricks −53%;
+   - chunk bytes in RAM and VRAM −44% (16.9 → 9.5 B per 2.5 cm column);
+   - compressed bytes −16%;
+   - generation time unchanged;
+   - 0 non-solid voxels in 7,336 deferred bricks.
+
+   This is the reference engine's lossy `collapseHidden`, made lossless by regenerability.
 6. **GPU memory.**
    - **Allocation unit:** one *chunk blob* (chunk node plus its brick payloads, contiguous).
    - **Allocator:** an O(1) TLSF / OffsetAllocator-style allocator over fixed 128 MiB segments,
@@ -80,11 +87,11 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
 
      | Allocator | Overhead |
      |---|---|
-     | Best-fit chunk blobs (TLSF-class policy) | ⟨BF⟩ |
-     | Power-of-two buddy | 45–46% |
-     | Per-brick slab | 2.4–5.3% |
+     | Best-fit chunk blobs (TLSF-class policy) | 1.5–3.4% (worst moment 6.2%) |
+     | Power-of-two buddy | 44–46% |
+     | Per-brick slab | 1.0–5.6% |
 
-     A reference-style fixed 512 B per brick needs **4.3× the bytes** of B8P chunk blobs
+     A reference-style fixed 512 B per brick needs **4.2–4.3× the bytes** of B8P chunk blobs
      [MEASURED].
 7. **Disk.**
    - Pack files: append-only 64 MiB segments, a footer index, and one seekable compressed frame
@@ -93,16 +100,24 @@ budget-driven clipmap residency manager streams it into a GPU pool that allocate
      path; io_uring is an optional backend for later.
    - The decompressed chunk image is byte-identical to the GPU blob, so there is no transcode
      step.
-8. **Codec.** ⟨CODEC_SUMMARY⟩
+8. **Codec.** zstd level 3 (C libzstd through the `zstd` crate), applied to a stream-split
+   region image with one frame per 256³ region.
+   - On B8P regions of report 01's scenes: ratio 2.9–5.2 on natural content (33 on the synthetic
+     buildings scene), decode 0.6–1.2 GB/s per core [MEASURED].
+   - LZ4 files are 42–72% larger and only 1.1–2.4× faster to decode on this data.
+   - The pure-Rust `ruzstd` decoder is 3.9–5.5× slower.
+   - My order-0 rANS coder loses to zstd on every scene.
+   - **Do not write our own compressor now.**
 9. **Budgets.**
-   - Full rings to 2.2 km of terrain-like content at 2.5 cm need about **0.27 GB (LOW, q = 2),
-     0.95 GB (MID, q = 1) and 3.3 GB (HIGH, q = 0.5)** of VRAM [ESTIMATE from measured bytes per
-     column].
+   - Full clipmap windows to 2.2 km of terrain-like content at 2.5 cm need about **0.37 GB (LOW,
+     q = 2), 1.3 GB (MID, q = 1) and 4.5 GB (HIGH, q = 0.5)** of VRAM, including 10% slack
+     [ESTIMATE from measured bytes per column].
+   - Annular rings would save 25% of the ring bytes, at the cost of 25% more intake.
    - Residency is budget-driven. When the pool is full the manager coarsens the far rings by
      raising q. It never silently drops an edit, which is what the reference engine does when
      its pool is full [READ].
 10. **Bandwidth.** Intake is I = 8v/(q·θ·s₀) LOD-columns per second.
-    - Sprinting at MID that is 3.5 M columns/s ≈ 32 MB/s of chunk images, ⟨DISK_SPRINT⟩ from
+    - Sprinting at MID that is 3.5 M columns/s ≈ 33 MB/s of chunk images, about 7 MB/s from
       disk.
     - At 1 cm voxels intake rises 2.5×. The resident set barely changes (the same columns per
       ring, plus two rings). A fully baked world grows 6.25×.
@@ -269,7 +284,7 @@ cheaper than shipping voxels.
 
 | Policy | Ops | Fragmentation | Notes |
 |---|---|---|---|
-| Fixed slots, 512 B per brick (reference) | O(1) | none internal, but 1 B per voxel regardless of content | 4.3× the bytes [MEASURED] |
+| Fixed slots, 512 B per brick (reference) | O(1) | none internal, but 1 B per voxel regardless of content | 4.2–4.3× the bytes [MEASURED] |
 | Buddy, power-of-two | O(log n) | up to 2× | 45–46% over live [MEASURED] |
 | TLSF (Masmano et al. 2004) | O(1) via two-level bitmaps | "slightly smaller than best fit" per its authors [SNIPPET] | real-time standard |
 | OffsetAllocator (Aaltonen) | O(1): 256 bins of 3-bit-mantissa floats, 2× LZCNT | "float bins waste up to +12.5% (+6.25% on average)" | metadata kept outside the managed memory, "suitable for sub-allocating … GPU heaps" [READ README]; a Rust port exists (`offset-allocator`) [SNIPPET] |
@@ -352,35 +367,57 @@ cheaper than shipping voxels.
 4. Summing over k gives **I ≈ 8·r₀·v/s₀² = 8v/(q·θ·s₀) LOD-columns/s**.
 5. Half of that is LOD0.
 
-**Resident columns** are 4π(r₀/s₀)² for LOD0 and 3π(r₀/s₀)² per ring. Since r₀/s₀ = 1/(qθ),
-**the resident set does not depend on voxel size**; only the ring count does. Bytes per
-LOD-column are the measured terrain values: 16.9 (LOD0), 9.5 (LOD0 with N1), 10.7, 8.7, 7.4, and
-about 7 for k ≥ 4 (assumed flat).
+**Residency policy.** Each level holds a full clipmap window (a disc of radius r₀·2^(k+1)), so
+the coarser parent always exists under a finer level (S2). The alternative, annular rings, is
+discussed at the end of this section.
+
+**Resident columns** are 4π(r₀/s₀)² per level. Since r₀/s₀ = 1/(qθ), **the resident set does
+not depend on voxel size**; only the number of levels does.
+
+**Bytes per LOD-column** are the measured terrain values (§4.2, §4.3):
+
+| | LOD0 | LOD0 with N1 | LOD1 | LOD2 | LOD3 | k ≥ 4 |
+|---|---|---|---|---|---|---|
+| Raw (B) | 16.9 | 9.5 | 10.7 | 8.7 | 7.4 | about 7 (assumed flat) |
+| zstd-3, split (B) | 3.45 | 2.89 | 1.45 | 1.04 | 0.82 | about 0.8 (assumed) |
 
 | Case | I (M columns/s) | In-memory MB/s | Disk MB/s | LOD0 m²/s to generate |
 |---|---|---|---|---|
-| MID, 2.5 cm, walk 1.5 m/s | 0.66 | 6.0 | ⟨D1⟩ | 204 |
-| MID, 2.5 cm, sprint 8 m/s | 3.52 | 32 | ⟨D2⟩ | 1,090 |
-| MID, 2.5 cm, horse 20 m/s | 8.8 | 80 | ⟨D3⟩ | 2,720 |
-| MID, 2.5 cm, car 40 m/s | 17.6 | 160 | ⟨D4⟩ | 5,450 |
-| LOW (q = 2), sprint | 1.76 | 16 | ⟨D5⟩ | 545 |
-| HIGH (q = 0.5), sprint | 7.0 | 64 | ⟨D6⟩ | 2,180 |
-| MID, **1 cm**, sprint | 8.8 | 80 | ⟨D7⟩ | 1,090 m² = 10.9 M columns |
+| MID, 2.5 cm, walk 1.5 m/s | 0.66 | 6.2 | 1.4 | 206 |
+| MID, 2.5 cm, sprint 8 m/s | 3.52 | 33 | 7.4 | 1,100 |
+| MID, 2.5 cm, horse 20 m/s | 8.8 | 83 | 18 | 2,750 |
+| MID, 2.5 cm, car 40 m/s | 17.6 | 165 | 37 | 5,500 |
+| LOW (q = 2), sprint | 1.76 | 16.5 | 3.7 | 550 |
+| HIGH (q = 0.5), sprint | 7.0 | 66 | 15 | 2,200 |
+| MID, **1 cm**, sprint | 8.8 | 83 | 18 | 440 m² = 4.4 M columns |
 
 How the columns are derived:
 
-- **In-memory MB/s:** I × about 9.1 B, the intake-weighted mean of 9.5 B (LOD0, N1) and about
-  8.7 B (rings).
+- **In-memory MB/s:** I × 9.4 B. Half of the intake is LOD0 (9.47 B with N1), a quarter LOD1
+  (10.7 B), an eighth LOD2 (8.7 B), and so on; the weighted mean is 9.4 B.
+- **Disk MB/s:** I × 2.1 B, the same weighting over the compressed sizes measured in §4.3
+  (2.89, 1.45, 1.04, 0.82 B). This is for the test terrain; foliage-heavy content is about
+  1.3× larger (§4.3).
 - **LOD0 m²/s:** 4·r₀·v, because LOD0 covers [0, 2r₀].
-- **1 cm row:** r₀ = 13.75 m; LOD0 area intake 4·13.75·8 = 440 m²/s, but with 6.25× the columns
-  per m².
+- **1 cm row:** r₀ = 13.75 m, so LOD0 area intake is 4·13.75·8 = 440 m²/s, but with 6.25× the
+  columns per m². It assumes the same bytes per column as at 2.5 cm, which is unverified.
+
+**Annular rings instead of full windows.** If level k stores only its annulus
+[r₀·2^k, r₀·2^(k+1)]:
+- ring residency drops to 3π(r₀/s₀)², i.e. −25%;
+- ring intake rises to 6·r₀·v·2^k m²/s, because both the outer and the inner edge bring in new
+  area, so I becomes 10·r₀·v/s₀², i.e. +25%;
+- the no-hole rule then needs "keep the finer data until the coarser replacement is resident" at
+  the trailing edge.
+
+This is an option for LOW only (§4.6).
 
 **Conclusions.**
 
-- Disk bandwidth is never the problem while moving: even 40 m/s needs less than a SATA SSD's
-  ~500 MB/s [RECALLED].
-- At 60 fps, upload is 0.5 MB per frame when sprinting and 2.7 MB per frame when driving. That is
-  well inside report 02's 8/16/32 MB per-frame budgets.
+- Disk bandwidth is never the problem while moving: even 40 m/s needs less than a tenth of a SATA
+  SSD's ~500 MB/s [RECALLED].
+- At 60 fps, upload is 0.55 MB per frame when sprinting and 2.75 MB per frame when driving. That
+  is well inside report 02's 8/16/32 MB per-frame budgets.
 - The problem is **generation**, and **cold loads** (§4.7).
 
 ### 4.2 Generation throughput and determinism [MEASURED]
@@ -394,13 +431,19 @@ synthetic terrain:
 
 **Run.** 32×32 chunk columns (51.2 m × 51.2 m at LOD0), 6.4 m vertical extent.
 
+Three separate runs; ranges are min–max. Multi-threaded numbers vary up to 2.5× between runs on
+this shared VM; single-thread numbers vary less than 20%.
+
 | Level (voxel) | m²/s, 1 thread | m²/s, 4 threads | Mixed bricks per m² | B8P bytes per LOD-column | ms per chunk (1 thread) |
 |---|---|---|---|---|---|
-| LOD0 (2.5 cm) | 319–347 | 844–1,375 | 228 | 16.91 | 1.8–2.0 |
-| LOD0 + N1 deferral | 315 ⟨GENREP⟩ | 1,258 ⟨GENREP⟩ | 107.3 (+130.9 deferred) | 9.47 | 2.0 |
-| LOD1 (5 cm) | 2,892 | 4,741–5,121 | 38.6 | 10.66 | 1.8 |
-| LOD2 (10 cm) | 19,501 | 33,198 | 7.0 | 8.69 | 2.1 |
-| LOD3 (20 cm) | 102,471 | 188,422 | 1.0 | 7.42 | 1.6 |
+| LOD0 (2.5 cm) | 318–347 | 552–1,375 | 228 | 16.91 | 1.9–2.0 |
+| LOD0 + N1 deferral | 288–335 | 764–1,258 | 107.3 (+130.9 deferred) | 9.47 | 1.9–2.2 |
+| LOD1 (5 cm) | 2,874–2,894 | 4,741–11,067 | 38.6 | 10.66 | 0.9 |
+| LOD2 (10 cm) | 16,693–19,501 | 33,198–83,356 | 7.0 | 8.69 | 0.5–0.6 |
+| LOD3 (20 cm) | 89,031–108,754 | 188,422–336,168 | 1.0 | 7.42 | 0.4–0.5 |
+
+Coarse levels are cheap per chunk partly because many of their chunks are empty or uniform
+(above or below the terrain shell).
 
 **Determinism checks.**
 
@@ -412,13 +455,16 @@ synthetic terrain:
 **Generation cost per second of movement (MID, sprint 8 m/s)**, as cores of this machine = Σ_k
 (area intake at level k) / (per-core m²/s at level k):
 
-| Level | Area intake | Cores |
+| Level | Area intake | Cores (1-thread rates) |
 |---|---|---|
-| LOD0 | 1,088 m²/s | 3.1–3.5 |
-| LOD1 | 2,176 m²/s | 0.75 |
-| LOD2 | 4,352 m²/s | 0.22 |
-| LOD3 | 8,704 m²/s | 0.085 |
-| Total | | **≈ 4.2 cores** |
+| LOD0 | 1,100 m²/s | 3.2–3.5 |
+| LOD1 | 2,200 m²/s | 0.76 |
+| LOD2 | 4,400 m²/s | 0.23–0.26 |
+| LOD3 | 8,800 m²/s | 0.08–0.10 |
+| LOD4, LOD5 | 17,600 and 35,200 m²/s | about 0.05 [ESTIMATE, extrapolated] |
+| Total | | **≈ 4.3–4.6 cores** |
+
+With N1 on (1 thread 288–335 m²/s) the total is unchanged within noise.
 
 - That is more than the whole LOW-tier CPU budget for an *unoptimised, terrain-only* generator.
   Real content (trees, structures, caves) costs more per brick. The reference generator managed
@@ -427,16 +473,81 @@ synthetic terrain:
   - SIMD noise: 4–8× [ESTIMATE, AVX2 8-wide f32];
   - computing column fields once per 2³ voxels;
   - N1, which removes 53% of mixed bricks.
-- Even with a 4× speed-up, LOD0 for a 40 m/s vehicle (5,450 m²/s) needs about 4 cores. Hence N2,
+- Even with a 4× speed-up, LOD0 for a 40 m/s vehicle (5,500 m²/s) needs about 4 cores. Hence N2,
   the cache, and pre-generation.
 
 ### 4.3 Codec comparison on B8P regions [MEASURED]
 
-Scenes are report 01's four 25.6 m × 6.4 m × 25.6 m synthetic scenes. Each region is 256³
-voxels, serialized as the in-memory chunk-blob image (16-B padded). Each column below is one
-codec. Decode speed is single-threaded and measured in MB/s of output.
+Scenes are report 01's four synthetic scenes, each 25.6 m × 6.4 m × 25.6 m. Each region is 256³
+voxels, serialized as the in-memory chunk-blob image (16-B padded); there are 16 regions per
+scene.
 
-⟨CODEC_TABLE⟩
+Each cell is ratio / compressed KB per m² of LOD0 footprint / single-thread decode MB/s
+(output bytes). Run 2026-12-15 on this VM. Versions: `zstd` crate 0.13.6 bundling libzstd 1.6.0,
+`ruzstd` 0.9.1, `lz4_flex` 0.14.2.
+
+**Uncompressed in-memory B8P size, KB/m²:** terrain 26.0, buildings 11.9, rubble 15.4,
+foliage 21.4.
+
+| Codec | Terrain | Buildings (synthetic) | Rubble | Foliage |
+|---|---|---|---|---|
+| zstd −1 | 4.48 / 5.80 / 1,236 | 31.9 / 0.37 / 2,828 | 2.72 / 5.66 / 1,176 | 2.86 / 7.48 / 1,184 |
+| zstd −3 | 4.67 / 5.57 / 1,220 | 34.5 / 0.35 / 4,226 | 2.91 / 5.29 / 589 | 2.85 / 7.51 / 1,130 |
+| zstd −9 | 5.05 / 5.15 / 1,383 | 48.2 / 0.25 / 3,750 | 3.12 / 4.94 / 1,067 | 2.98 / 7.19 / 1,216 |
+| zstd −19 | 5.63 / 4.62 / 1,196 | 61.9 / 0.19 / 4,185 | 3.44 / 4.47 / 846 | 3.21 / 6.67 / 1,026 |
+| **zstd −3, stream-split** | **5.21 / 4.99 / 1,199** | 33.0 / 0.36 / 2,261 | **3.18 / 4.85 / 810** | **3.26 / 6.56 / 947** |
+| zstd −3 frames, `ruzstd` decoder | as zstd −3 / 312 | as zstd −3 / 762 | as zstd −3 / 146 | as zstd −3 / 257 |
+| `ruzstd` "Fastest" encoder (pure Rust) | 2.86 / 9.09 / 445 | 13.0 / 0.92 / 684 | 2.14 / 7.20 / 338 | 1.99 / 10.75 / 411 |
+| `lz4_flex` | 3.03 / 8.57 / 1,373 | 17.3 / 0.69 / 4,989 | 2.08 / 7.41 / 1,662 | 1.95 / 10.98 / 1,504 |
+| `lz4_flex`, stream-split | 3.36 / 7.73 / 1,542 | 14.9 / 0.80 / 3,204 | 2.18 / 7.06 / 1,979 | 2.30 / 9.31 / 1,803 |
+| Custom split + order-0 rANS | 2.64 / 9.86 / 164 | 3.17 / 3.76 / 173 | 2.19 / 7.03 / 150 | 2.43 / 8.81 / 148 |
+
+"Stream-split" serializes each region as 5 concatenated streams: chunk records, brick headers,
+occupancy masks, palettes and index bits (report 01's B8P fields).
+
+**Compression speed** (MB/s of input): zstd −1 402–834, zstd −3 110–327, zstd −19 3–11,
+`lz4_flex` 361–1,440, `ruzstd` 63–90.
+
+**Generator output** (§4.2 terrain, 32×32 chunk columns, regions of 4³ chunks, zstd −3):
+
+| Level | Raw B/col | Region frame B/col (ratio) | Stream-split B/col | Per-chunk frames B/col | LZ4 region B/col | zstd decode MB/s |
+|---|---|---|---|---|---|---|
+| LOD0 | 16.92 | 3.85 (4.40) | 3.45 | 4.03 | 5.70 | 1,179 |
+| LOD0 + N1 | 9.48 | 3.20 (2.96) | 2.89 | 3.27 | 4.52 | 937 |
+| LOD1 | 10.67 | 1.56 (6.86) | 1.45 | 1.71 | 2.55 | 1,677 |
+| LOD2 | 8.69 | 1.06 (8.20) | 1.04 | 1.16 | 1.80 | 1,750 |
+| LOD3 | 7.42 | 0.84 (8.86) | 0.82 | 0.94 | 1.37 | 1,738 |
+
+**Clean release build time of each codec crate alone:** `zstd` 11.7 s (compiles C), `ruzstd`
+1.5 s, `lz4_flex` 0.7 s [MEASURED, one run].
+
+**Findings.**
+
+1. **zstd −3 on the stream-split image is the best trade-off.**
+   - It is 8–13% smaller than zstd −3 on the monolithic image for the three natural scenes. It is
+     within 8% of zstd −19, and smaller than zstd −19 on foliage, at 50–120× the compression
+     speed.
+   - It decodes at 0.8–1.2 GB/s per core. One rubble run was slower (589 MB/s for plain zstd −3);
+     I treat that as VM noise.
+   - The synthetic buildings scene is unrealistically regular (ratio 33). It shows only that
+     uniform-heavy content costs almost nothing.
+2. **LZ4 is not worth it.** Files are 42–72% larger than zstd −3 split, and decode is only
+   1.1–2.4× faster on this data. Both decode far faster than the disk delivers.
+3. **Pure-Rust zstd (`ruzstd`).** The decoder is 3.9–5.5× slower than libzstd (146–762 MB/s), and
+   its only encoder level gives ratio 2.0–2.9. It is adequate for streaming (a sprint needs
+   about 33 MB/s of output) but weak for cold loads and cache writes.
+4. **Own compressor: not now.**
+   - Order-0 rANS over split streams loses to zstd on every scene, and my scalar version decodes
+     at only 150–173 MB/s.
+   - Beating zstd would need context modelling of B8P fields (for example predicting index bits
+     from neighbouring bricks). That is a research project (B-STR-1), justified only if disk or
+     cache size becomes a product problem.
+5. **N1 helps memory much more than disk.** Compressed LOD0 shrinks 16% against 44% raw: hidden
+   full bricks are strata and dirt noise that zstd already compresses fairly well.
+6. **Frame granularity.** Per-chunk frames cost 2–12% more than per-region frames. Use one frame
+   per region of 4³ chunks: 50–190 KB compressed and about 0.5–0.6 MB raw on the test terrain.
+7. **Coarse levels compress 7–9×**, so far rings are cheap on disk as well as to generate.
+
 
 ### 4.4 Disk per km² [ESTIMATE from measured per-scene numbers]
 
@@ -785,8 +896,8 @@ footer  : sorted index [(RegionKey, offset, len)] | count | crc | magic
 ### 6.9 Job-system interplay
 
 - Streaming jobs (decode, generate, encode, delta-apply) are low-priority tasks on the shared
-  worker pool. Each is one chunk or one region: 1.6–2.1 ms per LOD0 chunk measured, so
-  preemption granularity is ≤ 2 ms.
+  worker pool. Each is one chunk or one region: about 2 ms per LOD0 chunk and under 1 ms per
+  coarser chunk (measured), so preemption granularity is ≤ 2 ms.
 - Simulation jobs preempt at task boundaries.
 - I/O runs on 2–4 dedicated blocking threads that never compute.
 - Results reach the main thread through a lock-free queue. Installation into simulation-visible

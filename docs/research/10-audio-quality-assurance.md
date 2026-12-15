@@ -84,7 +84,7 @@ is used anywhere, not even as a test anchor.
 | Event loudness | M_max (400 ms) per event; integrated loudness only for scenes ≥ 10 s |
 | Click gate | AR(32) residual + exact zero-run/repeat + onset masks from the event log |
 | Decay gate | White-box per-mode T60 (1 %) + band T30 for η ≤ 0.05 + per-partial η median |
-| Repetition gate | D_shape ≥ 3 dB for ≥ 90 % of consecutive same-class pairs [ASSUMPTION] |
+| Repetition gate | D_shape ≥ 3 dB for ≥ 90 % of consecutive same-object pairs [ASSUMPTION] |
 | Invariance gates | Bit-identical reruns; block-size null ≤ −55 dB; rate null ≤ −50 dB [ASSUMPTION] |
 | Human gate | MUSHRA-lite vs recordings with hidden reference, 3.5 kHz anchor and a naive-procedural anchor |
 
@@ -101,11 +101,11 @@ Each mechanism below is structural, not a matter of model quality.
     samples (10 ms) [READ, arXiv 2301.12503].
   - AudioGen also works at 16 kHz [READ, 2209.15352].
   - Stable Audio 2 uses a 21.5 Hz latent rate, about 46 ms per latent [READ, 2404.10301].
-  - Hertz contacts last 47–440 µs (§3.6). In a hard impact, 15 % of the first 2 ms of energy lies above
-    10 kHz (steel: −8.2 dB, §3.7).
-  - So the generator cannot represent the material cue at all at 16 kHz. At latent rates it must
-    *invent* a transient two to three orders of magnitude shorter than its time step. The audible
-    result is a smeared or pre-echoed attack (Wikipedia "Pre-echo" [READ]).
+  - Hard-striker Hertz contacts last 47–440 µs (§3.6; about 2 ms for rubber). In a hard impact,
+    15 % of the first 2 ms of energy lies above 10 kHz (steel: −8.2 dB, §3.7).
+  - So a 16 kHz model cannot represent the material cue at all (Nyquist is 8 kHz). Its decoder must
+    *invent* a transient 20× (10 ms hop) to 1000× (46 ms latent) shorter than its time step. The
+    audible result is a smeared or pre-echoed attack (Wikipedia "Pre-echo" [READ]).
 - **Decoder artifacts.**
   - Transposed and sub-pixel convolution upsamplers add tonal and "filtering" artifacts [READ, Pons
     et al., 2010.14356].
@@ -292,7 +292,7 @@ sweep.
 
 | Defect | AR + D2 on tonal and impact signals | AR + D2 on white or pink noise | Naive, all signals |
 |---|---|---|---|
-| Gain step 0.1 / 0.3 / 1 / 3 dB | 10/10 each (wood 4/4) | 0/10 | 0 / 1.1 / 11.7 / 21.3 % |
+| Gain step 0.1 / 0.3 / 1 / 3 dB | 10/10 each† | 0/10 | 0 / 1.1 / 11.7 / 21.3 % |
 | Spike 0.5 / 1 / 2 / 4 × local RMS | 10/10 each | 0/10 | 36–71 % |
 | DC step 1 / 3 / 10 / 30 % of RMS | 10/10 each | 0/10 | 0–23 % |
 | Skip of 1 / 4 / 16 samples | 10/10, except 100 Hz skip(1) 9/10* | – | 0–43 % |
@@ -300,6 +300,7 @@ sweep.
 | Tail truncation at −30 / −50 dB re peak (wood) | 10/10 | – | 100 % |
 
 \*Skip(4) at 12 kHz and skip(16) at 12 and 18 kHz remove whole periods, so there is no defect to find.
+†Wood impacts decay fast, so only 3–4 positions per defect were loud enough to count; all were hit.
 
 - **AR cost:** 86–105 ns/sample.
 - **Correction to report 09 T4.** D0 false-alarms on clean noise and impacts, and misses most defects.
@@ -407,7 +408,7 @@ Plate struck at (0.2, 0.15), observed at (0.13, 0.11), v = 2 m/s:
   - pink noise (Welch) gives 0.454 and a sine 1.96e-14.
 
   Any flatness threshold must name its estimator.
-- **Event DC:** |mean| is 1e-6 to 2.3e-5 at peak 0.5, i.e. ≤ −87 dB re peak.
+- **Event DC:** |mean| is 1e-6 to 2.3e-5 at peak 0.5, i.e. at most −86.7 dB re peak.
 
 ### 3.8 Repetition
 
@@ -498,9 +499,10 @@ loss factor; T60 = 2.2/(η·f).
 Notes on the absorption table:
 
 - **Ground rows.** σ is flow resistivity in kPa·s/m², taken from my recollection of the Nord2000
-  classes [RECALLED]. The rows assume a rigid-frame, semi-infinite, locally reacting ground. Miki's
-  model is within 0.07 of Delany–Bazley except on the hardest grounds. Most cases fall below Delany–
-  Bazley's validity range (X = ρf/σ > 0.01), so treat them as estimates.
+  classes [RECALLED]. The rows assume a rigid-frame, semi-infinite, locally reacting ground, with
+  random incidence from the Paris integral. Miki's model is within 0.08 of Delany–Bazley in every
+  cell. Only the snow row lies wholly inside Delany–Bazley's validity range (0.01 < X = ρf/σ < 1);
+  the others fall below it at low frequency or throughout, so treat them as estimates.
 - **Sand.** No verified σ. Bracket it with the σ 80–500 rows and measure.
 - **Metal.** Massive metal is rigid: for a steel half-space Z = ρc ≈ 4e7 rayl gives α ≈ 4e-5
   [DERIVED]. Real sheet metal absorbs through panel vibration; no data was found.
@@ -603,7 +605,7 @@ The suite was run on a snapshot of report 08's calibrated renders (1.0 = 20 Pa a
 | P1 | Reference true peak (master, after limiter) | ≤ −1.0 dBTP | R128 [READ]; §3.2 |
 | P2 | Integer output clipping | 0 samples at full scale | – |
 | P3 | NaN, Inf, subnormal in any stem or state | 0 | Report 08: subnormals cost 30–80× |
-| D1 | Event DC: \|mean\| over event + tail | ≤ −80 dB re event peak | ∫p dt = 0; measured ≤ −87 dB |
+| D1 | Event DC: \|mean\| over event + tail | ≤ −80 dB re event peak | ∫p dt = 0; measured worst −86.7 dB |
 | D2 | Master DC, 10 s windows | ≤ −80 dBFS | [ASSUMPTION] |
 | N1 | Silence between events (non-ambient stems) | exactly 0, or ≤ −120 dBFS | [ASSUMPTION] |
 | C1 | AR clicks outside event-log masks | 0 | §3.4 |
@@ -647,7 +649,7 @@ The suite was run on a snapshot of report 08's calibrated renders (1.0 = 20 Pa a
 - **Nightly:**
   - five 60 s scenes (destruction, gravel and debris, cave reverb, outdoor wind and rain, footsteps on
     6 materials);
-  - Z2, A3 (4× synthesis cost at 96 kHz… and 2× at 96 vs 48), V, E, R1, L and S;
+  - Z2, A3 (the 96 kHz render doubles synthesis cost), V, E, R1, L and S;
   - stems in f64 analysis take 46 MB per stereo minute [ESTIMATE].
 - **Runtime debug monitor:**
   - true peak, NaN/subnormal scan and DC on the master tap: ≈ 6 µs per 128-frame stereo quantum
@@ -808,7 +810,7 @@ Each test names its analytic vector.
 - Bézat et al., Perceptual analyses of action-related impact sounds: https://arxiv.org/abs/1003.4908
   [READ abstract]
 - Klatzky, Pai and Krotkov 2000, "Perception of material from contact sounds", Presence 9(4):
-  https://doi.org/10.1162/105474600566736 [SNIPPET]
+  https://doi.org/10.1162/105474600566736 [SNIPPET; DOI RECALLED]
 - ISO 3382-1/-2 (room acoustic parameters): https://www.iso.org/standard/40979.html [RECALLED]
 - Schroeder 1965, "New method of measuring reverberation time", JASA 37: https://doi.org/10.1121/1.1909343
   [RECALLED]
