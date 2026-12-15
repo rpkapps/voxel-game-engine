@@ -42,21 +42,23 @@ engine's voxel LOD, plus parametric rendering.** Pieces:
    to *every* source. Paths for audible sources are then straightened by line-of-sight string
    pulling. Measured on a 51×51×13 m destructible building: 6.3 ms per Dijkstra (65 537 nodes),
    2.9 ms to straighten 32 source paths, and 7–10 µs to rebuild one edited cell. Path-length error
-   after straightening is 1.3–2.2% against analytic geodesics [MEASURED]. Attenuation along the path
-   uses an ISO 9613-2-style Fresnel-number barrier term per octave. Transmission *through* solids uses
-   the mass law with a composite-porosity term. The two paths are summed incoherently. This is the
+   after straightening is 1.3–2.2% against analytic geodesics [MEASURED]. Because the barrier term
+   depends on the detour, this becomes up to 14% detour error and at most about 0.8 dB of level error
+   (§3.4) [ESTIMATE]. Attenuation along the path uses an ISO 9613-2-style Fresnel-number barrier
+   term per octave. Transmission *through* solids uses the mass law with a composite-porosity term.
+   The two paths are summed incoherently. This is the
    Rainbow Six Siege idea of "obstruction by diffraction, not occlusion" [SNIPPET], made automatic and
    voxel-native.
 4. **Reverberation is estimated from rays, not from authored rooms.** 1024 listener rays × 4 diffuse
    bounces cost 1.2 ms per update (0.29 µs per segment). They give the mean free path and the mean
    absorption per octave. Eyring T60 = 13.82·l̄ / (c·(−ln(1−ā))) then needs neither V nor S. Against
-   a full ray-traced energy decay it lands within −4.3% to +7.1%, with relative SD 1.1% per update
-   [MEASURED]. Volume comes from 4π/3·E[r³] of first hits: unbiased in a box, 4.3% SD at 1024 rays
-   [MEASURED].
+   a full ray-traced energy decay it lands within −4.3% to +7.2% for N ≥ 256 rays, with relative SD
+   1.1–2.8% per update at 1024 rays [MEASURED]. Volume comes from 4π/3·E[r³] of first hits:
+   unbiased in a box, 4.3% SD at 1024 rays from a central position [MEASURED].
 5. **Late reverb: a 16-line FDN with a per-line 10-band graphic-EQ absorption filter** (2 shelves and
    8 peaking biquads, least-squares fitted). Per-octave T30 is within ±4.3% of target in 20 of 24
-   octave measurements and never worse than 14%. Cost is 235–262 ns per sample, about 1.2% of a core
-   [MEASURED]. Two tempting cheaper designs measured **wrong**. A 3-band first-order shelf design
+   octave measurements and never worse than 14.3%. Cost is 235–262 ns per sample, about 1.2% of a
+   core [MEASURED]. Two tempting cheaper designs measured **wrong**. A 3-band first-order shelf design
    missed by up to 23.5%. A bells-only EQ has unity gain at DC, so its near-DC loop gain is 1 and the
    low end never decays (§3.7).
 6. **Early reflections:** 6–12 taps from "reflector patches" clustered from the listener rays, with one
@@ -76,17 +78,19 @@ engine's voxel LOD, plus parametric rendering.** Pieces:
 9. **OS output: own thin backends behind a trait.** Linux uses ALSA through `dlopen("libasound.so.2")`,
    which reaches PipeWire and PulseAudio through their ALSA plugins. Windows uses WASAPI through
    `windows-sys` (2 crates [MEASURED]). macOS uses CoreAudio through direct FFI. `cpal` 0.18.2 would
-   add 8 crates on Linux and 21 on Windows or macOS. Its Linux build **failed in this container**
-   because `alsa-sys` needs ALSA development headers at build time [MEASURED]. Keep it only as an
-   optional, feature-gated bring-up backend.
+   add 8 crates on Linux, 17 on Windows and 15 on macOS (unique crates, cpal included). Its Linux
+   build **failed in this container** because `alsa-sys` needs ALSA development headers at build time
+   [MEASURED]. Keep it only as an optional, feature-gated bring-up backend.
 
-**CPU budget per tier** (audio total, excluding synthesis; derivation in §3.9):
+**CPU per tier** (propagation and rendering only; sound synthesis is budgeted in its own report).
+"Computed" is the sum of the single-thread costs measured on this machine (§3.9). "Budget" adds a
+1.5× margin for slower desktop cores.
 
-| Tier | Cores | Render (mixer) | Propagation worker | Contents |
+| Tier | Cores | Render: computed / budget | Propagation (computed) | Contents |
 |---|---|---|---|---|
-| Low | 4 | ≤ 20% of 1 core | ≤ 12% of 1 core @ 10 Hz | 24 HRTF-64 voices, 64 ambisonic-O1 voices, 2 FDN, 32 pathed sources |
-| Mid | 6–8 | ≤ 35% of 1 core | ≤ 25% of 1 core @ 20 Hz | 48 HRTF-128, 128 ambisonic-O3, 3 FDN, 64 pathed sources |
-| High | 12+ | ≤ 70% of 1 core (may split over 2) | ≤ 60% of 1 core @ 30 Hz | 96 HRTF-128, 256 ambisonic-O3, 4 FDN, 128 pathed sources, optional LF wave solver |
+| Low | 4 | 12.6% / 19% of 1 core | 10.9% of 1 core @ 10 Hz | 24 HRTF-64 voices, 64 ambisonic-O1 voices, 2 FDN, 32 pathed sources |
+| Mid | 6–8 | 31.7% / 48% of 1 core | 27.6% of 1 core @ 20 Hz | 32 HRTF-128, 128 ambisonic-O3, 3 FDN, 64 pathed sources |
+| High | 12+ | 56.8% / 85% of 1 core (or 2 RT threads) | 59% of 1 core @ 30 Hz | 64 HRTF-128, 256 ambisonic-O3, 4 FDN, 128 pathed sources, optional LF wave solver |
 
 **Legal flag.** Microsoft holds US 9,937,422, "Voxel-based, real-time acoustic adjustment". By the
 abstract it claims a voxelizer and a "pathing analyzer" that compute indirect sound paths around
@@ -151,8 +155,11 @@ The recommended design uses (a) and (b) everywhere and keeps (c) as an optional 
     than one surface is hit, so it ignores thickness.
   - **Occlusion:** "volumetric" occlusion samples points in a sphere of radius r around the source.
   - **Reverb estimation:** line fits to 10 ms-bin energy histograms from ray tracing.
-  - **Parametric reverb:** a 16-delay FDN with a Hadamard matrix, 4 input allpasses (225, 341, 441
-    and 556 samples, g = 0.5) and a 3-band low-shelf/peak/high-shelf absorption filter per line.
+  - **Parametric reverb:** a 16-delay FDN with a Hadamard matrix and a 3-band
+    low-shelf/peak/high-shelf absorption filter per line. Its summed output goes through 4 series
+    allpasses (225, 341, 441 and 556 samples, g = 0.5) and then per-band tone correction.
+  - **Note on air absorption:** the factor exp(−k·d) is applied as a per-band EQ gain on the signal,
+    i.e. as an amplitude gain [READ].
   - **Pathing:** a baked probe visibility graph, with run-time shortest paths, validation rays and
     alternate paths.
   - **HRTFs:** ships CIPIC subject 124 as the built-in default and SADIE `d1` and `h12` SOFA files.
@@ -275,7 +282,8 @@ The recommended design uses (a) and (b) everywhere and keeps (c) as an optional 
   - Linux: needs `alsa` → `alsa-sys` (pkg-config and libasound headers at build time).
   - Windows: needs `windows` 0.62 (proc-macro crates `windows-implement` and `windows-interface`,
     which pull in `syn`).
-  - macOS: needs `coreaudio-rs` plus nine `objc2*` crates.
+  - macOS: needs `coreaudio-rs` plus seven `objc2*` crates, `block2` and `dispatch2`.
+  - Unique crate counts including cpal, from `cargo tree`: Linux 8, Windows 17, macOS 15 [MEASURED].
   - Optional features add `pipewire`, `pulseaudio`, `jack` and `asio-sys`.
 - **`windows-sys` 0.61.2** with the audio, COM and threading features is 2 crates (`windows-sys`,
   `windows-link`) with no proc-macros [MEASURED, cargo tree].
@@ -319,7 +327,8 @@ Real-time cell-update rate for a 20×20×10 m room, Δt at the 3D Courant limit 
 
 - **Measured:** a 7-point SLF FDTD (f32, 192³) runs at **0.77–0.97·10⁹ cell-updates/s on one
   thread** and 2.4–4.5·10⁹ on 4 threads [MEASURED, noisy].
-- Even 500 Hz full-room FDTD needs about 25× all four cores.
+- Even 500 Hz full-room FDTD needs about 25–45× all four cores, depending on which 4-thread run is
+  used.
 - A Planeverb-sized 2D tick costs about 2.1·10⁶ updates ((25/0.356)² cells × 1443.75 × 0.30 s)
   [ESTIMATE]. That is trivial.
 - A listener-centred **3D** 275 Hz box of 24×24×12 m costs 7.7·10⁷ updates per tick, or 0.77·10⁹/s at
@@ -373,8 +382,15 @@ Field-incidence mass law: TL ≈ 20·lg(f·m″) − 47 dB, with m″ the mass p
 
 - Even a 5 cm detour (a debris lump) gives a 5–17 dB low-pass tilt. This is the main cue that a sound
   is "around the corner".
-- Path-length errors in δ translate into level errors of about 10·lg((3+20N(1+ε))/(3+20N)), which is
-  ≤ 0.1 dB for ε = 2% [ESTIMATE]. So the 1.3–2.2% path error of §3.6 is perceptually negligible.
+- The barrier term depends on the detour δ = L − d, not on L. A small relative error in L therefore
+  becomes a larger relative error ε in δ, and the level error is 10·lg((3+20N(1+ε))/(3+20N)).
+  - In the §3.6 scenes the direct distance is d = 6.4 m.
+  - Wall end: the +1.3% length error is a +3.5% detour error (δ = 3.92 m). That costs at most 0.14 dB
+    of extra barrier loss (63–125 Hz; higher bands sit at the 20 dB cap), plus 0.11 dB of spreading.
+  - Small hole: the +2.2% length error is a +14.3% detour error (δ = 1.18 m). That costs 0.44–0.58 dB
+    of barrier loss in uncapped bands, plus 0.19 dB of spreading [ESTIMATE].
+  - The worst case, about 0.77 dB, is below the 1 dB loudness tolerance of §2.4 but is not negligible.
+    Test T7 must check it against a reference.
 
 ### 3.5 Reverb estimation from voxel rays [MEASURED]
 
@@ -400,8 +416,8 @@ Setup:
   (4³-block and voxel) DDA [MEASURED].
 - 1024 × 4 segments = 1.2 ms per update, which is 1.2% of a core at 10 Hz.
 - **Volume** from 4π/3·E[r³] of first-hit distances: at N=1024 it gives 320.5 m³ against the true
-  320 m³, with 4.3% SD. In a corner position the SD rises to 10.7%. Error in 10·lg V is ≤ 0.4 dB
-  [MEASURED, numpy]. This is valid for star-shaped spaces only. Non-convex spaces are underestimated,
+  320 m³, with 4.3% SD. In a corner position the SD rises to 10.7%. The 1σ error in 10·lg V is 0.18 dB
+  from the central position and 0.44 dB from the corner [MEASURED, numpy]. This is valid for star-shaped spaces only. Non-convex spaces are underestimated,
   which is the same limitation as the l̄ estimate.
 
 ### 3.6 Air graph and diffracted paths [MEASURED]
@@ -416,7 +432,8 @@ in a 20 cm wall.
 
 The raw graph is useless for delay and attenuation (+45–52%). String pulling is mandatory. Relaxation
 does not improve the hole case, because the vertex cannot slide along the aperture edge with a
-straight-line search. That is a known limitation, worth 0.19 dB and 0.5 ms here.
+straight-line search. That is a known limitation. Here it is worth 0.19 dB of spreading loss, 0.49 ms
+of delay and up to 0.58 dB of barrier loss (§3.4).
 
 On the 51.2×51.2×12.8 m building (0.8 m cells, 10 cm voxels):
 
@@ -481,7 +498,7 @@ biquads and a gain ramp.
 | + FIR 64 during HRIR crossfade (2 FIR pairs) | 36.2–37.3 | 34.3 | 56 |
 | + FIR 128 / crossfading | 33.0–42.9 / 53.2–70.0 | 31 / 48 | 30 (crossfading) |
 | + FIR 256 / crossfading | 51.3–53.3 / 88.4–89.1 | 44 / 73 | 23 (crossfading) |
-| + ambisonic encode, order 1 / order 3 | 13.7–14.2 / 19.8–20.7 | – / 19.0–19.6 | 100 (order 3) |
+| + ambisonic encode, order 1 / order 3 | 13.7–14.2 / 19.8–20.8 | – / 19.0–19.6 | 100 (order 3) |
 
 - A scalar-order FIR reduction is 2.4–3× slower (59 ns and 99 ns for 64 and 128 taps). Use 8
   independent accumulators, which lets LLVM vectorise without fast-math [MEASURED].
@@ -506,18 +523,33 @@ biquads and a gain ramp.
 
 ### 3.9 Budget derivation (per tier, §1 table) [ESTIMATE from §3.5–3.8 single-thread figures]
 
-- **Low tier: render about 19.5% of a core.**
-  - 24 × 37 ns × 48 kHz = 4.3%.
-  - 64 ambisonic-O1 voices: 64 × 14 ns × 48 kHz = 4.3%.
-  - 2 FDNs: 2.5%.
-  - O1→binaural decoder, ER taps and limiter: about 1.5%.
-  - Up to 2× margin for slower CPUs: total 12.6% × about 1.5 ≈ 19.5%.
-- **Low tier: propagation about 11% of a core at 10 Hz.**
-  - Dijkstra 6.3 ms → 6.3%.
-  - Listener rays 1.2 ms → 1.2%.
-  - String pulling for 32 sources 2.9 ms → 2.9%.
-  - ER LOS, transmission and reverb-zone rays under 0.5 ms → under 0.5%.
-- **Mid and high tiers** scale the same terms by the tier's voice and source counts and update rate.
+All terms use the slowest measured value of each range. Percentages are of one core at 48 kHz.
+
+**Render:**
+
+| Term | Low | Mid | High |
+|---|---|---|---|
+| L0 voices | 24 × 37 ns (HRTF-64, crossfading) = 4.3% | 32 × 70 ns (HRTF-128, crossfading) = 10.8% | 64 × 70 ns = 21.5% |
+| L1 voices | 64 × 14 ns (ambisonic O1) = 4.3% | 128 × 20.7 ns (ambisonic O3) = 12.7% | 256 × 20.7 ns = 25.4% |
+| FDNs at 262 ns each | 2 = 2.5% | 3 = 3.8% | 4 = 5.0% |
+| Ambisonic decoder, ER taps, limiter | 1.5% | 2.9% + 1.5% | 2.9% + 2.0% |
+| **Computed total** | **12.6%** | **31.7%** | **56.8%** |
+| **Budget with 1.5× margin** | **19%** | **48%** | **85%** |
+
+**Propagation (Dijkstra 6.3 ms, listener rays 1.2 ms, string pulling about 0.09 ms per source):**
+
+| Term | Low @ 10 Hz | Mid @ 20 Hz | High @ 30 Hz |
+|---|---|---|---|
+| Dijkstra | 6.3% | 12.6% | 18.9% |
+| Listener rays | 1.2% | 2.4% | 3.6% |
+| String pulling | 32 sources, 2.9 ms → 2.9% | 64 sources → 11.6% | 128 sources → 34.8% |
+| ER, transmission and reverb-zone rays | 0.5% | about 1% | about 1.7% |
+| **Computed total** | **10.9%** | **27.6%** | **59%** |
+
+- The high-tier figures assume the same 65 k-node domain. A larger domain scales the Dijkstra term
+  roughly linearly.
+- If the mid or high totals are too high, the first lever is to re-pull only paths whose node chain
+  changed, rather than every source every tick.
 - These are figures from this 2.3 GHz Xeon. Benchmark B-AUDIO-1 (§6) must re-measure on representative
   4-core and 6-core desktop parts before the tier numbers become acceptance criteria.
 
@@ -619,7 +651,10 @@ biquads and a gain ramp.
 - **Listener zone** each tick:
   - 1024 rays (low tier 512) × 4 diffuse bounces → l̄, ā per octave, V via 4π/3·E[r³], and the escape
     fraction.
-  - Per-octave T60 = 13.82·l̄/(c·(−ln(1−ā(f))) + 4m(f)·l̄), where m(f) is ISO air attenuation.
+  - Per-octave T60 = 13.82·l̄/(c·(−ln(1−ā(f)) + m(f)·l̄)). Here m(f) = α(f)/4.343 is the ISO 9613-1
+    air attenuation α (dB/m) as an energy coefficient in 1/m. This is Eyring's 4mV term rewritten with
+    S = 4V/l̄; for V = 320 m³, S = 304 m², ā = 0.1, m = 0.001 it gives 1.548 s against 1.547 s from
+    the V/S form [ESTIMATE].
   - Reverberant level ∝ 4/A with A = (4V/l̄)·(−ln(1−ā)).
   - Smoothing: exponential, τ = 0.3–0.5 s, which brings jitter below 1% and so below the 5% JND.
 - **Source zones.** For sources whose path crosses an aperture smaller than about 2 m², trace 256 rays
@@ -746,7 +781,8 @@ All tests use the deterministic offline renderer and write `.wav` files under `d
   - Pass: no discontinuity per T4; the output's instantaneous-frequency deviation stays ≤ 1% outside
     intended Doppler.
 - **T6 Propagation physics.**
-  - (a) Wall-end and hole scenes: path length within 3% of analytic.
+  - (a) Wall-end and hole scenes: path length within 3% of analytic, and the resulting per-octave
+    spreading plus barrier level within 1 dB of the analytic-path level.
   - (b) A thin-wall LOD test: a 2.5 cm wall gives no air edge.
   - (c) Composite TL matches the formula within 0.5 dB.
   - (d) The 3-biquad fit of the 8-band gains is within 1.5 dB at octave centres for mass-law, ISO-air
