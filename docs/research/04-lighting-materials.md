@@ -30,9 +30,9 @@ Evidence tags (same convention as report 02):
    entries and needs no leak heuristics. Destruction creates new tiles through the same exposed-mask
    maintenance that report 02 already does.
 2. **Per-pixel detail is added by near-field visibility, not by a finer cache.** [X] In cm-scale
-   natural scenes, 80–92 % of cosine rays from a surface hit geometry within 25 cm (8–15 cm mean hit
+   natural scenes, 80–92 % of cosine rays from a surface hit geometry within 25 cm (8–24 cm mean hit
    distance). Probes and 10 cm tiles are blind at that scale. A per-pixel micro-visibility ratio
-   (voxel corner AO on LOW, 1–2 short rays ≤ 0.5 m on MID/HIGH) restores contact detail cheaply:
+   (voxel corner AO on LOW; ¼ short ray per pixel on MID and 1 on HIGH, each ≤ 0.5 m) restores contact detail cheaply:
    8–11 traversal steps per short ray [X].
 3. **Sun/moon shadows are ray-traced per pixel** through the same `vx_trace` (11–40 mean steps per ray
    [X]). Rays are half resolution on LOW. Soft penumbrae come from cone jitter and temporal filtering.
@@ -51,9 +51,11 @@ Evidence tags (same convention as report 02):
    moss on up-facing exposed surfaces, dirt in concavities measured by mask popcounts, and *fracture
    freshness* that fades with time since exposure.
 
-**Estimated GPU cost** (§4.4, *est.*): lighting + atmosphere + post ≈ 3.2–4.3 ms on LOW (720p internal,
-GTX 1060-class), ≈ 4.3 ms on MID (1080p, RTX 4060), ≈ 4.3 ms on HIGH (1440p, RTX 4090, ReSTIR everywhere).
-**Lighting VRAM** ≈ 80 MB LOW, ≈ 150 MB MID, ≈ 0.6 GB HIGH (§4.5). Destruction raises *latency* (new
+**Estimated GPU cost** (§4.4, *est.*): lighting + atmosphere + post ≈ 3.5–3.7 ms on LOW (720p internal,
+GTX 1060-class), ≈ 4.9–5.3 ms on MID (1080p, RTX 4060), ≈ 5.1–5.4 ms on HIGH (1440p, RTX 4090, ReSTIR
+everywhere). That leaves ≥ 8 ms of a 60 Hz frame for primary visibility (02: ≤ 2.5–3 ms), TAAU and
+GPU simulation.
+**Lighting VRAM** ≈ 95 MB LOW, ≈ 200 MB MID, ≈ 0.64 GB HIGH (§4.5). Destruction raises *latency* (new
 tiles queue at a bounded rate) but not frame time.
 
 **Not recommended as the backbone:**
@@ -61,7 +63,7 @@ tiles queue at a bounded rate) but not frame time.
   [R];
 - LPV;
 - the reference engine's CPU flood-fill (kept only as a deterministic *gameplay* light query);
-- DDGI as the primary detail source: probe spacing is far coarser than the 8–15 cm interaction scale;
+- DDGI as the primary detail source: probe spacing is far coarser than the 8–24 cm mean diffuse-ray hit distance [X];
   a small DDGI-like "air probe" clipmap is kept for media and moving bodies;
 - ReSTIR GI on LOW, where too few rays per pixel are affordable;
 - Split Radiance Cascades as a default: 8.6–11.5 ms on an RTX 3080 Laptop, and published only in July
@@ -232,8 +234,10 @@ Read: `shaders/common.glsl`, `shaders/trace.frag`, `shaders/post.frag`, `shaders
 * **NRD** [R README]: on an RTX 4080 at 1440p, REBLUR_DIFFUSE_SPECULAR takes 2.55 ms, RELAX 3.25 ms
   and SIGMA_SHADOW 0.40 ms. REBLUR_DIFFUSE at 1080p needs a 76 MB working set.
 * **OIDN** is offline-oriented.
-* **Lesson.** A general denoiser costs as much as the GI itself. The cache-centred design keeps noise
-  low at its source, so a cheap temporal filter plus one à-trous pass is enough below HIGH.
+* **Lesson.** A general denoiser costs about as much as a whole cheap GI solution: REBLUR's 2.55 ms
+  at 1440p on an RTX 4080 [R] is comparable to GI-1.0's 1.9–3.1 ms on an RX 6900 XT [R] (different
+  GPUs and resolutions, so this is an order-of-magnitude comparison only). The cache-centred design
+  keeps noise low at its source, so a cheap temporal filter plus one à-trous pass is enough below HIGH.
 
 ### 3.4 Shadows
 
@@ -250,7 +254,7 @@ Read: `shaders/common.glsl`, `shaders/trace.frag`, `shaders/post.frag`, `shaders
 * **Hillaire 2020** (EGSR, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique").
   * *Method* [S abstract; code read].
     * LUTs: transmittance, multiple scattering, sky-view and aerial-perspective froxels.
-    * The multiple-scattering approximation assumes an isotropic, infinite-order geometric series.
+    * The multiple-scattering approximation assumes an isotropic, infinite-order geometric series [M].
     * It targets devices from an iPhone 6s up to high-end PCs.
   * *Reference code* [R, `Game.cpp`]: sky-view LUT 192 × 108 RGBA16F, aerial perspective 32³ RGBA16F.
     Transmittance and MS LUT sizes come from the code's constants, which I did not resolve; 256 × 64
@@ -396,10 +400,14 @@ The comparison covers a 64 × 64 m LOD0 area (4096 m²) with every tile populate
 | VSRC output-sensitive pool (§6.3), 16 B entries | 8 MB (LOW) / 16 MB (MID) / 64 MB (HIGH) regardless of scene | | | |
 
 **Why a pool suffices (*est.*).** A tile of size S at distance d covers (S/(dθ))² pixels, with
-θ = 1.069 mrad at 1080p. At d = 15 m a 10 cm tile covers 39 px. The clipmap keeps tiles ≥ ~3 px wide,
-which bounds visible tiles at ≤ pixels/9 ≈ 230k at 1080p; typical views hold 50–100k. Off-screen
-tiles hit by gather rays roughly double that. A 2²⁰-entry pool therefore covers MID; LOW (720p) uses
-2¹⁹. Foliage uses brick-level (20 cm) tiles, which caps the forest worst case.
+θ = 1.069 mrad at 1080p. At d = 15 m a 10 cm tile covers 39 px. 02's clipmap hands off to the next
+level at t_hand(ℓ) = s_ℓ/(θκ) (02 §6.2), so a voxel always spans ≥ κ px and a 4-voxel tile ≥ 4κ px.
+Face-on, that bounds visible tiles at ≤ pixels/(4κ)²; at grazing angles a tile can shrink to one
+pixel row, giving ≤ pixels/(4κ). With κ = 1 at 1080p (2.07 Mpx) the bounds are 130k (face-on) and
+518k (grazing). Off-screen tiles hit by gather rays are assumed to roughly double the count, so the
+grazing worst case reaches ≈ 1.04M ≈ 2²⁰: MID just fits, with LRU eviction absorbing overflow. LOW
+(720p, κ = 2) gives 58k / 115k, ×2 = 230k < 2¹⁹. HIGH (1440p internal, κ = 1) gives 230k / 922k,
+×2 = 1.84M < 2²¹. Foliage uses brick-level (20 cm) tiles, which caps the forest worst case.
 
 ### 4.3 GI approach comparison
 
@@ -411,7 +419,7 @@ tiles hit by gather rays roughly double that. A 2²⁰-entry pool therefore cove
 | rays per frame, MID 1080p (*est.*) | 0.5M | 0.1–0.3M | cones, not rays | ~1 spp + deposit | 0.5–2M + denoise | 0 (CPU) | 4–12M |
 | GPU ms, MID (*est.*, §4.4) | 0.5–0.7 (+1.1 final gather) | 0.5–1 | 3–10 | ~8–12 (RTX 3080 Laptop [R]) | 1.5–2.5 | ~0 | 12–15 |
 | memory | 8–64 MB pool | 14–111 MB | 0.4–1 GB | hash maps, unmeasured | 16–240 MB reservoirs | 114 MB [derived] | reservoirs + cache |
-| response to edits | per-tile, gen-keyed, bounded | wake probes, relocation | re-voxelize/inject | per-frame rebuild | immediate (noisy) | CPU relight, seconds | immediate (noisy) |
+| response to edits | per-tile, gen-keyed, bounded | wake probes, relocation | re-voxelize/inject | per-frame rebuild | immediate (noisy) | CPU relight on a worker (latency not measured) | immediate (noisy) |
 | LOW feasible | **yes** | yes (coarse) | no (VRAM) | no | no | yes | no |
 | determinism for gameplay | no | no | no | no | no | **yes** | no |
 
@@ -423,7 +431,7 @@ RTX 4090 ×2.05.
 
 | ray kind | GTX 1060 | RTX 4060 | RTX 4090 |
 |---|---|---|---|
-| coherent rays (shadow, primary-like) | 0.65–0.77 Grays/s | 2.3–2.7 | 12–14 |
+| coherent rays (shadow, primary-like) | 0.65–0.77 Grays/s | 2.2–2.7 | 12–14 |
 | incoherent rays (GI, glossy) | 0.23–0.31 Grays/s | 0.80–1.06 | 4.3–5.7 |
 
 Short rays (≤ 1 m) take 0.48–0.93× the steps of unbounded rays [X Table B]. I credit them ×1.5
@@ -457,29 +465,30 @@ estimate scales by the number of rays marched (W·H/16) and by FP32 throughput r
 | feature | LOW: 720p→1080p, GTX 1060 | MID: 1080p→1440p, RTX 4060 | HIGH: 1440p→4K, RTX 4090 | derivation |
 |---|---|---|---|---|
 | sky/AP LUTs + sky SH | 0.10 | 0.05 | 0.03 | AirGuanZ GTX 1060 [R] ×2 for 192 × 108 |
-| sun shadows | 0.60–0.70 (half res, 460k) | 0.77–0.90 (full, 2.07M) | 0.26–0.31 (3.7M) | rays ÷ coherent throughput |
-| sun depth map (incremental) | 0.15 | 0.10 | 0.05 | 1M texels re-traced per 8 frames |
+| sun shadows | 0.60–0.70 (half res, 460k) | 0.77–0.94 (full, 2.07M) | 0.26–0.31 (3.7M) | rays ÷ coherent throughput |
+| sun depth map (incremental) | 0.13–0.15 | 0.10 | 0.05 | ≤ 100k texels re-traced per frame (1M per 10 frames) ÷ coherent; MID/HIGH rounded up for overhead |
 | VSRC update | 0.35–0.47 (12k tiles × 8 rays + 12k sun rays) | 0.49–0.65 (40k × 12 + 40k) | 0.30–0.40 (100k × 16 + 100k) | rays ÷ incoherent throughput |
-| micro-visibility | 0.2 (voxel corner AO, no rays) | 0.25 (½ ray/px, ≤ 0.5 m) | 0.35 (1 ray/px ≤ 0.5 m) | short-ray credit |
+| micro-visibility | 0.2 (voxel corner AO, no rays) | 0.32–0.43 (¼ ray/px = 518k rays, ≤ 0.5 m) | 0.43–0.57 (1 ray/px = 3.7M, ≤ 0.5 m) | rays ÷ (incoherent × 1.5 short-ray credit) |
 | GI resolve (tile bilinear, ambient cube) | 0.2 | 0.25 | 0.3 | ~4 lookups/px, cache-local |
-| screen final gather / ReSTIR GI | — | 1.1 (518k rays + resample + denoise) | 1.8 (3.7M rays + resample + denoise) | rays ÷ incoherent + ~0.5–1 ms filters |
+| screen final gather / ReSTIR GI | — | 1.1 (518k rays + resample + denoise) | 1.8 (3.7M rays + resample + denoise) | rays ÷ incoherent + filters (~0.5 ms half res MID, ~1 ms full res HIGH) |
 | local lights | 0.4 (clustered, ≤ 4 shadowed per tile, ¼-res rays) | 0.5 (RIS M = 8 + temporal) | 0.6 (ReSTIR DI) | Bitterli [R] scaled down |
 | glossy reflections (25–50 % of pixels) | 0.5 (half res) | 0.5 | 0.6 | rays ÷ incoherent + filter |
 | air probes (6k probes, 16 rays, 1/4 per frame) | 0.1 | 0.05 | 0.03 | 24k rays |
 | clouds + cloud shadow map | 0.4 | 0.28 | 0.2 | Nubis scaling above |
 | froxel fog (+ dust/smoke) | 0.3 | 0.25 | 0.15 | above |
 | bloom + exposure + AgX/grade | 0.22 | 0.23 | 0.33 | bandwidth |
-| **total lighting/atmo/post** | **≈ 3.5–3.9** | **≈ 4.6–4.9** | **≈ 4.9–5.3** | sum |
+| **total lighting/atmo/post** | **≈ 3.5–3.7** | **≈ 4.9–5.3** | **≈ 5.1–5.4** | sum |
 
-HIGH at native 4K (8.3M px) roughly doubles the per-pixel rows, to ≈ 8–9 ms. HIGH is meant to run
-1440p→4K TAAU (02 §6.5).
+HIGH at native 4K (8.3M px) scales the per-pixel rows (shadows, micro-visibility, resolve, final
+gather, local lights, glossy: ≈ 4.0–4.2 ms at 1440p) by 8.3/3.7 ≈ 2.25, for a total of ≈ 10–11 ms
+(*est.*). HIGH is therefore meant to run 1440p→4K TAAU (02 §6.5).
 
 **Edit spike.** A 3 m blast every frame adds 136k rays: +0.45–0.6 ms on LOW if done at once. VSRC
 therefore caps "new tile" work per frame (LOW 4k tiles), and the remainder waits in the queue. The
 p99 frame time is protected; first-bounce convergence of a blast takes ≤ 4–5 frames.
 
 **Cinematic path tracer.** On HIGH: 2 spp × 3 bounces at 1440p is 22M incoherent + 22M shadow rays,
-about 7–9 ms, plus about 3 ms of denoising, for roughly 70–90 fps. On MID: 1 spp at 1080p is about
+about 8–10 ms at the incoherent rate, plus about 3 ms of denoising, for roughly 75–90 fps. On MID: 1 spp at 1080p is about
 12M rays, 12–15 ms. Both are *est.*
 
 ### 4.5 Lighting VRAM per tier (*est.*)
@@ -488,7 +497,7 @@ about 7–9 ms, plus about 3 ms of denoising, for roughly 70–90 fps. On MID: 1
 |---|---|---|---|
 | VSRC pool | 2¹⁹ × 16 B = 8 MB | 2²⁰ × 16 B = 16 MB | 2²¹ × 32 B = 64 MB |
 | brick → page indirection (4 B per resident brick, ~2M bricks [02 §6.1]) | 8 MB | 8 MB | 16 MB |
-| lighting histories (diffuse, specular, shadow; RGBA16F ping-pong) | 31 MB | 70 MB | 125 MB |
+| lighting histories (diffuse + specular RGBA16F, shadow R16F, ×2 ping-pong = 36 B/px) | 31 MB | 70 MB | 125 MB |
 | reservoirs (32 B per reservoir, ×2) | — | 33 MB (half res) | 236 MB (full res) |
 | froxels (3 × RGBA16F volumes) | 14 MB | 33 MB | 99 MB |
 | sky LUTs | < 1 MB | < 1 MB | < 1 MB |
@@ -533,7 +542,8 @@ pairing), with its main risk.
 * **N4 Micro-visibility ratio — COMBINATION.**
   * *Idea.* E_px = E_tile_far × clamp(V_px / V_tile, 0, 1.25) + near-hit bounce. V_tile is
     recorded by the tile's own gather rays with the same near radius r_near as the pixel estimator
-    V_px. This transfers per-voxel contact shadowing onto a 10 cm cache without double-darkening.
+    V_px. On LOW, V_px is the corner-AO term, and V_tile is the mean of the same corner-AO term over
+    the tile's exposed faces, computed during the tile update; both use one estimator. This transfers per-voxel contact shadowing onto a 10 cm cache without double-darkening.
   * *Risk.* Bias when the pixel's local geometry differs strongly from the tile average (a crack in a
     flat tile). It is bounded by the clamp and validated against the path tracer (B-L7).
 * **N5 Popcount curvature for weathering, specular AA and puddles — COMBINATION.**
@@ -567,7 +577,8 @@ pairing), with its main risk.
   * *Risk.* Resolution limits god-ray sharpness; acceptable for media.
 * **N9 Cascade-matched LOD tracing for radiance cascades — NOVEL (to my knowledge).**
   * *Idea.* In a Split-RC-style HIGH-tier variant, interval n (length ∝ 4ⁿ) is traced on voxel LOD
-    level ℓ = n·log₂(l)/… chosen so that the voxel size matches the interval's angular footprint.
+    level ℓ_n = ⌊log₂(t_n·Δω_n / s₀)⌋, where t_n is the interval start, Δω_n the cascade's angular
+    spacing and s₀ = 2.5 cm, so a voxel at that level is about as wide as the interval's cone.
     That is cone tracing with *discrete* occupancy, with no radiance mips. The clipmap levels of 02
     already exist.
   * *Risk.* OR-mip fattening over-occludes far intervals; majority mips leak. B-L9 measures the
@@ -576,8 +587,8 @@ pairing), with its main risk.
   * *Idea.* The simulation's dust and smoke (a density field at 10 cm, or particle counts per froxel)
     and fire smoke are injected into the froxel pass each frame. Explosions add short-lived local
     lights through N7. Debris occlusion for secondary rays uses a transient occupancy overlay: bodies
-    are voxelized into a sparse 5–10 cm grid each frame (~3M bit-ORs for 50k bodies, ≈ 0.1–0.3 ms,
-    *est.*). Secondary-ray cost then no longer grows with debris count; 02's per-ray entity lists do.
+    are voxelized into a sparse 5–10 cm grid each frame (50k bodies × ~60 cells for a 20–40 cm body ≈
+    3M atomic bit-ORs, ≈ 0.1–0.3 ms, *est.*, assuming 10–30 G atomics/s [M]). Secondary-ray cost then no longer grows with debris count; 02's per-ray entity lists do.
   * *Risk.* Overlay staleness for fast debris (one frame), and memory for very large debris fields.
 
 ---
@@ -709,7 +720,7 @@ traced range) uses a sky-visibility estimate from the rain/height map.
   iGPUs at 540p drop glossy rays and the cloud detail noise.
 * **MID** (RTX 3060/4060, 1080p internal):
   - VSRC 2²⁰ pool, 12 rays per tile;
-  - ½ short micro ray per pixel;
+  - ¼ short (≤ 0.5 m) micro-visibility ray per pixel, temporally accumulated;
   - half-res ReSTIR-GI-style final gather into VSRC;
   - RIS/temporal DI;
   - froxels 160 × 90 × 96.
