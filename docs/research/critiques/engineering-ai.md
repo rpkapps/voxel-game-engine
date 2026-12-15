@@ -652,7 +652,7 @@ exists).
 
 **Evidence.**
 
-- 02 notes four majors in 12 months [TEAM-02 READ].
+- 02 notes wgpu went from v28 to v31 in 12 months [TEAM-02 READ].
 - 02's own first wgpu probe failed to compile with E0277 (E6).
 - Writing X1 against wgpu 31 needed `InstanceDescriptor::new_without_display_handle()` and
   `PollType::wait_indefinitely()`, both recent API forms. Models trained on older wgpu write the
@@ -706,8 +706,8 @@ Agents will query the wrong one, or join them by hand.
 ### E16 (low): Small factual fixes (07, AGENTS.md)
 
 - 07 §6.1's "8 and 96 MiB variants" of the LL model:
-  - a 16-way 96 MiB LL is rejected by cachegrind ("Cache set count is not a power of two")
-    [MEASURED, X8];
+  - kept 16-way like the main model, a 96 MiB LL is rejected by cachegrind ("Cache set count is
+    not a power of two") [MEASURED, X8];
   - use 12-way 96 MiB (accepted) or 128 MiB.
 - AGENTS.md §3 lists Miri as available. It is not (E8).
 - 02 §1 says "tests on lavapipe enforce" bit-identical hits.
