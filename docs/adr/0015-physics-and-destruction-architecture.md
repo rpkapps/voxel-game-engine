@@ -94,15 +94,15 @@
 | Voxel mass per material | 0 (exact, all buckets) |
 | Water and granular volume (1/4096 of a 10 cm cell) | 0 |
 | Fuel → products | 0 |
-| Mechanical energy | no numerical gain > 1% of the system's kinetic energy per simulated second in closed test scenes (B-RB-2) |
+| Mechanical energy | no numerical gain > 1% of the system's kinetic energy per simulated second in closed test scenes (B-RB-2); 03 §6.6's figure, not the gate: the gate is PH-2's ≤ 0.1%/s (ADR 0019 L11, below) |
 | Heat | 0 drift beyond booked sources and sinks |
 
 The ledger is checked every tick in debug builds and every 60 ticks in release builds (03 §6.1).
 PH-1 = 0 is a CI gate.
 
 The mechanical-energy row is 03 §6.6's tolerance. ACCEPTANCE PH-2 carries 07's stricter
-"≤ 0.1%/s, never sustained" [ALLOC r07 §2.2], and 07 §8.7 lists this tolerance as an owner
-question. Until the lead picks one, B-RB-2 reports against both; this ADR does not decide it
+"≤ 0.1%/s, never sustained" [ALLOC r07 §2.2], and 07 §8 item 7 lists this tolerance as an
+owner question. Until the lead picks one, B-RB-2 reports against both; this ADR does not decide it
 (README, open questions). Settled by ADR 0019 L11: the gate is ≤ 0.1% of system kinetic energy
 per simulated second, never sustained; 03 §6.6's 1% is not used as the gate. If TGS-Soft cannot
 meet it on B-RB-2, a new ADR records the measured figure and the choice.

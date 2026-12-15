@@ -60,7 +60,7 @@
   presentation parameters only.
 - Every budget that changes simulation results lives in the `SimProfile`, which is fixed per game or
   world and recorded in saves and replays. The default is one profile for all tiers, sized for LOW
-  (c-eng E1). Its values are set by ADR 0019 L5: window 96 m (shape open, §7 item 18),
+  (c-eng E1). Its values are set by ADR 0019 L5: window a 96 m square (±48 m, ADR 0020 §12),
   active-body cap 450, L2 quota 1.6 LOW core-ms per tick, fire 15 Hz; the edit budget is **TODO**
   (B-EDIT-SLICE). Quotas are work units, never time. A game may record a larger profile; the
   machine never selects it.
@@ -371,9 +371,9 @@ Notes:
   traversal speed" is the same on every tier (ST-1's 40 m/s unless the `SimProfile` sets a
   world-wide limit).
 - GX-8 is [ALLOC SYN §3.2].
-- **GX-10, GX-11 are verifier-added** (no criterion in the sources; confirmed by ADR 0019 L24). GX-10's 0
-  thresholds restate AGENTS.md §1 and 04 L8 ("no authored textures"); 04's albedo range is
-  0.02–0.9 [RECALLED r04]. GX-11's method rule is [ALLOC SYN §2.7]: adopt 02 N4 only if FLIP
+- **GX-10, GX-11 are verifier-added** (no criterion in the sources; confirmed by ADR 0019 L24).
+  GX-10's 0 thresholds restate AGENTS.md §1 and 04 L8 ("no authored textures"); 04's albedo range
+  is 0.02–0.9 [RECALLED r04]. GX-11's method rule is [ALLOC SYN §2.7]: adopt 02 N4 only if FLIP
   improves by ≥ 15% at ≤ 10% more steps per ray.
 
 ### 4.6 Determinism (G-E2)
@@ -489,7 +489,7 @@ The metric definitions are in 10 §4.2 and c-aud §8.9.
 | EN-1 | G-E5 | Clean `cargo build --workspace`, dev profile (opt 1, deps opt 3), this 4-vCPU VM | ≤ 120 s, **provisional** until B-COMP-2 (c-eng E5; ADR 0019 L22) | b | c | Y | B-COMP-1 (07): `--timings`, 3 samples on an idle VM | not yet measured (B-0001 covers candidate crates only, see note) |
 | EN-2 | G-E5 | Incremental: leaf-body edit → test binary; `vx-core` signature edit | ≤ 3 s; ≤ 30 s, **provisional** until B-COMP-2 (ADR 0019 L22) | b | c | Y | B-COMP-1; B-ARCH-3 | not yet measured |
 | EN-3 | G-E5 | `cargo test --workspace`; `cargo clippy --workspace -D warnings` | ≤ 5 min; ≤ 2 min | b | c | Y | CI timer (M0 gate 1 requires both to pass) | not yet measured |
-| EN-4a | G-E3, G-E1, G-E6 | Direct third-party dependencies, each justified in `docs/DEPENDENCIES.md` | ≤ 8 [ALLOC c-eng E5], accepted (ADR 0019 L21) | a | c | Y | `cargo tree` lint | not yet measured (DEPENDENCIES.md approves 1 crate, glam) |
+| EN-4a | G-E3, G-E1, G-E6 | Direct third-party dependencies, each justified in `docs/DEPENDENCIES.md` | ≤ 8 [ALLOC c-eng E5], accepted (ADR 0019 L21) | a | c | Y | `cargo tree` lint | not yet measured (DEPENDENCIES.md accepts 1 crate, glam, and lists 4 as Planned) |
 | EN-4b | G-E3, G-E5 | Clean-build CPU-seconds of the third-party closure (`cargo build --timings`) | ≤ budget, **TODO** (B-COMP-2) | a, b | c | Y | B-COMP-2 | not yet measured |
 | EN-4c | G-E3 | Transitive crate count per target (Linux, Windows, macOS) | reported; growth flagged in CI | a | c | Y | `cargo tree --target` | not yet measured |
 | EN-5 | G-E5 | Layering: `cargo test -p <any simulation crate>` builds neither wgpu nor winit; presentation crates never depend on `vx-sim`; edges only as in ARCHITECTURE §3 | 0 violations; leaf edit ≤ 1 s (SYN B-ARCH-3; metric defined by ADR 0019 L22, see notes), **provisional** until B-COMP-2 | a | c | Y | B-ARCH-3 (M3 gate 4); crate-graph test | not yet measured |
@@ -536,7 +536,7 @@ Notes:
 | G-P6 | PF-1, PF-3, PF-4, PF-6, PF-9, PF-10, PF-11 | "Fully exploits high-end" has only PF-6's HIGH value; the 8 → 16 core run needs hardware |
 | G-P7 | ST-1 to ST-4, ST-6 | — |
 | G-P8 | Tier definitions (§1.2) | Reference PCs for M8 are supplied by the owner (ADR 0019 L29) |
-| G-G1 | GX-3, GX-6, GX-8, PF-12 | "Elden-Ring-class" has no direct metric; GX-3 / GX-6 τ values are **TODO** (B-ARCH-9), assigned to M5 (ADR 0019 L26). A per-tier GI quality gap is allowed as presentation and measured per tier by the GX criteria (ADR 0019 L29) |
+| G-G1 | GX-3, GX-6, GX-8, PF-12 | "Elden-Ring-class" has no direct metric; GX-3's τ values (B-ARCH-9) and GX-6's τ_f are **TODO**, assigned to M5 (ADR 0019 L26). A per-tier GI quality gap is allowed as presentation and measured per tier by the GX criteria (ADR 0019 L29) |
 | G-G2 | GX-1, PF-11 | — |
 | G-G3 | GX-10 (verifier-added) | — (GX-10 confirmed, ADR 0019 L24) |
 | G-G4 | GX-11 (verifier-added) | O7 (B-SMOOTH) decides the method; no absolute threshold in the sources (GX-11 confirmed, ADR 0019 L24) |
@@ -610,8 +610,8 @@ applying it and are open.
 4. **DE-5 N_L2** and **DE-7 K** need values (ADRs 0012 and 0010).
    *Deferred:* ADR 0019 keeps K **TODO** until B-EDIT-SLICE (L5, L13). It has no ruling on N_L2,
    which stays **TODO** (ADR 0012, B-ST-5).
-5. **PH-2:** ≤ 0.1%/s (07) vs ≤ 1% of system KE per simulated second (03 §6.6). 07 §8.7 also
-   lists PH-2's tolerance as an owner question.
+5. **PH-2:** ≤ 0.1%/s (07) vs ≤ 1% of system KE per simulated second (03 §6.6). 07 §8 item 7
+   also lists PH-2's tolerance as an owner question.
    *Settled: ADR 0019 L11.* ≤ 0.1% of system KE per simulated second, never sustained.
 6. **PH-3:** 07's HIGH ±10% is tier-dependent and conflicts with R1. This file keeps ±15% for the
    default `SimProfile`.
@@ -638,8 +638,8 @@ applying it and are open.
     G-E1 and G-E6 now rest only on verifier-added criteria (item 16).
     *Settled: ADR 0019 L26* (assigned to milestones, values stay **TODO**): G-D4 and G-D8 in M4;
     G-G6 and the GX-3 / GX-6 τ values in M5. The verifier-added criteria are item 16.
-13. **Owner questions from 07 §8.7:** refresh rates, whether DT-5 is required, the per-tier GI
-    quality gap, the 1 cm voxel target, PH-2's tolerance, and who supplies the M8 hardware.
+13. **Owner questions from 07 §8 item 7:** refresh rates, whether DT-5 is required, the per-tier
+    GI quality gap, the 1 cm voxel target, PH-2's tolerance, and who supplies the M8 hardware.
     *Settled as lead defaults: ADR 0019 L29* (the owner may override them): refresh rates as in
     §1.2; DT-5 a stretch goal, not required; a per-tier GI gap allowed as presentation; 1 cm
     voxels not a target (2.5 cm stays, D11); PH-2 per L11; M8 hardware supplied by the owner. The
@@ -657,8 +657,10 @@ applying it and are open.
 17. **PF-4 and the audio thread** (found applying ADR 0019). L6 puts the audio real-time thread
     outside C, and L10 fits LOW's 10.8 core-ms of audio on that thread. PF-4's sums
     (29.8 / 60.0 / 134.2 against 37.5 / 87.5 / 187.5) and the measured-demand sums follow SYN §5.3,
-    which counts audio inside C. The lead restates them or confirms SYN's accounting.
+    which counts audio inside C. c-aud §8.5 also runs excitation, proxy assignment, FEM and
+    propagation on workers, not on the real-time thread (3% + 10.9% + 10% of a core on LOW
+    [EST c-aud §8.6]). The lead restates the sums or confirms SYN's accounting.
 18. **Default window shape** (found applying ADR 0019). L5 gives the default simulation window as
     a 96 m radius, citing 05. 05 §4.6 uses 96 m as the side of a square window (96² m² × 1,600
-    columns/m² × 9.5–16.9 B = 140–250 MB [EST r05 §4.6]), i.e. ±48 m. The lead confirms which is
-    meant.
+    columns/m² × 9.5–16.9 B = 140–250 MB [EST r05 §4.6]), i.e. ±48 m. *Settled: ADR 0020 §12,*
+    a square of side 96 m.

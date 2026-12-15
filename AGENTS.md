@@ -87,8 +87,11 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
   representative** of real hardware and must never be reported as GPU performance results. CPU
   benchmarks measured here are valid for *relative* comparisons on this machine (4-core Xeon with
   AVX-512, 15 GB RAM); record that context.
-- Rust stable toolchain (see `rust-toolchain.toml` once added). `cargo`, `clippy`, `rustfmt`, `miri`
-  are available.
+- Rust stable toolchain 1.97.0 (pinned in `rust-toolchain.toml`) for all builds; `cargo`, `clippy`
+  and `rustfmt` are available. Miri is not available on stable: a pinned `nightly-2026-12-01` with
+  Miri is installed only for `cargo +nightly-2026-12-01 miri test -p <crate>` (ADR 0019 L19).
+- `.cargo/config.toml` builds the `x86_64-unknown-linux-gnu` target with
+  `-C target-cpu=x86-64-v3`, the benchmark and CI baseline (ADR 0019 L20).
 - Network is restricted to package registries, GitHub and a few research hosts.
 
 ## 4. Repository layout (kept current — update when you add crates)

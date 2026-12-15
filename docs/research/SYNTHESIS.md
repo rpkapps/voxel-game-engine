@@ -4,6 +4,11 @@ Status: research-phase synthesis, 2026-12-15. This file is the single input for 
 `docs/ARCHITECTURE.md` and the first implementation milestones. It is built on reports 01–10 and the five critiques
 in `docs/research/critiques/`, plus one new measurement made for this synthesis (§2.1, O1).
 
+**Errata.** The body below is kept as synthesised and is not rewritten. Corrections to its wording are
+listed in `docs/adr/README.md`, "Known corrections to SYNTHESIS". The lead's rulings on the open items
+it left (for example capacity, audio budgets, fire rate, LOW speed cap) are in
+`docs/adr/0019-lead-rulings-on-open-items.md` (L1–L30). Where they differ from this file, the ADRs govern.
+
 ## How to read the evidence tags
 
 | Tag | Meaning |

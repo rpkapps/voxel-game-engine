@@ -30,6 +30,7 @@ architect's rulings R1–R5.
 | [0017](0017-persistence-seed-journal-checkpoints.md) | Persistence: seed + journal + checkpoints | Accepted | D5, D14 (disk) | M2 gates 1, 3; M7 gate 1 |
 | [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
 | [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
+| [0020](0020-m1-voxel-contract-details.md) | M1 voxel contract details | Proposed; in force for M1, revisable until the M1 freeze | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, `content_hash`, traversal rule, `vx-lod` types; open question 23 | M1 gates 1–5 |
 
 ## Evidence tags
 
@@ -253,7 +254,8 @@ each one; its ruling (L1–L30) is noted under each item, and the owning ADRs po
     *Settled: ADR 0019 L4.* Added: B-COMP-2 (M0), B-ID-1 (M1), B-FAR-DET-1 (M2), B-ATOM-1 (M3),
     B-L4+ (M5).
 19. **PH-2 tolerance.** 03 §6.6 allows "no gain > 1% of system KE per simulated second";
-    ACCEPTANCE PH-2 carries 07's ≤ 0.1%/s, and 07 §8.7 lists it as an owner question (ADR 0015 §4).
+    ACCEPTANCE PH-2 carries 07's ≤ 0.1%/s, and 07 §8 item 7 lists it as an owner question
+    (ADR 0015 §4).
     *Settled: ADR 0019 L11.* ≤ 0.1% of system KE per simulated second, never sustained.
 20. **EN-4a–c.** ACCEPTANCE carries c-eng E5's three gates as EN-4a–c, marked provisional
     (item 8; ADR 0003 Follow-ups).
@@ -268,9 +270,12 @@ Found while applying ADR 0019 (open):
 
 22. **Audio inside or outside C.** L6 puts the audio real-time thread outside the tick capacity C
     and L10 fits LOW's audio on it, but SYN §5.3's sums and ACCEPTANCE PF-4 count audio inside C
-    (ACCEPTANCE §7 item 17).
+    (ACCEPTANCE §7 item 17). c-aud §8.5 also runs excitation, proxy assignment, FEM and
+    propagation on workers, not on the real-time thread: 3% + 10.9% + 10% of a core on LOW
+    [EST c-aud §8.6], so part of LOW's 10.8 core-ms is worker work.
 23. **Default window shape.** L5 lists the default window as a 96 m radius from 05; 05 §4.6 uses
     96 m as the side of a square window (±48 m) (ACCEPTANCE §7 item 18; ADR 0007 §4).
+    *Settled: ADR 0020 §12.* A square of side 96 m (±48 m), per 05 §4.6.
 24. **Default segment size vs O13.** L17 makes 128 MiB the default GPU pool segment, while
     ADR 0011's status line and §7 state O13's in-force default as segments that request the
     adapter's `max_storage_buffer_binding_size`.

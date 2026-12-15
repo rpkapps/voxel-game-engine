@@ -78,8 +78,8 @@ at LOD ≥ 3 (GPU confirms).
   `SimProfile` window for the flagship game is not yet chosen (c-eng E1 recommends one profile
   sized for LOW; open, README). Settled by ADR 0019 L5: the default profile is sized for LOW
   capacity, and its window is 05's LOW figure, 96 m. L5 calls it a radius; 05 §4.6 uses 96 m as
-  the side of a square window (96² m² × 1,600 columns/m² gives its 140–250 MB), so the window
-  shape is to be confirmed by the lead.
+  the side of a square window (96² m² × 1,600 columns/m² gives its 140–250 MB). ADR 0020 §12
+  settles the shape: a square of side 96 m, ±48 m around each focus point.
 - The render LOD0 window is a `LodPolicy` value and may differ from the simulation window.
 
 ## Consequences

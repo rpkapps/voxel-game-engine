@@ -1,6 +1,7 @@
 # ADR 0019: Lead rulings on the open items from the architecture docs
 
-- **Status:** Accepted (items marked *deferred* stay open, and their owning ADR's status is unchanged)
+- **Status:** Accepted (items marked *deferred* stay open, and their owning ADR's status is unchanged).
+  L5's window shape is corrected by ADR 0020 §12.
 - **Date:** 2026-12-15
 - **Decides:** README "Open questions for the lead" 1–21; ACCEPTANCE §7 items 1–16; the
   verifier's remaining items (DEPENDENCIES.md coverage, `.cargo/config.toml` target, SYN errata)
@@ -55,7 +56,7 @@ Each item below names its options in one line. The general options were:
 
   | Quantity | Default (LOW capacity) | Source |
   |---|---|---|
-  | Simulation window radius | 96 m | 05 [as quoted in ADR 0007] |
+  | Simulation window | 96 m (a square of side 96 m, ±48 m: ADR 0020 §12 corrects "radius") | 05 §4.6 |
   | Active rigid-body cap (PH-4) | 450 | 03 [EST r03, D29] |
   | L2 structural quota per tick | 1.6 LOW core-ms | 03 [as quoted in ADR 0012] |
   | Edit admission budget per tick | **TODO** (B-EDIT-SLICE; DE-7's K follows from it) | ADR 0010 |
@@ -216,8 +217,8 @@ Each item below names its options in one line. The general options were:
 - **L28. D18 lighting algorithm names and thin-shell leaks** (README 9, 10). *Deferred* to the
   start of M5. The B-L suite, B-L4+ included, picks one algorithm per lighting feature.
   ADR 0014's statuses are unchanged.
-- **L29. Owner questions from 07 §8.7** (ACCEPTANCE §7 item 13). These are lead defaults; the owner
-  may override any of them.
+- **L29. Owner questions from 07 §8 item 7** (ACCEPTANCE §7 item 13). These are lead defaults; the
+  owner may override any of them.
   - Refresh rates: as in the tier table (60 Hz everywhere; 120 Hz presets on MID and HIGH).
   - DT-5 (cross-OS determinism): a stretch goal, **not required**. AGENTS.md rule 4 requires
     reproducibility on the same build and platform.
