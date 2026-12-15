@@ -704,17 +704,20 @@ real GPU). Pass counters are available on lavapipe here.
 | Primary (coherent) | **23–41** | 53–94 | load latency and occupancy, i.e. register pressure |
 | Incoherent | **142–542**, plus an estimated 100–160 B for hit shading | — | bandwidth on small-L2 parts |
 
-**Ceilings** [ESTIMATE: 75% of peak bandwidth, specs RECALLED]:
+**Ceilings** [ESTIMATE: 75% of peak bandwidth ÷ (142 + 100 = 242 B) to (542 + 160 = 702 B) per
+ray, all treated as DRAM traffic; specs RECALLED]:
 
 | GPU | Bandwidth (L2) | Incoherent ceiling |
 |---|---|---|
-| GTX 1060 | 192 GB/s (1.5 MB L2) | 0.27–1.0 G rays/s |
-| Radeon 780M / Iris Xe iGPU, shared | 89.6 / 68 GB/s | **0.09–0.44 G rays/s** |
-| RTX 4060 | 272 GB/s (24 MB L2) | 0.27× the 3090 Ti by bandwidth, against FP32 scaling's 0.38×. The 24 MB L2 may hold the 16 MB VSRC pool, which helps. |
+| GTX 1060 | 192 GB/s (1.5 MB L2) | 144 GB/s ÷ 702–242 B = **0.21–0.60 G rays/s** |
+| Radeon 780M iGPU, shared DDR5 | 89.6 GB/s | 67 GB/s ÷ 702–242 B = **0.10–0.28 G rays/s** |
+| Iris Xe iGPU, shared LPDDR4x | 68 GB/s | 51 GB/s ÷ 702–242 B = **0.07–0.21 G rays/s** |
+| RTX 4060 | 272 GB/s (24 MB L2) | 0.27× the 3090 Ti by bandwidth (272/1008), against FP32 scaling's 0.38× (3072 × 2.46 GHz ÷ 10752 × 1.86 GHz). The 24 MB L2 may hold the 16 MB VSRC pool, which helps. |
 
-04 states the LOW plan only for GTX 1060-class cards. iGPUs, which are part of LOW, get about
-0.2–0.3 M incoherent rays per frame at these ceilings, i.e. about 0.8–4 ms. 04 mentions a 540p
-iGPU preset but gives no estimate.
+04 states the LOW plan only for GTX 1060-class cards. iGPUs are part of LOW. As an assumption,
+take about 0.5 incoherent ray per pixel at 04's 540p iGPU preset, i.e. about 0.26 M rays per
+frame. At the ceilings above that is **about 0.9–3.7 ms** of pure memory time for the incoherent
+rays alone [ESTIMATE]. 04 gives no estimate for this tier.
 
 **Settling experiment B-ROOF** (runs **here**).
 
