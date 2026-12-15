@@ -1,0 +1,97 @@
+# AGENTS.md — Guide for AI agents working on this repository
+
+This repository is a **voxel game engine built from scratch in Rust**, designed primarily to be
+developed, inspected, tested and optimized by AI coding agents. Read this file completely before
+making changes. It is the single source of truth for goals, constraints and working rules.
+
+## 1. Mission
+
+Build a complete, exceptionally performant, production-capable **specialized voxel engine** (not a
+general-purpose engine) whose world is 100% voxel-native, fully destructible, physically simulated
+and beautifully lit.
+
+### Goals (priority order where they conflict: Performance > Destruction > everything else)
+
+**Performance** — industry-leading runtime performance; efficient *microscopic* voxels (cm-scale);
+massive worlds with billions of logical voxels; consistent frame rates during extreme destruction;
+minimal RAM/VRAM; good on low-end hardware, fully exploiting high-end hardware; near-instant loading
+and seamless streaming. Primary target: modern gaming PCs.
+
+**Graphics** — Elden-Ring-class lighting and atmosphere; voxel-native geometry; no required authored
+textures or UVs; smooth (non-blocky) surfaces; fully dynamic GI; realistic weather, clouds and
+volumetrics; optional cinematic path tracing.
+
+**Physics & destruction** — everything destructible; physics-driven (not scripted) destruction;
+realistic structural integrity and progressive collapse; material-specific fracture and deformation;
+persistent rubble; water, fire, smoke and granular materials; mass/energy conservation within stated
+numerical tolerances; additive construction and rebuilding.
+
+**AI-native development** — no graphical editor required; autonomous testing and performance
+optimization; procedural models and materials; complete machine-readable engine inspection; live
+modification and hot reloading; **no AI dependency at runtime** for finished games.
+
+**Game development** — seamless open worlds; animated voxel characters; persistent evolving worlds;
+NPC navigation through destroyed environments; physically simulated environmental audio; multiple
+genres; procedural worlds.
+
+**Engineering** — Rust first; deterministic, reproducible simulation; minimal third-party
+dependencies; memory safety; fast compilation and iteration; major subsystems built from scratch.
+
+## 2. Non-negotiable rules
+
+1. **Never fabricate benchmark numbers.** Every number in `docs/benchmarks/` must come from a command
+   that is recorded next to it, with the machine description, git commit and date. If something
+   was not measured, say "not measured".
+2. **Never conceal incomplete work.** `docs/STATUS.md` lists what works, what is partial, and what is
+   missing. Stubs must be labelled as stubs in code (`// STUB:`) and in STATUS.md.
+3. **Never trade correctness for benchmark scores.** Optimizations need a correctness test that
+   compares against a simple reference implementation.
+4. **Determinism.** Simulation code must be bit-reproducible for a given seed and input stream on
+   the same build/platform. No `HashMap` iteration order, wall-clock time, thread-scheduling order
+   or uninitialized data may influence simulation state. Use the engine's deterministic RNG and
+   fixed-point or carefully ordered float math in simulation paths.
+5. **Architecture decisions are recorded** as ADRs in `docs/adr/NNNN-title.md` (context, options
+   considered, evidence, decision, consequences). Changing a decision requires a new ADR that
+   supersedes the old one.
+6. **Dependencies:** every third-party crate needs a justification in `docs/DEPENDENCIES.md`.
+   Prefer writing small focused code over pulling large crates. Keep compile times low.
+7. **Unsafe code** is allowed only in clearly delimited modules with a `// SAFETY:` comment on every
+   block and tests (run under Miri where possible).
+
+## 3. Environment facts (for agents running in the cloud container)
+
+- No physical GPU. A software Vulkan driver (Mesa **lavapipe/llvmpipe**) is installed, so GPU code
+  can be *executed and validated for correctness*, but **GPU timings measured here are not
+  representative** of real hardware and must never be reported as GPU performance results. CPU
+  benchmarks measured here are valid for *relative* comparisons on this machine (4-core Xeon with
+  AVX-512, 15 GB RAM); record that context.
+- Rust stable toolchain (see `rust-toolchain.toml` once added). `cargo`, `clippy`, `rustfmt`, `miri`
+  are available.
+- Network is restricted to package registries, GitHub and a few research hosts.
+
+## 4. Repository layout (kept current — update when you add crates)
+
+```
+AGENTS.md            this file
+CLAUDE.md            imports this file for Claude-based agents
+docs/
+  research/          domain research reports and cross-critiques (phase 1)
+  adr/               architecture decision records
+  benchmarks/        benchmark methodology and recorded results
+  ACCEPTANCE.md      measurable acceptance criteria
+  ARCHITECTURE.md    current architecture overview and subsystem contracts
+  STATUS.md          implementation status and remaining tasks
+  DEPENDENCIES.md    third-party dependency justifications
+```
+
+## 5. Working rules for agents
+
+- Keep changes scoped to the subsystem you own; cross-subsystem changes go through the contracts in
+  `docs/ARCHITECTURE.md`.
+- Every subsystem crate must have unit tests, and performance-critical code must have a benchmark
+  (`cargo bench` or the engine's own bench harness).
+- Before finishing: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `cargo test --workspace` must pass. Update `docs/STATUS.md`.
+- Prefer data-oriented design: flat arrays, indices instead of pointers, SoA where it helps,
+  explicit memory budgets.
+- Machine-readable output first: tools emit JSON; humans get it pretty-printed.
