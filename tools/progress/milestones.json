@@ -1,20 +1,79 @@
 {
   "_comment": "Hand-maintained milestone states for the progress board. Keep in step with docs/STATUS.md. States: done | in_progress | next | not_started | blocked.",
   "milestones": [
-    { "id": "M0", "name": "Foundations", "state": "in_progress", "note": "crates being implemented and independently reviewed; exit gates 2-5 pending" },
-    { "id": "M1", "name": "Voxel contract + CPU twin", "state": "next", "note": "contract ADR 0020 drafted, in review" },
-    { "id": "M2", "name": "World, persistence, generation", "state": "not_started", "note": "" },
-    { "id": "M3", "name": "GPU path on lavapipe", "state": "not_started", "note": "" },
-    { "id": "M4", "name": "Destruction and physics", "state": "not_started", "note": "" },
-    { "id": "M5", "name": "Lighting and atmosphere", "state": "not_started", "note": "" },
-    { "id": "M6", "name": "Physically based audio", "state": "not_started", "note": "needs owner recording programme for the listening gate" },
-    { "id": "M7", "name": "AI-native tooling", "state": "not_started", "note": "" },
-    { "id": "M8", "name": "Real-GPU campaign", "state": "blocked", "note": "needs real hardware (owner)" },
-    { "id": "M9", "name": "Integration and flagship demo", "state": "not_started", "note": "" }
+    {
+      "id": "M0",
+      "name": "Foundations",
+      "state": "in_progress",
+      "note": "crates being implemented and independently reviewed; exit gates 2-5 pending"
+    },
+    {
+      "id": "M1",
+      "name": "Voxel contract + CPU twin",
+      "state": "next",
+      "note": "contract ADR 0020 revision 2 in second independent review"
+    },
+    {
+      "id": "M2",
+      "name": "World, persistence, generation",
+      "state": "not_started",
+      "note": ""
+    },
+    {
+      "id": "M3",
+      "name": "GPU path on lavapipe",
+      "state": "not_started",
+      "note": ""
+    },
+    {
+      "id": "M4",
+      "name": "Destruction and physics",
+      "state": "not_started",
+      "note": ""
+    },
+    {
+      "id": "M5",
+      "name": "Lighting and atmosphere",
+      "state": "not_started",
+      "note": ""
+    },
+    {
+      "id": "M6",
+      "name": "Physically based audio",
+      "state": "not_started",
+      "note": "needs owner recording programme for the listening gate"
+    },
+    {
+      "id": "M7",
+      "name": "AI-native tooling",
+      "state": "not_started",
+      "note": ""
+    },
+    {
+      "id": "M8",
+      "name": "Real-GPU campaign",
+      "state": "blocked",
+      "note": "needs real hardware (owner)"
+    },
+    {
+      "id": "M9",
+      "name": "Integration and flagship demo",
+      "state": "not_started",
+      "note": ""
+    }
   ],
   "docs": [
-    { "label": "Research reports", "value": "10 + 5 critiques + synthesis" },
-    { "label": "ADRs", "value": "0001-0018 verified; 0019-0020 in review" },
-    { "label": "Acceptance criteria", "value": "ACCEPTANCE.md (verified)" }
+    {
+      "label": "Research reports",
+      "value": "10 + 5 critiques + synthesis"
+    },
+    {
+      "label": "ADRs",
+      "value": "0001-0019 verified; 0020 rev 2 and 0022 in review"
+    },
+    {
+      "label": "Acceptance criteria",
+      "value": "ACCEPTANCE.md (verified)"
+    }
   ]
 }
