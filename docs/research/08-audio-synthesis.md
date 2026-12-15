@@ -39,8 +39,10 @@ a human listening pass (§6, T16) before any design here is accepted.
 6. **Statistical continuum** of energy-matched noise above the highest solved mode.
 
 Debris and granular flows drive the *receiving surface's* shared bank from simulated events. This
-works because compact rubble 1–3 voxels across has no audible modes: in granite, free cubes under
-6.2 cm have their first mode above 20 kHz. Water uses Minnaert bubbles. Fire, wind and explosions
+works because compact rubble has no audible modes. On the 2.5 cm grid of report 03 that means
+chunks up to 2 voxels (5 cm) across, for stone, concrete, metal and glass: in granite, free cubes
+under 6.2 cm have their first mode above 20 kHz. It does not hold for soft materials (polycarbonate:
+under 2.0 cm) or for thin or elongated chunks. Water uses Minnaert bubbles. Fire, wind and explosions
 use simulation-parameterised physical models: heat-release monopole, Strouhal tones, and the
 Friedlander waveform with ground coupling. No AI audio is used at runtime or in the assets.
 
@@ -77,11 +79,23 @@ Main measured results [MEASURED, §3]:
 - Performance on low-end CPUs.
 - The water, fire, wind and explosion models. They were not prototyped.
 
-Rendered WAVs (48 kHz mono float32, 1.0 = 20 Pa at 1 m) are in
-`/tmp/claude-0/s/285910156668/scratchpad/proto-audio-synth/wav/`. Peak-normalised listening copies
-(−3 dBTP) are in its `listen_peaknorm_-3dBTP/` subfolder. This task forbade changing repository
-files other than this report, so they are not committed. They should go under `docs/audio/`, with
-this report, when an agent is allowed to commit.
+**Rendered WAVs.**
+
+- Calibrated originals (48 kHz mono float32, 1.0 = 20 Pa at 1 m):
+  `/tmp/claude-0/s/285910156668/scratchpad/proto-audio-synth/wav/`
+- Peak-normalised listening copies (−3 dBTP): its `listen_peaknorm_-3dBTP/` subfolder.
+- The workflow, not this report's author, committed those listening copies to
+  `docs/audio/prototype-08-modal/` (commit 303303e; SHA-1 hashes match).
+- **That folder's README gives three object sizes wrongly.** It quotes voxel counts as centimetres.
+  The real sizes are:
+
+  | Object | Actual size |
+  |---|---|
+  | Granite block | 24×12×12 cm |
+  | Oak plank | 80×10×2 cm |
+  | Granite slab | 60×60×6 cm |
+
+  The README's owner should correct it.
 
 ## 2. Survey
 
@@ -274,11 +288,11 @@ The models use loss factors η from §4.3. Damping is d = π·f·η + d_rad.
 
 | Object (voxels × h) | Material | DOFs | Modes < 20 kHz | f_min (Hz) | Check | T60(f_min) | max d_rad/d_mat |
 |---|---|---|---|---|---|---|---|
-| block 12×6×6 × 2 cm | granite | 1911 | 36 | 5280.6 | – | 0.083 s | 0.013 |
-| slab 20×20×2 × 3 cm | granite | 3969 | 189 | 451.8 | plate estimate ≈459 | 0.96 s | 0.195 |
-| plank 40×5×1 × 2 cm | oak, orthotropic | 1476 | 120 (top 11.49 kHz) | 122.6 | EB 122.9 | 1.79 s | 0.295 |
-| bar 40×2×2 × 1 cm | steel | 1107 | 24 | 643.8 | EB 648.4 | 11.4 s | 0.473 |
-| pane 30×20×1 × 1 cm | soda-lime glass | 3906 | 64 | 583.8 | – | 2.5 s | 1.004 |
+| block 12×6×6 × 2 cm = 24×12×12 cm | granite | 1911 | 36 | 5280.6 | – | 0.083 s | 0.013 |
+| slab 20×20×2 × 3 cm = 60×60×6 cm | granite | 3969 | 189 | 451.8 | plate estimate ≈459 | 0.96 s | 0.195 |
+| plank 40×5×1 × 2 cm = 80×10×2 cm | oak, orthotropic | 1476 | 120 (top 11.49 kHz) | 122.6 | EB 122.9 | 1.79 s | 0.295 |
+| bar 40×2×2 × 1 cm = 40×2×2 cm | steel | 1107 | 24 | 643.8 | EB 648.4 | 11.4 s | 0.473 |
+| pane 30×20×1 × 1 cm = 30×20×1 cm | soda-lime glass | 3906 | 64 | 583.8 | – | 2.5 s | 1.004 |
 
 - For the pane, radiation damping reaches the material damping. Omitting d_rad would double some
   pane T60s.
@@ -421,8 +435,8 @@ the Rust render log.
   most ≈1.3·10⁻⁸ J [ESTIMATE: ρcA·2∫|J/(Mω)|²df over 1–20 kHz].
   - File 03 radiates 6.2·10⁻⁶ J (omni-equivalent), almost all of it striker click, so this term is
     ≈ −27 dB.
-  - In that file the click carries 4.3× the omni modal energy (1.45·10⁻⁶ J). The modal null at the
-    listener direction makes the difference larger still.
+  - In that file the click carries ≈4.2× the omni modal energy (1.45·10⁻⁶ J). The modal null at
+    the listener direction makes the difference larger still.
 - For the plank it is ≈ −25 dB [ESTIMATE].
 - Pebble–pebble contacts, where both bodies are compact, are rendered as a pair of opposite dipoles.
   The second dipole is delayed by the projected separation, (r₁ + r₂)·cosψ/c.
@@ -560,7 +574,7 @@ physics events (typed, timestamped)            asset/async builders (worker thre
 | Exact scaling to the instance size | runtime, O(modes) | free (see below) |
 | Universal Hertz shape φ(t/τ) and the FIR | startup | KB |
 | Per event: τ, J, coupled solve if needed, OS pulse → filters → decimate | worker job per event | ≈10⁵ flops for decoupled [ESTIMATE]; coupled O(steps·modes), **not measured** |
-| Resonator update | audio thread, per sample | 0.1–0.3 ns per mode-sample (§3.9) |
+| Resonator update | audio thread, per sample | 0.08–0.35 ns per mode-sample on this VM (§3.9) |
 | Directivity evaluation, LOD | per audio block | O(modes) |
 
 **Scaling is exact [DERIVED].**
@@ -654,16 +668,17 @@ physics events (typed, timestamped)            asset/async builders (worker thre
   the equivalent FPCR FZ bit [RECALLED].
 - **Voice kill.** Kill a voice when its predicted level is < −100 dB relative to its peak, or below the
   audibility floor.
-- **Phasor form or f64** for modes below 500 Hz whose T60 exceeds 1 s. The 2-pole form loses 20 dB of
-  waveform accuracy there over 3 s (§3.9). A register-resident phasor kernel is **not benchmarked**.
+- **Phasor form or f64** for modes below 500 Hz whose T60 exceeds 1 s. There the 2-pole form's
+  waveform error reaches −18 to −25 dB after 3 s (§3.9). A register-resident phasor kernel is
+  **not benchmarked**.
 - **Per-mode output phase.** Implement it as α·y[n] + β·y[n−1] (2-pole) or Re(c·z) (phasor). Update it
   once per block from the directivity, with linear ramps.
 - **Directivity per path.**
   - Direct path: directional complex transfer.
   - Reverb and diffuse sends: direction-averaged P_rms, which is energy-correct.
   - At ka_k > ≈3, store only P_rms plus a deterministic phase. Low-order directivity cannot
-    represent fine lobes, and a single-direction null (the −14 dB block case) is an artefact a
-    moving listener never hears as static.
+    represent fine lobes there. A single-direction null (the −14 dB block case) moves with small
+    changes of direction, so it should not decide the level.
 - **Degenerate modes.** Find clusters with |Δf|/f < 10⁻⁴. Keep signed complex transfer, or merge
   each cluster into one effective resonator per excitation. Never sum magnitudes.
 - **Statistical continuum.** Above the top solved mode (or a mode cap), add band noise in 1/3-octave
@@ -699,8 +714,8 @@ None of this is prototyped.
 ### 4.7 Debris, granular flows, LOD
 
 - **Compact rubble below the 20 kHz cube size** (§3.2): no modal voice. It contributes only the jerk
-  click, filtered by the sphere response, plus the receiving surface's shared bank. This is exact,
-  not an approximation.
+  click, filtered by the sphere response, plus the receiving surface's shared bank. For compact
+  chunks this drops nothing audible, because their first mode is above 20 kHz.
 - **Shared receiving banks.** All impacts on one surface drive one bank. Cost is O(modes) per sample
   plus O(64·modes) per event, independent of how many particles are ringing.
   - At 1000 events/s with 200 modes, that is 1.3·10⁷ driven mode-samples/s. At the measured
