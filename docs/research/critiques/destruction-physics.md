@@ -51,8 +51,8 @@ interfaces conflict:
    footprint.
 5. **01's mass-conserving bake (N3) is exact in count but costly and topologically lossy**
    [MEASURED]. At 4³ supersampling it costs 0.55–0.75 µs per fragment voxel on one core, so
-   about 7–9 core-seconds for report 03's 12.5 M-voxel building. That is 96–130 s of the LOW bake
-   budget. Each bake also leaves stray disconnected voxels: about 70 components per million voxels
+   about 7–9 core-seconds for report 03's 12.5 M-voxel building. That is 95–130 s of the LOW
+   structural budget row at 60 Hz. Each bake also leaves stray disconnected voxels: about 70 components per million voxels
    on a large slab, and 0–4 per 30 cm fragment.
 
 Well-founded parts, which I would keep (§6): 01's B8P brick and its CPU-authoritative,
@@ -133,8 +133,9 @@ every row. CPU timings are relative to this VM only, and no number here is a GPU
   steps, or 1.9–2.0× in effective lane-steps. Sun-shadow rays cost 1.5–1.6×, or 1.7× effective.
 - **Exact reset barely helps.** The steps are paid inside the boxes that genuinely contain new
   geometry.
-- **Reach.** The effect extends tens of metres from the pile: +26% at 12 m, and +11% at 60 m under
-  the NAADF policy.
+- **Reach.** Under the NAADF policy the effect extends tens of metres from the pile: primary steps
+  +26% at 12 m looking away (30.7 vs 24.4) and +11% at 60 m (24.9 vs 22.4). Under the exact
+  policy those fall to +7% and +2%.
 - **The test world under-states it.** It is only 16 sectors tall. In 02's 40-sector-tall window,
   the sky boxes above a site are larger and are reset too, so upward rays (sun, sky, GI) lose more.
   NAADF's own Table 1 shows the size of the loss without distance fields [READ]: primary
@@ -208,10 +209,14 @@ settle it.
    reset re-fires every frame for the whole collapse. NAADF's "~10%" is its "basic performance
    penalty of handling entities" [READ], not a collapse-scale figure. NAADF itself lists "a high
    number of entities or extensive area editing" as a limitation [READ §6].
-5. **Budget impact** [ESTIMATE]. Take 07's LOW allocation: P3 3.0 ms, lighting 3.6 ms and a 1.8 ms
-   reserve [TEAM-07]. Scale the site-facing primary by 1.9–2.0× and the shadow and gather share by
-   about 1.7×. P3 then grows by 2.7–3.0 ms and shadow rays by about 0.45 ms. That consumes the
-   whole LOW reserve and the p99/p50 headroom during the event.
+5. **Budget impact** [ESTIMATE]. Take 07's LOW allocation: P3 3.0 ms and a 1.8 ms reserve
+   [TEAM-07], with 04's LOW sun-shadow estimate of 0.60–0.70 ms [TEAM-04 est.].
+   - Effective primary lane-steps on site views rise 1.86× (74.5/40.1) to 2.02× (87.8/43.5), so
+     P3 grows by 3.0 × (0.86–1.02) = 2.6–3.1 ms.
+   - Sun-shadow lane-steps rise about 1.7× (20.8/11.9, 33.2/19.9), so shadows grow by
+     (0.60–0.70) × 0.7 = 0.42–0.49 ms.
+   - The total, 3.0–3.6 ms, exceeds the whole 1.8 ms LOW reserve. This assumes the whole screen
+     faces the site and that time scales with steps.
 
    This is about the time-equals-steps assumption, not a measured GPU time. It still puts DE-1
    ("p99 ≤ T during DS1–DS6") at risk precisely in DS4.
@@ -263,9 +268,10 @@ or a small body BVH (F8).
    - A 1 m blast touching 526 bricks [TEAM-01] in about 4–12 surface chunks uploads 64 KB–1 MB
      instead of 58 KB.
    - Scattered continuous edits are the worst case: fire charring voxels, granular write-back,
-     plastic-hinge re-rasterisation (03 N9). At LOW's 8 MB per frame, about 90–500 chunk rewrites
-     fill the whole upload budget. A burning 50 × 50 m district holds an estimated 2–3 k surface
-     chunks.
+     plastic-hinge re-rasterisation (03 N9). At LOW's 8 MB per frame, 8 MB / (87–16 KB) ≈ 90–500
+     chunk rewrites fill the whole upload budget. A burning 50 × 50 m district holds an estimated
+     2–3 k surface chunks: (50 / 1.6)² ≈ 980 chunk columns × 2–3 surface chunks per column, with
+     buildings.
 3. **Identity is destroyed.** Every chunk-blob relocation moves every brick in the chunk.
    - 02 N3 then rejects TAAU history for the whole 1.6 m chunk.
    - 04's slot-indexed `light_page` array orphans the GI pages of 150–800 untouched bricks, unless
@@ -318,8 +324,9 @@ Shadows and VSRC tiles inherit the inconsistency.
 **How big** [ESTIMATE]:
 - Removing 03's building costs 27,648 bricks × 87–230 B ≈ 2.4–6.4 MB. The fragment payloads cost
   a similar amount, so 5–13 MB in total. That is 1–2 frames at LOW's 8 MB budget.
-- 03's own stress scenario, a 10-building block (B-FRAME-1), needs 50–130 MB: 7–17 frames at LOW,
-  4–8 at MID and 2–4 at HIGH of split publication if nothing enforces atomicity.
+- 03's own stress scenario, a 10-building block (B-FRAME-1), needs about 48–127 MB. At the 8 / 16
+  / 32 MB per-frame caps that is 6–16 frames at LOW, 3–8 at MID and 2–4 at HIGH of split
+  publication, if nothing enforces atomicity.
 
 **Remedy.** A presentation transaction: an `epoch` that tags both the world table patches and the
 body set. The renderer switches epochs only when all of an epoch's uploads are resident. A budget
@@ -351,8 +358,8 @@ deltas take priority over streaming.
    - 03's L2 RBSM needs the whole connected structure: frozen-boundary local solves under-predict
      peak tension by 8–56% [TEAM-03 MEASURED].
    - Artillery 500 m away (DS6) hitting 03's test building therefore needs the building's LOD0.
-     That is ≈ 7 × 7 × 7 = 343 chunks × 1.9–2.0 ms of generation [TEAM-05 MEASURED] ≈ 0.65–0.69
-     core-s, plus a 57–74 ms BCG build [TEAM-03 MEASURED] and about 0.26 core-s per L2 solve
+     The building is 11.2 × 10 × 11.2 m [TEAM-03], i.e. at least 7 × 7 × 7 = 343 chunks of 1.6 m.
+     At 1.9–2.0 ms of LOD0 generation per chunk [TEAM-05 MEASURED] that is ≈ 0.65–0.69 core-s, plus a 57–74 ms BCG build [TEAM-03 MEASURED] and about 0.26 core-s per L2 solve
      [TEAM-03 ESTIMATE].
    - So *k* ≥ about 1 core-s, i.e. 0.3–0.5 s on 2–3 workers [ESTIMATE].
    - A progressive collapse grows the required window *during* the event.
@@ -377,10 +384,13 @@ deltas take priority over streaming.
 
 **Problems** (§2.2).
 
-1. **Cost.** 0.55–0.75 µs per voxel at S = 4, i.e. 6.8–9.4 core-s for the 12.49 M-voxel building
-   (DS4) [ESTIMATE from MEASURED]. Even with the whole row, bake would take **96–130 s on LOW,
-   48–65 s on MID and 19–26 s on HIGH**. At S = 2 it is 120–160 ns per voxel, or 21–28 s on LOW.
-2. **Strays.** The bake leaves stray components: 0–5 per 30 cm fragment and about 90–100 per
+1. **Cost.** 0.547–0.749 µs per voxel at S = 4, i.e. 12.49 M × (0.547–0.749) µs = 6.8–9.4 core-s
+   for the DS4 building [ESTIMATE from MEASURED].
+
+   Suppose bake received the whole "BCG, L0/L1, bake" row of 1.2 / 2.4 / 6 core-ms per frame at
+   60 Hz. It would still take **95–130 s on LOW, 47–65 s on MID and 19–26 s on HIGH**. At S = 2 it
+   is 119–158 ns per voxel (1.5–2.0 core-s), or 21–27 s on LOW.
+2. **Strays.** The bake leaves stray components: 0–4 per 30 cm fragment and 89–102 per
    1.36 M-voxel slab at S = 4. A full DS4 fragmentation into about 7.2 k 30 cm pieces would emit
    on the order of 10⁴ one-voxel strays [ESTIMATE].
 
@@ -417,8 +427,8 @@ B9).
 
 **Problems.**
 
-1. **One changed voxel bumps a 20 cm brick's generation.** At 2 m and 1080p that brick spans
-   0.2 / (2 × 1.069·10⁻³) ≈ 94 px, i.e. about 8.8 k pixels face-on, all of which lose history
+1. **One changed voxel bumps a 20 cm brick's generation.** At 2 m and 1080p (60° vertical FOV:
+   2·tan 30° / 1080 = 1.069·10⁻³ rad per pixel) that brick spans 0.2 / (2 × 1.069·10⁻³) ≈ 94 px, i.e. about 8.8 k pixels face-on, all of which lose history
    [ESTIMATE].
 2. **Sources of continuous scattered edits:**
    - fire (03: per-voxel fuel; char and ash conversion);
@@ -559,7 +569,8 @@ with floor and ceiling junctions, and the interior/exterior irradiance ratio. Th
 
 1. **Fragments are LOD0-only local SBTs** (01 §6.10), marched per pixel inside raster proxies (02
    N7).
-   - At 150 m and 1440p a 2.5 cm voxel covers 0.025 / (150 × 0.802·10⁻³) ≈ 0.21 px [ESTIMATE].
+   - At 150 m and 1440p (60° vertical FOV: 0.802·10⁻³ rad per pixel) a 2.5 cm voxel covers
+     0.025 / (150 × 0.802·10⁻³) ≈ 0.21 px [ESTIMATE].
    - A distant collapse is therefore aliased and expensive: the proxy march takes full-resolution
      steps. No fragment mip rule is defined.
 2. **Edited regions use downsampled LOD; pristine ones use directly generated LOD** (05, its risk
@@ -600,7 +611,7 @@ Several destruction-time costs have no row in any budget [ESTIMATE; inputs tagge
 | LOD-parent rebuild for edited chunks | not measured (01 B-EDIT-2) | none |
 | AADF repair (F1) | 0.2 ms GPU est. with SAT; 93-frame degradation with NAADF policy | inside 07's 0.5 ms P0/P1 |
 | Streaming generation during destruction while moving | 72–77 core-ms per frame for a MID sprint [TEAM-05/07] vs 16 budgeted | 06/07 flag it, but no priority rule against physics exists |
-| VRAM if 02's brick record is adopted (F2) | world ≈ 0.75 / 2.7 GB (LOW / MID) [ESTIMATE ×2.1 on 05's 0.37 / 1.31] | 07 allocates 0.60 / 1.60 GB |
+| VRAM if 02's brick record is adopted (F2) | world up to ≈ 0.78 / 2.75 GB (LOW / MID) [ESTIMATE: upper bound, ×2.1 applied to all of 05's 0.37 / 1.31 GB] | 07 allocates 0.60 / 1.60 GB |
 
 **Settle by** 07's B-DEST-1, with work meters for each row above, replayed on DS1–DS7 at each
 tier's core count (CPU here). Add an explicit priority order between streaming, bake and
@@ -663,8 +674,8 @@ structural work in 06's scheduler.
   - Gameplay light queries stay on the deterministic CPU.
   - The factorised cache entry makes weather and time-of-day changes instant.
 - **05:**
-  - Seed + journal, with the seam test (0 / 9.4 M mismatches) and thread- and order-independence
-    hashes, is the right persistence base. It makes destroyed worlds cheap to store.
+  - Seed + journal, with the seam test (0 mismatches in 9,437,184 voxels) and thread- and
+    order-independence hashes, is the right persistence base. It makes destroyed worlds cheap to store.
   - "Never drop an edit; coarsen the far field instead" fixes a real reference-engine bug.
   - The allocator fragmentation study (TLSF-class at +1.5–3.4%) is solid evidence, and the
     zstd-3 stream-split choice is well measured.
