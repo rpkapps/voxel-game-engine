@@ -59,10 +59,11 @@ level.
 - **Against DAGs.** B8P is within ±20% of SVDAG geometry plus the best material compression I
   tried. The exception is a repetitive procedural building scene, where SVDAG is 1.8× smaller and
   B8P with brick-level dedup is a further 5× smaller than SVDAG [MEASURED].
-- **Materials dominate once geometry is a DAG:** 80–97% of SVDAG+material bytes [MEASURED]. This
-  agrees with Aokana's published Table 1 [READ].
+- **Materials dominate once geometry is a DAG:** 32–97% of SVDAG+material bytes depending on the
+  scene, and ≥ 66% in three of four scenes [MEASURED]. This agrees with Aokana's published
+  Table 1 [READ].
 - **Edits.** Sphere carving runs at **63–760 M voxels/s on one core** across radii from 20 cm to
-  2 m. That is 1.2–2.7× faster than the reference layout and 1.5–4× faster than a
+  2 m. That is 1.2–2.7× faster than the reference layout and 1.4–4.4× faster than a
   geometry-only hash-consed DAG [MEASURED].
 - **Physics point queries.** 19–25 ns for B8P against 37–43 ns for the reference layout
   (cache-miss-bound) [MEASURED].
@@ -239,7 +240,8 @@ dubiousconst282 (2024) [READ]:
 
 **Assessment.** DAGs are unbeatable for static, repetitive, binary geometry. For this engine:
 
-- materials and attributes dominate once geometry is a DAG (measured: 80–97%);
+- materials and attributes dominate once geometry is a DAG (measured: 32–97% depending on the
+  scene; ≥ 66% in three of four scenes);
 - edits have to re-hash paths, cost a GC, and (with attributes) shift DFS-ordered arrays or
   re-encode blocks;
 - deep pointer chasing hurts the cache, which is why Aokana switched to shallow per-chunk DAGs;
@@ -389,8 +391,8 @@ on this machine only.
 
 **Reading Table A:**
 
-- B8P beats the reference by 3.9× (buildings, rubble), 4.9× (terrain) and 5.9× (foliage), all
-  lossless. It is still 2.3× smaller than the reference's *lossy* hidden-collapse variant on
+- B8P beats the reference by 3.9× (rubble), 4.9× (terrain), 5.2× (buildings) and 5.9× (foliage),
+  all lossless. It is still 2.3× smaller than the reference's *lossy* hidden-collapse variant on
   terrain.
 - Rank compaction saves 9–34% over dense indices. The sparser the brick, the bigger the saving
   (foliage 34%).
@@ -398,7 +400,8 @@ on this machine only.
 - SVDAG geometry is tiny, but once materials are added SVDAG+materials ≈ B8P (±20%), except for
   buildings. On buildings B8P with brick dedup is 0.12 B per surface voxel, 5× smaller than
   SVDAG+materials.
-- Materials take 80–97% of SVDAG+material bytes. **This decides the far-field question in favour
+- Materials take 32–97% of SVDAG+material bytes with the best material coding per scene: terrain
+  79%, buildings 95%, rubble 66%, foliage 32%. **This decides the far-field question in favour
   of B8P unless far LODs drop per-voxel materials** (benchmark B-FAR).
 - Caveat: the content is synthetic. The terrain's 3% pebbles and strata turn 99.6k bricks into
   "full mixed" bricks, which is a pessimistic but plausible stand-in for texture-free material
