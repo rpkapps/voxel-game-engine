@@ -10,3 +10,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+vx-json = { path = "../vx-json" }
+# IVec3 and UVec3 are behind glam features "i32" and "u32" (not enabled by the workspace entry).
+glam = { workspace = true, features = ["i32", "u32"] }

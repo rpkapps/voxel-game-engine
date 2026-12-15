@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "glam"
+version = "0.34.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "627003914c6057c9c8f0832ee4f870b5a4f599d0cfa83f4072675114860cd0ff"
+
+[[package]]
 name = "vx-bench"
 version = "0.1.0"
 
@@ -25,10 +31,17 @@ version = "0.1.0"
 [[package]]
 name = "vx-reflect"
 version = "0.1.0"
+dependencies = [
+ "glam",
+ "vx-json",
+]
 
 [[package]]
 name = "vx-trace"
 version = "0.1.0"
+dependencies = [
+ "vx-json",
+]
 
 [[package]]
 name = "vx-wav"
