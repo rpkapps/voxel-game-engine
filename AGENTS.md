@@ -57,6 +57,28 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
    Prefer writing small focused code over pulling large crates. Keep compile times low.
 7. **Unsafe code** is allowed only in clearly delimited modules with a `// SAFETY:` comment on every
    block and tests (run under Miri where possible).
+8. **Zero-mistake discipline (standing instruction from the project owner: "make no mistakes").**
+   Every change is verified before it is reported done: it builds, tests pass, new behaviour has a
+   test that would fail without it, and claims in docs are checked against the code. Prefer a
+   smaller verified result over a larger unverified one. When unsure, test; do not guess. Each
+   significant change gets an independent review (a second agent or a reference implementation).
+9. **Audio quality bar (standing instruction from the project owner).** Sounds and sound effects
+   must be high quality and must **not** sound like cheap procedural beeps or AI-generated SFX.
+   - No AI-generated audio assets and no runtime AI audio generation.
+   - Sound is produced by **physically based synthesis** driven by the simulation (contact forces,
+     material properties, fragment geometry, fluid/fire state), plus physically based propagation
+     through the voxel world (occlusion, diffraction, reverberation, absorption by material).
+     Recorded samples supplied by a game developer must also be supported, but the engine must not
+     *depend* on authored audio.
+   - Synthesis must be band-limited and click-free at 48 kHz, use f32 internal mixing with
+     headroom and a transparent limiter, avoid audible repetition (per-event variation derived from
+     physics, not random jitter alone), and use excitation models with realistic contact durations
+     and spectra (not raw impulses).
+   - Audio quality is verified with objective, automated checks (clipping, discontinuities/clicks,
+     aliasing, DC offset, decay times vs. published material data, spectral sanity, loudness) **and**
+     rendered `.wav` examples committed under `docs/audio/` for human listening review. An agent
+     cannot listen; never claim audio "sounds good" — report the objective results and ask for a
+     human listening pass.
 
 ## 3. Environment facts (for agents running in the cloud container)
 
