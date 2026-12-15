@@ -579,7 +579,7 @@ browser, and the growth of the world pool where `VK_EXT_memory_budget` reports r
 | Fluids, smoke and fire volumes, particles | 0.10 | 0.25 | 0.80 | allocation |
 | Upload staging (3 × per-frame cap) | 0.025 | 0.05 | 0.10 | 02: 8 / 16 / 32 MB per frame |
 | Pipelines, descriptors, driver internal | 0.20 | 0.25 | 0.30 | [ESTIMATE] |
-| Reserve (fragmentation, spikes) | 0.68 | 1.0 | 4.45 | 05 measured TLSF overhead ≤ 6.2% at the worst moment [TEAM-05] |
+| Reserve (fragmentation, spikes) | 0.68 | 1.0 | 5.45 | 05 measured TLSF overhead ≤ 6.2% at the worst moment [TEAM-05] |
 | **Cap** | **2.0** | **4.0** | **14.0** | |
 
 Render targets on LOW [ESTIMATE]:

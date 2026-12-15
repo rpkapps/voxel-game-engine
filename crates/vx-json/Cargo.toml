@@ -1,0 +1,12 @@
+[package]
+name = "vx-json"
+description = "JSON value, lenient parser and canonical writer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

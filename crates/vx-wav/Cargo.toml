@@ -1,0 +1,12 @@
+[package]
+name = "vx-wav"
+description = "WAV reader/writer (PCM and float)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

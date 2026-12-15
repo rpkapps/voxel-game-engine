@@ -1,0 +1,12 @@
+[package]
+name = "vx-bench"
+description = "Zero-dependency benchmark harness: wall, icount (cachegrind), frames and alloc modes; JSONL results."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

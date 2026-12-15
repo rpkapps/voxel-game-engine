@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+# Every third-party crate must be justified in docs/DEPENDENCIES.md (AGENTS.md rule 6).
+[workspace.dependencies]
+glam = { version = "0.34", default-features = false, features = ["std"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+# Profiles from docs/research/06-engine-architecture-tooling.md section 6.1: opt-level 0 ran 4-17x
+# slower than opt-level 1 on voxel-scale code, so dev builds are lightly optimised.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+
+[profile.profiling]
+inherits = "release"
+debug = "line-tables-only"
