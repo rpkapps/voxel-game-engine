@@ -67,8 +67,8 @@ acceptance criteria that the reports' own numbers already break.
 5. **Acceptance criteria that fail on day one (E5).**
    - EN-4 (≤ 60 unique crates) cannot hold with wgpu alone: 83 crates on Linux, 95 on Windows.
      With winit it is 150 on Linux and 270 across all targets [MEASURED].
-   - EN-1 (≤ 120 s clean build) is at risk: the wgpu closure alone took 268 CPU-seconds at the
-     workspace's dev profile [MEASURED].
+   - EN-1 (≤ 120 s clean build) is at risk: the wgpu closure alone took 240–268 CPU-seconds at
+     the workspace's dev profile, about 1.8× its release build [MEASURED].
 
 Smaller findings concern toolchain facts:
 
@@ -93,21 +93,33 @@ They are not in the repository and must be ported to `vx-bench` before any figur
 | X3 | Is cachegrind's instruction count (Ir) deterministic for a multi-threaded ordered-combine job pool? | `cd irdet && cargo build --release && valgrind --tool=cachegrind --cache-sim=no ./target/release/irdet {seq,park,spin} 3 {20000,200}`, 3 runs each | Coarse jobs (20 k iterations per item): seq 3/3 identical; park ±0.0003%; spin ±0.006%. **Fine jobs (200 iterations per item): seq identical; park 26.577–26.595 M (0.07% range, +1.3% over seq); spin 27.17–27.37 M (0.7% range, +3.5–4.2%).** |
 | X4 | How many crates do the chosen dependencies pull? | `cd depunion && cargo tree --offline -e normal --prefix none \| sort -u \| wc -l`, with `--target` variants (counts include the probe crate, as in B-0001) | wgpu 31 (`std, vulkan, wgsl`) + glam: **83** (Linux), **95** (Windows). Adding winit 0.30 (default features): **150** (Linux), 106 (Windows), **270** (`--target all`). With winit `x11` only: 111; `wayland` only: 133. |
 | X5 | Incremental rebuild of a binary that links wgpu, at the workspace's dev profile (opt 1, deps opt 3, line tables) | `touch src/main.rs && cargo build` ×3; `cargo rustc --bin gpudet -- -C link-arg=-fuse-ld=lld` ×3 | Default linker **0.76–1.00 s**; lld 0.86–1.16 s (first lld run 4.4 s, a flag-change rebuild). Load average 8–12. |
-| X6 | Clean build cost of the wgpu closure at the workspace's dev profile | `cargo build` from empty `target/` | **228 s wall, 268 s user, 9.6 s sys** at load 3.7–11.7. Release and no-dependency-debuginfo comparisons: §1.1. |
+| X6 | Clean build cost of the wgpu closure at the workspace's dev profile | `cargo build` from empty `target/` | **228 s wall, 268 s user, 9.6 s sys** at load 3.7–11.7. A repeat gave 240 s user; release gave 135 s user (§1.1). |
 | X7 | Toolchain facts | `rustc --edition 2024 simdtest.rs` (uses `std::simd::f32x8`); `cargo miri --version`; `rustup toolchain list` | `std::simd`: **E0658, unstable `portable_simd`** (issue 86656). Miri: **"the 'miri' component … is not available"**. Only the stable 1.97.0 toolchain is installed. |
 | X8 | Does cachegrind accept 07's "96 MiB" LL variant? | `valgrind --tool=cachegrind --cache-sim=yes --LL=100663296,16,64 /bin/true` | **Rejected: "Cache set count is not a power of two."** 12-way 96 MiB and 16-way 8 MiB are accepted; the `desc: LL` line confirms the override. |
 | X9 | Is lavapipe fast enough for routine golden tests? | `TIMING_ONLY=1 LP_NUM_THREADS={1,4} ./target/debug/gpudet dda` | 2²⁰-ray DDA dispatch including device and pipeline creation: 0.17–0.25 s. The same rays on one CPU thread (opt-level 1): 0.13 s. |
 | X10 | What exactly does WGSL allow? | read `wgsl/index.bs` | During execution "implementations may assume that overflows, infinities and NaNs will not be present", with a dynamic error otherwise; `min`/`max` may misbehave; subnormals may be flushed; reassociation and fusion are allowed [READ]. |
 | X11 | Do the cited arXiv IDs exist? | arXiv API query | 2607.20384 (Split Radiance Cascades, 2026-07-22), 2505.02041, 2410.14128 and 2505.02017: all exist with the cited titles [READ metadata]. |
 
-### 1.1 Release vs dev-profile clean build (X6, continued)
+### 1.1 Clean-build CPU time of the wgpu closure by profile (X6, continued)
 
-`buildcmp.sh` builds the same closure from clean three times. See §1.2 for the numbers, filled in
-when the runs finished.
+`proto-engcritic/buildcmp.sh` builds the same closure (wgpu 31 trimmed + pollster + the probe)
+from an empty target directory three times in sequence. One sample each; load average 5.3–11.6.
 
-### 1.2 Clean-build CPU time by profile
+| Profile | Wall | User CPU | Sys | Exit |
+|---|---|---|---|---|
+| `--release` (probe crate defaults: opt 3, 16 codegen units) | 142.5 s | **135.4 s** | 7.3 s | 0 |
+| workspace `dev` (opt 1; dependencies opt 3; `debug = "line-tables-only"`; default 256 codegen units) | 131.8 s | **239.8 s** | 9.8 s | 0 |
+| workspace `dev` + `[profile.dev.package."*"] debug = false` | 79.5 s | **226.9 s** | 9.5 s | 0 |
 
-(Filled in below.)
+Readings:
+
+- **The workspace's dev profile spends about 1.7–1.8× the CPU of a release build** on the
+  same third-party code: 240 against 135 user-seconds.
+- Dropping dependency debuginfo saves only about 5%.
+- The likely cause is opt-level 3 at dev's 256 codegen units. That is not measured; B-COMP-2
+  should test `codegen-units = 16` for dependencies.
+- Wall times are confounded by other agents' load and are only upper bounds.
+- The earlier X6 run (268 user-seconds) was under heavier load.
 
 ---
 
@@ -402,9 +414,12 @@ Consequences:
   - wgpu (trimmed) + glam: **83** crates on Linux and 95 on Windows;
   - plus winit: **150** on Linux;
   - across all targets: **270**.
-- **Clean dev-profile build:** the wgpu closure alone used **268 CPU-seconds**, 228 s wall under
-  load. The lower bound on 4 vCPUs is 67 s even with perfect parallelism, and naga and
-  wgpu-core are long serial crates.
+- **Clean dev-profile build:** the wgpu closure alone used **240–268 CPU-seconds**, against
+  135 for release (§1.1).
+  - The lower bound on 4 vCPUs is about 60 s even with perfect parallelism, and naga and
+    wgpu-core are long serial crates.
+  - winit, the engine's own ~100 k lines and the test binaries come on top of that, against
+    EN-1's 120 s.
 - **Per-worktree rebuilds:** agents work in separate git worktrees (`.claude/worktrees` is in
   `.gitignore`), and each worktree pays this clean build.
 
@@ -427,13 +442,13 @@ Consequences:
 - For agents:
   - one shared, pre-warmed `CARGO_TARGET_DIR` for third-party artifacts, or sccache (to be
     installed and measured);
-  - consider `[profile.dev.package."*"] debug = false`. Dependencies rarely need line tables,
-    and §1.2 measures the saving.
+  - test `[profile.dev.package."*"] codegen-units = 16`. The dev profile currently spends about
+    1.8× release CPU on dependencies; dropping their debuginfo saves only about 5% (§1.1).
 
 **Settling experiment B-COMP-2** (CPU, here, on an idle VM).
 
-- Clean dev builds of the real dependency closure at dependency opt-level {1, 2, 3} × debug
-  {0, line-tables}, plus release.
+- Clean dev builds of the real dependency closure at dependency opt-level {1, 2, 3} ×
+  codegen-units {16, 256} × debug {0, line-tables}, plus release.
 - Measure CPU-seconds and wall time.
 - Also measure worktree warm-up with a shared target dir against sccache.
 
