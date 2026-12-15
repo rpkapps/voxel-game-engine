@@ -1,4 +1,7 @@
 # Fast linking with LLVM lld (installed in the dev container). See docs/DEPENDENCIES.md.
+# target-cpu=x86-64-v3 (AVX2, BMI2, FMA) is the benchmark and CI baseline (ruling R2, ADR 0019 L20).
+# Rust never contracts a * b + c into FMA without an explicit mul_add, so this does not change
+# simulation results; DT-1 checks build-variant equivalence.
 [target.x86_64-unknown-linux-gnu]
 linker = "clang"
-rustflags = ["-C", "link-arg=-fuse-ld=lld"]
+rustflags = ["-C", "link-arg=-fuse-ld=lld", "-C", "target-cpu=x86-64-v3"]
