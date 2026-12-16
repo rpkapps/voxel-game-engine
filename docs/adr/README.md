@@ -26,21 +26,22 @@ architect's rulings R1–R5.
 | [0013](0013-moving-matter.md) | Moving matter (water and granular) | Proposed — no render path until B-MM-1 / B-FL-1 | O12 | M4 gate 8 |
 | [0014](0014-lighting-architecture.md) | Lighting architecture | Accepted; O6, O8, O9, O11 Proposed; §8 superseded in part, by addition, by 0023 | D24–D26, D18 (lighting), O6, O8, O9, O11 | M5 gates 1–4; M8 |
 | [0015](0015-physics-and-destruction-architecture.md) | Physics and destruction architecture | Accepted; O5, O10 Proposed | D29, D30, O5, O10 | M4 gates 3, 5, 7; M8 |
-| [0016](0016-audio-architecture.md) | Audio architecture | Accepted; human gate and recordings are owner dependencies; §1 superseded in part, by addition, by 0023 | D31–D33, R4 | M6 gates 1–5; M9 (B-2AFC) |
-| [0017](0017-persistence-seed-journal-checkpoints.md) | Persistence: seed + journal + checkpoints | Accepted | D5, D14 (disk) | M2 gates 1, 3; M7 gate 1 |
-| [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted; M0 gate 3's wording amended by 0026 (L49) | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
+| [0016](0016-audio-architecture.md) | Audio architecture | Accepted; human gate and recordings are owner dependencies; §1 superseded in part, by addition, by 0023; §1 amended by addition by 0025 (Proposed; rule 30: the audio render also takes the S material set in force at each event's tick) | D31–D33, R4 | M6 gates 1–5; M9 (B-2AFC) |
+| [0017](0017-persistence-seed-journal-checkpoints.md) | Persistence: seed + journal + checkpoints | Accepted; §1 and §3 amended by addition by 0025 (rules 48, 57, 58: checkpoints hold the S and R material set as a blob, saves and session and replay headers record `material_hash`, and a load converts or materialises material tables before the journal tail and writes a checkpoint at the load tick), accepted as amendments by addition by 0029 (L57); 0025 is Proposed until M1 gate 5 | D5, D14 (disk) | M2 gates 1, 3; M7 gate 1 |
+| [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted; M0 gate 3's wording amended by 0026 (L49); §3 and §6 amended by addition by 0025 (rules 45–47: material `SetConfig` rows staged in T1 and applied atomically, in force from the next tick, a material hash lane at T8), and §5 read by 0025 so that a presentation-table change is a presentation call recorded in the presentation log (rule 51), accepted as amendments by addition by 0029 (L57); 0025 is Proposed until M1 gate 5 | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
 | [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open; L10, L17 and L1's "LOW speed cap last" superseded in part by 0022; L13 amended in part by 0024 for paced `Place` ops, Proposed until B-ANIM-PLACE and PL-2 (DE-3's paced-construction note) | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
 | [0020](0020-m1-voxel-contract-details.md) | M1 voxel contract details | Proposed; in force for M1, revisable until the M1 freeze | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, `content_hash`, traversal rule, `vx-lod` types; open question 23 | M1 gates 1–5 |
 | [0021](0021-presentation-epoch-record-and-retention.md) | Presentation epochs: record, byte ownership, retention and coalescing | Proposed; in force for M1, revisable until the M1 freeze; revision 7 answers AR-01 to AR-05 (reserved part tags, `BuildFx` = `EventKind` 0x0100, α as the presentation clock) | Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` | M1 gate 5 |
 | [0022](0022-lead-rulings-round-2.md) | Lead rulings, round 2 | Accepted; deferred item (L35) stays open | Open questions 22–24 below; ACCEPTANCE §7 items 4, 17, 18; ARCHITECTURE §11 items 1, 13, 21; follow-on points on L10, L13, L25, L28, L29 (L31–L41) | M4 (B-ST-5); M5 (L38, B-L14); M6 gate 2 (B-AUD-CPU); M8 (B-BIND) |
 | [0023](0023-art-direction.md) | Art direction and world reference | Owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed (voxel-only vegetation until B-VEG) | AGENTS.md §1 look and world; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; `phys_class` and `MaterialId` bands; O14; open questions 26–31 below; ACCEPTANCE §7 items 20–22; ARCHITECTURE §11 items 22–25; amendment requests to ADR 0021, ADR 0025 (freeze items F1–F8) and ADR 0027 (AR-16) | M1 (schema); M2 (W-VISTA, AD-14); M3 (B-LOD-MAT); M3b (B-REP-MASONRY, AD-8 form review); M4 (planes, ME-6); M5 (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16, B-VEG, B-DOF-EYE, first full AD-8 review); RV-1 (AD-10); M9 (final AD-8 within SB-19) |
-| [0024](0024-flagship-demo-sandbox.md) | Flagship demo: a cozy building-and-destruction sandbox | Owner scope and feature list Accepted as owner instruction; lead decisions Proposed at revision 3 until the independent verification; verify-then-place, construction order, masonry and the bond rule, the build and verification quotas, W_wait, the character controller, non-convex roofs, rubble baking, the rewind ring and the construction audio event Proposed until their experiments (its header) | Demo scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place` (specified by ADR 0020's revision or a follow-up); M3b, M4b, M9 redefined, track 6; milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform; ARCHITECTURE §11 item 14 | M3b gates 1–16; M4b gates 1–11; M9 gates 1–6 |
+| [0024](0024-flagship-demo-sandbox.md) | Flagship demo: a cozy building-and-destruction sandbox | Owner scope and feature list Accepted as owner instruction; lead decisions Proposed at revision 3 until the independent verification; verify-then-place, construction order, masonry and the bond rule, the build and verification quotas, W_wait, the character controller, non-convex roofs, rubble baking, the rewind ring and the construction audio event Proposed until their experiments (its header); §14's session header amended by addition by 0025 (Proposed; rules 27, 48: the material set blob and `material_hash`, R material tables fixed per session); amendment request AR-18 (0029 L60) asks its next revision for a §24 row for the "Attribute planes" ADR | Demo scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place` (specified by ADR 0020's revision or a follow-up); M3b, M4b, M9 redefined, track 6; milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform; ARCHITECTURE §11 item 14 | M3b gates 1–16; M4b gates 1–11; M9 gates 1–6 |
+| [0025](0025-vx-material-schema.md) | `vx-material` schema: the M1 contract of the material tables | Proposed (revision 3) until M1 gate 5's independent verification; open items 1–5 ruled by 0029 (L56–L60) | `MaterialId` bands and roles; `phys_class` (F1); `FracturePattern` codes with `Masonry` reserved (F3); versioned tables with canonical bytes, `material_hash`, `material_view_hash` and the rules fold into `build_rules_hash` (F6); the S, R and P table classes, R tables fixed per session; the four M1 tables; reserved table ids for F7 and F8 with owners and deadlines; table changes through journaled `SetConfig` at a tick boundary; the snapshot history and the presentation log; the JSON schema file and `material_lint`'s M1 checks; the migration rule and the load policy; the default set v1; answers AR-06 to AR-15 and files AR-17; amends by addition 0016 §1, 0017 §1 and §3, 0018 §3 and §6 (and §5's reading) and 0024 §14 (those of 0017 and 0018 accepted by 0029 L57); closes ARCHITECTURE §5.4's TODOs on restitution, the schema file and the migration rule, and §11 item 8 | M1 gate 5; M2, M3 and M3b (persistence, runners, tick); M4, M5, M6 (extension tables) |
 | [0026](0026-lead-rulings-round-3.md) | Lead rulings, round 3: M1 stage C and the M0/M1 errata | Accepted (lead rulings); L42 clarified by 0028 (L52: the 1.5× rule is two-sided; L54: the per-column rule on filled-world fixtures) | ME-3's accounting and the 1.5× rule (FAILs stand); ADR 0027 reserved; B-REP-1's LOD 0 window; ADR 0008's M1 evidence; ADR 0005's aids at M1; B-ID-1's CPU half; `BenchResult` scope; M0 gate 3's wording; `vx-fixtures` and `vx-raycast` layering; gate 2's reference (L42–L51) | M0 gate 3; M1 gates 2–4; M3 (B-ISA, timed B-AADF-1) |
 | [0028](0028-lead-rulings-round-4.md) | Lead rulings, round 4: W-LIT and M1 gate 3 | Accepted (lead rulings); revision 2 (fact update: `mmp/pbrt-v4-scenes` attached, path (a) reachable) | B-0011 read against the 1.5× rule, M1 gate 3 and ME-3: the 1.5× rule is two-sided (B-0009's verdicts unchanged); gate 3's B-REP-LIT recorded and judged but not met as specified (interior scene and published comparison open; paths named); ME-3's per-column rule on filled-world fixtures only; W-LIT bytes are lower bounds (L52–L55) | M1 gate 3 |
+| [0029](0029-lead-rulings-round-5.md) | Lead rulings, round 5: ADR 0025's open items | Accepted (lead rulings) | ADR 0025's open items 1–5: M1 gate 5 is met for `PhysMaterial` with its table reserved (id, key and pattern codes fixed, no scalar restitution, fields by ADR 0015's M4 revision); ADR 0025's amendments of 0017 and 0018 accepted by addition; the fixtures take the default set v1 through the edge `vx-fixtures` → `vx-material`; the re-runs of B-REP-1 and B-REP-LIT filed in the `vx-material` record; the "Attribute planes" ADR commissioned at the M3 exit, AR-18 to ADR 0024 for its §24 row (L56–L60) | M1 gate 5; M1 exit (re-runs); M3 exit (L60) |
 
-Reserved numbers: 0025, the `vx-material` schema ADR (in preparation; see "Amendment requests to
-ADRs in preparation"); 0027, "Resident and VRAM budgets re-derived from B-0009" (in preparation;
-ADR 0026 L43; B-0011 is an input too, ADR 0028 L52).
+Reserved numbers: 0027, "Resident and VRAM budgets re-derived from B-0009" (in preparation; ADR
+0026 L43; B-0011 is an input too, ADR 0028 L52).
 
 ## Evidence tags
 
@@ -393,11 +394,12 @@ The plan in force is ADR 0024 §22. Earlier changes to individual gates are in A
 
 ## Amendment requests to ADRs in preparation
 
-Filed by ADRs 0023 and 0024 at revision 3 (2026-12-16; integration commit `f734640`). The text
-below is section 12 of ADR 0024's amendments file, which is not kept. It stands as filed by ADR
-0024 revision 3 and ADR 0023 revision 4 (it names ADR 0021's revision 6, then in force), except
-the freeze table's rows F2, F4 and F5, which record ADR 0021 revision 7's answers; the answers
-are at the end of this section.
+Filed by ADRs 0023 and 0024 at revision 3 (2026-12-16; integration commit `f734640`), and ADR
+0025 (AR-17) and ADR 0029 (AR-18). The text below, up to the answers, is section 12 of ADR 0024's
+amendments file, which is not kept. It stands as filed by ADR 0024 revision 3 and ADR 0023
+revision 4 (it names ADR 0021's revision 6, then in force), except the freeze table's rows F2, F4
+and F5, which record ADR 0021 revision 7's answers; the answers of ADR 0021 revision 7 and of ADR
+0025, and the requests AR-17 and AR-18, are at the end of this section.
 
 ADR 0024 does not edit ADR 0021 (revision 6: in force for M1, revisable in place until the M1
 freeze) and does not write ADR 0025 (its number is reserved for the vx-material schema ADR, in
@@ -472,3 +474,65 @@ revision of ADR 0024 before the deadline; nothing is assumed accepted.
 - **AR-05: accepted.** α is the presentation clock: t = (N − 1 + α) / 60 s, where N is the shown
   transition's `to`. Slow motion and replay scale the rate at which α advances. α and t never
   reach the simulation, an epoch, a digest, a work meter or a hash lane (ADR 0021 §7.3).
+
+**Answers from ADR 0025** (2026-12-16; revision 2 `bf24791`, revision 3 `ec21d2c`; Proposed until
+M1 gate 5's independent verification). ADR 0025 decides AR-06 to AR-15 in its own text (§16 and
+the rules it names). None is declined, so no dependent decision of ADR 0023 or ADR 0024 is
+revised for a decline; ADR 0025's Follow-ups list pointer updates for their owners' next
+revisions. F1, F3 and F6 are frozen at M1 gate 5 by ADR 0025 (Proposed); F5's layout part, F7 and
+F8 are extensions with the owners that ADR 0025 §8 and §14 name. ADR 0029 records the lead's
+rulings on ADR 0025's open items 1–5 (L56–L60).
+
+- **AR-06: accepted.** Every registered `MaterialId` has one `PhysClassId` (u16) in its `registry`
+  row (table 0x0001), the classes are declared in `classes` (0x0002), and physics, pair and
+  acoustic tables are keyed by class, so tint variants share them (rules 7–12, 33, 42).
+- **AR-07: accepted.** `FracturePattern` is a `u8`: 0–4 as in 03 §6.2, 5 `Masonry`, reserved and
+  invalid in every row until the masonry ADR gives its semantics (rules 13, 14).
+- **AR-08: accepted with a stated change.** Tables are versioned (`TableId` u16, version u16) with
+  canonical bytes and XXH64 hashes. Simulation (S) and rule (R) tables fold into `material_hash`;
+  R tables, the inputs of realisation or generation, also fold into `build_rules_hash` and are
+  fixed per session; presentation (P) tables fold into a third hash, `material_view_hash`, so a
+  look change never changes a simulation hash (AD-3) (§5, §6).
+- **AR-09: accepted with a stated change.** Table ids 0x0020–0x002F are reserved, with an owner
+  and a deadline per field, each by the M4b+ track: porosity and the wetting and drying rates
+  (the weather, time of day and wetness ADR; M4b entry), the fuel moisture response (ADR 0015's
+  amendment; M4), the char conversion table (ADR 0015's M4 revision; M4) and `ivy_host`, an R
+  table (ADR 0024's owner; before static ivy, 9c's first cut, on the M4b+ track). The owners'
+  ADRs give the layouts and amend ADR 0025 (rules 38, 40).
+- **AR-10: accepted with a stated change.** Table ids 0x0030–0x003F are reserved, with an owner
+  and a deadline per field (rule 41). Acoustic roughness is a simulation table (ADR 0016's M6
+  revision), and friction is not a field of its own: physics and audio share one contact μ, as
+  they share e(v) (rule 39).
+- **AR-11: accepted with a stated change.** An "Attribute planes" ADR amending ADR 0025 decides
+  the plane block layout and the age sweep by M4 entry, verified by M4 gate (9), together with
+  the superseding ADR that gives F5's part `0x50` its layout. The lead commissions it at the M3
+  exit (ADR 0029 L60; rule 64); AR-18 below asks ADR 0024 for its §24 row.
+- **AR-12: accepted.** The bands are ordered (finishes 1–4,095, pieces and bulk materials
+  4,096–61,439, joint fillers 61,440–65,535), every registered id declares its band's role,
+  declared `covers` and `separates` pairs order ids inside a band, tint variants share one
+  `phys_class`, and at most 4 materials per brick is a content rule of the default presets, never
+  a codec limit (rules 3–6, 9, 37, 60, 62).
+- **AR-13: accepted.** `albedo_var` is the amplitude of a LOD 0 voxel's albedo offset; its mapping
+  and its amplitude at LOD k are the M5 render ADR's; no byte changes (rule 63).
+- **AR-14: accepted.** Its fields are P tables in the F8 range, due at M5, with their owners named;
+  `flags` bit 7 stays reserved (rule 41).
+- **AR-15: accepted.** A family may declare `before(a, b)` pairs, which `material_lint` checks; no
+  id is renumbered (rules 37, 61).
+
+New request filed by ADR 0025 (revision 2; its figures are revision 3's; its §16; not a freeze
+item):
+
+| Request | To | What | Deadline |
+|---|---|---|---|
+| AR-17 | ADR 0027 (in preparation) | include ADR 0025 §9's figures in the budgets: the 128 KiB `phys_class` lookup per set snapshot, the snapshot history's bound (at most 195 snapshots, 131 in its entries after a publication and 64 in its stash: 25,559,040 B of lookups), the class indices and the GPU render table's two candidates (2 MiB dense, or 131,072 + 32n B); the dense-or-indexed choice stays M3's | M1 exit |
+
+If ADR 0027 declines AR-17, the figures stay unbudgeted and STATUS lists them; the M3 render-table
+decision then budgets the render table, and `vx-sim`'s stage 0 (M3b) the lookups and the history,
+against ARCHITECTURE §8.3's reserves (ADR 0025 header).
+
+New request filed by ADR 0029 (L60; not a freeze item). ADR 0024 is under independent
+verification, so its body is not edited; the request is for its next revision:
+
+| Request | To | What | Deadline |
+|---|---|---|---|
+| AR-18 | ADR 0024 | add to §24 a row for the "Attribute planes" ADR (ADR 0025 rule 64): the attribute-plane block layout and the age saturation sweep, written with the superseding ADR that gives ADR 0021's part `0x50` its layout; commissioned by the lead at the M3 exit (ADR 0029 L60); deadline M4 entry, verified by M4 gate (9); it blocks 3c, 3d, 3e, 3f, 9e, 16a and 16b, the sub-features of §23.2 that use the planes | ADR 0024's next revision |

@@ -18,8 +18,9 @@
 - **Lead rulings on the open items** (L1–L30) are in
   [ADR 0019](adr/0019-lead-rulings-on-open-items.md), L31–L41 in
   [ADR 0022](adr/0022-lead-rulings-round-2.md), L42–L51 in
-  [ADR 0026](adr/0026-lead-rulings-round-3.md) and L52–L55 in
-  [ADR 0028](adr/0028-lead-rulings-round-4.md); the statements below follow them.
+  [ADR 0026](adr/0026-lead-rulings-round-3.md), L52–L55 in
+  [ADR 0028](adr/0028-lead-rulings-round-4.md) and L56–L60 in
+  [ADR 0029](adr/0029-lead-rulings-round-5.md); the statements below follow them.
 
 **Lead-architect rulings** (ADR 0001), binding on everything below:
 
@@ -46,7 +47,7 @@
 | G-P7 loading and streaming | Chunk-local deterministic generator (D5); LOD0 production (O3); O(Δ) residency; staging ring with a µs budget (D21) | vx-gen, vx-io, vx-world, vx-gpu | ST-1–ST-6 |
 | G-G1 lighting and atmosphere technology | VSRC (D24); GPU sun depth map plus near shadow rays (O8); Hillaire sky, Nubis-style clouds, froxel fog, AgX (D26); P7 look transform, depth of field and dithering; one cloud transmittance map for every consumer (ADR 0023) | vx-light, vx-render | GX-3, GX-5, GX-8, GX-12, GX-14, GX-15, PF-12, AD-2 |
 | G-G2 voxel-native geometry | Trace-first (D15); bodies as OBB proxies that march their brick sets (D17) | vx-render, vx-raycast | GX-1 |
-| G-G3 no textures or UVs | 32 B procedural material record; per-voxel `pcg3d` variation; procedural noise and weathering (04 §6.2) | vx-material | GX-10 (verifier-added) |
+| G-G3 no textures or UVs | 32 B procedural material record with no texture, UV or asset field (ADR 0025 rules 35, 36); per-voxel `pcg3d` variation; procedural noise and weathering (04 §6.2) | vx-material | GX-10 (verifier-added; its lint on 04's checks from M5, ADR 0025 rule 55) |
 | G-G4 smooth surfaces | O7: normals from the occupancy gradient by default; 02 N4 dual-grid trilinear surface only if B-SMOOTH passes (ADR 0005) | vx-render | GX-11 (verifier-added) |
 | G-G5 dynamic GI | VSRC with budgeted tile updates, light-change regions first (D24, D25) | vx-light | GX-4, GX-5, GX-9 |
 | G-G6 weather and volumetrics | Clouds and froxels (D26); weather state as deterministic simulation output (04 §6.7) | vx-light, vx-sim | GX-8, PF-12; weather/cloud quality TODO |
@@ -55,16 +56,16 @@
 | G-D1 everything destructible | CPU-authoritative edits on B8P (D1, D13); no GPU edit operators (D23) | vx-world | DE-4 |
 | G-D2 physics-driven destruction | TGS-Soft rigid bodies with voxel point shells (D29); fracture from structural failure; N3 bake (D30) | vx-rigid, vx-struct | PH-4, PH-5, PH-8 |
 | G-D3 structural integrity | Brick-component graph (D27); L0 → L1 → L1.5 → L2 with certificates (D28) | vx-struct | DE-5, DE-8, PH-3, PH-7, PH-9 |
-| G-D4 material-specific fracture | `PhysMaterial` with fracture pattern and grain (03 §6.2) | vx-struct, vx-material | PH-3; TODO |
+| G-D4 material-specific fracture | `PhysMaterial` with fracture pattern and grain (03 §6.2); pattern codes frozen with `Masonry` reserved (ADR 0025 §4), the `phys` table by ADR 0015's M4 revision | vx-struct, vx-material | PH-3; TODO |
 | G-D5 persistent rubble | N3 bake into the world; snapshots hold full simulation state (c-dest F7) | vx-struct, vx-io, vx-sim | PH-8, ST-5 |
 | G-D6 water, fire, smoke, granular | Integer granular CA on 10 cm cells; integer virtual-pipe water; fire on a 40 cm grid (D29); moving-matter rendering is O12 | vx-fields | PH-6 |
 | G-D7 conservation | Exact integer mass ledger; energy ledger (D29, 03 §6.6) | vx-fields, vx-struct, vx-world | PH-1, PH-2 |
 | G-D8 construction | `EditOp::Fill` through the same admission path (01 §6.12, ADR 0010); designed construction as `EditOp::Place` ops realised by vx-build's procedural rules from journaled `Design` commands, verified before placement from M4b (ADR 0024 §5–§9) | vx-voxel, vx-world, vx-build | DE-2, DE-7 (edits in general); SB-2, SB-3, SB-8, SB-9, SB-10, SB-11, SB-12; throughput TODO |
 | G-A1 no editor | VXP is the only control surface (D9); headless `vxe` | vx-ctl, vxe | AI-2, AI-7 |
 | G-A2 autonomous testing | Sessions are replays; per-subsystem hash lanes (D9); work meters in CI (D8); scenario runner; benchmark records | vx-test, vx-bench | AI-6–AI-8 |
-| G-A3 procedural models and materials | Generator programs (SDF, grammar, L-system); JSON material tables | vx-gen, vx-material | DT-10, GX-10 |
+| G-A3 procedural models and materials | Generator programs (SDF, grammar, L-system); JSON material tables with a committed generated schema and `material_lint` (ADR 0025 §11) | vx-gen, vx-material | DT-10, GX-10 |
 | G-A4 machine-readable inspection | `vx-reflect` schemas for every type; one stats registry with dotted names (c-eng E14) | vx-reflect, vx-trace, vx-ctl | AI-1 |
-| G-A5 hot reload | WGSL preprocessor hot reload; JSON config and material reload; snapshot-based hot restart (06) | vx-gpu, vx-material, vx-sim | AI-3, AI-4 |
+| G-A5 hot reload | WGSL preprocessor hot reload; JSON config and material reload (presentation tables at a frame boundary, simulation tables through `SetConfig` at a tick boundary, rule tables only between sessions; ADR 0025 §10, rule 27); snapshot-based hot restart (06) | vx-gpu, vx-material, vx-sim | AI-3, AI-4 |
 | G-A6 no AI at runtime | VXP compiled out of release builds unless opted in; MCP shim optional (D9, 06) | vx-ctl, vx-mcp | AI-5 |
 | G-M1 seamless open worlds | Clipmap streaming with toroidal tables | vx-world, vx-lod | ST-1, ST-2 |
 | G-M2 animated characters | Characters as bone fragments (06), after a rigid-parts baseline (ADR 0024 §13); OBB proxies (D17); a kinematic character controller in fixed point (ADR 0024 §13) | vx-anim, vx-render, vx-character | GM-2, SB-14 |
@@ -155,7 +156,9 @@ Legend:
 
 - The 8 foundation crates are done; M0 met its exit gates on this Linux VM.
 - M1: `vx-voxel` (partial), `vx-lod`, `vx-raycast`, `vx-fixtures` (partial) and `vx-epoch`
-  (partial) are merged; the `vx-material` schema waits for ADR 0025.
+  (partial) are merged; the `vx-material` schema is decided by ADR 0025 (revision 3, Proposed until
+  M1 gate 5's independent verification; the lead's rulings on its open items in ADR 0029); the
+  crate is not started.
 - Every other crate is **not started**.
 - Workspace deps: for merged crates, the edges in their `Cargo.toml` (checked 2026-12-16;
   dev-dependencies marked "dev"), with SYN §4.2's planned edges in brackets where they differ; for
@@ -173,7 +176,7 @@ Legend:
 | L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | partial |
 | L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | done |
 | L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3, whose tags are reserved), `EpochLog`, `EpochProducer`, merge, `Mirror`, event records (`BuildFx` from M3b, audio events from M4) | vx-core, vx-voxel (dev: vx-bench, vx-fixtures, vx-jobs) | — | C | M1 | partial (merged 321686a; ADR 0021 revision 7 in 3b6f844) |
-| L1 | vx-material | Material table (render, physics, acoustic), **schema (contract)** with `phys_class` and `MaterialId` bands (ADR 0023), hot reload, `material_lint` (id order and bands, emitter luminance) | vx-core, vx-reflect, vx-json | — | C (schema) | M1 (schema) | not started |
+| L1 | vx-material | Material tables (render, physics, acoustic), **schema (contract, ADR 0025)**: `MaterialId` bands and roles, `phys_class` (ADR 0023), versioned tables with canonical bytes, `material_hash` and `material_view_hash`; simulation tables changed through journaled `SetConfig` at a tick boundary, rule tables fixed per session, presentation tables hot-reloaded at a frame boundary; the snapshot history that presentation and audio read; `material_lint` (id order and bands at M1; albedo, F0 and emitter luminance from M5) | vx-core, vx-reflect, vx-json | — | C (schema) | M1 (schema) | not started |
 | L1 | vx-raycast | CPU twin of every GPU traversal kernel; layout constants, tie-aware oracle, step counters; gameplay rays clamped to the simulation window (M2; not in M1) | vx-core, vx-voxel, vx-jobs (dev: vx-bench, vx-fixtures, vx-lod; SYN §4.2: vx-core, vx-voxel; ADR 0026 L50) | — | C | M1 | done for M1 (gate 2 passes, B-0007) |
 | L1 | vx-space | Free-space labelling for navigation, flight and the audio air graph | vx-core, vx-voxel, vx-jobs | — | 4 | M6 (audio air graph); M9 (navigation) | not started |
 | L1 | vx-io | Region files (zstd-3), journal, checkpoints, crash consistency | vx-core, vx-voxel, vx-json | zstd | 1 | M2 | not started |
@@ -181,13 +184,13 @@ Legend:
 | L1 | vx-build | Design-element records and style schema; the character record; G1 clamping; derived features (doors, stairs, roofs, supports, junctions, dependent details, lanterns, ivy hosts); masonry layout; realisation into `Place` payloads (`IfEquals`, `Overwrite`, `ReplaceLoose`) and the `Restyle` remap; LOD-direct realisation beyond the LOD 0 window, the per-stone tint rule, at most 4 materials per brick, `MaterialId` bands, decks at least 2 voxels thick and static snow on built matter (ADR 0023's requirements, ADR 0024 §22 point 7); work estimates; `build_rules_hash`. Class I; counts as a simulation crate for ADR 0002 §6 and DT-8 (ADR 0024 §4) | vx-core, vx-voxel, vx-material, vx-reflect | — | 6 | M3b | not started |
 | L2 sim | vx-world | Chunk storage, brick copy-on-write in its CPU store (ADR 0021 §7.4), admission and slicing, O(Δ) residency, PENDING, distance-field upkeep | vx-voxel, vx-lod, vx-io, vx-gen, vx-jobs, vx-material, vx-epoch, vx-trace | — | 1 | M2 | not started |
 | L2 sim | vx-struct | BCG, L0/L1/L1.5/L2, certificates, N3 bake | vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
-| L2 sim | vx-rigid | TGS-Soft, point shells, CCD, sleeping | vx-core, vx-voxel, vx-jobs, vx-trace | — | 2 | M4 | not started |
+| L2 sim | vx-rigid | TGS-Soft, point shells, CCD, sleeping | vx-core, vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
 | L2 sim | vx-fields | Granular CA, virtual-pipe water, fire grid, ledger | vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
 | L2 sim | vx-nav | Column walk masks, HPA*, flow fields, steering, blast repair | vx-space, vx-jobs | — | 6 | M9 (GM-1) | not started |
 | L2 sim | vx-anim | Skeletons, clips, IK, bone-fragment poses; a rigid-parts character baseline first (ADR 0024 §13) | vx-core, vx-reflect | — | 6 | M4b (rigid parts); M9 (bone fragments) | not started |
 | L2 sim | vx-entity | Typed entity tables; the demo's design-element, build-anchor, focus and character tables (ADR 0024 §4) | vx-core, vx-reflect | — | 6 | M3b | not started |
-| L2 sim | vx-character | Kinematic character controller: fixed-point capsule against voxel occupancy, step-up, ground probe, depenetration after every voxel writer (T7); footstep events; reads vx-build's character record (ADR 0024 §11, §13) | vx-core, vx-voxel, vx-build, vx-reflect | — | 6 | M4b | not started |
-| L2 sim | vx-sim | Tick function, commands (`Design` included), `SimProfile`, replay, snapshots, hash lanes, epoch publication; the `weather` module (`SunState`, `WeatherState` and their journaled Commands; ADR 0023 §6); the build and verification queues (ADR 0024 §6, §9). Stage 0 (M3b, ADR 0024 §19) runs T1, a stub T2, T3 on M1's `VoxelWorld`, T8 and T9, with only the edges whose crates exist by then | vx-world, vx-struct, vx-rigid, vx-fields, vx-nav, vx-anim, vx-entity, vx-character, vx-build, vx-voxel, vx-epoch, vx-raycast, vx-jobs | — | 2 / 6 | M3b (stage 0); M4 (full pipeline); M4b (character, verify-then-place) | not started |
+| L2 sim | vx-character | Kinematic character controller: fixed-point capsule against voxel occupancy, step-up, ground probe, depenetration after every voxel writer (T7); footstep events; reads vx-build's character record (ADR 0024 §11, §13) | vx-core, vx-voxel, vx-build, vx-reflect, vx-material (foliage passability, if the character ADR keeps it in a material table; ADR 0025 rule 29) | — | 6 | M4b | not started |
+| L2 sim | vx-sim | Tick function, commands (`Design` included), `SimProfile`, replay, snapshots, hash lanes, epoch publication; the `weather` module (`SunState`, `WeatherState` and their journaled Commands; ADR 0023 §6); the build and verification queues (ADR 0024 §6, §9). Stage 0 (M3b, ADR 0024 §19) runs T1, a stub T2, T3 on M1's `VoxelWorld`, T8 and T9, with only the edges whose crates exist by then | vx-world, vx-struct, vx-rigid, vx-fields, vx-nav, vx-anim, vx-entity, vx-character, vx-build, vx-voxel, vx-epoch, vx-material, vx-raycast, vx-jobs | — | 2 / 6 | M3b (stage 0); M4 (full pipeline); M4b (character, verify-then-place) | not started |
 | L2 pres | vx-gpu | wgpu device, WGSL preprocessor and hot reload, staging ring (µs budget), segmented buffers (the adapter's `max_storage_buffer_binding_size`; 128 MiB on default-limits adapters, ADR 0022 L33), timestamps; surface and swapchain presentation: format, present mode, resize, lost or outdated surface (ADR 0024 §4) | vx-core, vx-trace | wgpu 31 (`ash` only via `as_hal`) | 3 | M3; M3b (surface) | not started |
 | L2 pres | vx-light | VSRC, sun map + near shadow rays, sky, clouds, froxels (with local lights in fog, light shafts and one cloud transmittance map for every consumer, ADR 0023) | vx-gpu, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material | — | 3 | M5 | not started |
 | L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies (the demo's ghost overlay included), resolve, TAAU, post (AgX, look transform with region LUT blending, depth of field, bloom, dithering; ADR 0023), debug views (with the sculpture view); photo mode's path-tracer accumulation (ADR 0024 §13.5); GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021) | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 (P0–P4); M3b (P7 UI, minimal display transform); M4b (P6); M5 (P5 TAAU, P7 post) | not started |
@@ -201,7 +204,7 @@ Legend:
 | L3 | vx-test | Golden images (FLIP port), hash goldens, scenario runner, replay verification, `art_stats`, SC-ART captures and the unflagged pop detector (ADR 0023); the `HeroPath` record, the HM-2 runner and the hero suite (ADR 0024 §17.1) | vx-core, vx-json, vx-image, vx-wav, vx-trace | — | 5 | M2 (source scans, ADR 0020 §8); M3 (FLIP port, goldens, `HeroPath`, HM-2 runner); M3b (session files replayed through vxe, replay verification); M4 (offline digest recorder, ADR 0021 §10.3); M7 (scenario runner, VXP sessions, the hero suite) (ADR 0024 §4) | not started |
 | L3 | vx-audio-qa | AR(32) click detector, loudness, mode fit (std only) | vx-core, vx-wav | — | 4 | M6 | not started |
 | L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | — (SYN §4.2: vx-core, vx-json, vx-trace) | — | F / 5 | M0 | done |
-| L3 | vx-fixtures | M1 fixture worlds (W-TG, W-RUB-M1, W-CITY, W-TG-L) and their views; the W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE: CC0 glTF models voxelised at 2.5 cm; assets fetched by `tools/m1/fetch-w-lit.sh`, not committed; B-0011); test support: only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) | vx-core, vx-voxel, vx-jobs, vx-json | — | C | M1 | partial |
+| L3 | vx-fixtures | M1 fixture worlds (W-TG, W-RUB-M1, W-CITY, W-TG-L) and their views; the W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE: CC0 glTF models voxelised at 2.5 cm; assets fetched by `tools/m1/fetch-w-lit.sh`, not committed; B-0011); test support: only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) | vx-core, vx-voxel, vx-jobs, vx-json (planned: vx-material, added when it is implemented; ADR 0029 L58) | — | C | M1 | partial |
 | L4 | vxe | Engine runner: headless, VXP, replay; the interactive loop (platform thread, fixed 60 Hz ticks, interpolation, main thread ≤ 4 ms per PF-3) as a library target for game crates (ADR 0024 §4) | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | 3 / 6 | M3 (`--headless`); M3b (interactive loop) | not started |
 | L4 | vxctl | VXP CLI client | vx-json, vx-ctl | — | 5 | M7 | not started |
 | L4 | vx-mcp | Optional MCP shim | vx-json, vx-ctl | — | 5 | M7 | not started |
@@ -521,43 +524,58 @@ used for epochs, which are deltas) and whether the weather state rides the epoch
 
 ### 5.4 `vx-material` schema
 
-Sources: 04 §6.2, 03 §6.2, 08 §4.3, 09 §4.1, c-aud §8.1. The schema is a contract (frozen at the
-end of M1); table values hot-reload from JSON.
+Sources: 04 §6.2, 03 §6.2, 08 §4.3, 09 §4.1, c-aud §8.1. Decided by
+[ADR 0025](adr/0025-vx-material-schema.md) (revision 3, Proposed until M1 gate 5's independent
+verification): the schema is a contract frozen at M1 gate 5 (its §15), and later data comes as new
+versioned tables with the owners its §8 names. Tables have three classes (its §6). Simulation (S)
+tables change only through journaled `Command::SetConfig` at a tick boundary and fold into
+`material_hash`. Rule (R) tables, the inputs of realisation or generation, also fold into
+`build_rules_hash` and are fixed for a session. Presentation (P) tables hot-reload from JSON at a
+frame boundary, are recorded in the session's presentation log and fold into `material_view_hash`
+only.
 
 | Part | Fields | Source |
 |---|---|---|
-| Id space | `MaterialId = u16` (0 = air), ≤ 65,535 entries, in bands: finishes 1–4,095; pieces and bulk materials 4,096–61,439; joint fillers 61,440–65,535 [ALLOC ADR 0023]. A CPU-side `phys_class: u16` per `MaterialId` indexes `PhysMaterial`, the acoustic records and the pair table, so tint variants share them (ADR 0023 §7, §8) | 04 §6.2; ADR 0023 |
-| Render record, 32 B, one GPU storage buffer | `albedo_srgb [u8;3]`, `albedo_var u8`, `roughness u8`, `metallic u8`, `f0_or_ior u8`, `flags u8` (smooth, foliage, water, glass, emissive, mossable, rustable), `emission [f16;3]`, `emission_temp_k u16`, `translucency u8`, `porosity u8`, `noise { kind, scale_log2, octaves, amp_albedo, amp_normal, amp_rough }`, `weathering { moss, dirt, edge_wear, rust, fresh_tint [u8;3], fresh_tau_log2 }` | 04 §6.2 |
-| Physics (`PhysMaterial`) | `density`, `e_mod`, `g_mod`, `f_t`, `f_c`, `cohesion`, `mu`, `fy`, `eps_u`, `anisotropy: Option<Grain>`, `pattern` (Voronoi, GlassRadial, Splinter, Ductile, Crumble, Masonry: reserved, joint-aligned, implemented in M4, ADR 0023 §11), `restitution`, `friction`, `burn: Option<Combustion>`, `granular: Option<Granular>` | 03 §6.2; Masonry: ADR 0023 §11 and ADR 0024 §10 (value before the M1 freeze; semantics and the bond rule by the masonry ADR before M4's fracture work; tested on built structures in M4b) |
+| Id space | `MaterialId = u16` (0 = air), ≤ 65,535 entries, in bands: finishes 1–4,095; pieces and bulk materials 4,096–61,439; joint fillers 61,440–65,535 [ALLOC ADR 0023]. A CPU-side `phys_class: u16` per `MaterialId` indexes `PhysMaterial`, the acoustic records and the pair table, so tint variants share them (ADR 0023 §7, §8). Each registered id declares its band's role; registry rows are immutable and ids append-only (ADR 0025 §2, §3, §12) | 04 §6.2; ADR 0023; ADR 0025 |
+| Tables | `(TableId u16, version u16)`, a 16 B header and canonical rows; `table_hash` = XXH64 seed 0; M1 tables `registry` (S), `classes` (S), `render` (P), `relations` (P); reserved ids for `phys`, `pairs`, the acoustic tables, the construction classes and the F7 and F8 tables, each with an owner | ADR 0025 §5–§8 |
+| Render record, 32 B, one GPU storage buffer | `albedo_srgb [u8;3]`, `albedo_var u8`, `roughness u8`, `metallic u8`, `f0_or_ior u8`, `flags u8` (smooth, foliage, water, glass, emissive, mossable, rustable), `emission [f16;3]`, `emission_temp_k u16`, `translucency u8`, `porosity u8`, `noise { kind, scale_log2, octaves, amp_albedo, amp_normal, amp_rough }`, `weathering { moss, dirt, edge_wear, rust, fresh_tint [u8;3], fresh_tau_log2 }` | 04 §6.2; byte layout and the `render` table: ADR 0025 rules 35, 36 |
+| Physics (`PhysMaterial`) | `density`, `e_mod`, `g_mod`, `f_t`, `f_c`, `cohesion`, `mu`, `fy`, `eps_u`, `anisotropy: Option<Grain>`, `pattern` (Voronoi, GlassRadial, Splinter, Ductile, Crumble, Masonry: reserved, joint-aligned, implemented in M4, ADR 0023 §11), `friction` (contact μ, one value read by physics and audio, in `phys` or `pairs`), `burn: Option<Combustion>`, `granular: Option<Granular>`; no scalar `restitution` (e(v) per class pair only); keyed by `phys_class` in table 0x0010, `pattern` as ADR 0025 §4's u8 code; the fields are fixed by ADR 0015's M4 revision (ADR 0025 rules 13, 38, 39) | 03 §6.2; Masonry: ADR 0023 §11 and ADR 0024 §10 (value before the M1 freeze; semantics and the bond rule by the masonry ADR before M4's fracture work; tested on built structures in M4b) |
 | Acoustic, structure-borne | η(f) at 8 octave points (no Rayleigh damping); p_y_eff; crackle energy fraction; h_nom; in-situ η_tot(f) per construction class | 08 §4.3, c-aud §8.1 |
 | Acoustic, propagation | density; α(f) in 8 octave bands; scattering coefficient; optional TL override; values from published tables with citations | 09 §4.1 |
-| Material pairs | e(v) per `phys_class` pair (ADR 0023 §7), shared by physics and audio (gate G-EV: identical f32) | c-aud §8.1; ADR 0023 |
+| Material pairs | e(v) per `phys_class` pair (ADR 0023 §7), shared by physics and audio (gate G-EV: identical f32); table 0x0011 `pairs`, keyed by the unordered class pair, the only restitution (ADR 0025 rules 38, 39) | c-aud §8.1; ADR 0023; ADR 0025 |
 
 **Invariants**
 
 - Per-voxel variation is `pcg3d(world_voxel_xyz ^ material_seed)`. A fragment stores its world
   offset at fracture time so it keeps its look (04 §6.2).
-- `material_lint` checks plausible albedo (0.02–0.9 [RECALLED r04]), metal F0 ranges and energy conservation
-  (04 §6.2).
+- `material_lint` checks plausible albedo (0.02–0.9 [RECALLED r04]), metal F0 ranges and energy
+  conservation (04 §6.2), from M5 with the M5 render ADR's formulas; its M1 checks are ADR 0025
+  rule 55's.
 - A reload that changes simulation-relevant fields enters the simulation only as a
-  `Command::SetConfig { path, value }` (06 §6.3), so it is journaled and replays stay deterministic.
+  `Command::SetConfig { path, value }` (06 §6.3), so it is journaled and replays stay deterministic:
+  path `material.<table>.v<version>.<key>`, the value a complete row; staged in T1 of tick N and
+  applied atomically (one invalid row rejects every material row of the tick), in force from tick
+  N + 1; `material_hash` in a T8 lane; S and R tables in checkpoints. R tables are fixed for a
+  session, and P tables never use `SetConfig` (ADR 0025 §10, rule 27).
 - Style parameters that are not per-material physical properties live in presentation records
   (`vx-render`, `vx-light`) or in vx-build's style data, never in the 32 B record (ADR 0023 §14).
 - LOD priority follows `MaterialId` order under ADR 0020 §9's tie rule: a finish has a smaller id
   than what it covers and a joint filler a larger id than the pieces it separates, each inside
   its band. `material_lint` checks the bands and every declared pair. A published id is never
-  renumbered in place; renumbering is a schema migration and needs an ADR (ADR 0023 §8).
+  renumbered or reused (ADR 0025 rule 56): content moves to new ids by registering them, and
+  anything else needs an ADR that supersedes that rule (ADR 0023 §8; ADR 0025 §12, rule 59).
 - Emitters of one palette share luminance within a tolerance (**TODO**, M5); a `vx-material`
   helper computes `emission` from colour and luminance, and `material_lint` checks it
   (ADR 0023 §6).
 
 **TODO**
 
-- The scalar `PhysMaterial.restitution` (03) conflicts with c-aud's per-pair e(v) table
-  (ADR 0015 / [ADR 0016](adr/0016-audio-architecture.md)).
-- Construction-class ids for in-situ damping.
-- The JSON schema file and the migration rule for schema changes (ADR 0023 §8's `MaterialId`
-  bands rely on it).
+- Construction-class ids for in-situ damping: ADR 0016's M6 revision, table id 0x0014 reserved
+  (ADR 0025 rule 38).
+
+Closed by ADR 0025 (Proposed until M1 gate 5): the scalar `PhysMaterial.restitution` (none; e(v)
+per class pair only, rule 39), the JSON schema file (rule 54) and the migration rule for schema
+changes (§12).
 
 ---
 
@@ -978,16 +996,18 @@ in each file.
 | 0022 | Lead rulings, round 2 | L31–L41: ADR README open questions 22–24, ACCEPTANCE §7 items 4, 17, 18, §11 items 1, 13, 21 (L35 deferred); supersedes in part ADR 0019 L10, L17, L1's "LOW speed cap last" and ADR 0014's "B-L6 / B-L7" | [0022](adr/0022-lead-rulings-round-2.md) |
 | 0023 | Art direction and world reference (owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed) | AGENTS.md §1 look and world, and the owner's feature list as it bears on the look; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; state classes and presentation time; PF-12 allocation per tier; weathering planes; `phys_class` and `MaterialId` bands; O14; ADR 0014 §8 and ADR 0016 §1 superseded in part, by addition | [0023](adr/0023-art-direction.md) |
 | 0024 | Flagship demo: a cozy building-and-destruction sandbox (scope Accepted as an owner instruction; statuses by part in its header) | The demo's scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place`; the verification queue (amends ADR 0012 §2 in part); milestones M3b and M4b, M9 redefined, the M4b+ track and RV-1, track 6; the feature-list traceability (§23.2); milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform and P5–P7 | [0024](adr/0024-flagship-demo-sandbox.md) |
+| 0025 | `vx-material` schema: the M1 contract of the material tables (Proposed, revision 3, until M1 gate 5's independent verification) | `MaterialId` bands and roles, `phys_class` (F1), `FracturePattern` codes with `Masonry` reserved (F3), versioned tables and their hashes (F6); S, R and P table classes, R fixed per session; the M1 tables; reserved F7 and F8 table ids with owners; table changes at a tick boundary, the snapshot history and the presentation log; the JSON schema file, `material_lint`'s M1 checks, the migration rule and the load policy; the default set v1; answers AR-06 to AR-15, files AR-17; amends by addition ADR 0016 §1, ADR 0017 §1 and §3, ADR 0018 §3 and §6 (and §5's reading), ADR 0024 §14 (those of ADR 0017 and ADR 0018 accepted by ADR 0029 L57) | [0025](adr/0025-vx-material-schema.md) |
 | 0026 | Lead rulings, round 3: M1 stage C and the M0/M1 errata | L42–L51: ME-3's accounting (FAILs stand; budgets re-derived in ADR 0027, reserved), B-REP-1's LOD 0 window, ADR 0008's M1 evidence, ADR 0005's aids at M1, B-ID-1's CPU half, `BenchResult` scope, M0 gate 3's wording, `vx-fixtures` and `vx-raycast` layering, gate 2's reference (mode V) | [0026](adr/0026-lead-rulings-round-3.md) |
 | 0028 | Lead rulings, round 4: W-LIT and M1 gate 3 | L52–L55: the 1.5× rule against 01 Table A is two-sided (B-0009's verdicts unchanged); gate 3's B-REP-LIT is recorded on three exterior scenes and judged but not met as specified (interior scene and published comparison open); ME-3's per-column rule on filled-world fixtures only; W-LIT bytes per surface voxel are lower bounds | [0028](adr/0028-lead-rulings-round-4.md) |
+| 0029 | Lead rulings, round 5: ADR 0025's open items | L56–L60: M1 gate 5 is met for `PhysMaterial` with its table reserved (fields by ADR 0015's M4 revision); ADR 0025's amendments of ADR 0017 and ADR 0018 accepted by addition; the fixtures take the default set v1 through the edge `vx-fixtures` → `vx-material`; the re-runs of B-REP-1 and B-REP-LIT filed in the `vx-material` record; the "Attribute planes" ADR commissioned at the M3 exit, AR-18 to ADR 0024 | [0029](adr/0029-lead-rulings-round-5.md) |
 
 ---
 
 ## 11. Known gaps and inconsistencies
 
 Items settled, deferred or amended by [ADR 0019](adr/0019-lead-rulings-on-open-items.md),
-[ADR 0022](adr/0022-lead-rulings-round-2.md) or [ADR 0024](adr/0024-flagship-demo-sandbox.md) say
-so; the others are still open.
+[ADR 0022](adr/0022-lead-rulings-round-2.md), [ADR 0024](adr/0024-flagship-demo-sandbox.md) or
+[ADR 0025](adr/0025-vx-material-schema.md) say so; the others are still open.
 
 1. **Worker count and capacity.** W = cores − 2 (SYN §5.1, 06 §6.3) vs capacity (cores − 1) ×
    16.67 × 0.75 (SYN §5.3, 07) vs W = 2 on LOW (B-TICK). c-eng E9 recommends one formula, W × T × u.
@@ -1011,7 +1031,8 @@ so; the others are still open.
    §12 settles the shape that ADR 0019 L5 had called a radius (ACCEPTANCE §7 item 18).
    *Settled (window shape only): ADR 0020 §12; ADR 0022 L31.* The hand-off convention is open.
 8. **Restitution.** The scalar in `PhysMaterial` (03) vs the per-pair e(v) table shared with audio
-   (c-aud, G-EV).
+   (c-aud, G-EV). *Settled: ADR 0025 rule 39* (Proposed until M1 gate 5): `PhysMaterial` has no
+   scalar restitution; e(v) per `phys_class` pair is the only one, read by physics and audio.
 9. **Acoustic LOD rule** (09: solid if one axis fully blocked) vs 01's majority rule (≥ 2 of 8
    children).
 10. **Fire rate.** 03 §4.6 says 10 Hz, 03 §6.1 and §6.5 say 15 Hz (c-skep L2).
