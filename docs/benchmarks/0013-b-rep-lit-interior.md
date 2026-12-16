@@ -601,9 +601,10 @@ lock.
   Voxel Formats numbers were found where cited (PDF SHA-256 `ba4bef5f…f04631` and
   `cb21c7ce…8d99`); RV3 adds two sources.
 - **Goldens and gates on the review's code** (commit `3a19446`, clean tree; the commits after it
-  change only this record, its raw data and a string's source layout; 17:00–17:12 UTC, 1-minute
-  load 1.94–2.85: context): `VX_W_LIT_DIR=$D cargo test --release -p vx-fixtures --test
-  w_lit_pbrt -- --ignored --test-threads 1` under `$L`: 2 passed (W-LIT-BISTRO VmHWM
+  change only this record, its raw data and a string's source layout; 17:00–17:20 UTC, 1-minute
+  load 1.94–3.82: context; the workspace gates were run again on the last review commit):
+  `VX_W_LIT_DIR=$D cargo test --release -p vx-fixtures --test w_lit_pbrt -- --ignored
+  --test-threads 1` under `$L`: 2 passed (W-LIT-BISTRO VmHWM
   2,639,769,600 B; `goldens-pbrt.log`); the glTF W-LIT goldens (`--test w_lit`, same voxeliser):
   4 passed (`goldens-gltf.log`); `cargo test --workspace`: 1,026 passed, 0 failed, 29 ignored;
   fmt, clippy `-D warnings` and the `x86_64-pc-windows-gnu` check pass.
