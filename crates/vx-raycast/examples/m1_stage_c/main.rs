@@ -6,7 +6,8 @@
 //!                     W-LIT-CLIFF | W-LIT-FACADE | synthetic:tiny|hills>
 //!            --out DIR [--workers N] [--adversarial N] [--adv-seed S] [--gate2-side N]
 //!            [--aadf-size WxH] [--ds5-blasts N] [--ds5-seed S] [--no-view-oracle]
-//!            [--only gate2,aadf,rep,fmt,id,ds5]
+//!            [--only gate2,aadf,rep,fmt,id,ds5] [--only budget [--budget-check-every N]
+//!            [--budget-regen-stride N]]
 //! m1_stage_c --icount-mode <V|T1|B|C|A> --icount-rays N --world W   (instruction-count probe)
 //! ```
 //!
@@ -15,9 +16,18 @@
 //! reduced parameters (see [`reduced_parameters`]) is not, and its passes print as
 //! "pass (reduced parameters: not a gate result)". Order: gate 2 and B-ORACLE-1, B-AADF-1 (steps), B-REP-1, B-ID-1 memory, B-FMT-1
 //! (read-only), then the edits: B-ID-1's blasts, then the DS5 storm.
+//! `--only budget` (ADR 0027's counters, [`budget`]) runs alone and only when named: it replays
+//! B-ID-1's blasts and runs its own DS5 storm, so it cannot share a process with `id` or `ds5`.
 //! Metric definitions: `tools/m1/README.md` and each module's documentation.
 
 mod aadf;
+mod budget;
+mod budget_dedup;
+#[cfg(test)]
+mod budget_ref;
+#[cfg(test)]
+mod budget_review;
+mod budget_storm;
 mod fmt;
 mod gate2;
 mod ids;
@@ -51,8 +61,15 @@ struct Opts {
     ds5_seed: u64,
     view_oracle: bool,
     only: Vec<String>,
+    budget_check_every: u64,
+    budget_regen_stride: u64,
     icount: Option<(Mode, usize)>,
 }
+
+/// The budget storm's region check period (ADR 0027 brief §3.7: every 100 blasts).
+const BUDGET_CHECK_EVERY: u64 = 100;
+/// The stride (in extent chunk indices) of the build-time regeneration sample.
+const BUDGET_REGEN_STRIDE: u64 = 61;
 
 fn usage(msg: &str) -> ! {
     eprintln!("m1_stage_c: {msg}");
@@ -73,6 +90,8 @@ fn parse(args: &[String]) -> Opts {
         ds5_seed: 0x5EED_0D55,
         view_oracle: true,
         only: Vec::new(),
+        budget_check_every: BUDGET_CHECK_EVERY,
+        budget_regen_stride: BUDGET_REGEN_STRIDE,
         icount: None,
     };
     let mut world = None;
@@ -98,6 +117,8 @@ fn parse(args: &[String]) -> Opts {
             "--ds5-seed" => o.ds5_seed = num(val()),
             "--no-view-oracle" => o.view_oracle = false,
             "--only" => o.only = val().split(',').map(str::to_string).collect(),
+            "--budget-check-every" => o.budget_check_every = num(val()).max(1),
+            "--budget-regen-stride" => o.budget_regen_stride = num(val()).max(1),
             "--icount-mode" => {
                 let v = val();
                 icount_mode =
@@ -108,6 +129,9 @@ fn parse(args: &[String]) -> Opts {
         }
     }
     o.world = world.unwrap_or_else(|| usage("--world is required"));
+    if o.only.iter().any(|w| w == "budget") && o.only.len() > 1 {
+        usage("--only budget runs alone (it edits the world: B-ID-1's blasts and its own storm)");
+    }
     if let Some(m) = icount_mode {
         o.icount = Some((m, icount_rays.unwrap_or_else(|| usage("--icount-rays is required"))));
     } else if o.out.as_os_str().is_empty() {
@@ -144,6 +168,12 @@ fn reduced_parameters(o: &Opts) -> Vec<String> {
     if o.ds5_blasts < repair::DS5_BLASTS {
         r.push(format!("--ds5-blasts {} (< {})", o.ds5_blasts, repair::DS5_BLASTS));
     }
+    if o.budget_check_every > BUDGET_CHECK_EVERY {
+        r.push(format!("--budget-check-every {} (> {BUDGET_CHECK_EVERY})", o.budget_check_every));
+    }
+    if o.budget_regen_stride > BUDGET_REGEN_STRIDE {
+        r.push(format!("--budget-regen-stride {} (> {BUDGET_REGEN_STRIDE})", o.budget_regen_stride));
+    }
     r
 }
 
@@ -152,6 +182,16 @@ const ADVERSARIAL_DEFAULT: usize = 10_000;
 
 fn wants(o: &Opts, what: &str) -> bool {
     o.only.is_empty() || o.only.iter().any(|w| w == what)
+}
+
+/// The view eyes as voxels (`eye_<view>`), as B-REP-1's window rows use them.
+fn eyes(vs: &[views::ViewSpec]) -> Vec<(String, IVec3)> {
+    vs.iter()
+        .map(|v| {
+            let p = v.eye.map(|c| c.floor() as i32);
+            (format!("eye_{}", v.name), IVec3::new(p[0], p[1], p[2]))
+        })
+        .collect()
 }
 
 fn sanitize(name: &str) -> String {
@@ -437,15 +477,7 @@ fn main() {
     if wants(&o, "rep") {
         let m = Measurement::start("b_rep_1", "B-REP-1");
         let (c, s) = (counts.as_ref().expect("counts"), totals.as_ref().expect("surface"));
-        let eyes: Vec<(String, IVec3)> = built
-            .views
-            .iter()
-            .map(|v| {
-                let p = v.eye.map(|c| c.floor() as i32);
-                (format!("eye_{}", v.name), IVec3::new(p[0], p[1], p[2]))
-            })
-            .collect();
-        let windows = rep::lod0_windows_json(&built.world, &eyes);
+        let windows = rep::lod0_windows_json(&built.world, &eyes(&built.views));
         // The W-LIT scenes do not cover their extent: bytes per occupied column as well.
         let occupied =
             matches!(o.world, WorldArg::Lit(_)).then(|| surface::occupied_columns(&built.world, &jobs));
@@ -498,6 +530,33 @@ fn main() {
         eprintln!("m1_stage_c: {name}: B-FMT-1 done");
     }
     drop(surf);
+
+    // ADR 0027's budget counters (only when named; alone, see the header).
+    if o.only.iter().any(|w| w == "budget") {
+        let m = Measurement::start("budget", "ADR 0027 budget counters");
+        let cam = |v: &views::ViewSpec| {
+            let mut c = v.aadf_camera();
+            (c.width, c.height) = o.aadf_size;
+            c
+        };
+        let bo = budget::Opts {
+            ds5_seed: o.ds5_seed,
+            ds5_blasts: o.ds5_blasts,
+            ds5_tick0: 2_000_000,
+            check_every: o.budget_check_every,
+            id_cams: built.views.iter().map(cam).collect(),
+            id_tick0: 1_000_000,
+            ray_cams: built.views.iter().map(|v| (v.name.clone(), cam(v))).collect(),
+            fixture: built.fixture,
+            lossless_stride: o.budget_regen_stride as usize,
+            hash: budget::xxh,
+            log: format!("m1_stage_c: {name}: budget"),
+        };
+        let (params, counters, verdict, ok) = budget::run(&mut built.world, &jobs, &eyes(&built.views), &bo);
+        m.finish(&run, params, counters, verdict);
+        gates.push(("budget consistency".into(), pass(ok)));
+        eprintln!("m1_stage_c: {name}: budget done");
+    }
 
     // Edits: B-ID-1's blasts, then DS5.
     if wants(&o, "id") {
@@ -563,6 +622,7 @@ fn main() {
         .put("schema", Json::str(record::SCHEMA))
         .put("world", Json::str(name.clone()))
         .put("complete", Json::Bool(o.only.is_empty() && reduced.is_empty()))
+        .put("budget_complete", Json::Bool(o.only == ["budget"] && reduced.is_empty()))
         .put("only", Json::Arr(o.only.iter().map(|s| Json::str(s.clone())).collect()))
         .put("reduced_parameters", Json::Arr(reduced.iter().map(|s| Json::str(s.clone())).collect()))
         .put("date", Json::str(vx_bench::machine::now_utc()))
@@ -606,12 +666,19 @@ mod tests {
         assert!(
             reduced_parameters(&opts(&["--adv-seed", "5", "--ds5-seed", "9", "--workers", "1"])).is_empty()
         );
+        // More checks or a denser sample are not reductions.
+        assert!(
+            reduced_parameters(&opts(&["--budget-check-every", "10", "--budget-regen-stride", "1"]))
+                .is_empty()
+        );
         for (args, n) in [
             (&["--gate2-side", "1023"][..], 1),
             (&["--adversarial", "100"][..], 1),
             (&["--no-view-oracle"][..], 1),
             (&["--aadf-size", "96x54"][..], 1),
             (&["--ds5-blasts", "10"][..], 1),
+            (&["--budget-check-every", "200"][..], 1),
+            (&["--budget-regen-stride", "1000"][..], 1),
             (&["--gate2-side", "64", "--ds5-blasts", "1", "--no-view-oracle"][..], 3),
         ] {
             assert_eq!(reduced_parameters(&opts(args)).len(), n, "{args:?}");
