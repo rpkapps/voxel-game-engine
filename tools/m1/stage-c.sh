@@ -6,7 +6,7 @@
 #
 # Usage: tools/m1/stage-c.sh OUT_DIR [--fixtures "W-TG W-CITY"] [--icount] [-- extra harness args]
 #
-# * W-CITY and W-TG-L (1.3 GB and ~6.6 GB peak) run under `flock "$STAGE_C_LOCK"` so that only
+# * W-CITY and W-TG-L (peak RSS 1.7 and 8.0 GB) run under `flock "$STAGE_C_LOCK"` so that only
 #   one big fixture is built at a time on a shared machine: set STAGE_C_LOCK to the lock every
 #   other job on the machine uses (default ${TMPDIR:-/tmp}/vx-big-fixture.lock; its directory is
 #   created). Without `flock` the script refuses to run them (exit 2).
