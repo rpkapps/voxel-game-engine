@@ -41,26 +41,63 @@ def crate_stats(repo, commit, crate):
 
 
 def read_journal(path):
-    started, results = {}, {}
+    """One entry per agent label, from the journal's events in order.
+
+    A label is normally started once per run. When a run is resumed, the workflow restarts agents
+    that had not finished (and every later call), so a label started again marks a resume. An
+    agent whose latest attempt started before a resume point and never reported is dead
+    ("interrupted"); the resumed run starts it again. Limitation: a resume is only detected once
+    some label is restarted, so an agent that died in the gap shows as running until then.
+    """
+    events = []
     with open(path, encoding="utf-8") as fh:
         for line in fh:
             try:
                 e = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if e.get("type") == "started":
-                started[e["key"]] = e.get("label", "?")
-            elif e.get("type") == "result":
-                r = e.get("result")
-                if isinstance(r, str):
-                    try:
-                        r = json.loads(r)
-                    except json.JSONDecodeError:
-                        r = {"text": r}
-                results[e["key"]] = r
+            if e.get("type") in ("started", "result"):
+                events.append(e)
+    # Attempts per label, in journal order.
+    attempts, label_of, resumes = {}, {}, []
+    for i, e in enumerate(events):
+        if e["type"] == "started":
+            label = e.get("label", "?")
+            label_of[e["key"]] = label
+            prev = attempts.get(label)
+            # A restart marks a resume: the first restart of the journal, or a restart of a label
+            # whose previous attempt itself started after the latest resume point.
+            if prev and (not resumes or prev[-1]["at"] >= resumes[-1]):
+                resumes.append(i)
+            attempts.setdefault(label, []).append({"at": i, "key": e["key"], "result": None, "done": False})
+        else:
+            r = e.get("result")
+            if isinstance(r, str):
+                try:
+                    r = json.loads(r)
+                except json.JSONDecodeError:
+                    r = {"text": r}
+            for att in reversed(attempts.get(label_of.get(e["key"]), [])):
+                if att["key"] == e["key"] and not att["done"]:
+                    att["result"], att["done"] = r, True
+                    break
     agents = []
-    for key, label in started.items():
-        agents.append({"label": label, "done": key in results, "result": results.get(key)})
+    for label, tries in attempts.items():
+        latest = tries[-1]
+        finished = [a for a in tries if a["done"]]
+        if latest["done"]:
+            status = "done"
+        elif any(r > latest["at"] for r in resumes):
+            status = "interrupted"
+        else:
+            status = "running"
+        agents.append({
+            "label": label,
+            "status": status,
+            "done": bool(finished),
+            # The newest finished attempt's result (a re-run that is still going keeps the old one).
+            "result": finished[-1]["result"] if finished else None,
+        })
     return agents
 
 
@@ -80,8 +117,10 @@ def collect(args):
         workflows.append({
             "name": name,
             "started": len(agents),
-            "finished": sum(a["done"] for a in agents),
-            "running": [a["label"] for a in agents if not a["done"]],
+            "finished": sum(a["status"] == "done" for a in agents),
+            "running": [a["label"] + (" (re-run)" if a["done"] else "") for a in agents
+                        if a["status"] == "running"],
+            "interrupted": [a["label"] for a in agents if a["status"] == "interrupted"],
         })
         # Crate states from implement/review agents (labels impl:<key>, review:<key>).
         by_key = {}
@@ -102,7 +141,7 @@ def collect(args):
             crates = impl["result"].get("crates", [])
             if rev and rev["done"] and isinstance(res, dict):
                 state, commit = "reviewed", res.get("commit")
-            elif rev:
+            elif rev and rev["status"] == "running":
                 state, commit = "review_running", impl["result"].get("commit")
             else:
                 state, commit = "review_queued", impl["result"].get("commit")
@@ -195,7 +234,9 @@ def render(d):
 
     wf_html = "".join(
         f'<tr><td class="cn">{e(w["name"])}</td><td class="num">{w["finished"]} / {w["started"]}</td>'
-        f'<td>{e(", ".join(w["running"]) or "—")}</td></tr>' for w in d["workflows"]) or \
+        f'<td>{e(", ".join(w["running"]) or "—")}'
+        f'{"<br><span style=\"color:var(--ink2);font-size:13px\">restarting after interruption: " + e(", ".join(w["interrupted"])) + "</span>" if w.get("interrupted") else ""}'
+        f'</td></tr>' for w in d["workflows"]) or \
         '<tr><td colspan="3">No workflow journals given.</td></tr>'
 
     docs_html = "".join(f'<div class="doc"><span class="dl">{e(x["label"])}</span> {e(x["value"])}</div>'
@@ -246,7 +287,7 @@ td.bar {{ width:34%; }} .track {{ height:10px; }}
 <div class="card"><h2>Crates</h2><table><thead><tr><th>Crate</th><th>Size</th><th class="num">Lines of Rust</th>
 <th class="num">Tests</th><th>State</th><th>Commit</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 <div>
-<div class="card"><h2>Agent workflows</h2><table><thead><tr><th>Workflow</th><th class="num">Agents done</th>
+<div class="card"><h2>Agent workflows</h2><table><thead><tr><th>Workflow</th><th class="num">Agents done / started</th>
 <th>Running now</th></tr></thead><tbody>{wf_html}</tbody></table></div>
 <div class="card"><h2>Architecture documents</h2>{docs_html}<div class="doc"><span class="dl">ADR files on branch</span> {d["adr_files"]}</div></div>
 <div class="card foot"><b>How these numbers are made.</b> Lines: {e(d["definitions"]["rs_lines"])}. Tests: {e(d["definitions"]["test_attrs"])}.
