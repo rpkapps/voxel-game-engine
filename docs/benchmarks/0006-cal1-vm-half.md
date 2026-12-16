@@ -14,6 +14,7 @@ and instructions for the owner's hardware run.
 | icount (cachegrind, LL 32 MiB, N = 16), run twice | **recorded**: both runs identical in every field |
 | alloc mode | **recorded**: 0 allocations in every measured loop |
 | Wall time on this VM | **not measured (VM loaded)**: the script refused with exit 3 at 1-minute load 8.89 |
+| Wall path of `tools/m0/gate5-cal1.sh` | tested on the loaded VM with a test hook: 3 full-protocol passes, then the final check rejected the session by the load rule (exit 4) and nothing was recorded |
 | Wall time on the owner's PC | not measured; instructions below (owner run) |
 | Wall time on the LOW and MID reference PCs | not measured (M8) |
 | Conversion factor | defined below as a **proposal for the M8 ADR**; not computed, because no wall half exists yet |
@@ -212,8 +213,23 @@ The measured loops do not allocate, so allocator speed does not enter the factor
   - `factor` in strict mode on the reduced-protocol smoke records: exit 1 (`reduced protocol`);
     with `--smoke`: exit 0.
 
-  The full wall path past the idle check (3 passes and `check-wall` with the pin and load rule)
-  has **not** been run, because it needs an idle VM.
+- **The full wall path, tested on the loaded VM (not a result).** The test hook `CAL1_LOADAVG`
+  pointed the script's own idle and per-pass checks at a file reading load 0.10, so the script
+  went past its idle check on the real, loaded VM. Both runs used `TMPDIR` in a scratch directory:
+  - Run 1, 04:46:56–04:53:25 UTC, commit `1ef0a76`. The script ran 3 full-protocol passes: 48
+    records, ABAB, 5 invocations per arm, `pinned_cpu` 3. `check-wall` rejected them with exit 1
+    (`not a clean committed build`). This document was edited in the worktree during the run, so
+    the records carry `dirty: true`. The file was moved out of `docs/benchmarks/results`.
+  - Run 2, 05:01:58–05:08:23 UTC, commit `cbff47e`, tree unchanged during the run. The script
+    wrote 48 records: full protocol, ABAB, 5 invocations per arm, `dirty: false`, `pinned_cpu` 3,
+    cpu_id 6/207/2. `check-wall` passed every structural check and then rejected the session with
+    exit 4: `the load rule (ADR 0004 §5) rejects this session`, because vx-bench's own
+    `/proc/loadavg` readings at the record starts were 8.24–10.7. The file was moved out of
+    `docs/benchmarks/results`.
+
+  So the hook cannot make a loaded run pass, and a rejected run leaves nothing in the results
+  directory. The timings of both runs are **not recorded**. What remains untested is a run that
+  passes the load rule, which needs an idle VM.
 
 ## Conversion factor (proposal for the M8 ADR)
 
@@ -333,8 +349,9 @@ Notes:
 - The `for` line runs 3 passes (type it as is at the prompt; in a `.bat` file write `%%i`). The
   `find` line must report **48** lines (8 kernels × 2 arms × 3 passes). Fewer means a pass
   failed; scroll back for the error.
-- The run is expected to take tens of minutes. This is an estimate: the full protocol has not
-  been timed anywhere.
+- How long it takes: on this VM, under load, the 3 passes of test run 2 above took about
+  5 minutes (record timestamps 05:02:58–05:08:12 UTC). This is an operational note, not a
+  benchmark result. Expect minutes, not hours.
 
 **What to send back:**
 1. `docs\benchmarks\results\owner-cal1-wall.jsonl` (48 lines);
