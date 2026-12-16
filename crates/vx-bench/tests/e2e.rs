@@ -98,12 +98,16 @@ fn st<'a>(j: &'a Json, p: &[&str]) -> &'a str {
 }
 
 fn set_num(j: &mut Json, p: &[&str], v: f64) {
+    set_val(j, p, Json::f64(v));
+}
+
+fn set_val(j: &mut Json, p: &[&str], v: Json) {
     let mut cur = j;
     for k in p {
         let Json::Obj(fields) = cur else { panic!("not an object at {k}") };
         cur = &mut fields.iter_mut().find(|(n, _)| n == k).unwrap_or_else(|| panic!("no field {k}")).1;
     }
-    *cur = Json::f64(v);
+    *cur = v;
 }
 
 fn find<'a>(recs: &'a [Json], id: &str, arm: Option<&str>) -> &'a Json {
@@ -337,25 +341,46 @@ fn gate(dir: &Path, icount_files: Option<(PathBuf, PathBuf)>) {
     };
     let wall = dir.join("wall.jsonl");
     let w = wall.to_str().unwrap();
-    // Wall records against themselves: ratio exactly 1, never a regression. The load rule would
-    // make every comparison inconclusive (and fail the gate) when this test runs on a busy
-    // machine, so the checks that are about other rules switch it off with --max-load 1000.
-    let (code, j) = run_gate(&["--baseline", w, "--candidate", w, "--allow-reduced", "--max-load", "1000"]);
+    // The live wall records come from a reduced protocol on a possibly busy machine, so two rules
+    // would make the checks below about other rules depend on the machine: the load rule and the
+    // underpowered rule (a wide CI is inconclusive at the 3% floor). Those checks therefore pass
+    // --max-load 1000 and --floor-wall 10; the two rules are tested on doctored records instead.
+    let calm = ["--max-load", "1000", "--floor-wall", "10"];
+    // Wall records against themselves: ratio exactly 1, never a regression.
+    let (code, j) = run_gate(&[&["--baseline", w, "--candidate", w, "--allow-reduced"][..], &calm].concat());
     assert_eq!(code, Some(0), "{}", j.to_compact());
     assert_eq!(j.get("verdict").and_then(Json::as_str), Some("pass"));
     // Without --allow-reduced the reduced-protocol records are invalid, which fails the gate
     // (a gate must not pass on comparisons it could not judge).
-    let (code, j) = run_gate(&["--baseline", w, "--candidate", w, "--max-load", "1000"]);
+    let (code, j) = run_gate(&[&["--baseline", w, "--candidate", w][..], &calm].concat());
     assert_eq!(code, Some(1), "{}", j.to_compact());
     assert!(j.path(&["counts", "invalid"]).and_then(Json::as_u64).unwrap() > 0);
-    // A loaded machine makes every wall comparison inconclusive: fail, even with
-    // --allow-unjudged, because nothing was judged.
+    // Records that started on a loaded machine (load_start set to 99, so the check does not
+    // depend on this machine's load, nor on /proc/loadavg existing) are all inconclusive: fail,
+    // even with --allow-unjudged, because nothing was judged.
+    let loaded: Vec<String> = std::fs::read_to_string(&wall)
+        .unwrap()
+        .lines()
+        .map(|l| {
+            let mut rec = vx_bench::json::parse(l).unwrap();
+            set_val(&mut rec, &["env", "load_start"], Json::f64_array(&[99.0, 99.0, 99.0]));
+            rec.to_compact()
+        })
+        .collect();
+    let loaded_file = dir.join("wall-loaded.jsonl");
+    std::fs::write(&loaded_file, loaded.join("\n") + "\n").unwrap();
+    let l = loaded_file.to_str().unwrap();
     for extra in [&[][..], &["--allow-unjudged"][..]] {
-        let a =
-            [&["--baseline", w, "--candidate", w, "--allow-reduced", "--max-load", "0"][..], extra].concat();
+        let a = [&["--baseline", w, "--candidate", l, "--allow-reduced", "--floor-wall", "10"][..], extra]
+            .concat();
         let (code, j) = run_gate(&a);
         assert_eq!(code, Some(1), "{}", j.to_compact());
         assert_eq!(j.path(&["counts", "unchanged"]).and_then(Json::as_u64), Some(0), "{}", j.to_compact());
+        assert!(
+            j.path(&["counts", "inconclusive"]).and_then(Json::as_u64).unwrap() > 0,
+            "{}",
+            j.to_compact()
+        );
     }
     if let Some((a, b)) = icount_files {
         let (a, b) = (a.to_str().unwrap(), b.to_str().unwrap());
@@ -394,16 +419,9 @@ fn gate(dir: &Path, icount_files: Option<(PathBuf, PathBuf)>) {
     let (code, j) = run_gate(&["--baseline", w, "--candidate", p, "--allow-reduced"]);
     assert_eq!(code, Some(1), "{}", j.to_compact());
     assert!(!j.get("missing_in_candidate").and_then(Json::as_array).unwrap().is_empty());
-    let (code, j) = run_gate(&[
-        "--baseline",
-        w,
-        "--candidate",
-        p,
-        "--allow-reduced",
-        "--allow-missing",
-        "--max-load",
-        "1000",
-    ]);
+    let (code, j) = run_gate(
+        &[&["--baseline", w, "--candidate", p, "--allow-reduced", "--allow-missing"][..], &calm].concat(),
+    );
     assert_eq!(code, Some(0), "{}", j.to_compact());
     // Usage errors -> exit 2 (an unknown flag; a NaN threshold that would disable the gate).
     let o = Command::new(exe).arg("--bogus").output().unwrap();

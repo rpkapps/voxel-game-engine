@@ -8,13 +8,15 @@
 //! |---|---|---|
 //! | icount | `per_iter.Ir` | \|cand/base − 1\| > max(floor_ir = 0.5%, history fence) |
 //! | icount | `L1_misses` (I1mr + D1mr + D1mw) and `LL_misses` (ILmr + DLmr + DLmw) per iteration | as above with floor_misses (gating only with `gate_misses`) |
-//! | wall | median ns/iter | ratio-of-medians bootstrap CI excludes 1 **and** \|ratio − 1\| > max(floor_wall = 3%, fence) |
+//! | wall | median ns/iter | ratio-of-medians bootstrap CI excludes 1 **and** \|ratio − 1\| > max(floor_wall = 3%, fence); *unchanged* only when the whole CI lies within 1 ± threshold, else *inconclusive* (underpowered) |
 //! | alloc | allocs, bytes_allocated, reallocs per iteration | any change (exact counters) |
 //! | frames | — | not compared (not implemented; frame tails are not judged on this VM) |
 //!
 //! Wall records are *inconclusive* when either run started at 1-minute load > `max_load`
-//! (ADR 0004 §5), *invalid* when recorded with a reduced protocol (unless `allow_reduced`), and
-//! *incomparable* when CPU model, target_cpu or opt-level differ. Icount records are
+//! (ADR 0004 §5) or when the CI is too wide to show either a change or its absence, *invalid*
+//! when recorded with a reduced protocol (unless `allow_reduced`), and *incomparable* when CPU
+//! model, target_cpu or opt-level differ. A record without a load reading (Windows has no
+//! `/proc/loadavg`) gets a note, and the load rule is not applied to it. Icount records are
 //! incomparable across target_cpu values, and their miss metrics also across iteration counts N
 //! (per-iteration misses of kernels with evolving state depend on N; exact Ir does not).
 //!
@@ -487,26 +489,41 @@ fn compare_wall(ctx: &Ctx, b: &Json, c: &Json, out: &mut Vec<Comparison>) {
     };
     cmp.ratio = Some(r.ratio);
     cmp.ci = Some((r.lo, r.hi));
+    // A change needs the CI to exclude 1 and the point estimate to exceed the threshold (ADR 0004
+    // §5). "Unchanged" needs the whole CI inside [1 - thr, 1 + thr]: a CI that includes 1 but
+    // reaches past the threshold has shown neither a change nor its absence (review finding: such
+    // underpowered comparisons used to count as judged and let the gate pass).
     let mut status = if r.lo > 1.0 && r.ratio - 1.0 > thr {
         Status::Regression
     } else if r.hi < 1.0 && 1.0 - r.ratio > thr {
         Status::Improvement
-    } else {
+    } else if r.lo >= 1.0 - thr && r.hi <= 1.0 + thr {
         Status::Unchanged
+    } else {
+        cmp.notes.push(format!(
+            "underpowered: CI [{:.4}, {:.4}] reaches beyond 1 ± {thr}; neither a change nor its absence is shown",
+            r.lo, r.hi
+        ));
+        Status::Inconclusive
     };
     if r.excludes_one() && status == Status::Unchanged {
         cmp.notes.push("CI excludes 1 but the change is below the threshold".into());
     }
     for (rec, who) in [(b, "baseline"), (c, "candidate")] {
-        if let Some(l) = rec
+        match rec
             .path(&["env", "load_start"])
             .and_then(Json::as_array)
             .and_then(|a| a.first())
             .and_then(Json::as_f64)
-            && l > ctx.cfg.max_load
         {
-            cmp.notes.push(format!("{who} started at 1-minute load {l:.2} > {}", ctx.cfg.max_load));
-            status = Status::Inconclusive;
+            Some(l) if l > ctx.cfg.max_load => {
+                cmp.notes.push(format!("{who} started at 1-minute load {l:.2} > {}", ctx.cfg.max_load));
+                status = Status::Inconclusive;
+            }
+            Some(_) => {}
+            // No load in the record (e.g. written on Windows, which has no /proc/loadavg): the
+            // load rule cannot be applied. Say so rather than silently treating it as idle.
+            None => cmp.notes.push(format!("{who} load unknown; load rule not applied")),
         }
     }
     cmp.status = status;
@@ -531,7 +548,10 @@ fn compare_alloc(b: &Json, c: &Json, out: &mut Vec<Comparison>) {
                     Status::Unchanged
                 }
             }
-            _ => Status::Invalid,
+            _ => {
+                cmp.notes.push("metric missing in a record".into());
+                Status::Invalid
+            }
         };
         out.push(cmp);
     }
@@ -925,6 +945,85 @@ mod tests {
         let j = report_json(&r, &cfg);
         assert_eq!(j.get("verdict").and_then(Json::as_str), Some("pass"));
         assert!(json::parse(&j.to_compact()).is_ok());
+    }
+
+    /// A wall record whose 5 invocations have medians spread by `spread` (relative) around
+    /// `base_ns`, so the bootstrap CI of a ratio is wide.
+    fn wall_rec_spread(id: &str, base_ns: u64, spread: f64, load: Option<f64>) -> Json {
+        let inv: Vec<String> = (0..5)
+            .map(|i| {
+                let m = base_ns as f64 * 10.0 * (1.0 + spread * (i as f64 - 2.0) / 2.0);
+                let v: Vec<String> = (0..30).map(|j| (m as u64 + (j * 3) % 5).to_string()).collect();
+                format!("[{}]", v.join(","))
+            })
+            .collect();
+        let load = load.map_or("null".to_string(), |l| format!("[{l},0.1,0.1]"));
+        json::parse(&format!(
+            r#"{{"schema":"vx-bench/1","id":"{id}","kind":"wall","arm":null,"machine":{{"cpu":"X"}},
+            "toolchain":{{"target_cpu":"x86-64-v3","opt_level":"3"}},"env":{{"load_start":{load}}},
+            "params":{{"n":1}},"harness":{{"protocol":"full"}},"summary":{{"median":{base_ns}.0}},
+            "raw":{{"iters_per_sample":10,"samples_ns":[{}]}}}}"#,
+            inv.join(",")
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn wall_unchanged_needs_the_ci_inside_the_threshold() {
+        // Review finding: a CI that includes 1 but reaches far past the 3% threshold was judged
+        // "unchanged", so an underpowered comparison let the gate pass.
+        let cfg = GateConfig::default();
+        let b = vec![wall_rec_spread("w", 1000, 0.4, Some(0.2))];
+        let rep = compare(&b, &[wall_rec_spread("w", 1050, 0.4, Some(0.2))], &[], &cfg);
+        let c = &rep.comparisons[0];
+        let (lo, hi) = c.ci.unwrap();
+        assert!(lo < 1.0 && hi > 1.03, "the CI must include 1 and reach past the threshold: {:?}", c.ci);
+        assert_eq!(c.status, Status::Inconclusive, "{c:?}");
+        assert!(c.notes.iter().any(|n| n.contains("underpowered")), "{:?}", c.notes);
+        assert_eq!(rep.verdict(), "fail");
+        // With a threshold wide enough to contain the CI, the same pair is judged unchanged.
+        let wide = GateConfig { floor_wall: hi - 1.0 + 0.01, ..cfg.clone() };
+        let rep = compare(&b, &[wall_rec_spread("w", 1050, 0.4, Some(0.2))], &[], &wide);
+        assert_eq!(rep.comparisons[0].status, Status::Unchanged, "{:?}", rep.comparisons[0]);
+        assert_eq!(rep.verdict(), "pass");
+        // A tight CI inside the threshold is unchanged at the default floor.
+        let tight =
+            compare(&[wall_rec("w", 1000, 0.2, "full")], &[wall_rec("w", 1010, 0.2, "full")], &[], &cfg);
+        let (lo, hi) = tight.comparisons[0].ci.unwrap();
+        assert!(lo >= 0.97 && hi <= 1.03, "{:?}", tight.comparisons[0].ci);
+        assert_eq!(tight.comparisons[0].status, Status::Unchanged);
+    }
+
+    #[test]
+    fn wall_records_without_load_get_a_note() {
+        // Windows has no /proc/loadavg, so load_start is null there: the load rule cannot apply.
+        let cfg = GateConfig { max_load: 0.0, ..GateConfig::default() };
+        let rec = wall_rec_spread("w", 1000, 0.0, None);
+        let rep = compare(std::slice::from_ref(&rec), std::slice::from_ref(&rec), &[], &cfg);
+        let c = &rep.comparisons[0];
+        assert_eq!(c.status, Status::Unchanged, "{c:?}");
+        assert!(c.notes.iter().any(|n| n == "baseline load unknown; load rule not applied"), "{:?}", c.notes);
+        assert!(
+            c.notes.iter().any(|n| n == "candidate load unknown; load rule not applied"),
+            "{:?}",
+            c.notes
+        );
+    }
+
+    #[test]
+    fn alloc_record_missing_a_counter_is_invalid_with_a_note() {
+        let rec = |reallocs: &str| {
+            json::parse(&format!(
+                r#"{{"schema":"vx-bench/1","id":"a","kind":"alloc","arm":null,"params":{{}},
+                "per_iter":{{"allocs":2.0,"bytes_allocated":64.0{reallocs}}}}}"#
+            ))
+            .unwrap()
+        };
+        let rep = compare(&[rec(r#","reallocs":0.0"#)], &[rec("")], &[], &GateConfig::default());
+        let c = rep.comparisons.iter().find(|c| c.metric == "reallocs").unwrap();
+        assert_eq!(c.status, Status::Invalid);
+        assert_eq!(c.notes, ["metric missing in a record"]);
+        assert_eq!(rep.verdict(), "fail");
     }
 
     #[test]

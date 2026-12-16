@@ -93,31 +93,42 @@ arm, params, LL geometry) and uses the last record per key. The verdict is **fai
   limit proves nothing about a regression.
 
 `failure_reasons` in the output says which, and `counts` counts every status. Comparisons that
-are not gating (icount misses without `--gate-misses`, frames records) never fail the gate. An
-earlier version passed with inconclusive, invalid or incomparable gating comparisons, so an
-all-inconclusive candidate passed (review finding, fixed). Rules per kind:
+are not gating (icount misses without `--gate-misses`, frames records) never cause a failure by
+themselves, but a run in which only non-gating comparisons matched still fails, because nothing
+was judged. An earlier version passed with inconclusive, invalid or incomparable gating
+comparisons, so an all-inconclusive candidate passed (review finding, fixed). Rules per kind:
 
 - **icount Ir** regresses when `|cand/base − 1| > max(0.5 %, history fence)`.
 - **icount L1/LL misses** use a 2 % floor and are informational unless `--gate-misses` is given.
   They are *incomparable* when the two records used different N: per-iteration misses of a
   kernel whose state evolves between iterations depend on N (the A/A calibration measured 2.1 %
   for the pointer chase between N = 16 and N = 32). Pin `--icount-iters` for miss baselines.
-- **wall** regresses when the ratio-of-medians bootstrap CI excludes 1 **and** the change is
-  greater than `max(3 %, fence)`. A comparison is *inconclusive* when a run started at
-  1-minute load > 1.5, *invalid* for reduced-protocol records (unless `--allow-reduced`), and
-  *incomparable* across CPU model, target_cpu or opt-level.
+- **wall** regresses (or improves) when the ratio-of-medians bootstrap CI excludes 1 **and** the
+  change is greater than the threshold `max(3 %, fence)`. It is *unchanged* only when the whole
+  CI lies within 1 ± threshold. A CI that includes 1 but reaches past the threshold shows
+  neither a change nor its absence: the comparison is *inconclusive* with an "underpowered"
+  note (review finding: such comparisons used to count as *unchanged*). A comparison is also
+  *inconclusive* when a run started at 1-minute load > 1.5, *invalid* for reduced-protocol
+  records (unless `--allow-reduced`), and *incomparable* across CPU model, target_cpu or
+  opt-level. A record without a load reading (load_start null, as on Windows, which has no
+  `/proc/loadavg`) gets the note "load unknown; load rule not applied", and the load rule is not
+  applied to it.
+- **wall comparisons always gate.** ADR 0004 §1 says memory-bound wall time never gates, but
+  records carry no evidence class, so the gate cannot tell a memory-bound kernel from an ALU one.
+  Until records carry one (an open follow-up), keep memory-bound kernels out of wall baselines
+  that are used as gates, or pass `--allow-unjudged` and read the notes.
 - **alloc** counters are exact, so any change counts.
 - **frames** records are not compared.
 
 The history fence is Q3 + 1.5·IQR of the historical relative changes. A/A records (`ab.ratio`)
 count as history.
 
-The missing-record and unjudged-comparison rules are newer than
+The missing-record, unjudged-comparison and underpowered rules are newer than
 `docs/benchmarks/0002-vm-noise-calibration.md`, whose appendix ran the gate built from commit
-`18dccb1`. With the current gate, its "fixed N (run 1) vs auto N (run 3)" comparison fails
-unless `--allow-missing` is added, because run 3 covers only the 32m preset (24 of run 1's 30
-keys have no candidate record). Its wall comparisons with default settings, all *inconclusive*,
-now fail instead of passing. The document notes both changes.
+`18dccb1`. That document's "Later gate changes" notes give the current verdicts on its data: the
+wall pairs fail with default settings and with `--max-load 100` (pass with `--history`), and its
+"fixed N (run 1) vs auto N (run 3)" command (`--gate-misses`) fails on 24 missing keys and 8
+incomparable gating miss comparisons (pass with `--allow-missing --allow-unjudged`).
 
 ## Statistics
 
@@ -199,7 +210,9 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
   - frames parsing and analysis (including backwards timestamps);
   - gate rules, the verdict on missing or unmatched candidate records, on invalid, inconclusive
     and incomparable gating comparisons (with and without `--allow-unjudged`) and on candidates
-    with no judged gating comparison, and threshold validation;
+    with no judged gating comparison; underpowered wall comparisons (a wide CI is *inconclusive*,
+    a CI inside the threshold *unchanged*); the note on records without a load reading; and
+    threshold validation;
   - `/proc` parsers and the civil-date conversion;
   - the runner's warm-up, iteration sizing, setup variants, icount calibration of
     `iter_with_setup` (setup cost included), per-runner scratch directories and `--b-exe`
@@ -222,10 +235,11 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
     valgrind runs. On an AVX-512 build it checks the refusal instead;
   - `vx-bench-gate`: pass on identical runs, fail with exit 1 on a doctored +10 % Ir record, on
     an empty candidate, on an incomplete candidate (pass with `--allow-missing`), on invalid
-    (reduced-protocol) comparisons and on all-inconclusive comparisons (`--max-load 0`, also
-    with `--allow-unjudged`), and exit 2 on usage errors (unknown flag, NaN threshold). The
-    checks about other rules pass `--max-load 1000` so that a busy test machine does not make
-    them inconclusive;
+    (reduced-protocol) comparisons and on all-inconclusive comparisons (a copy of the records
+    with `load_start` set to 99; also with `--allow-unjudged`), and exit 2 on usage errors
+    (unknown flag, NaN threshold). The checks about other rules pass `--max-load 1000
+    --floor-wall 10`, so that neither the machine's load nor the wide CIs of the reduced test
+    protocol make them inconclusive;
   - `vx-bench-frames`: an injected hitch count is recovered exactly, and `insufficient n` is
     reported for a short stream.
 - `examples/aa_calibration.rs` contains a unit test (`test = true`) checking that the
