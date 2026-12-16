@@ -441,7 +441,8 @@ README records deterministic counters only, so no wall time is quoted here.
 ## Deviations and interpretations
 
 Revision 7 of ADR 0021 absorbed most of the deviations below into the ADR's text; they keep their
-numbers, because other documents cite them. "Absorbed" means the ADR now says what the crate does.
+numbers, because other documents cite them. "Absorbed" means the ADR now says what the crate does;
+"Resolved" (deviation 8) means the ADR's model now does what the ADR and the crate do.
 
 **Stage A:**
 
@@ -468,7 +469,8 @@ numbers, because other documents cite them. "Absorbed" means the ADR now says wh
    revision 7's `ReservedPart`.
 7. **`fold`** of an empty slice panics; `fold` of one epoch returns a copy. Absorbed by revision
    7 (§8.1).
-8. **VR9** requires `from < to`. Revision 7's model (revision 5) checks `from < to` too.
+8. **VR9** requires `from < to`, as the ADR says. Resolved by revision 7: the model checked
+   `from <= to` until its revision 5 (revision 7's), which checks `from < to` too.
 9. **`EpochRead`** also carries `from()` and `to()`. Absorbed by revision 7 (§10.3).
 
 **Stage B** (deviation 4's stage-A API stays: `unlogged` and `image` serve tests and offline
