@@ -1,0 +1,60 @@
+python 3.13.18 | mode: full
+xxh64: vx-core's 8 published vectors reproduced
+model world: 32 chunks, 256 brick keys, 8 voxels per brick; voxel-part bound of any transition: 17408 B
+exhaustive per-key: 87 net records; 7569 pairs (4264 merge errors, all sound); 13781 homomorphism checks; 658503 triples, 656607 equal, rest error on one side with no valid state (8.6 s)
+draft B's extra rules (mask reset at a new lifetime, flags cleared by a change): IDENTICAL results on every pair and triple
+negative controls: {'mask replaced instead of ORed': 'caught', 'born not ORed': 'caught', 'kept flags replaced instead of ORed': 'caught', 'earlier content kept over later content': 'caught', 'no lifetime check': 'caught', 'retirement dropped when a key is re-born': 'caught'}
+reference run: 2400 ticks in 17 s
+   audio_event_gaps                   1
+   audio_geo_coalesced                90
+   audio_geo_max_fold                 31
+   audio_geo_resyncs                  3
+   audio_geo_single                   1151
+   epoch_bytes_max                    7417
+   epoch_bytes_total                  2811300
+   evict_bytes                        1614
+   evict_count                        761
+   image_coherence_checked            2400
+   images_built                       4
+   log_peak                           49152
+   log_total_peak                     56442
+   multi_apply_checked                1878
+   multi_apply_max                    3
+   render_left_max_frozen_ticks       6
+   render_left_max_lag_ticks          7
+   render_left_peak_bytes             10856
+   render_left_switched_images        1
+   render_left_switches               1845
+   render_max_frozen_ticks            3
+   render_max_lag_ticks               154
+   render_peak_bytes                  13042
+   render_resyncs                     1
+   render_stalled_frames              300
+   render_switched_images             2
+   render_switches                    2170
+   seq_equiv_checked                  996
+   seq_equiv_max_parts                6
+   stash_peak                         3112
+   stash_publishes                    75
+   vxp_ranges                         236
+   memory peak (distinct epochs alive): 66672 B; log peak 49152 B; image peak 14663 B
+   audio events: 3663 delivered exactly once in order; 265 lost in 1 counted gaps (164 ticks)
+random associativity runs on real epochs: 400 (every adjacent triple and four bracketings each)
+determinism vs reference [no consumers]: per-tick epoch digests and world projections IDENTICAL; resyncs render=0 geo=0; stash publishes 0, stash drops 0, gap clears 0
+determinism vs reference [other consumer seed]: per-tick epoch digests and world projections IDENTICAL; resyncs render=0 geo=0; stash publishes 81, stash drops 0, gap clears 0
+   audio: 3921 delivered, 0 lost in 0 counted gaps
+determinism vs reference [long lock storm + tight log]: per-tick epoch digests and world projections IDENTICAL; resyncs render=8 geo=57; stash publishes 181, stash drops 90, gap clears 3
+   audio: 2763 delivered, 1156 lost in 69 counted gaps
+determinism vs reference [renderer stalls 5 s]: per-tick epoch digests and world projections IDENTICAL; resyncs render=1 geo=4; stash publishes 71, stash drops 0, gap clears 0
+   audio: 3925 delivered, 0 lost in 0 counted gaps
+stall  0.0 s: all epoch memory peak  63070 B; queue peak  49152 B; queue+stash peak  56776 B <= bound  72007 B; render resyncs 0; render-held peak   7795 B; image peak   3459 B
+stall  1.0 s: all epoch memory peak  63070 B; queue peak  49152 B; queue+stash peak  56776 B <= bound  72007 B; render resyncs 0; render-held peak  14677 B; image peak   3459 B
+stall  2.5 s: all epoch memory peak  63070 B; queue peak  49152 B; queue+stash peak  56776 B <= bound  72007 B; render resyncs 1; render-held peak  12710 B; image peak  11799 B
+stall  5.0 s: all epoch memory peak  63070 B; queue peak  49152 B; queue+stash peak  56776 B <= bound  72007 B; render resyncs 1; render-held peak  11972 B; image peak  11073 B
+stall 10.0 s: all epoch memory peak  63070 B; queue peak  49152 B; queue+stash peak  56776 B <= bound  72007 B; render resyncs 1; render-held peak  13696 B; image peak  11962 B
+generation modulus 4: all checks pass; render switches 1066, resyncs 1, seq-equiv checks 539
+ALL CHECKS PASSED
+
+real	2m7.332s
+user	1m58.744s
+sys	0m0.079s

@@ -1,0 +1,6 @@
+BrickKey 16
+retired (BrickKey, BrickId) 20
+Changed 36
+Kept 28
+LogicalEntry 8
+entry (ChunkKey, LogicalEntry) 24

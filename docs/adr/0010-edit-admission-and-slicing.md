@@ -67,6 +67,10 @@
 - Derived work (LOD parents, lighting invalidation, upload staging, and the SDF residual if that
   reserved plane is ever enabled, ADR 0005 §4; list from 01 B-EDIT-2) runs as jobs off the dirty
   list, each with a work meter (ADR 0004 §3).
+- Amended by ADR 0021 §3, §4 item 6, §11, C7: a slice-group epoch is the tick epoch; fragment
+  ops are not split from their bodies (I7); the derived work here is LOD parents and, if
+  enabled, the SDF residual; upload staging is the renderer's and lighting invalidation
+  `vx-light`'s.
 
 ### 4. Far edits (c-dest F4; c-skep M3 (a); R1)
 
@@ -78,6 +82,7 @@
   `SimProfile` quota), so large jobs get later due ticks. k never depends on measured time.
 - If the job is not complete at its due tick, the tick blocks, the `sim_stall_ms` meter records it
   and the frame counts as a hitch; the outcome is unchanged (c-eng E1).
+- Amended by ADR 0021 §11: the result appears in E(due), the epoch of the tick that applies it.
 
 ### 5. PENDING (SYN D13)
 

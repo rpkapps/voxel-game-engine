@@ -52,7 +52,7 @@
 
 - Physics emits typed events into a per-tick buffer published with the epoch (ADR 0006): impact,
   contact-persist, fracture, granular flux, fluid entrainment, combustion, with the fields listed
-  in c-aud §8.1.
+  in c-aud §8.1. Amended by ADR 0021 §3: the event records and `EventKind` live in `vx-epoch`.
 - One impact event per body pair per manifold per TOI; separate TOIs produce separate events;
   resting contacts need hysteresis before emitting micro-impacts.
 - Shared tables: e(v) per material pair (used identically by physics and audio, gate G-EV) and the
@@ -89,7 +89,9 @@ step 1; SYN M6 gate 4). This is an owner action.
 
 - Real-time callback: resonators, ensemble tier, spatialisation, FDNs, master bus. Workers:
   excitation, proxy assignment, FEM, propagation, clustering. All handoffs are SPSC rings and
-  triple buffers; no allocation in the callback.
+  triple buffers; no allocation in the callback. Amended by ADR 0021 §7.5, C8: the audio worker
+  converts epoch event records into `vx-audio`'s ring records, in lockstep with its acoustic
+  geometry; the real-time thread never holds an epoch.
 - Constant-latency scheduling: onset = t_event·fs + L_sched, L_sched = 1 physics tick + 1 render
   quantum (≈ 19.3 ms at 60 Hz and 128 frames); late events drop from tier A to tier C, keeping
   their timing. If M6 renders stages one quantum ahead, L_sched becomes 1 tick + 2 quanta

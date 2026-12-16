@@ -72,7 +72,9 @@
 ### 2. Copy-on-write per brick and repack (D12)
 
 1. An edit writes each changed brick's new payload into a free block (edit arena); uniform
-   results patch `brick_ref` inline.
+   results patch `brick_ref` inline. Amended by ADR 0021 §7.4: the renderer does this, and items
+   2–4, when it uploads a frozen transition; the simulation's store does its own copy-on-write
+   and never chooses GPU placement.
 2. Bytes go through the staging ring (ADR 0011); `brick_ref` patches apply at the frame boundary,
    payload copies before patches in the same submission (05 §6.5).
 3. The old block goes on a deferred-free list keyed by `frame + FRAMES_IN_FLIGHT`.
@@ -88,6 +90,8 @@ Chunk blobs remain the unit for loading, streaming and disk (D12, ADR 0017).
   delta, and dirtied BCG nodes (SYN D13).
 - The epoch's dirty list adds, per changed brick, a per-4³-block change mask (1 bit per N2 block)
   and lists face-neighbour bricks whose exposure changed (generation unchanged) (c-dest §6 item 2).
+- Amended by ADR 0021 §2: the epoch's voxel part lists `retired`, `changed` (with masks), `kept`
+  (`EXPOSURE`, `REPRESENTATION`) and logical `entries`.
 
 ### 4. GPU pool allocator (D14)
 
@@ -121,6 +125,8 @@ Chunk blobs remain the unit for loading, streaming and disk (D12, ADR 0017).
 - Extraction and bake deltas take priority over streaming uploads (c-dest F3).
 - Rendering may run at 120 Hz by interpolating between epochs (SYN D2).
 - Data flows simulation → epoch → presentation only; nothing flows back (ADR 0002 §1).
+- Amended by ADR 0021: the record is its §2 voxel part plus its §3 later parts; light-change
+  regions are derived, not stored; ownership, retention and coalescing are its §4–§8.
 
 ## Consequences
 

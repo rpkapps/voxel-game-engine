@@ -1,0 +1,9 @@
+tunnel radius    chunks  changed  retired  REPR     REPR/chg   REPR bytes per tick at 2,133 changed bricks
+0.1 m (4 vox)    1       24       0        488      20.3       1.21 MB
+0.25 m (10 vox)  1       64       8        440      6.9        0.41 MB
+0.5 m (20 vox)   1       152      88       272      1.8        0.11 MB
+1 m (40 vox)     5       280      504      1776     6.3        0.38 MB
+
+real	0m0.020s
+user	0m0.012s
+sys	0m0.007s

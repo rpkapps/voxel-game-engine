@@ -56,6 +56,8 @@ bricks dirtied per second and bytes per second, c-dest F12).
   (ADR 0010), so the mass ledger stays exact.
 - Field state reaches presentation only as epoch field slices with dirty ranges (ADR 0006 §6);
   each simulation→GPU field stream has a work meter and an upload share (c-gpu M10).
+  Amended by ADR 0021 §3: field slices are a keyed part, later-wins per (field, tile) with dirty
+  ranges ORed; the layout comes with O12.
 - Field activity is bounded by `SimProfile` windows around focus points (ADR 0007), never the
   camera (R1).
 - Field sub-stepping is sliced evenly over its period so the per-tick peak stays ≤ 1.25× the

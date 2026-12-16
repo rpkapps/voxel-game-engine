@@ -10,14 +10,16 @@
   - the TODOs left by ADRs 0005, 0006, 0007, 0008 and 0010 and by ARCHITECTURE §5.1, §5.2, §6.2
     and §6.3;
   - ADR 0019 L14 and L15 in concrete form.
-  - It does **not** decide the `vx-epoch` record and its retention. ADR 0021 does that before
-    `vx-epoch` is implemented, and M1 gate 5 waits for both.
+  - It does **not** decide the `vx-epoch` record and its retention: ADR 0021 does, and M1 gate 5
+    waits for both.
   - It leaves open: ARCHITECTURE §5.1's acoustic LOD rule (ADR 0005, ADR 0016), `GpuDelta` (M3,
     ADR 0011), `FragmentSelection` (M4, ADR 0015; §7) and c-gpu L3's mask interleaving and
     hot/cold split (B-FMT-1; §3); §5.2's tier presets (M8 ADR; §12); §6.2's nav-repair due-tick
     rule and the unmeasured `Fill`, `ExtractFragment` and N3 costs (B-EDIT-2); §6.3's
     visibility-buffer bit packing (ADR 0011, M3); and ADR 0010's DE-7 K and `SimProfile` edit
     budget (B-EDIT-SLICE; admission and slicing belong to `vx-world`, M2, §7).
+  - Amended by ADR 0021 §7.4: there is no `GpuDelta`; the renderer derives its GPU work from the
+    transition it froze.
 
 ## Context
 
@@ -281,7 +283,8 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
   2. Allocate single ids, lowest free first, for bricks that went from empty to non-empty, in
      Morton order.
   - Retired ids are reusable within the same pass. Holding reuse back while frames are in
-    flight is allocator policy and comes with M3.
+    flight is allocator policy and comes with M3. Amended by ADR 0021 §10.1: that hold-back is
+    withdrawn; a hold-back, if any, is counted in ticks.
 - **Generations.** Generations are `u16` in a dense array indexed by id. Entries start at 0 and are
   **never reset**.
   - Allocation sets `generation = old + 1`, wrapping.
@@ -376,6 +379,8 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     `crates/` outside `crates/vx-voxel` and `crates/vx-epoch` names the accessor (the scanning
     test excludes its own file), so new crates are covered without editing the test. The test
     lives in `vx-voxel` until `vx-test` exists (M2).
+  - Amended by ADR 0021 §5: `PresentationDelta` gains `apply_seq`; `vx-voxel` gains
+    `LogicalEntry` and the trait `epoch_view::PresentationView`, which the source scan also covers.
 - **`BrickView`** (§10) exposes no id, generation, offset or allocation data.
 - **`content_hash()`** is the XXH64 `StableHasher` of `vx_core`, seed 0 (`StableHasher::new()`),
   over a logical stream. Different
@@ -600,7 +605,7 @@ every non-empty voxel stops them.
 
 **Follow-ups**
 
-- ADR 0021, the `vx-epoch` record and retention, before `vx-epoch` is implemented (M1 gate 5).
+- ADR 0021: the `vx-epoch` record and retention (M1 gate 5).
 - Fixtures (M1 variants, declared here):
   - **W-TG** as in SYN §3.1.
   - **W-RUB-M1:** W-TG plus the 10 m-radius, 3 m-tall pile of SYN §2.1's prototype, without the
@@ -693,7 +698,7 @@ in force now:
 | ADR 0007 §1 | `Annular` is rejected until an ADR defines it; ring extents, centre rule and nesting condition are fixed |
 | SYN §6 M1 gates 2 and 4, ADR 0008 Verification | M1 uses W-RUB-M1 (no DS4 debris) for W-RUB; B-AADF-1's B-ISA instructions per step move to M3 with B-FMT-1 |
 
-Related: 0002, 0003, 0019 (L14, L15), 0021 (to come).
+Related: 0002, 0003, 0019 (L14, L15), 0021.
 
 ## Revision history
 

@@ -35,7 +35,7 @@
 | G-P2 cm-scale voxels | 2.5 cm voxels, B8P 8³ bricks, 512-bit N2 occupancy, u16 palette, rank-compacted indices (D11): 1.1–2.9 B per surface voxel [MEAS r01] | vx-voxel | ME-3, PF-7, DE-4 |
 | G-P3 billions of voxels | 64³ chunks; clipmap LOD bricks (O2 default); seed + journal (D5); no memory proportional to world size | vx-world, vx-lod, vx-gen, vx-io | PF-7, PF-8 |
 | G-P4 frame rate under destruction | Edit admission and slicing (D13); one immutable epoch per tick (D10); per-brick copy-on-write (D12); work meters (D8); staged structural analysis with a latency class (D28); VSRC caps sized for destruction (D25); fixed-latency jobs | vx-world, vx-struct, vx-epoch, vx-jobs | DE-1–DE-3, DE-6, DE-7, PF-9 |
-| G-P5 minimal RAM/VRAM | B8P; TLSF / OffsetAllocator segments, overhead 1.5–3.4% vs buddy 44–46% [MEAS r05]; zstd-3 per 256³ region, 2.9–5.2× [MEAS r05]; O(Δ) residency (D14) | vx-world, vx-io | ME-1–ME-4 |
+| G-P5 minimal RAM/VRAM | B8P; TLSF / OffsetAllocator segments, overhead 1.5–3.4% vs buddy 44–46% [MEAS r05]; zstd-3 per 256³ region, 2.9–5.2× [MEAS r05]; O(Δ) residency (D14) | vx-world, vx-io, vx-render (GPU pool, ADR 0021 §7.4) | ME-1–ME-4 |
 | G-P6 low end to high end | One algorithm per feature, scaled by parameters (D18); tier presets through `LodPolicy` (D20); one `SimProfile` for all tiers (R1) | vx-lod, vx-render, vx-light | PF-1, PF-6, PF-9 |
 | G-P7 loading and streaming | Chunk-local deterministic generator (D5); LOD0 production (O3); O(Δ) residency; staging ring with a µs budget (D21) | vx-gen, vx-io, vx-world, vx-gpu | ST-1–ST-6 |
 | G-G1 lighting and atmosphere | VSRC (D24); GPU sun depth map plus near shadow rays (O8); Hillaire sky, Nubis-style clouds, froxel fog, AgX (D26) | vx-light | GX-3, GX-5, GX-8, PF-12 |
@@ -158,13 +158,13 @@ Legend:
 | L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting; the submitting thread helps execute its batch (ADR 0019 L6) | vx-core, vx-trace | — | F | M0 | skeleton; in progress |
 | L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | not started |
 | L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | not started |
-| L1 | **vx-epoch** | **Contract.** Dirty brick lists, body poses, field slices, light-change regions, audio event records | vx-core, vx-voxel | — | C | M1 | not started |
+| L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records | vx-core, vx-voxel | — | C | M1 | not started |
 | L1 | vx-material | Material table (render, physics, acoustic), **schema (contract)**, hot reload | vx-core, vx-reflect, vx-json | — | C (schema) | M1 (schema) | not started |
 | L1 | vx-raycast | CPU twin of every GPU traversal kernel; layout constants, tie-aware oracle, step counters; gameplay rays clamped to the simulation window | vx-core, vx-voxel | — | C | M1 | not started |
 | L1 | vx-space | Free-space labelling for navigation, flight and the audio air graph | vx-core, vx-voxel, vx-jobs | — | — | — | not started |
 | L1 | vx-io | Region files (zstd-3), journal, checkpoints, crash consistency | vx-core, vx-voxel, vx-json | zstd | 1 | M2 | not started |
 | L1 | vx-gen | Chunk-local deterministic generator programs (SDF, grammar, L-system); integer core | vx-core, vx-voxel, vx-material, vx-reflect | — | 1 | M2 | not started |
-| L2 sim | vx-world | Chunk storage, TLSF segments, brick copy-on-write and repack, admission and slicing, O(Δ) residency, PENDING, distance-field upkeep | vx-voxel, vx-lod, vx-io, vx-gen, vx-jobs, vx-material, vx-epoch, vx-trace | — | 1 | M2 | not started |
+| L2 sim | vx-world | Chunk storage, brick copy-on-write in its CPU store (ADR 0021 §7.4), admission and slicing, O(Δ) residency, PENDING, distance-field upkeep | vx-voxel, vx-lod, vx-io, vx-gen, vx-jobs, vx-material, vx-epoch, vx-trace | — | 1 | M2 | not started |
 | L2 sim | vx-struct | BCG, L0/L1/L1.5/L2, certificates, N3 bake | vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
 | L2 sim | vx-rigid | TGS-Soft, point shells, CCD, sleeping | vx-core, vx-voxel, vx-jobs, vx-trace | — | 2 | M4 | not started |
 | L2 sim | vx-fields | Granular CA, virtual-pipe water, fire grid, ledger | vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
@@ -174,7 +174,7 @@ Legend:
 | L2 sim | vx-sim | Tick function, commands, `SimProfile`, replay, snapshots, hash lanes, epoch publication | vx-world, vx-struct, vx-rigid, vx-fields, vx-nav, vx-anim, vx-entity, vx-epoch, vx-raycast, vx-jobs | — | — (M4 scope) | M4 | not started |
 | L2 pres | vx-gpu | wgpu device, WGSL preprocessor and hot reload, staging ring (µs budget), segmented buffers (the adapter's `max_storage_buffer_binding_size`; 128 MiB on default-limits adapters, ADR 0022 L33), timestamps | vx-core, vx-trace | wgpu 31 (`ash` only via `as_hal`) | 3 | M3 | not started |
 | L2 pres | vx-light | VSRC, sun map + near shadow rays, sky, clouds, froxels | vx-gpu, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material | — | 3 | M5 | not started |
-| L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies, resolve, TAAU, post, debug views | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 | not started |
+| L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies, resolve, TAAU, post, debug views; GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021) | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 | not started |
 | L2 pres | vx-audio-synth | Modal/FEM/BEM tables, contact, statistical surfaces, ensemble | vx-core, vx-material, vx-epoch, vx-wav | — | 4 | M6 | not started |
 | L2 pres | vx-audio-prop | Air graph, Eyring, FDN, HRTF | vx-core, vx-space, vx-epoch, vx-material | — | 4 | M6 | not started |
 | L2 pres | vx-audio-out | ALSA (dlopen), WASAPI, CoreAudio; constant-latency scheduler | vx-core | `windows-sys` (WASAPI), Planned in DEPENDENCIES.md (ADR 0016, ADR 0019 L23); `cpal` stays rejected except as a possible optional, feature-gated backend (c-aud §8.7) | 4 | M6 | not started |
@@ -187,6 +187,10 @@ Legend:
 | L4 | vxe | Engine runner: headless, VXP, replay | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | — | M3 (`--headless`) | not started |
 | L4 | vxctl | VXP CLI client | vx-json, vx-ctl | — | 5 | M7 | not started |
 | L4 | vx-mcp | Optional MCP shim | vx-json, vx-ctl | — | 5 | M7 | not started |
+
+Planned edges to `vx-epoch` (ADR 0021 §10.4): `vx-test → vx-epoch` (the offline digest recorder,
+by M4), `vxe → vx-epoch` (M3) and `vx-ctl → vx-epoch` (M7). Each enters the table above when the
+crate first uses it (ADR 0019 L3).
 
 External dependency evidence:
 
@@ -208,18 +212,22 @@ External dependency evidence:
 [sim, fixed 60 Hz; vx-sim on vx-jobs, W = cores - 2]    v
   T1 commands, gameplay, scripts, AI decisions (focus points update vx-lod windows)
   T2 edit admission: EditOp -> slices (SimProfile edit budget, work units); far edits -> fixed-latency jobs
-  T3 vx-world apply: brick COW into edit arena, masks, chunk distance field, mass ledger, EditReport
+  T3 vx-world apply: brick copy-on-write in the CPU store, masks, chunk distance field,
+        mass ledger, EditReport
   T4 vx-struct: incremental BCG L0 -> L1 max-flow -> L1.5 section statics -> L2 jobs (fixed latency, certificate)
         -> fractures -> N3 bake (O10 policy) -> new bodies
   T5 vx-rigid: TGS-Soft, point shells, CCD, contact events
   T6 vx-fields: granular, water, fire (integer), ledger check
   T7 vx-nav repairs, vx-anim poses
   T8 state-hash lanes, replay ring, work meters
-  T9 publish epoch E(N): dirty BrickIds + gens, body poses, field slices, light-change regions, audio events
+  T9 publish epoch E(N) (ADR 0021): voxel part; from M4 bodies, field slices, audio events
                                                         |
                  +--------------------------------------+-----------------------------+
                  v                                                                    v
-[render, per display frame; interpolates E(N-1) .. E(N)]                [audio thread; constant latency]
+[render, per display frame; interpolates E(N-1) .. E(N)]                [audio worker jobs → SPSC ring →
+                                                                         real-time audio thread
+                                                                         (ADR 0021 §7.5, C8);
+                                                                         constant latency]
   P0 staging ring: brick payloads, masks, headers (µs budget)            events -> contact / modal / ensemble
   P1 scatter into pools; distance-field segments                          air graph update from dirty regions
   P2 OBB proxies (bodies, characters) -> visibility buffer                Eyring + FDN, HRTF, mixer
@@ -342,7 +350,6 @@ pub struct EditReport { pub removed: MatCounts, pub added: MatCounts, pub dirty:
 pub trait VoxelStore: VoxelQuery {
     fn apply(&mut self, tick: u64, ops: &[EditOp]) -> EditReport;
     fn stats_json(&self) -> Json;
-    fn gpu_delta(&mut self) -> GpuDelta;
 }
 ```
 
@@ -366,8 +373,9 @@ pub trait VoxelStore: VoxelQuery {
 - **TODO:** 09's acoustic reduction rule for the 10 cm LOD conflicts with 01's majority rule. In
   09's rule, a 10 cm voxel is acoustically solid if its 4³ children block one axis completely, with
   a test that a 1-voxel wall stays sound-tight. To be settled in ADR 0005 / ADR 0016.
-- **TODO:** concrete types for `SdfShape`, `MatFilter`, `FragmentSelection`, `GpuDelta` and
-  `VoxelHit`.
+- **TODO:** concrete types for `SdfShape`, `MatFilter`, `FragmentSelection` and `VoxelHit`.
+- There is no `gpu_delta` and no `GpuDelta`: the renderer derives its GPU work from the
+  transition it froze (ADR 0021 §7.4).
 
 **`EditReport` as amended** (D13, ADR 0006 §3, ADR 0010): changed bricks (Morton-sorted, with new
 generations), the exact per-material mass delta, and the dirtied BCG nodes. 01's struct above
@@ -405,19 +413,37 @@ pub struct LodPolicy { internal_res, vfov, px_per_voxel_at_handoff, window_shape
 
 ### 5.3 `vx-epoch`: the presentation epoch
 
-Decided by [ADR 0006 §3, §6](adr/0006-brickid-copy-on-write-repack-and-presentation-epochs.md).
-Sources: D10, c-dest F3/§6, c-gpu M10, 02 §6.4, 04 §6.7, c-aud §8.1.
+Decided by [ADR 0006 §3, §6](adr/0006-brickid-copy-on-write-repack-and-presentation-epochs.md)
+and [ADR 0021](adr/0021-presentation-epoch-record-and-retention.md) (Proposed: in force for M1,
+revisable until the M1 freeze). Sources: D10, c-dest F3/§6, c-gpu M10, 02 §6.4, 04 §6.7, c-aud §8.1.
 
-**Contents of epoch E(N)**, published once per tick and immutable:
+**Contents** (ADR 0021 §1–§3). Every `Epoch` is an immutable transition from the state at `from`
+to the state at `to`: the tick epoch E(N), published once per tick (N − 1 → N); an image I(N)
+(the empty world → N); or a fold of consecutive epochs. Each epoch owns its bytes (ADR 0021 §4).
 
-| Field | Content | Source |
+| Part | Content | Milestone |
 |---|---|---|
-| tick | N | D10 |
-| dirty bricks | (`BrickId`, generation), Morton-sorted; per changed brick a 4³-block change mask (1 bit per N2 block); face-neighbour bricks whose exposure changed (generation unchanged) | ADR 0006 §3, c-dest §6 |
-| body poses | `BodyInstance { id, brick_set, transform, aabb }` | 02 §6.4 |
-| field slices | fluid heights; fire temperature; smoke and dust densities | 03 §6.8, c-gpu M10 |
-| light-change regions | `EditRegion { aabb, gen, bricks touched }` | 04 §6.7 |
-| audio events | typed event records (§6.4) | c-aud §8.1 |
+| voxel | `retired` (key, id); `changed` (key, id, generation, 4³-block change mask, `born`, content: a material or the canonical B8P payload); `kept` (key, id, generation, `EXPOSURE` and/or `REPRESENTATION`); `entries` (chunk key, logical entry). Each list is Morton-sorted. An image lists every chunk's entry and every non-empty brick of every Node chunk; a Uniform chunk's bricks are implied by its entry | M1 |
+| bodies | keyed by `BodyId`: per body alive at `to`, its pose at `to` − 1 and at `to`; the geometry of bodies born in the transition; the ids of bodies that died | M4 |
+| field slices | keyed per (field, tile), later-wins, dirty ranges ORed | M4, layout with O12 |
+| audio events | the typed records of §6.4, a stream in tick order | M4 produces, M6 consumes |
+| weather | a later-wins part only if the simulation computes it from simulation state or reads it; otherwise presentation computes it from `to` | M5, only if that rule requires it |
+| light-change regions | never stored: `vx-light` derives them from the transition `vx-render` switches to | M5 |
+
+The camera, `LodPolicy`, residency, frame numbers, any time and bulk-edit progress are never
+parts. A part exists in code only from the milestone that produces it (ADR 0021 §3).
+
+**Publication and consumers** (ADR 0021 §5–§8):
+
+- `EpochProducer` builds E(N) at T9 from the tick's `PresentationDelta`s, reads content once
+  through `vx-voxel`'s `PresentationView`, and never waits on a consumer during a tick.
+- `EpochLog` keeps at most 64 epochs: 24 MiB in the queue and 8 MiB in a producer-private stash,
+  but the newest W = 8 epochs are never evicted or dropped for bytes [ALLOC ADR 0021]. A consumer
+  that falls past retention gets `Lagged` and restarts from an image.
+- Consumers pull every cycle and fold what they pulled with `merge`, which is associative and
+  equals applying the epochs in order. The renderer freezes a transition and switches to it only
+  when its uploads are resident; `vx-light` uses the same transition. The audio worker keeps
+  acoustic geometry and events in lockstep; the real-time audio thread never holds an epoch.
 
 **Invariants**
 
@@ -425,10 +451,11 @@ Sources: D10, c-dest F3/§6, c-gpu M10, 02 §6.4, 04 §6.7, c-aud §8.1.
 - The renderer switches to an epoch only when all of its uploads are resident. A budget overflow
   delays the whole epoch.
 - Extraction and bake deltas outrank streaming uploads.
-- Ghost and hole voxels per frame: 0 (B-ATOM-1, DE-6).
-- Rendering interpolates E(N−1)..E(N) and may run at 120 Hz.
+- Ghost and hole voxels per frame: 0 (B-ATOM-1, DE-6; atomicity invariants in ADR 0021 §9).
+- Rendering interpolates E(N−1)..E(N) and may run at 120 Hz: bodies between the shown
+  transition's pose pair, while voxels change at the switch (ADR 0021 §7.3).
 - Data flows simulation → epoch → presentation only.
-- Bulk edits publish at slice-group epochs (ADR 0010).
+- A slice-group epoch is the tick epoch (ADR 0021 §11).
 - Every simulation → GPU stream has a work meter and a share of the upload µs budget (c-gpu M10,
   ADR 0011 §5). Sizing [EST c-gpu M10]:
   - fire temperature: 512 B per burning brick at 15 Hz, about 1.25 MB per frame at 10 k burning
@@ -440,9 +467,10 @@ Sources: D10, c-dest F3/§6, c-gpu M10, 02 §6.4, 04 §6.7, c-aud §8.1.
 
 - The byte layout of field slices and the moving-matter representation (O12,
   [ADR 0013](adr/0013-moving-matter.md)). No water rendering until O12 is decided.
-- Epoch memory ownership and how many epochs are retained. 06 §6.3 publishes snapshots through a
-  triple buffer.
-- Whether the weather state rides the epoch. 04 §6.7 calls it a deterministic simulation output.
+- ADR 0021 §12 lists what it leaves open, each with a milestone and a deciding benchmark.
+
+Closed by ADR 0021: epoch memory ownership and retention (§4, §6; 06 §6.3's triple buffer is not
+used for epochs, which are deltas) and whether the weather state rides the epoch (§3).
 
 ### 5.4 `vx-material` schema
 
@@ -508,7 +536,7 @@ end of M1); table values hot-reload from JSON.
 | Main thread | Only enqueues: ≤ 0.5 ms synchronous whatever the edit size (DE-2) |
 | Far edits | Outside the simulation window: a fixed-latency job over the connected structure; a BCG flood treats non-resident chunks as "generate first", never as anchored. If late, the tick blocks and `sim_stall_ms` records it; the outcome is unchanged |
 | PENDING | Physics never reads a PENDING brick. Touching one forces deterministic generation first, which is metered |
-| Derived work | LOD parents, SDF residual, lighting invalidation and upload staging run as metered jobs off the dirty list |
+| Derived work | LOD parents and SDF residual run as metered jobs off the dirty list; upload staging is the renderer's, from the transition it freezes, and lighting invalidation is `vx-light`'s, from the transition the renderer switches to (ADR 0021 §3, §4 item 6, C3, C7) |
 | Output | `EditReport` (§5.1); the epoch dirty list (§5.3) |
 
 TODO:
@@ -537,6 +565,7 @@ Decided by [ADR 0011 §3](adr/0011-gpu-api-kernel-and-upload-rules.md),
 ### 6.4 Audio event records ([ADR 0016](adr/0016-audio-architecture.md); c-aud §7.3, §8.1)
 
 Physics emits typed events into a lock-free per-tick buffer, published with the epoch (§5.3).
+`EventKind` and the event records live in `vx-epoch` (ADR 0021 §3).
 
 ```rust
 pub struct AudioEvent {                 // impact; produced from physics, deterministic, timestamped
@@ -569,7 +598,8 @@ pub struct AudioEvent {                 // impact; produced from physics, determ
   as a defect (c-aud §8.5).
 - The render quantum is 128 frames at 48 kHz (09, c-aud §8.5); 07's 256-frame buffers are
   superseded (ADR 0019 L10).
-- Acoustic geometry is the 10 cm LOD-2 occupancy, read through a read-only snapshot (09 §4.1).
+- Acoustic geometry is the 10 cm LOD-2 occupancy, kept by the audio worker as an epoch consumer,
+  in lockstep with the events (ADR 0021 §7.5).
   Propagation runs at 10 / 20 / 30 Hz per tier and publishes a `PropagationFrame` through a triple
   buffer (09 §4.2).
 - Developer recordings bind through `LayerSource`, `Layer`, `BindMode` and `ClipMeta`
@@ -583,7 +613,6 @@ pub struct AudioEvent {                 // impact; produced from physics, determ
 - Structs for the five non-impact kinds.
 - `EventId` assignment order.
 - The `SimTime` type.
-- Whether `EventKind` lives in `vx-epoch`.
 - Patent US 9,937,422 review before the affected propagation code (D32).
 
 ### 6.5 Commands and VXP ([ADR 0018](adr/0018-engine-runtime-jobs-tick-entities-vxp.md); 06 §6.3, §6.5)
@@ -784,7 +813,8 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 | Streaming I/O and decompression | 0.10 | 0.2 | 0.4 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Replay ring and inspection | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Code, runtime, driver user mode, pipeline caches | 0.50 | 0.6 | 0.8 GB | [ESTIMATE r07]; not listed in SYN §5.4 |
-| Reserve | 1.05 | 2.15 | 3.1 GB | [ALLOC] |
+| Epoch log (ADR 0021 §6): 24 MiB queue + 8 MiB stash | 0.034 | 0.034 | 0.034 GB | [ALLOC ADR 0021]; TODO (ADR 0021 §12 items 1, 4, 5 and 8): the newest 8 epochs beyond 32 MiB (272–376 MB for 8 B-FRAME-1 ticks [DERIVED ADR 0021], ADR 0021 §6 rule 4), the image slot and the waiting image, and the epochs and transitions consumers hold (the renderer's and the audio worker's) |
+| Reserve | 1.02 | 2.12 | 3.07 GB | [ALLOC]; SYN §5.4's 1.05 / 2.15 / 3.1 less the epoch log (ADR 0021) |
 
 - The rows marked "not listed in SYN §5.4" are taken from 07 §4.4. SYN's reserve values are 07's,
   which already account for these rows, so the rows sum to the caps within rounding. ADR 0022 L41
@@ -849,6 +879,7 @@ in each file.
 | 0018 | Engine runtime: job system, tick pipeline, entity store, VXP | D3 (mechanics), D6, D9; tick pipeline; thread plan | [0018](adr/0018-engine-runtime-jobs-tick-entities-vxp.md) |
 | 0019 | Lead rulings on the open items | L1–L30: ADR README open questions 1–21, ACCEPTANCE §7 items 1–16 (L27, L28 deferred; L10, L17 and L1's "LOW speed cap last" superseded in part by ADR 0022) | [0019](adr/0019-lead-rulings-on-open-items.md) |
 | 0020 | M1 voxel contract details (Proposed, in force for M1) | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, hash, traversal rule, `vx-lod` types | [0020](adr/0020-m1-voxel-contract-details.md) |
+| 0021 | Presentation epochs: record, byte ownership, retention and coalescing (Proposed, in force for M1) | D10 details: epoch record, ownership, retention, coalescing, consumers; §5.3 and §6.4 TODOs | [0021](adr/0021-presentation-epoch-record-and-retention.md) |
 | 0022 | Lead rulings, round 2 | L31–L41: ADR README open questions 22–24, ACCEPTANCE §7 items 4, 17, 18, §11 items 1, 13, 21 (L35 deferred); supersedes in part ADR 0019 L10, L17, L1's "LOW speed cap last" and ADR 0014's "B-L6 / B-L7" | [0022](adr/0022-lead-rulings-round-2.md) |
 
 ---

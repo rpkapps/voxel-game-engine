@@ -61,7 +61,8 @@
 ### 2. Threads
 
 - Platform/main thread: input, tick orchestration, interpolation, GPU submission; ≤ 4 ms per frame
-  (≤ 3 ms at 120 Hz), PF-3 (SYN §5.3).
+  (≤ 3 ms at 120 Hz), PF-3 (SYN §5.3). Amended by ADR 0021 §6 rule 2, §7.4: it calls `flush` once
+  per platform-loop iteration and runs the render consumer, whose merges and copies are jobs.
 - W = cores − 2 workers (SYN §5.1, 06 §6.3).
 - 2–4 blocking I/O threads that never compute (05 §6.9).
 - One real-time audio thread owned by `vx-audio` (ADR 0016).
@@ -81,6 +82,9 @@ Fixed 60 Hz; each tick is a function of (previous state, `TickInput`, `SimProfil
 | T7 | `vx-nav` repairs, `vx-anim` poses |
 | T8 | state-hash lanes, replay ring, work meters |
 | T9 | publish epoch E(N) (ADR 0006) |
+
+Amended by ADR 0021 §5, §6: T9 is `finish_tick` (read content once, build E(N), publish without
+waiting, serve an image request); `settle` runs only after the last tick and in offline runs.
 
 Commands are journaled before they take effect (ADR 0017). RNG is counter-based:
 `rng(seed, tick, stream, index)` (06 §6.3).

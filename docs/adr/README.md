@@ -31,6 +31,7 @@ architect's rulings R1–R5.
 | [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
 | [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open; L10, L17 and L1's "LOW speed cap last" superseded in part by 0022 | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
 | [0020](0020-m1-voxel-contract-details.md) | M1 voxel contract details | Proposed; in force for M1, revisable until the M1 freeze | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, `content_hash`, traversal rule, `vx-lod` types; open question 23 | M1 gates 1–5 |
+| [0021](0021-presentation-epoch-record-and-retention.md) | Presentation epochs: record, byte ownership, retention and coalescing | Proposed; in force for M1, revisable until the M1 freeze | Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` | M1 gate 5 |
 | [0022](0022-lead-rulings-round-2.md) | Lead rulings, round 2 | Accepted; deferred item (L35) stays open | Open questions 22–24 below; ACCEPTANCE §7 items 4, 17, 18; ARCHITECTURE §11 items 1, 13, 21; follow-on points on L10, L13, L25, L28, L29 (L31–L41) | M4 (B-ST-5); M5 (L38, B-L14); M6 gate 2 (B-AUD-CPU); M8 (B-BIND) |
 
 ## Evidence tags
@@ -51,6 +52,7 @@ the forms used by the critiques:
 | `[untagged in rNN]` | The source states the number without a tag or derivation; quoted verbatim, not decision-grade |
 | `[MEAS ADR NNNN]` | A check run for that ADR; the ADR gives the command (introduced by ADR 0019) |
 | `[DERIVED ADR NNNN]` | Arithmetic done in that ADR from tagged inputs (introduced by ADR 0019) |
+| `[ALLOC ADR NNNN]` | A budget that ADR allocates: a number benchmarks are judged against, not a prediction (introduced by ADR 0021) |
 
 Abbreviations: **SYN** `docs/research/SYNTHESIS.md`; **rNN** `docs/research/NN-*.md`;
 **c-gpu** `critiques/gpu-performance.md`; **c-dest** `critiques/destruction-physics.md`;
@@ -127,7 +129,7 @@ Primary owner first; secondary ADRs apply the decision.
 | D7 layered workspace | 0003 | — |
 | D8 benchmark discipline | 0004 | — |
 | D9 VXP, replays, hash lanes | 0018 | — |
-| D10 presentation epochs | 0006 | — |
+| D10 presentation epochs | 0006 | 0021 |
 | D11 B8P format | 0005 | — |
 | D12 `BrickId`, per-brick COW, repack | 0006 | — |
 | D13 edit admission and slicing | 0010 | — |

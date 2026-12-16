@@ -79,7 +79,8 @@
 - New tiles are seeded from the parent-LOD tile (c-gpu M3) or neighbouring tiles of the same
   direction (04).
 - Light-change regions from the epoch (ADR 0006) are processed first. Excess waits; frame time
-  does not grow.
+  does not grow. Amended by ADR 0021 §3, C7: `vx-light` derives them from the transition
+  `vx-render` switches to.
 
 ### 3. One algorithm per feature (D18)
 

@@ -5,7 +5,8 @@
 - **Basis:** report 07 §2.2, amended by the critiques (c-eng, c-skep, c-gpu, c-dest, c-aud), by
   `docs/research/SYNTHESIS.md` (SYN) §2–§6, by lead rulings R1–R5 (ADR 0001), and by the lead's
   rulings L1–L30 on the open items ([ADR 0019](adr/0019-lead-rulings-on-open-items.md)) and
-  L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)).
+  L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)), and by the epoch contract
+  ([ADR 0021](adr/0021-presentation-epoch-record-and-retention.md): DE-3, DE-6, DT-6, AU-6).
   The architecture these criteria test is in [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Nothing here has been measured on the engine.** `docs/benchmarks/` holds one record, B-0001
   (clean build times of four candidate crates built in isolation). It is not a workspace measurement.
@@ -330,6 +331,10 @@ Notes:
   tick). ADR 0022 L39: this needs an edit budget of about 2.1–3.8 LOW core-ms per tick
   [DERIVED ADR 0022 from ESTIMATE c-eng E3], within PF-4's LOW headroom of 14.5. B-EDIT-SLICE
   sizes the default `SimProfile` edit budget to meet DE-3; if it cannot, DE-3 is revised by ADR.
+  **DE-3 during a backlog** (ADR 0021 §12 item 6, until the lead rules): an edit made during an
+  upload backlog appears only after it (6–16 frames on LOW for B-FRAME-1 [EST c-dest F3]), so
+  DE-3's ≤ 2 frames cannot hold for it. Proposed there: DE-3 measured with no concurrent backlog,
+  plus a reported, not gated, latency under B-FRAME-1.
 - DE-4 rests on 63–760 Mvox/s per core [MEAS r01]. It covers sphere removal on terrain only. Fill
   with palette growth, `ExtractFragment` and N3 insertion are unmeasured and not covered
   (c-dest F14). Their criteria are **TODO** (ADR 0010).
@@ -337,8 +342,10 @@ Notes:
   event on 03's building is estimated at 2.7 s on LOW [EST c-eng E2]. The DS5 storm shortfall is
   25× / 13× / 5× on LOW / MID / HIGH [EST c-eng E2]. "≤ 2 s after the last event" is
   [ALLOC c-skep H3]; "120 ticks" is that value × the 60 Hz tick (D2), a unit conversion only.
-- DE-6 is [ALLOC c-dest F3]. DE-7 is [ALLOC SYN §3.2, c-eng E3]: DS3 touches ≈ 312 k bricks and
-  needs ≥ 0.31–0.56 core-s if applied in one tick [EST c-eng E3].
+- DE-6 is [ALLOC c-dest F3]. Its CPU oracle checks ADR 0021 §9's atomicity invariants: I1, I2
+  and, from M4, I6 in every frame; a ghost or a hole is a violation of I1, I2, I6 or I7. DE-7 is
+  [ALLOC SYN §3.2, c-eng E3]: DS3 touches ≈ 312 k bricks and needs ≥ 0.31–0.56 core-s if applied
+  in one tick [EST c-eng E3].
 - DE-8 and PH-5 to PH-8 are [ALLOC SYN §3.2 and §2]. PH-9 is [ALLOC c-skep L2].
 - PH-7's "LL = 9 MiB" is `--LL=9437184,9,64` (ADR 0019 L18; §1.6).
 - PH-1 tolerances in 03 §6.6:
@@ -400,14 +407,16 @@ Notes:
 | DT-3 | G-E2 | Schedule fuzzing: randomised job order and steal seeds | no divergence | a | c | Y | 07 N4; B-DET-2 | not yet measured |
 | DT-4 | G-E2 | No GPU → simulation data path; audio never feeds simulation | none (static check plus test) | a | c | Y | lint and readback audit | not yet measured |
 | DT-5 | G-E2 | Cross-OS / cross-CPU same-binary determinism | stretch goal, not required (lead default, ADR 0019 L29; AGENTS.md rule 4 requires the same build and platform) | a | g | N | Windows vs Linux replay; B-STR-8 for generators | not yet measured |
-| DT-6 | G-E2 | Independence from presentation and load, DS4 and DS5 headless: (i) no camera, another camera path, 20 interleaved `render.capture` calls; (ii) 1 and 2 cores stolen; (iii) 1, 2, 4 workers; (iv) LOW vs HIGH `SimProfile` | hash lanes equal across (i)–(iii); in (iv) they differ only when the profile differs | a | c | Y | B-DET-2 (c-eng E1) | not yet measured |
+| DT-6 | G-E2 | Independence from presentation and load, DS4 and DS5 headless: (i) no camera, another camera path, 20 interleaved `render.capture` calls; (ii) 1 and 2 cores stolen; (iii) 1, 2, 4 workers; (iv) LOW vs HIGH `SimProfile` | hash lanes, per-tick epoch digests and the epoch producer's per-tick work meters equal across (i)–(iii) (ADR 0021 §10); in (iv) they differ only when the profile differs | a | c | Y | B-DET-2 (c-eng E1) | not yet measured |
 | DT-7 | G-E2, G-P4 | Far edits and fixed-latency jobs with injected random I/O and generation latency, DS6 and cascading collapse, 1/2/4 threads | hash equality; due-tick misses counted; `sim_stall_ms` = 0 | a | c | Y | B-FAR-DET-1 (c-dest F4); c-skep M3 | not yet measured |
 | DT-8 | G-E2 | Static enforcement: `Instant::now` and `SystemTime::now` banned in simulation crates (clippy `disallowed-methods`); crate-graph test that simulation crates do not depend on render or camera types | 0 violations | a | c | Y | CI lint + crate-graph test (ADR 0002, 0003) | not yet measured |
 | DT-9 | G-E2 | Foundations: `dmath`, RNG and hash goldens across `x86-64-v3` and AVX-512 builds; `vx-jobs` ordered combine over 1,000 runs, 1–7 workers, schedule fuzzing | exact; 1 bit pattern | a | c | Y | M0 gates 2 and 3 | not yet measured |
 | DT-10 | G-M7, G-E2 | Generator determinism: serial vs parallel; between the two build targets | 0 mismatches | a | c | Y | M2 gate 1 (05's prototype: 0 mismatches over 9.4 M voxels [MEAS r05]) | not yet measured |
 
 DT-1 to DT-5 are [ALLOC r07 §2.2]. DT-1's worker counts and build variants are amended by SYN §3.2
-and R2. DT-6 to DT-10 are from c-eng E1, c-dest F4, c-skep M3 and SYN §6.
+and R2. DT-6 to DT-10 are from c-eng E1, c-dest F4, c-skep M3 and SYN §6. ADR 0021 §10: DT-6 and
+B-DET-2 compare per-tick epoch digests, recorded by an offline consumer, and the epoch producer's
+per-tick work meters next to the hash lanes.
 
 ### 4.7 AI-native development and tooling
 
@@ -472,6 +481,9 @@ Notes:
 - AU-6 is c-aud §8.5 with the SYN §5.1 latency contract [ALLOC]. If M6 renders stages one quantum
   ahead (ADR 0022 L32), L_sched becomes 1 tick + 2 quanta (≈ 22.0 ms [DERIVED ADR 0022]) and the
   output bound ≤ 3 audio buffers; the M6 ADR restates AU-6. AU-7 is c-aud §8.1 and §8.5.
+  ADR 0021 §7.5: an epoch stashed at T9 (a consumer held the log's lock) reaches the log at the
+  first `flush` or `publish` after the lock is free, normally in the same platform-loop
+  iteration; G-SCHED reports the count and the delay.
 - AU-8's budget is c-aud §8.8's 64 MB (ADR 0019 L10). c-aud §8.8 sizes the low tier only
   (≈ 50 MB), so ADR 0022 L36 reads 64 MB as LOW's budget. MID and HIGH are **TODO**, set in M6
   from B-AUD-CPU's measurements with the same ≥ 25% headroom over the measured sum. SYN §5.4's

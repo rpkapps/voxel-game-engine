@@ -67,7 +67,8 @@ P0 upload (staging ring) → P1 scatter / structure maintenance (chunk distance-
 P2 dynamic bodies and characters as OBB proxies rasterised into the visibility buffer (02 N7) →
 P3 primary trace (`vx_trace`) into the visibility buffer → P4 resolve and materials → lighting
 (ADR 0014) → P5 TAAU → P6 particles / water surface / smoke → P7 post (AgX), UI. The renderer
-consumes whole epochs and interpolates E(N−1)..E(N) (ADR 0006 §6).
+consumes whole epochs and interpolates E(N−1)..E(N) (ADR 0006 §6). Amended by ADR 0021 §7: it
+freezes a transition and switches to it only when its uploads are resident.
 
 GPU budgets are SYN §5.2's [ALLOC] table (e.g. P3 3.0 / 2.0 / 1.0 / 0.8 ms for LOW / MID / HIGH /
 HIGH-120); every value is an estimate until B1 and B-L6 run.
@@ -98,6 +99,7 @@ lighting parameters (D18).
   (wgpu `StagingBelt`-style, 3 × the per-frame cap); one `copy_buffer_to_buffer` per contiguous
   block; payload copies before table
   patches in the same submission (05 §6.5). `queue.write_buffer` is not used for bulk data.
+  Amended by ADR 0021 §7.4: decoders and the renderer, from a frozen transition, write there.
 - The budget is µs of measured copy time per adapter (timestamps around the copy). The byte caps
   8 / 16 / 32 MB per frame remain a second guard.
 - The budget controller is presentation-only and deterministic for captures (c-gpu F4).

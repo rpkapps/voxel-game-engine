@@ -1,0 +1,115 @@
+ 03:28:17 up  3:36,  0 user,  load average: 18.52, 16.76, 15.55
+python 3.13.18 | mode: full
+xxh64: vx-core's 8 published vectors reproduced
+model world: 32 chunks, 256 brick keys, 8 voxels per brick; voxel-part bound of any transition: 17408 B
+exhaustive per-key: 87 net records; 7569 pairs (4264 merge errors, all sound); 13781 homomorphism checks; 658503 triples, 656607 equal, rest error on one side with no valid state (16.7 s)
+draft B's extra rules (mask reset at a new lifetime, flags cleared by a change): IDENTICAL results on every pair and triple
+negative controls (single key): {'mask replaced instead of ORed': 'caught', 'born not ORed': 'caught', 'kept flags replaced instead of ORed': 'caught', 'earlier content kept over later content': 'caught', 'no lifetime check': 'caught', 'retirement dropped when a key is re-born': 'caught', 'mirror: retirement not recorded (revision 1 text)': 'caught'}
+P1 counterexample (x = changed (K1, 7, born), y = changed (K2, 7, born)): refused (MergeError id); no state applies x then y
+two-key check, generations mod 2: 204800 apply sequences (36450 distinct); 109350 windows (P2, P3 with effect, VR6), 36450 P6 ticks; same-apply id reuse in 17146 applies; 14068 windows retire an id at one key that is born at the other; 4420 REPRESENTATION and 3722 EXPOSURE records (64.4 s)
+two-key check, generations mod 4: 204800 apply sequences (36450 distinct); 109350 windows (P2, P3 with effect, VR6), 36450 P6 ticks; same-apply id reuse in 17146 applies; 14068 windows retire an id at one key that is born at the other; 4420 REPRESENTATION and 3722 EXPOSURE records (57.4 s)
+negative controls (two keys): {'retired (K1, x) dropped when x is born at K2': 'caught'}
+reference run: 2400 ticks in 39 s
+   audio_event_gaps                     3
+   audio_geo_coalesced                  146
+   audio_geo_max_fold                   5
+   audio_geo_resyncs                    3
+   audio_geo_single                     1806
+   canonical_round_trips                4800
+   epoch_bytes_max                      7417
+   epoch_bytes_total                    2811300
+   evict_bytes                          1614
+   evict_count                          761
+   flush_publishes                      59
+   frames_flushed                       59
+   image_coherence_checked              2400
+   images_built                         4
+   log_peak                             49152
+   log_total_peak                       56442
+   multi_apply_checked                  1878
+   multi_apply_max                      3
+   render_left_max_frozen_ticks         6
+   render_left_max_lag_ticks            7
+   render_left_peak_bytes               10856
+   render_left_switched_images          1
+   render_left_switches                 1884
+   render_max_frozen_ticks              3
+   render_max_lag_ticks                 154
+   render_peak_bytes                    13042
+   render_resyncs                       1
+   render_stalled_frames                300
+   render_switched_images               2
+   render_switches                      2235
+   resync_image_bricks                  235
+   resync_kept_bricks                   6
+   seq_equiv_checked                    1020
+   seq_equiv_max_parts                  5
+   stash_peak                           5683
+   stash_publishes                      62
+   vxp_ranges                           253
+   memory peak (distinct epochs alive): 66343 B; log peak 49152 B; image peak 14663 B
+   audio worker: 3510 events delivered exactly once in order; 418 lost in 3 counted gaps (262 ticks); 0 dropped at a full ring; most events in one tick: 7
+random associativity runs on real epochs: 400 (every adjacent triple and four bracketings each)
+determinism vs reference [no consumers]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=0; stash publishes 0, stash drops 0, gap clears 0, flush publishes 0, images built 0
+determinism vs reference [other consumer seed]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=0; stash publishes 71, stash drops 0, gap clears 0, flush publishes 71, images built 0
+   audio: 3928 delivered, 0 lost in 0 counted gaps, 0 dropped at a full ring
+determinism vs reference [long lock storm + tight log]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=1 audio=46; stash publishes 153, stash drops 82, gap clears 1, flush publishes 72, images built 47
+   image requests: 47 images built; 3 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
+   audio: 2216 delivered, 1712 lost in 46 counted gaps, 0 dropped at a full ring
+determinism vs reference [renderer stalls 5 s]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=1 audio=4; stash publishes 76, stash drops 0, gap clears 0, flush publishes 79, images built 5
+   image requests: 5 images built; 3 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
+   audio: 3704 delivered, 224 lost in 4 counted gaps, 0 dropped at a full ring
+determinism vs reference [offline run: settle() after every tick, a reader of the log]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=3; stash publishes 75, stash drops 0, gap clears 0, flush publishes 0, images built 3
+   image requests: 3 images built; 0 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
+   audio: 3760 delivered, 168 lost in 3 counted gaps, 0 dropped at a full ring
+   offline reader: 2400 ticks at S(N) after settle(); without settle() it would have waited on the stash at 75 ticks
+determinism vs reference [ring of 14 records (2 x the most events in one tick)]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=1; stash publishes 76, stash drops 0, gap clears 0, flush publishes 77, images built 1
+   image requests: 1 images built; 0 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
+   audio: 3880 delivered, 48 lost in 1 counted gaps, 0 dropped at a full ring
+   ring waits (the worker held an epoch's records for a later job): 114; epochs with more events than the ring, delivered whole over several jobs: 0
+determinism vs reference [ring of 3 records (fewer than the most events in one tick)]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=12; stash publishes 67, stash drops 0, gap clears 0, flush publishes 68, images built 12
+   image requests: 12 images built; 1 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
+   audio: 2996 delivered, 932 lost in 12 counted gaps, 0 dropped at a full ring
+   ring waits (the worker held an epoch's records for a later job): 688; epochs with more events than the ring, delivered whole over several jobs: 148
+determinism vs reference [ring of 14 records, real-time thread stalls 5 s]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=3; stash publishes 80, stash drops 0, gap clears 0, flush publishes 81, images built 3
+   image requests: 3 images built; 0 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
+   audio: 3236 delivered, 173 lost in 3 counted gaps, 519 dropped at a full ring
+determinism vs reference [ring of 14 records, real-time thread stalls 5 s, no late worker jobs]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=0; stash publishes 80, stash drops 0, gap clears 0, flush publishes 80, images built 0
+   audio: 3463 delivered, 0 lost in 0 counted gaps, 465 dropped at a full ring
+determinism vs reference [control: as above with revision 1's worker (waits while the ring is full)]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=1; stash publishes 80, stash drops 0, gap clears 0, flush publishes 80, images built 1
+   image requests: 1 images built; 0 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
+   audio: 3463 delivered, 465 lost in 1 counted gaps, 0 dropped at a full ring
+stall  0.0 s: all epoch memory peak  51449 B; queue peak  49152 B; queue+stash peak  55456 B (rule 4 asserted at every publish); render resyncs 0; render-held peak   7292 B; image peak   3459 B
+stall  1.0 s: all epoch memory peak  51449 B; queue peak  49152 B; queue+stash peak  55456 B (rule 4 asserted at every publish); render resyncs 0; render-held peak  15294 B; image peak   3459 B
+stall  2.5 s: all epoch memory peak  51449 B; queue peak  49152 B; queue+stash peak  55456 B (rule 4 asserted at every publish); render resyncs 1; render-held peak  12954 B; image peak  11799 B
+stall  5.0 s: all epoch memory peak  51449 B; queue peak  49152 B; queue+stash peak  55456 B (rule 4 asserted at every publish); render resyncs 1; render-held peak  11972 B; image peak  11073 B
+stall 10.0 s: all epoch memory peak  61092 B; queue peak  49152 B; queue+stash peak  55456 B (rule 4 asserted at every publish); render resyncs 1; render-held peak  13696 B; image peak  11962 B
+generation modulus 4: all checks pass; render switches 1096, resyncs 1, seq-equiv checks 554; resync diff: 0 bricks kept below the bound, 38 equal (key, id, gen) pairs beyond it, 10 of them with different content
+minimum window sweep (phases with a resync, of 1000): W = 1 / 2 / 4 / 8 (21 s)
+   E(N) =  26.2 MB, on time                               0    0    0    0
+   E(N) =  26.2 MB, one 2T frame                       1000    0    0    0
+   E(N) =  26.2 MB, slow tick + catch-up                922  844    0    0
+   E(N) =  26.2 MB, slow tick + catch-up + 2T frame    1000 1000  922    0
+   E(N) =  26.2 MB, big epoch stashed, then one more   1000    1    0    0
+   E(N) =  39.5 MB, on time                               0    0    0    0
+   E(N) =  39.5 MB, one 2T frame                       1000    0    0    0
+   E(N) =  39.5 MB, slow tick + catch-up                922  844    0    0
+   E(N) =  39.5 MB, slow tick + catch-up + 2T frame    1000 1000  922    0
+   E(N) =  39.5 MB, big epoch stashed, then one more   1000    1    0    0
+   E(N) =  52.5 MB, on time                               0    0    0    0
+   E(N) =  52.5 MB, one 2T frame                       1000    0    0    0
+   E(N) =  52.5 MB, slow tick + catch-up                922  844    0    0
+   E(N) =  52.5 MB, slow tick + catch-up + 2T frame    1000 1000  922    0
+   E(N) =  52.5 MB, big epoch stashed, then one more   1000    1    0    0
+   control (no large epoch, slow tick + catch-up + 2T frame, W = 1): 0
+stop: E(50) stashed at the last tick; published by the next flush
+pause: E(20) visible at frame 4, the first frame with the lock free
+V13: 100 publishes under a held lock: 39 in the queue after one flush, 61 stash drops, Lagged(oldest_from=61) for a consumer at 0; settle() publishes under contention
+image rules (a)-(c): a request at a stashed tick builds nothing; I(102) waited in the stash alone; a request meanwhile built nothing; after the flush the continued slot served it
+image rules (d): I(205) dropped with its continuation after 5 stash drops; nothing built while the stash held epochs; a new image at the first tick after the flush
+ALL CHECKS PASSED (549 s)
+
+real	9m9.320s
+user	4m52.597s
+sys	0m0.517s
+ 03:37:27 up  3:45,  0 user,  load average: 15.99, 16.41, 15.98

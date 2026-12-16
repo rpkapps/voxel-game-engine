@@ -35,11 +35,13 @@ The directory names are unchanged:
 | `proto-audio-qa` | report 10 (audio QA) |
 | `proto-gpucritic`, `proto-destruction-critic`, `proto-engcritic`, `proto-benchcritic`, `proto-audio-critic` | the five critiques |
 | `proto-synthesis` | SYNTHESIS (§2.1 AADF-vs-masks measurement) |
+| `proto-adr0021` | ADR 0021 (epoch model and measurement scripts) |
 
 ## What was copied and what was left out
 
 Copied on 2026-12-15: files under 1 MiB with the extensions `.rs .py .toml .lock .sh .wgsl .c
-.md .txt .json .jsonl .csv`. That is 438 files.
+.md .txt .json .jsonl .csv`. That is 438 files. `proto-adr0021` was added on 2026-12-16 with
+ADR 0021; its own README lists its files, commands and expected outputs.
 
 Left out:
 

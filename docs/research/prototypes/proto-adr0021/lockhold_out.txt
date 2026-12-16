@@ -1,0 +1,10 @@
+ 03:11:16 up  3:19,  0 user,  load average: 16.63, 17.31, 15.83
+pull 1 epoch: n=1000000 mean=152 ns p50=81 p99=110 p99.9=176 max=12034867 ns
+pull 64 epochs: n=1000000 mean=683 ns p50=515 p99=712 p99.9=4721 max=5029726 ns
+pull 1 epoch: n=1000000 mean=130 ns p50=82 p99=101 p99.9=136 max=10400066 ns
+pull 64 epochs: n=1000000 mean=695 ns p50=514 p99=522 p99.9=4037 max=5135426 ns
+pull 1 epoch: n=1000000 mean=130 ns p50=82 p99=109 p99.9=164 max=4224863 ns
+pull 64 epochs: n=1000000 mean=774 ns p50=514 p99=535 p99.9=3991 max=8049774 ns
+pull 1 epoch: n=1000000 mean=123 ns p50=82 p99=107 p99.9=164 max=4051711 ns
+pull 64 epochs: n=1000000 mean=841 ns p50=517 p99=600 p99.9=4667 max=13362498 ns
+ 03:11:22 up  3:19,  0 user,  load average: 16.42, 17.26, 15.82

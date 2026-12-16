@@ -1,0 +1,15 @@
+ground 2 layers; fill one chunk in the air at y=5              Empty entries rewritten  5765, kind changes  1 ->  138384 B of entries
+ground 2 layers; fill one chunk on the ground (y=2)            Empty entries rewritten  5765, kind changes  1 ->  138384 B of entries
+ground 2 layers; empty one ground chunk (crater)               Empty entries rewritten     0, kind changes  1 ->      24 B of entries
+ground 2 layers; a one-chunk tower to the top, one tick        Empty entries rewritten  5760, kind changes  6 ->  138384 B of entries
+ground 2 layers; a wall of 4 chunks on the ground, one tick    Empty entries rewritten  6320, kind changes  4 ->  151776 B of entries
+ground 3 layers; fill one chunk in the air at y=5              Empty entries rewritten  4804, kind changes  1 ->  115320 B of entries
+ground 3 layers; fill one chunk on the ground (y=3)            Empty entries rewritten  4804, kind changes  1 ->  115320 B of entries
+ground 3 layers; empty one ground chunk (crater)               Empty entries rewritten     0, kind changes  1 ->      24 B of entries
+ground 3 layers; a one-chunk tower to the top, one tick        Empty entries rewritten  4800, kind changes  5 ->  115320 B of entries
+ground 3 layers; a wall of 4 chunks on the ground, one tick    Empty entries rewritten  5266, kind changes  4 ->  126480 B of entries
+W-TG chunk count 32768; max entries in a +-15 box on W-TG: 31 x 8 x 31 = 7688 -> 184512 B
+
+real	0m5.772s
+user	0m5.588s
+sys	0m0.016s
