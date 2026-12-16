@@ -18,6 +18,7 @@ import json
 import math
 import os
 import sys
+from fractions import Fraction
 
 FIXTURES = ["W-TG", "W-RUB-M1", "W-CITY", "W-TG-L"]
 TERRAIN = ["W-TG", "W-RUB-M1", "W-TG-L"]  # the W-TG family (B-0009, B-0010)
@@ -103,6 +104,7 @@ VISTA_RING_ADR0023_R05 = {"LOW": 40.7e6, "MID": 162.7e6, "HIGH": 650.8e6}
 VISTA_RING_ADR0023_R01 = {"LOW": 30.5e6, "MID": 122.0e6, "HIGH": 488.1e6}
 # A LOD 0 chunk is 64 voxels of 2.5 cm, 1.6 m on a side.
 CHUNK_M = 1.6
+CHUNK_VOXELS = 64
 # ADR 0020 §6: a Uniform chunk takes 512 consecutive ids; a chunk is 4,096 columns in plan.
 IDS_PER_CHUNK = 512
 COLUMNS_PER_CHUNK = 4096
@@ -146,6 +148,18 @@ def edge_share(tier):
     return 1 - ((side - 2) / side) ** 2
 
 
+def edge_share_exact(tier):
+    """edge_share as an exact fraction (for exact ties between rows)."""
+    side = (2 * RING_R[tier] + 1) * 8
+    return 1 - Fraction(side - 2, side) ** 2
+
+
+def lateral_chunk_share(tier):
+    """Share of ring 0's chunk columns on its lateral faces: 8R of (2R + 1)^2 (section `deep`)."""
+    r = RING_R[tier]
+    return 8 * r / (2 * r + 1) ** 2
+
+
 def table_col(tier):
     """Ring 0's dense chunk-entry table per LOD 0 column: 2R + 1 entries of 8 B per chunk column
     (ADR 0020 §4, §12)."""
@@ -185,10 +199,23 @@ def ring_rows(recs):
             # Revision 4 (finding C01): the entries of ring 0's dense table outside the extent
             # (air above; Uniform or F9 (c) solid below: entries only, no payload).
             extra = (2 * RING_R[t] + 1 - layers) * ENTRY_B / COLUMNS_PER_CHUNK
+            # Second check of revision 4 (finding C4-2): the ring's layers below the extent's
+            # floor, from the eye's chunk layer (ring 0 spans [c - R, c + R] vertically, ADR 0020
+            # §12). The ring always spans the extent's whole height here.
+            w = recs[fx]["world"]
+            y0, ny = w["extent_min_chunk"][1], w["extent_size_chunks"][1]
+            cy = r["meta"]["eye_voxel"][1] // CHUNK_VOXELS
+            below = max(0, y0 - (cy - RING_R[t]))
+            above = max(0, (cy + RING_R[t]) - (y0 + ny - 1))
+            assert layers == ny and below + layers + above == 2 * RING_R[t] + 1, (fx, r["focus"])
             ra_col = p["bytes_r_marker_a"] / c
             # E13's ring-edge estimate on this row: the lateral-face share of its deferred
             # payload bytes per column.
             edge = edge_share(t) * (r["bytes_r"] - p["bytes_r_marker_a"]) / c
+            # The same modelled row as an exact fraction, to name exact ties (finding C4-10).
+            exact = (Fraction(p["bytes_r_marker_a"], c)
+                     + Fraction((2 * RING_R[t] + 1 - layers) * ENTRY_B, COLUMNS_PER_CHUNK)
+                     + edge_share_exact(t) * Fraction(r["bytes_r"] - p["bytes_r_marker_a"], c))
             lay = r["layouts_bytes_r_style"]
             ra = p["bytes_r_marker_a"]
             out.append({
@@ -217,6 +244,7 @@ def ring_rows(recs):
                 "layers": layers, "extra_col": extra, "fill_col": ra_col + extra,
                 "edge_col": edge, "fill_edge_col": ra_col + extra + edge,
                 "fill_edge_surf": (ra_col + extra + edge) / (s / c),
+                "fill_edge_exact": exact, "below": below, "above": above,
             })
     return out
 
@@ -288,6 +316,14 @@ def b0_worst(rows, tier, key="fill_edge_col"):
     return tier_max(rows, tier, key, TERRAIN)
 
 
+def b0_worst_ties(rows, tier):
+    """Every terrain ring row of the tier whose modelled value equals the worst exactly
+    (finding C4-10), named fixture and eye."""
+    sel = [x for x in rows if x["tier"] == tier and x["fx"] in TERRAIN]
+    top = max(x["fill_edge_exact"] for x in sel)
+    return [f"{x['fx']} {x['eye']}" for x in sel if x["fill_edge_exact"] == top]
+
+
 def section_ring(recs, rows):
     print("## ring: ring 0's dense chunk-entry table and b0 (revision 4, finding C01)\n")
     print("Ring 0 is the dense toroidal cube [c - R, c + R]^3 of ADR 0020 §12: 2R + 1 entries of "
@@ -328,8 +364,11 @@ def section_ring(recs, rows):
         city = tier_max(rows, t, "fill_edge_col", ["W-CITY"])
         qs = tier_max(rows, t, "fill_edge_surf", TERRAIN)["fill_edge_surf"]
         qc = tier_max(rows, t, "fill_edge_surf", ["W-CITY"])["fill_edge_surf"]
+        tie = b0_worst_ties(rows, t)
+        assert f"{e['fx']} {e['eye']}" == tie[0], (t, tie)
         print(f"| {t} | {a['ra_col']:.3f} | {alloc_rule(a['ra_col'])} | {f['fill_col']:.3f} | "
-              f"{alloc_rule(f['fill_col'])} | {e['fill_edge_col']:.3f} ({e['fx']} {e['eye']}) | "
+              f"{alloc_rule(f['fill_col'])} | {e['fill_edge_col']:.3f} ({' = '.join(tie)}"
+              f"{', an exact tie' if len(tie) > 1 else ''}) | "
               f"{B0_ALLOC[t]} | {B0_ALLOC[t] - e['fill_edge_col']:.3f} | "
               f"+{mb((B0_ALLOC[t] - B0_ALLOC_REV3[t]) * n0(t))} MB | "
               f"{city['fill_edge_col']:.3f} | {qs:.3f} / {qc:.3f} |")
@@ -351,7 +390,9 @@ def section_ring(recs, rows):
           "whole-fixture limit)")
     print("\nLever: a sparse or column-ranged GPU chunk-entry table (M3 `vx-gpu`), bounded by "
           "B-0010's in-extent rows (it cannot drop a layer the content occupies). Saving per "
-          "column on the terrain rows (16-layer to 8-layer rows), its pool bytes at N0 (live x "
+          "column on the terrain rows (16-layer to 8-layer rows), at most: in a world that fills "
+          "the ring the solid below the extent is content, whose entries a content-sparse table "
+          "keeps (second check of revision 4, finding C4-6); its pool bytes at N0 (live x "
           "(1 + alpha)/(1 - rho)), and b0 by the rule on in-extent rows with the edge "
           "estimate:\n")
     for t in TIERS:
@@ -360,7 +401,7 @@ def section_ring(recs, rows):
         hi = max(x["extra_col"] for x in sel)
         top = max(sel, key=lambda x: x["ra_col"] + x["edge_col"])
         v = top["ra_col"] + top["edge_col"]
-        print(f"- {t}: {lo:.3f}-{hi:.3f} B per column; pool {mb(lo * n0(t) * grow())}-"
+        print(f"- {t}: at most {lo:.3f}-{hi:.3f} B per column; pool {mb(lo * n0(t) * grow())}-"
               f"{mb(hi * n0(t) * grow())} MB; in-extent + edge worst {v:.3f} ({top['fx']} "
               f"{top['eye']}), rule {alloc_rule(v)} B")
     print()
@@ -494,6 +535,14 @@ def section_ids(recs, rows):
     print("\nc-gpu F2's corrected line against r04's line and the lighting row's slack: "
           + "; ".join(f"{t} +{mb(CGPU_F2_LINE[t] - R04_INDIRECTION[t])} MB against "
                       f"{mb(LIGHTING_POOL[t] - R04_LIGHTING_TOTAL[t])} MB" for t in TIERS))
+    out = []
+    for t in TIERS:
+        past = R04_INDIRECTION[t] + LIGHTING_POOL[t] - R04_LIGHTING_TOTAL[t]
+        out.append(f"{t} past {mb(past)} MB, c-gpu F2's line claims "
+                   f"{mb(max(0.0, CGPU_F2_LINE[t] - past))} MB")
+    print("\nSecond check of revision 4 (finding C4-1): `light_page` claims the VRAM reserve past "
+          "r04's line plus the lighting row's slack; what c-gpu F2's line alone would claim: "
+          + "; ".join(out))
     print("\nWhole-world generation (revision 4, finding C04): `vx-voxel`'s `IdAllocator` keeps "
           "one u16 per id ever allocated (`gens`, length `next`), world-wide; B-0010's whole "
           "rows:\n")
@@ -502,6 +551,47 @@ def section_ids(recs, rows):
         g = wr["ids"]["generation_bytes_every_brick"]
         print(f"- {fx}: {g // GEN_B_PER_ID:,} ids, {g:,} B of generation ({mb(g)} MB), "
               f"{g / wr['columns']:.3f} B per whole-world column")
+    print("\nSecond check of revision 4 (finding C4-2): the modelled ring rows (section `ring`) "
+          "count the solid below the extent as entries only. The generation row and the "
+          "`light_page` counts above come from the in-extent rows, so for a world that fills the "
+          "ring they hold only if that solid holds no ids in the GPU form (F9 (c) entries; an "
+          "exposed-only id policy). Ring layers below the extent's floor per row (R - the eye's "
+          "chunk layer), and what they add per column if their chunks keep ADR 0020 §6's 512 ids "
+          f"each ({per_layer:.2f} B of generation, "
+          f"{per_layer * LIGHT_PAGE_B_PER_ID / GEN_B_PER_ID:.2f} B of `light_page` per layer):\n")
+    print("| tier | layers below, terrain rows | W-CITY rows | generation with ids, terrain | "
+          "`light_page` with ids, terrain | generation with ids, W-CITY | in-extent generation "
+          "plus the layers below with ids, largest row (row) | Decision 10's rule on it | live "
+          "at N0, MB |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for t in TIERS:
+        terr = [x["below"] for x in rows if x["tier"] == t and x["fx"] in TERRAIN]
+        city = [x["below"] for x in rows if x["tier"] == t and x["fx"] == "W-CITY"]
+        sel = [x for x in rows if x["tier"] == t]
+        top = max(sel, key=lambda x: x["gen_col"] + x["below"] * per_layer)
+        v = top["gen_col"] + top["below"] * per_layer
+        lp = per_layer * LIGHT_PAGE_B_PER_ID / GEN_B_PER_ID
+        print(f"| {t} | {min(terr)}-{max(terr)} | {min(city)}-{max(city)} | "
+              f"{min(terr) * per_layer:.2f}-{max(terr) * per_layer:.2f} B | "
+              f"{min(terr) * lp:.2f}-{max(terr) * lp:.2f} B | "
+              f"{min(city) * per_layer:.2f}-{max(city) * per_layer:.2f} B | "
+              f"{v:.3f} B ({top['fx']} {top['eye']}) | {alloc_rule(v)} B | "
+              f"{mb(alloc_rule(v) * n0(t))} |")
+    print("\nF9 (c) covers the ring's interior only: with Decision 4 (a) on resident data a chunk "
+          "on ring 0's lateral faces or bottom face keeps its face brick layer undeferred (section "
+          "`deep`), so it cannot be (c). Over ring 0's R layers of deep solid, the boundary "
+          "chunks' ids per column, kept as Uniform entries (512 ids each) or re-encoded as marker "
+          "B Nodes (the 64 face bricks keep ids), against the generation row's headroom:\n")
+    for t in TIERS:
+        r = RING_R[t]
+        n = r * lateral_chunk_share(t) + 1
+        g = tier_max(rows, t, "gen_col", FIXTURES)["gen_col"]
+        room = alloc_rule(g) - g
+        uni = n * IDS_PER_CHUNK * GEN_B_PER_ID / COLUMNS_PER_CHUNK
+        nod = n * 64 * GEN_B_PER_ID / COLUMNS_PER_CHUNK
+        print(f"- {t}: {n:.3f} boundary chunk layers per column ({r} x "
+              f"{100 * lateral_chunk_share(t):.2f}% lateral + 1 bottom); generation as Uniform "
+              f"entries {uni:.3f} B, as marker B Nodes {nod:.3f} B; headroom {room:.3f} B")
     print()
 
 
@@ -921,9 +1011,9 @@ def section_deep(rows):
           f"{node} + 8 x 64 (`brick_ref`, `brick_id`) + 64 x p B, p = 0 (single-material bricks, "
           f"inline) or {lo}-{hi} (two or more materials). Lateral faces: 8R of (2R + 1)^2 chunk "
           "columns, per layer of deep multi-material solid; bottom face: one layer:\n")
-    def verdict(cost, room):
+    def verdict(cost, room, least=""):
         d = room - cost
-        return f"fits by {d:.3f} B" if d >= 0 else f"exceeds by {-d:.3f} B"
+        return f"fits by {d:.3f} B" if d >= 0 else f"exceeds by {least}{-d:.3f} B"
 
     for t in TIERS:
         r = RING_R[t]
@@ -937,7 +1027,8 @@ def section_deep(rows):
               f"bottom face {c0 / 4096:.3f} / {c1 / 4096:.2f}-{c2 / 4096:.2f} B; both, "
               f"single-material face bricks {s0:.3f} B, two or more "
               f"materials at least {s1:.2f} B; against the headroom of {hr:.3f} B: "
-              f"single-material {verdict(s0, hr)}, two or more materials {verdict(s1, hr)}")
+              f"single-material {verdict(s0, hr)}, two or more materials "
+              f"{verdict(s1, hr, 'at least ')}")
     print()
 
 
@@ -967,7 +1058,10 @@ def section_annular(rows):
           "pool over, it stays closed only while the coarser levels' generation per LOD-k column g "
           "stays below left / ((1 - share)·(L - 1)·N0·(1 + alpha)/(1 - rho)) (Annular drops the "
           "generation of the columns it drops when the arrays are indexed by the resident set, "
-          "Decision 9); against LOD 0's measured maximum:\n")
+          "Decision 9); against LOD 0's measured maximum. Second check of revision 4 (finding "
+          "C4-8): with the coarser rings' dense entry tables counted (2R + 1 entries per chunk "
+          "column, table_col B per LOD-k column, which Annular drops with the columns), the bound "
+          "on g falls by table_col:\n")
     for t in TIERS:
         r = RING_R[t]
         full = r * r / (2 * r + 1) ** 2
@@ -981,7 +1075,9 @@ def section_annular(rows):
                 left = share * c * grow() - sh
                 if left > 0:
                     gmax = left / ((1 - share) * nk * grow())
-                    out.append(f"{name} {lab}: {mb(left)} MB left, closed while g < {gmax:.3f} B")
+                    out.append(f"{name} {lab}: {mb(left)} MB left, closed while g < {gmax:.3f} B"
+                               f", g < {gmax - table_col(t):.3f} B with the coarser rings' entry "
+                               "tables")
                 else:
                     out.append(f"{name} {lab}: short by {mb(-left)} MB")
         print(f"- {t} (LOD 0's generation maximum {g0:.3f} B): " + "; ".join(out))

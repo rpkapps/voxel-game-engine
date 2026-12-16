@@ -338,11 +338,14 @@ and review work, so that it can be repeated:
 * **`python3 -I tools/m1/adr0027-derive.py [RESULTS_DIR] [SECTION ...]`** prints every
   [DERIVED ADR 0027] number of ADR 0027 from B-0010's `budget.json` records (default
   `docs/benchmarks/results/0010-budget`); the sections are listed in its header. Standard library
-  only; each constant names its source, and the script asserts ring radii, window sizes, that
-  b0 and the window allocation follow ADR 0027 Decision 10's rule (largest value plus at least
-  0.1 B, rounded up to 0.5 B) and that the pool split sums to the pool. Section `review` prints
-  the sections that hold the independent review's figures (`ids`, `deep`, `annular`, `vista`,
-  `edges`).
+  only; each constant names its source, and the script asserts ring radii, window sizes, each
+  ring row's chunk layers (whole, equal to the extent's height, and with the ring's layers below
+  and above the extent summing to 2R + 1), that b0 (`B0_ALLOC`, and revision 3's
+  `B0_ALLOC_REV3`), ME-3a (ii)'s whole-fixture limit (`WHOLE_ALLOC`) and the window allocation
+  follow ADR 0027 Decision 10's rule (largest value plus at least 0.1 B, rounded up to 0.5 B),
+  that the worst row it names is the first of the rows tied with it exactly (rational
+  arithmetic), and that the pool split sums to the pool. Section `review` prints the sections that
+  hold the independent reviews' figures (`ring`, `ids`, `deep`, `annular`, `vista`, `edges`).
 * **Two invocations into one `OUT_DIR`:** `stage-c.sh` truncates `OUT_DIR/verdicts.tsv` when it
   starts, so a second `--fixtures` invocation drops the first one's verdict lines; keep them
   from the driver's log (B-0010 did: `verdicts-run-1a.tsv`). Each `summary.json` holds its
