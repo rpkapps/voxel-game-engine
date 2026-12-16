@@ -10,3 +10,12 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+
+[dev-dependencies]
+vx-bench = { path = "../vx-bench" }
+
+# vx-bench kernel benchmarks (wall, icount and alloc modes; docs/benchmarks/0005-m0-icount-ll-pins.md).
+# Pass `--out`: by default vx-bench appends records under docs/benchmarks/results/.
+[[bench]]
+name = "json_kernels"
+harness = false
