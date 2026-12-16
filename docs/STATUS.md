@@ -13,8 +13,8 @@ for M1 and may be revised in place until the M1 freeze. M0 (foundations) is in p
 eight foundation crates are implemented, independently reviewed and merged (vx-json, vx-reflect
 and vx-trace twice). M0's exit gates 2–5 have not been run yet (goldens across x86-64-v3 and
 AVX-512 builds, the vx-jobs 1,000-run gate, vx-bench instruction counts with the ADR 0019 L18
-cache pins, the CAL-1 VM half, and B-COMP-2). M1 stage A (vx-voxel, vx-lod) is being
-implemented. The workspace also passes `cargo check` and `cargo clippy` for
+cache pins, the CAL-1 VM half, and B-COMP-2). In M1 stage A, vx-lod is reviewed and merged;
+vx-voxel is in independent review. The workspace also passes `cargo check` and `cargo clippy` for
 `x86_64-pc-windows-gnu` (the owner's machine runs Windows, AGENTS.md §3); no Windows test run
 has been done.
 
@@ -31,7 +31,7 @@ has been done.
 | vx-jobs | done | Reviewed (impl b9b75e0, review e8a7214 + ed2c6a3). No work stealing; every fork-join call allocates; fixed priorities; parked-worker wake costs about 10–13 µs on this VM. Miri covers part of the suite. The M0 1,000-run determinism gate has not been run. |
 | vx-bench | done | Reviewed (impl 18dccb1, review 93a40b3). Wall, alloc, icount (cachegrind) and frames modes plus the regression gate. The review's open medium finding (the gate passed with only inconclusive comparisons) is fixed in 9f478a6. That fix's own independent review found three medium and four low problems; 3d9fe62 fixes all but one: a wall comparison whose CI reaches beyond 1 ± threshold is now inconclusive (underpowered) instead of unchanged, and records without load or with a missing alloc counter get notes. Open (low): wall comparisons always gate, while ADR 0004 §1 says memory-bound wall time never gates; this needs an evidence-class field in the record. Icount records with the ADR 0019 L18 cache pins (M0 gate 4) have not been made. No PresentMon ingestion, no frames gating, no hardware counters. |
 | vx-voxel | missing | M1 stage A: being implemented per ADR 0020 |
-| vx-lod | missing | M1 stage A: being implemented per ADR 0020 §12 |
+| vx-lod | done | Reviewed (impl 81f9568, review 7e119eb, merged in c8b1a9f). `LodPolicy` (validation, Annular rejected, exact hand-off), clipmap rings with hysteresis and toroidal slots, O(Δ) slabs, focus points and the square simulation window (ADR 0020 §12). No timings measured. No distance-to-LOD helper (ADR 0020 §12 does not fix the owner of a distance of exactly d_k). Open contract point: the slot rule implies a dense 2R+1 table in y too, 6.3 / 34.5 / 211.5 MiB at LOW / MID / HIGH [computed, not measured] against 05 §4.6's 29 MB; to be decided with vx-world (M2). Tier presets provisional until M8. |
 
 ## Not started
 
