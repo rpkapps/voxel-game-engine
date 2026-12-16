@@ -73,10 +73,12 @@ the same 456-byte Google "sRGB" ICC profile, so values are read as sRGB [MEAS R-
 | ref3 | 2000 × 1119 | 0ac74572beb69d2bb0a3f5a11aa2b5e89abb405e701cae412bfec7579b650ae7 | 0.0874 | eye level, day: a pond in a glade under an arch, large trees, rounded rocks; build mode |
 | ref4 | 2000 × 1097 | 0b642bad11b312ddd514e00cb3bb1e4969202ad74adffe36c22166a20d944a03 | 0.1185 | winter, low camera looking across: a crenellated tower with ivy on a faceted cliff, snow on merlons and foliage, falling snow; build mode; out of class for the clear-day bands |
 
-**Provenance, as stated.** The owner sent the four files on 2026-12-16 with the message quoted in
-section 0. The captures are YouTube-derived (re-encoded, chroma-subsampled, display-referred,
-unknown grading, possibly rescaled). **ref2: source not stated**; this note does not guess it. The
-owner's message does not name a game, a video or a time stamp, and this note names none.
+**Provenance.** The owner sent the four files on 2026-12-16 with the message quoted in section 0.
+The captures are video frames (re-encoded, chroma-subsampled, display-referred, unknown grading,
+possibly rescaled). ref4's masked UI includes YouTube player controls [OBS R-OI colour §2], and the
+study's brief described all four as YouTube-derived [ASSUMPTION R-OI for ref1 to ref3; only the
+owner can confirm it]. No image's game, video or time stamp was stated; the owner's message names
+none, and this note guesses none.
 
 **Limits that apply to every number** [colour §1, form §0, §13]:
 
@@ -762,3 +764,9 @@ H and `owner.md` list theirs):
   `6d06ae4a…`; §8).
 - **CS-13 (low)** concerns owner.md and the proposal's A-15; this note's §3.1 already states both
   bounds of the 14.24 ratio, and its §3.3 lists lobes as a measured value.
+
+**After the verification of ADR 0023 revision 4** (2026-12-16; applied with ADR 0023 revision 5).
+Section 1's "Provenance, as stated" said the captures were YouTube-derived and singled out ref2's
+source as not stated, but the owner stated no source for any image. It now reads "Provenance",
+names YouTube only where it is seen (ref4's masked player controls, colour §2) and marks the
+study brief's description of ref1 to ref3 as an assumption. No number changed.

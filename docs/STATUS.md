@@ -12,11 +12,11 @@ ADRs 0001–0024, 0026 and 0028 are in `docs/adr/` (0025 and 0027 are reserved, 
 0020 (the M1 voxel contract, revision 7) and ADR 0021 (presentation epochs, revision 7; revisions
 1–6 verified by two independent checks and two re-check rounds, revision 7 by an independent review)
 are in force for M1 and may be revised in place until the M1 freeze. ADR 0023 (art direction) is at
-revision 4, with revision 5 in progress, and ADR 0024 (flagship demo) at revision 4: their owner
-scope is Accepted as owner instruction, and their engineering decisions are Proposed until the
-independent verification and their gates. Revision 3's integration review found 3 medium and 7 low
-defects and a check of the fixes 2 medium and 9 low; all are fixed except one kept by decision (two
-committed data lists of 200,497 and 201,235 B: the research rule's 200 KB limit is read as KiB).
+revision 5 and ADR 0024 (flagship demo) at revision 4: their owner scope is Accepted as owner
+instruction, and their engineering decisions are Proposed until the independent verification and
+their gates. Revision 3's integration review found 3 medium and 7 low defects and a check of the
+fixes 2 medium and 9 low; all are fixed except one kept by decision (two committed data lists of
+200,497 and 201,235 B: the research rule's 200 KB limit is read as KiB).
 After revision 3 the owner ruled that a subtle eye-level depth of field is allowed (AGENTS.md §1);
 ADR 0023 revision 4 applies it (its §5), with the study of the owner's four reference images
 (shaders, colours, fidelity of trees and models), done as research note R-OI
@@ -34,14 +34,18 @@ while the relative paths of the cursor and of dragged UI elements, and the audio
 A post-merge verification of ADR 0023 revision 4 and ADR 0024 revision 3 found defects in both;
 ADR 0024 revision 4 applies those on ADR 0024 with the lead's decisions (the engine-side first
 cuts of time of day, worn edges, moss and the photo session move to M5; XC-5 follows ADR 0018 §1;
-B-BUILD-2 gains a pass rule), and ADR 0023 revision 5, which applies those on ADR 0023, has
-started. Neither new revision is independently verified yet. The owner's questions from the R-OI
-study (ADR 0023 Open items 12: eye-level blur strength and its ceiling, background softening behind
-the character, vista sharpness, the night and accent hues, day mid-tones, aerial perspective at eye
-level, leaf-scale foliage against memory, oversizing, roof-tile size, tower courses, tile jitter,
-water, the winter hero path) are pending; the defaults are in force (eye-level frame cap 0.003 of
-the screen height, far asymptote 0.001). AGENTS.md rule 10 (the visual quality bar, ADR 0023 A2,
-text in its §20.2) and G-G8's wording await the owner's confirmation. M0 (foundations) has met its
+B-BUILD-2 gains a pass rule), and ADR 0023 revision 5 applies those on ADR 0023 (among them the
+eye-level DoF ceiling as R-OI's one binding value, ADR 0021 revision 7's answers, the owner's
+messages of 07:16:42Z and 07:52:48Z in its Context, and its §21 and AD-8 rows harmonised with ADR
+0024 §23.2 and ACCEPTANCE); each records that verification and its own checks under Verification
+("Checks run for revision 5", "Checks run for revision 4"). Neither new revision is independently
+verified yet. The owner's questions from the R-OI study (ADR 0023 Open items 12: eye-level blur
+strength and its ceiling, background softening behind the character, vista sharpness, the night and
+accent hues, day mid-tones, aerial perspective at eye level, leaf-scale foliage against memory,
+oversizing, roof-tile size, tower courses, tile jitter, water, the winter hero path) are pending;
+the defaults are in force (eye-level frame cap 0.003 of the screen height, far asymptote 0.001).
+AGENTS.md rule 10 (the visual quality bar, ADR 0023 A2, text in its §20.2) and G-G8's wording await
+the owner's confirmation. M0 (foundations) has met its
 exit gates on this Linux VM, each gate independently reviewed: gate 1 (workspace tests and clippy)
 passes; gate 2, the dmath, RNG and hash goldens, is exact across the x86-64, x86-64-v3, x86-64-v4
 (AVX-512) and native builds (B-0003); gate 3, vx-jobs, gives 1 bit pattern, equal to the sequential

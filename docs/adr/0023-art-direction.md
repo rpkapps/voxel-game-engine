@@ -1,16 +1,15 @@
 # ADR 0023: Art direction and world reference: a Tiny Glade-style look for an Elden Ring-scale world
 
-- **Status:** revision 5 (in progress). **Owner scope: Accepted as owner instruction** (AGENTS.md
-  §1): the Tiny Glade-style look, the Elden Ring world reference, human scale, the owner's feature
-  list of 2026-12-16T02:28:08Z as it bears on the look, and the owner's eye-level depth-of-field
-  ruling of 2026-12-16T07:52:48Z, "eye-level blur is fine, keep it subtle" (Context; §5).
-  **Engineering decisions: Proposed**
-  (2026-12-16), each until the gate that checks it (§3.3, §21, Verification). Accepting them needs
-  the independent verification of AGENTS.md rule 8 and the owner's confirmation of §17 (the
-  owner-review bar, proposed AGENTS.md rule 10) and of G-G8's wording. Answers to the owner's
-  questions Q1, Q2 and Q5 that this ADR uses are marked "default; owner-revisable (asked
-  2026-12-16)" (Open items 2).
-- **Date:** 2026-12-16 (revision 5 in progress)
+- **Status:** revision 5. **Owner scope: Accepted as owner instruction** (AGENTS.md §1): the
+  Tiny Glade-style look, the Elden Ring world reference, human scale, the owner's feature list of
+  2026-12-16T02:28:08Z as it bears on the look, and the owner's eye-level depth-of-field ruling of
+  2026-12-16T07:52:48Z, "eye-level blur is fine, keep it subtle" (Context; §5).
+  **Engineering decisions: Proposed** (2026-12-16), each until the gate that checks it (§3.3, §21,
+  Verification). Accepting them needs the independent verification of AGENTS.md rule 8 (for this
+  revision: not yet run) and the owner's confirmation of §17 (the owner-review bar, proposed
+  AGENTS.md rule 10) and of G-G8's wording. Answers to the owner's questions Q1, Q2 and Q5 that
+  this ADR uses are marked "default; owner-revisable (asked 2026-12-16)" (Open items 2).
+- **Date:** 2026-12-16 (revision 5)
 - **Decides:** how the owner's art-direction and world instructions of 2026-12-16 become
   engineering: a style specification of transferable principles (§2); objective checks and an
   owner review (§3, §17); element sizes in voxels (§4); camera and depth-of-field rules (§5);
@@ -48,7 +47,7 @@
 The owner's words are quoted verbatim from the session transcript, which is not in the
 repository, with UTC timestamps; ADR 0024 §23.1 carries the feature list verbatim. The AGENTS.md
 text that recorded each instruction is agents' wording and is quoted separately, with its commit
-(UTC; each commit changes only AGENTS.md §1).
+(UTC; each recording commit changes only AGENTS.md §1).
 
 0. **2026-12-15T18:52:59Z, the original brief**, under "Graphics": "Elden Ring-quality lighting
    and atmosphere." AGENTS.md recorded it as "Elden-Ring-class lighting and atmosphere".
@@ -63,6 +62,8 @@ text that recorded each instruction is agents' wording and is quoted separately,
    interpretation, which the owner did not say: "This is the default look and the flagship demo's
    style target; the lighting bar above stays the technical bar. Style is data (palettes,
    grading, material parameters, procedural rules), so other looks stay possible."
+   The owner's flagship-scope message of 01:10:56Z (quoted in ADR 0024's Context) asks for the
+   sandbox "in our own visual identity"; the originality guardrail below applies it.
 2. **01:23:28Z.** The owner (verbatim, including the stray quotation mark):
 
    > Drop Elden Ring; Tiny Glade-style is the only art direction; keep the lighting tech
@@ -81,7 +82,10 @@ text that recorded each instruction is agents' wording and is quoted separately,
    Recorded in **463917c** (01:24:56) as "'Miniature diorama' describes the look, not the scale …
    the world is built at human scale and must be walkable and explorable in third person,
    including through a city …; diorama cues such as tilt-shift depth of field belong to the
-   overhead views." The tilt-shift clause is agents' wording.
+   overhead views." The tilt-shift clause is agents' wording; owner item 5 (below) narrows it to
+   the overhead builder view. Revision 3's integration commit `f734640` changed the clause to "the
+   overhead builder view only (item 5 below)", but its merge with f60297e (`99acceb`) kept "the
+   overhead views"; f60297e's bullet (item 8) states the builder-only rule.
 4. **01:25:34Z (the reversal).** The owner:
 
    > Actually, I take it back. We still want Elden Ring reference as the world. With castles and
@@ -118,11 +122,25 @@ text that recorded each instruction is agents' wording and is quoted separately,
 
    > https://www.youtube.com/watch?v=JYEiXxkCae0 here's a smaller video for the flagship demo
 
-   Studied as R-TB and R-TA (below). The longer video (YH6xfesGurc) was not fetched (Open items).
+   The owner uploaded a copy of it at 02:43:28Z, which R-TB and R-TA (below) studied. The longer
+   video (YH6xfesGurc), whose fetch the owner invited in item 5, was not fetched: YouTube's bot
+   check refused this container (Open items 9).
+7. **07:16:42Z.** The owner sent four images with the message "here are reference images for art
+   direction for flagship demo. Shaders and colors. And if possible the fidelity of trees and
+   models". Studied as R-OI (below); never committed.
+8. **07:52:48Z.** The owner:
 
-AGENTS.md §1 as of ffdd4b8, read with the owner's words above, governs. AGENTS.md's "no other look
-is a goal" (895bf5f, recording instruction 2) was not kept by ffdd4b8, and the lead's "other
-looks stay possible" (4b07eb8) was removed by 895bf5f. cfd54ad added the feature list.
+   > eye-level blur is fine, keep it subtle
+
+   Recorded in **f60297e** (07:53:36) as the "Depth of field at eye level" bullet: "A subtle depth
+   of field with an untilted focal plane is allowed in eye-level views; tilt-shift stays in the
+   overhead builder view only (item 5 below)." Applied in §5.
+
+AGENTS.md §1 as it stands since `99acceb` (f60297e merged with `f734640`), read with the owner's
+words above, governs. AGENTS.md's "no other look is a goal" (895bf5f, recording instruction 2) was
+not kept by ffdd4b8, and the lead's "other looks stay possible" (4b07eb8) was removed by 895bf5f.
+cfd54ad added the feature list and f60297e the eye-level depth-of-field bullet; f734640's
+amendments, as merged, add only cross-references and the traceability note.
 
 ### The lead architect's interpretation (proposed; the owner can overrule any point)
 
@@ -181,7 +199,9 @@ if possible the fidelity of trees and models"). It is committed as
 outputs under `docs/research/prototypes/art-refimg/`. The four images, and every crop, mask, overlay
 or other image derived from them, are never committed (AGENTS.md §1); only renders of our own
 generated geometry may be, each with provenance. R-OI's numbers describe re-encoded video frames, so
-they set advisory values only, like R-VA's.
+they set advisory values only, like R-VA's, with one exception: the eye-level DoF ceiling of 0.003
+of the screen height (§5, AD-1 (iii-b)) comes from R-OI's near-field blur and binds until the
+owner answers Open items 12 and a new revision changes it.
 
 | Tag | Note | Content | Evidence rules |
 |---|---|---|---|
@@ -193,7 +213,7 @@ they set advisory values only, like R-VA's.
 | R-VX | `video-store-clips.md` | Frame study of the store page's short clips (20 fps), with an independent check whose corrections it records | [MEAS R-VX] (checked values where the check corrected them) |
 | R-TB | `timelapse-build.md` | Frame study of the owner's shorter video (YouTube JYEiXxkCae0, 30 fps, 798 s): build order, detail rules, proportions in door heights (DH), palette by phase, camera; with an independent check (rows K1–K11) | [MEAS R-TB Kn] = a checked row; [MEAS R-TB Dn] = detail rule n; [READ R-TB] = seen in its frames, not counted |
 | R-TA | `timelapse-audio.md` | Sound study of the same video, with an independent check (rows K1–K14) | [MEAS R-TA Kn]; [INFERENCE R-TA] = stated as inference there |
-| R-OI | `owner-reference-images.md` | The owner's four reference images of 2026-12-16 (ref1 to ref4; YouTube-derived frames: re-encoded, chroma-subsampled, display-referred, unknown grading, possibly rescaled; ref2's source not stated; SHA-256 in the note; never committed): colour and shading with R-VA's `stats.py` unchanged, depth of field by edge-spread fits, form and element sizes at a 2.1 m door (§13), and a voxel prototype of trees, a roof and a wall at 2.5 cm (bytes, LOD, silhouettes); two independent checks (CC-1 to CC-15, CF-1 to CF-12) whose corrected values it uses | [MEAS R-OI] = computed by a script named there; [OBS R-OI] = seen in an image region (x0,y0,x1,y1); [INF R-OI] = inference; [DERIVED R-OI] = arithmetic shown there; [ASSUMPTION R-OI] = with how to check it |
+| R-OI | `owner-reference-images.md` | The owner's four reference images of 2026-12-16 (ref1 to ref4; video frames, with YouTube player controls visible in ref4: re-encoded, chroma-subsampled, display-referred, unknown grading, possibly rescaled; no image's source was stated; SHA-256 in the note; never committed): colour and shading with R-VA's `stats.py` unchanged, depth of field by edge-spread fits, form and element sizes at a 2.1 m door (§13), and a voxel prototype of trees, a roof and a wall at 2.5 cm (bytes, LOD, silhouettes); two independent checks (CC-1 to CC-15, CF-1 to CF-12) whose corrected values it uses | [MEAS R-OI] = computed by a script named there; [OBS R-OI] = a visual observation naming the image; a region x0,y0,x1,y1 only on our own renders (ruling R-F12); [INF R-OI] = inference; [DERIVED R-OI] = arithmetic shown there; [ASSUMPTION R-OI] = with how to check it |
 
 Other tags follow the ADR README. `[DERIVED ADR 0023]` marks arithmetic done here or by the
 committed calculation scripts `package_calc.py`, `critic_calc.py` and `look_calc.py`
@@ -258,10 +278,13 @@ command is in Verification (Checks run).
   certify every planned structure offline (its §3), allows tilt-shift in the builder view only
   (its §3, §13), applies this ADR's amendments before its own (§20), lists the M1 freeze items
   F1–F8 (its §22) and holds the canonical sub-feature table (its §23.2).
-- **Epochs (ADR 0021, revision 6, in force for M1):** later parts enter the record only by an ADR
+- **Epochs (ADR 0021, revision 7, in force for M1):** later parts enter the record only by an ADR
   0021 revision before the M1 freeze or a superseding ADR after it (its §3); weather is a
   later-wins part iff the simulation computes it from simulation state or reads it (its §3);
-  α in §7.3 "comes from presentation's own clock, which never reaches the simulation".
+  α in §7.3 "comes from presentation's own clock, which never reaches the simulation". Revision 7
+  answered requests AR-01 to AR-05 (§20.1 item 19): it reserves the tags of the environment part
+  (`0x45`) and the attribute-plane part (`0x50`) and `BuildFx`'s `EventKind` (0x0100), and states
+  that α is the presentation clock (§7.3).
 - **Owner's machine (AGENTS.md §3):** Windows 11, RTX 4080 16 GB (between the MID and HIGH
   reference cards), Intel UHD iGPU (a LOW-class "recent iGPU"), i7-13700K, 32 GB. Not a tier
   reference machine. The owner builds from source; agents prepare scripts and checklists.
@@ -368,8 +391,8 @@ Every look feature belongs to one class:
 
 **Presentation time** is t = (N − 1 + α)/60 s, between epochs E(N−1) and E(N), where α is ADR
 0021 §7.3's interpolation factor, which comes from presentation's own clock and never reaches the
-simulation; this ADR adds no clock (an amendment request asks ADR 0021 to state that α is this
-t's). Every animated or stochastic presentation effect is a function of t and of stable ids
+simulation; this ADR adds no clock (ADR 0021 §7.3 states that α is this t's clock: revision 7,
+AR-05). Every animated or stochastic presentation effect is a function of t and of stable ids
 (element, unit, cell, event), never of the frame index or the wall clock. Photo mode freezes t.
 
 - A capture at a given t is reproducible in a live run and in a replay **when the presentation
@@ -477,7 +500,7 @@ Pixel comparison against any reference-game image is never done.
 | AD-5 | G-G8, G-P5 | ME-3 on the masonry wall and castle fixtures with the default presets, finish, opening and snow cases included (B-REP-MASONRY, §7) | ME-3 unchanged: ≤ 3.0 B per surface voxel; ≤ 16 B per column | same | same | a | c | Y | B-REP-MASONRY (M3b; finish, opening, plank and snow cases when realised, by the M5 exit) | not yet measured |
 | AD-6 | G-G8 | Advisory style report on every SC-ART capture: §3.4 bands (screenshot, timelapse phase and canopy-silhouette bands) and §3.4's owner-reference values (printed beside each statistic, never flagged); P3 sign flags: clear day, mean OKLab b of sun-visible minus sun-occluded pixels of the same `MaterialId` (AOVs), averaged over materials with ≥ 1,000 pixels in both sets, flagged if ≤ 0; night, best 90° hue-window share of chromatic pixels (C ≥ 0.03), flagged if < 0.80; drift against the owner-approved baseline. Flagged or drifted captures go to AD-8; nothing fails | 100% of captures reported; flag limits [ALLOC ADR 0023]; drift tolerance **TODO** (set at the first full AD-8 review (M5 exit)) | same | same | a | l | Y (report); the verdict is AD-8's | `art_stats` (nightly; M5) | not yet measured |
 | AD-7 | G-G8 | Originality: (i) every image under `docs/art/` has provenance JSON and none is derived from reference material; (ii) a denylist lint for reference proper nouns over material, preset, building-rule, generator and player-facing text data; (iii) owner originality review of every SC-ART render at each AD-8 review, and per release of a region preset, the world castle rules and the building kit (vx-build's masonry, roof, timber and window rules): "Would a player who knows either game recognise a specific place, asset, building, kit piece or screen?"; (iv) palette provenance: every albedo, emission and grade colour of the default presets records its source (a cited measured real-material albedo, or an OKLCh rule); `material_lint` flags, without failing, any default-preset colour within ΔE_OK 0.02 of a reference `dominant_colours` entry (R-VA's store shots and R-OI's four owner reference frames) | (i) 100%, 0 derived; (ii) 0 hits; (iii) "no", recorded; (iv) 100% sourced, flags reviewed in (iii) [ALLOC ADR 0023: ΔE_OK 0.02] | same | same | a; c | c; h | P: (i), (ii), (iv) Y; (iii) N | provenance, denylist and palette lints (M3b); owner review (M5, M9) | not yet measured |
-| AD-8 | G-G8 | Owner look review of SC-ART-1 to SC-ART-13 and the hero paths of §17 item 1: committed PNG renders and a live run on the owner's RTX 4080, the final judge (owner item 20); the iGPU run is optional and informative (§17); verdict per scene or path: accept, or revise with notes | all scenes and paths accepted by M9 | same | same | c | h | N | a review, not an exit gate before M9: M3b (form only); the first full review at the M5 exit (static SC-ART scenes, HP-1's builder-view part, HP-6); RV-1 (HP-1's swoop leg, HP-2, HP-8, HP-9, SC-ART-11 to -13); M9 (final, within SB-19); a "revise" verdict creates work items closed before M9 | not yet measured |
+| AD-8 | G-G8 | Owner look review of SC-ART-1 to SC-ART-13 and the hero paths of §17 item 1: committed PNG renders and a live run on the owner's RTX 4080, the final judge (AGENTS.md §1, feature-list item 20); the iGPU run is optional and informative (§17); verdict per scene or path: accept, or revise with notes | all scenes and paths accepted by M9 | same | same | c | h | N | a review, not an exit gate before M9: M3b (form only); the first full review at the M5 exit (static SC-ART scenes, HP-1's builder-view part, HP-6); RV-1 (HP-1's swoop leg, HP-2, HP-8, HP-9, SC-ART-11 to -13); M9 (final, within ADR 0024's owner playtest SB-19); a "revise" verdict creates work items closed before M9 | not yet measured |
 | AD-9 | G-G8, G-G1 | (i) Aerial perspective layering (§12 item 12): ridge-to-sky contrast of identical generated ridges at 0.5, 1, 2, 5 and 10 km (up to the tier's view distance), at the noon and golden-hour keyframes; (ii) view distance (§12 item 8): on W-VISTA's static horizon views, the farthest ring resident and drawn, per tier | all: (i) monotone decrease, 0 inversions; (ii) equal to the tier's ring count recorded by the vista and residency ADR (**TODO(threshold)**: B-RES and B-FAR, M2 exit; the M8 tier-preset ADR sets the final counts), 0 rings short | all | all | a | l | Y | lavapipe runs: (i) M5; (ii) M5 with the M2 counts, M8 with the final counts | not yet measured |
 | AD-10 | G-G8, G-D5 | Weathering fixtures (§7.1): soot (SC-ART-12): soot > 0 only on cells whose air cell exceeded T_soot, 0 elsewhere, char count equal to the ledger's combustion booking; greening (SC-ART-13): freshness 1 at age 0, moss weight ≥ 0.9 × the material's moss at ≥ 5 τ_green on up-facing mossable rubble, weights monotone in age; wetness (SC-ART-11; one specification with ADR 0024's PL-22): 0 wet sheltered cells inside the simulation window after the stated refresh latency, and beyond it the GPU value equals the CPU D function within Class F tolerance; planes round-trip a checkpoint exactly, including the age sweep past the wrap | all: every assertion passes [ALLOC ADR 0023: 0.9] | all | all | a | l, c | Y | planes at M4 (exit 9); freshness and moss M5 (exit 7); soot, rubble and wetness RV-1 | not yet measured |
 | AD-11 | G-G8, G-E2 | Living-world bounds (§9, §10): sway ≤ A_max and 0 beyond the fade ring k_sway, only on `foliage` voxels; every cosmetic work meter ≤ its cap; ambient life absent from hash lanes (DT-6); 0 cosmetic pieces inside solid voxels; every cosmetic effect a function of t and stable ids (§1.1: two runs with one presentation schedule are hash-equal) | all: every bound holds; A_max 1 voxel (grass), 2 voxels (canopy) [ALLOC ADR 0023] | all | all | a | l, c | Y | M5 | not yet measured |
@@ -542,11 +565,16 @@ Criteria this ADR adds to other ACCEPTANCE sections (§4.5 and §4.2; A26):
 
 All bands are the measured extremes of the reference shots named, rounded outward, so every named
 shot lies inside its band [MEAS R-VA; hue window DERIVED ADR 0023; rounding DERIVED ADR 0023 with
-`check/numbers.py`, §Verification]. They apply to 1920×1080 captures (capture preset, §3.2) of the
-matching scene class. Widening a band needs an AD-8 record. The owner's reference frames (R-OI)
-widen no band: their values are recorded after the tables for the AD-8 review, and the rows marked
-R-OI are new advisory rows, flag only (C36). A preset's non-default `art_stats.accent_hue_range`
-changes what the warm-point band measures, so it is recorded at AD-8 like a widening.
+`docs/research/prototypes/art-stats/numbers.py`, Verification], with one exception: the
+near-canopy row is R-OI's advisory band (form report §7), wider than its measured 0.058–0.094 /
+0.205–0.224 / 0.273–0.377 on three outlines in one frame, which rounded outward would give
+0.05–0.10 / 0.20–0.23 / 0.27–0.38 [MEAS R-OI §3.3]; this ADR adopts R-OI's band as written, and
+the distant-canopy row's ≤ 0.06 is its measured ≤ 0.059 rounded outward. They apply to 1920×1080
+captures (capture preset, §3.2) of the matching scene class. Widening a band needs an AD-8 record.
+The owner's reference frames (R-OI) widen no band: their values are recorded after the tables for
+the AD-8 review, and the rows marked R-OI are new advisory rows, flag only (C36). A preset's
+non-default `art_stats.accent_hue_range` changes what the warm-point band measures, so it is
+recorded at AD-8 like a widening.
 
 | Statistic (definitions as §3.2) | Scene class | Band | Shots |
 |---|---|---|---|
@@ -591,9 +619,9 @@ checked by AD-1 (iii) and AD-12 against §5's caps. In the owner's eye-level fra
 blurred by 0.0044–0.0119 of the screen height (0.0033–0.0119 over four edge selections) and the far
 field shows no resolved blur: at or below about 0.002, which at the frames' native height of about
 1114 rows is about 2 px, the estimator's resolution limit [MEAS R-OI §3.2]. ref2, a night tilt-shift
-view whose source is not stated, has a top-band edge-sharpness ratio of 0.098, below the diorama
-band, with CoC radii of 0.0123 (top band) and 0.0050 (bottom band) of the screen height [MEAS R-OI
-§3.1, §3.2]: a data point for the builder sweep (C33), not a band.
+view, has a top-band edge-sharpness ratio of 0.098, below the diorama band, with CoC radii of
+0.0123 (top band) and 0.0050 (bottom band) of the screen height [MEAS R-OI §3.1, §3.2]: a data
+point for the builder sweep (C33), not a band.
 
 **Owner reference frames (R-OI): recorded for the AD-8 review; not bands, never flags.** Four
 frames: ref1 a low builder view by day, ref3 eye level by day, ref4 winter (out of class for the
@@ -610,17 +638,18 @@ until then the bands above are unchanged.
 | Lit − shadow tercile b (clear day) | 0.034–0.065 | ref3 0.0177; ref1 0.0338, at the floor |
 | Same-material shade ÷ lit Y (clear day) | 0.21–0.76 | roof tiles in a cast shadow 0.164; a plaster tower's turned-away side 0.208, at the floor |
 | Best 90° hue window (day, not winter) | 0.79–0.96 | ref1 0.7495; ref3 0.7877 |
+| Best 90° hue window (winter day) | ≥ 0.60 | ref4 0.5991 (0.5975–0.6001 over R-OI's estimates), at the floor |
 | L p50; C p50 (builder, day phase) | 0.65–0.70; 0.06–0.07 | ref1 0.620; 0.0758 |
 | L p50; C p50 (eye level, day phase) | 0.50–0.60; 0.05–0.06 | ref3 0.645, 0.045; ref4 (winter) 0.718, 0.023 |
 | L p50; C p50; share at hue 240–300° (night phase) | 0.30–0.35; 0.14–0.15; 0.95–1.00 | ref2 0.389; 0.053; 0 % (99.93 % at 180–240°) |
 | Warm points (night) | 0.03–0.08 % | ref2 0 at every threshold: its emitters are at hue 348–356°, outside 45–100° |
 
-Inside the bands: every frame's fine ÷ global and mid ÷ fine contrast, ref4's hue window at the
-winter limit (0.5991) and ref2's night hue window (0.9988) [MEAS R-OI §3.1]. `art_stats` computes
-warm points over `art_stats.accent_hue_range` (default 45–100°), so a preset whose accent emitters
-have another hue reports against its own range (§6 item 11). The warm-point band was measured over
-45–100°, so a non-default range is recorded at AD-8 like a widening (§3.4 intro), and the default
-night preset's range follows the owner's answer on the accent hue (Open items 12).
+Inside the bands: every frame's fine ÷ global and mid ÷ fine contrast and ref2's night hue window
+(0.9988) [MEAS R-OI §3.1]. `art_stats` computes warm points over `art_stats.accent_hue_range`
+(default 45–100°), so a preset whose accent emitters have another hue reports against its own
+range (§6 item 11). The warm-point band was measured over 45–100°, so a non-default range is
+recorded at AD-8 like a widening (§3.4 intro), and the default night preset's range follows the
+owner's answer on the accent hue (Open items 12).
 
 #### 3.5 What only the owner can judge
 
@@ -670,9 +699,9 @@ existing range.
 | Snow cap on masonry (R-OI) | 10–20 cm | 4–8 | static snow (§10), finish id band (§8) (R-OI: 10–17 cm on merlons, at an assumed merlon) |
 | Cliff facet (R-OI) | 1.5–3 m planar facets | 60–120 | terrain generator style (§12 item 7); small rocks are rounded instead (§8 item 1) (R-OI: 1.8–2.9 m at an assumed scale) |
 
-Mortar share of a wall face on this lattice [DERIVED ADR 0023, `check/numbers.py`]: 40 cm
-courses with 40 / 60 / 80 cm blocks 0.121 / 0.102 / 0.092; brick at a 40 × 20 cm pitch 0.180
-(ADR 0024 §7 gives 18.0%).
+Mortar share of a wall face on this lattice [DERIVED ADR 0023,
+`docs/research/prototypes/art-stats/numbers.py`]: 40 cm courses with 40 / 60 / 80 cm blocks
+0.121 / 0.102 / 0.092; brick at a 40 × 20 cm pitch 0.180 (ADR 0024 §7 gives 18.0%).
 
 **Functional dimensions** (door clear height and width, stair riser and tread, street and wall-walk
 widths, railing height) come from ADR 0024's character data and clearance rules (§13). Decorative
@@ -848,8 +877,8 @@ command (§14), never a preset.
    back within 10 % in GX-5's frame counts (GX-12 (iii)).
 3. **Exposure:** ADR 0014's histogram exposure, with per-preset target, compensation and adaptation
    speed as style data. Night is physically dark sky and moonlight plus exposure compensation; the
-   cool wash comes from the grade (P3). Its hue is the preset's: the owner's night reference (ref2,
-   source not stated) is one teal wash, 99.93 % of chromatic pixels at hue 180–240°, where the
+   cool wash comes from the grade (P3). Its hue is the preset's: the owner's night reference (ref2)
+   is one teal wash, 99.93 % of chromatic pixels at hue 180–240°, where the
    timelapse's night is blue-violet (0.95–1.00 at 240–300°, §3.4); both keep one hue family, and
    ref2's mean luma is 0.42–0.50 of the day frames' means, against LP-4's 0.49 [MEAS R-OI §3.1].
    Which hue the default night takes is the owner's decision (Open items 12).
@@ -925,13 +954,13 @@ command (§14), never a preset.
     fraction (grade, fog, exposure), never the time itself (§14). The builder control is a gesture
     (ADR 0024 §13.1). It rides the epoch as a later-wins environment part, which ADR 0021 §3's
     weather rule requires because the simulation reads it (`gameplay_light_level`, fire, wetness);
-    request AR-02 asks for that part (freeze item F4; its layout by M4b or before the M5 exit,
-    whichever comes first). GX-12 checks the response; the reference sweeps golden hour to night
-    as play (§2.1 LP-4). The planned weather, time of day and wetness ADR fixes `SunState` by the
-    M4b entry or the start of M5's `SunState` work, whichever comes first (ADR 0024 §24). First
-    cut at M5 for the engine (`SunState` and its Commands, test Commands included, which GX-12
-    drives), full at M5; the sandbox's time-of-day gesture and UI are on the M4b+ track (ADR 0024
-    §13.1).
+    ADR 0021 revision 7 reserves that part, tag `0x45`, with its own layout version (AR-02; freeze
+    item F4; its layout by M4b or before the M5 exit, whichever comes first). GX-12 checks the
+    response; the reference sweeps golden hour to night as play (§2.1 LP-4). The planned weather,
+    time of day and wetness ADR fixes `SunState` by the M4b entry or the start of M5's `SunState`
+    work, whichever comes first (ADR 0024 §24). First cut at M5 for the engine (`SunState` and its
+    Commands, test Commands included, which GX-12 drives), full at M5; the sandbox's time-of-day
+    gesture and UI are on the M4b+ track (ADR 0024 §13.1).
 15. **Light shafts and dust motes** (1c; motes 1d in §10). Shafts are froxel in-scattering of the
     sun and lanterns through dust density: smoke and dust from the simulation are S, ambient dust
     is a style density. Motes are cosmetic particles lit by the same froxel lighting, seeded by t
@@ -995,9 +1024,10 @@ uncalibrated, "probably ±2×" (ARCHITECTURE §8.1), until B-L6 and B-L8 run on 
 
 (a) Also pays the sun-motion refresh. (b) GX-9's tile caps also cover far-ring pages. (c) At most
 50 % of pixels; wet surfaces beyond that use the rough path. (d) Bloom, exposure, AgX, look
-transform, region LUT blend and dithering. (e) Sized like r04's bloom row [ASSUMPTION ADR 0023]; one
-DoF pass per frame covers the builder's tilt-shift and the eye-level DoF (§5), whichever preset is
-active. (f) A quarter of the sun-depth-map row [ASSUMPTION ADR 0023]. (g) A quarter of the froxel
+transform, region LUT blend and dithering. (e) Sized like r04's bloom estimate (LOW 0.1, HIGH
+0.18 ms; r04 gives no MID value, so MID takes HIGH's 0.18) [ASSUMPTION ADR 0023]; one DoF pass per
+frame covers the builder's tilt-shift and the eye-level DoF (§5), whichever preset is active.
+(f) A quarter of the sun-depth-map row [ASSUMPTION ADR 0023]. (g) A quarter of the froxel
 row [ASSUMPTION ADR 0023]. (h) The sun-shadow row × 1.6 to × 4.8, the low-sun cost at 3° in ADR 0014
 O8 [MEAS c-gpu E2] [ASSUMPTION ADR 0023: the row scales by that factor on every tier]. (i) Sums and
 reductions add the unrounded rows [DERIVED ADR 0023, `package_calc.py` §1]: (f) is 0.0375 / 0.025 /
@@ -1150,8 +1180,9 @@ Home of 3c (moss), 3d (wetness), 3e (soot after fire) and 3f (rubble that greens
 look of 9e (path wear) and of 16a and 16b (rain and fire as toys, ADR 0024 §10.2). The timelapse
 shows no rain, fire, rubble or path wear [READ R-TB §4], so 3d, 3e, 3f and 9e are our own design.
 
-The planes are S (§1.1): layout in ADR 0025, persistence ADR 0017, epoch deltas ADR 0021, each
-requested in AR-03 and AR-09 to AR-11 (freeze items F5, F7, F8). One plane block per 8³ brick,
+The planes are S (§1.1): layout in ADR 0025 (AR-11), persistence ADR 0017, epoch deltas ADR 0021,
+whose revision 7 reserves their part, tag `0x50` (AR-03; freeze item F5); the material fields that
+drive them are requested in AR-09 and AR-10 (freeze items F7, F8). One plane block per 8³ brick,
 allocated only when one of its eight 4³ cells (10 cm) is not at its default:
 
 | Field | Bits | Written by | Read by |
@@ -1242,12 +1273,12 @@ Home of 3b (item 7; §21).
    | Brick (16 × 8 voxels), mortar id above stone ids | 0.202–0.219 | 0.035–0.036 | 0.000 |
    | Brick, mortar id below stone ids | 0.202–0.219 | 0.360–0.367 | 0.624–0.625 |
 
-   Commands (2026-12-16, cloud container of AGENTS.md §3, Python 3.13.18): in the art scratch
-   folder, `python3 -I check/skin_lod.py` (1D planar case, SHA-256 `c639ea9e…0201`),
-   `python3 -I check/skin_lod3d.py` (`8bfdaab3…8b69`), `python3 -I check/joint_lod3d.py`
-   (`9881993c…a482`); in the revision-2 folder, `python3 -I check/joint_lod_bedgrid.py`
-   (`a296077e…0bc16c`). Each implements ADR 0020 §9 directly; they are research checks, not engine
-   code, and the M1 LOD function's exhaustive test remains the contract test.
+   Commands (2026-12-16, cloud container of AGENTS.md §3, Python 3.13.18), in
+   `docs/research/prototypes/art-stats/`: `python3 -I skin_lod.py` (1D planar case, SHA-256
+   `c639ea9e…0201`), `python3 -I skin_lod3d.py` (`8bfdaab3…8b69`), `python3 -I joint_lod3d.py`
+   (`9881993c…a482`) and `python3 -I joint_lod_bedgrid.py` (`a296077e…0bc16c`). Each implements ADR
+   0020 §9 directly; they are research checks, not engine code, and the M1 LOD function's exhaustive
+   test remains the contract test.
 
    - With a skin id above the core's, thin finishes lose to the core at coarse LOD depending on
      the grid offset: Tiny Glade's "brickitis" class. A skin needs 2ᵏ voxels to survive to LOD k.
@@ -1971,8 +2002,8 @@ scratch directories. They are not runnable from the repository as committed.
 
 #### 20.1 Cross-ADR list: what ADR 0024 and other ADRs take from this ADR
 
-Revision 2's points (1) to (11), applied by ADR 0024's revision 3 (point 4 and replacement (e)
-superseded by it):
+Revision 2's points (1) to (11), applied by ADR 0024's revision 3 and the living documents in
+`f734640` (point 4 and replacement (e) superseded by it); kept as a record:
 
 1. vx-build's row carries §7's tint rule and ≤ 4 materials per brick, §8's `MaterialId` bands and
    order, and §12's castle typology, ruins and stand test.
@@ -1992,7 +2023,8 @@ superseded by it):
 10. SB-5 renders with the neutral record (AD-2, C14).
 11. The M1 entry adds `phys_class` and the `MaterialId` bands (freeze item F1; item 20).
 
-Exact replacements in ADR 0024's revision-2 text, found by the revision-2 check:
+Exact replacements in ADR 0024's revision-2 text, found by the revision-2 check (all applied in its
+revision 3, except (e), which it superseded):
 
 - (a) "Its supports are cosmetic; ours must carry load." → "Whether its supports carry simulated
   load is unknown [READ R-TQ §16.2]; ours must carry load."
@@ -2029,7 +2061,11 @@ Points added by revision 3:
     attribute-plane delta part (id before the M1 freeze; layout by M4); a statement that ADR 0021
     §7.3's α is the presentation clock of t (before the M1 freeze); the reset and line path for
     player replay (before M4b+ item 14). What lands after the M1 freeze comes by a superseding ADR
-    (ADR 0021 §3 rule 2).
+    (ADR 0021 §3 rule 2). ADR 0021 revision 7 answered AR-01 to AR-05 (`docs/adr/README.md`,
+    "Answers from ADR 0021 revision 7"): F2 is `EventKind` 0x0100 in the event part `0x41`; F4 is
+    part tag `0x45`, accepted with one change (a per-part layout version, not a format-number
+    raise); F5 is part tag `0x50`; AR-04 is accepted with a clarification (the line comes with the
+    first reset path's superseding ADR); AR-05 is accepted (§7.3).
 20. ADR 0025 is not edited here. Requested the same way: freeze items F1 (`phys_class`), F3
     (`Masonry`) and F6 (versioned extension tables), and the `MaterialId` bands and order, tint
     variants sharing `phys_class` and ≤ 4 materials per brick (M1 gate 5); freeze item F7 (by
@@ -2099,7 +2135,7 @@ overshoot; §2.1).
 | 2a | 2: aerial perspective | **§12** | M5 | M8 | AD-9; PF-12 |
 | 2b | 2: haze and valley fog | **§6** | M5 | M8 | AD-9; GX-15; PF-12 |
 | 2c | 2: castle silhouettes on cliffs | **§12** (ADR 0024 §21) | M2 (W-VISTA fixture castle; AD-14 first run) | M9 (vx-gen drives vx-build castles) | AD-14; AD-4; AD-7 (iii) |
-| 2d | 2: long view distance | **§12** (ADR 0024 §24) | M2 (rings; per-tier distance, Q1's default (a)) | M8 (PF-11 on W-VISTA) | AD-9 (ii) TODO(threshold): B-RES, B-FAR (M2); ME-1; PF-11; ST-1 |
+| 2d | 2: long view distance | **§12** (ADR 0024 §24) | M2 (rings; per-tier distance, Q1 default a) | M8 (PF-11 on W-VISTA) | AD-9 (ii) TODO(threshold): B-RES, B-FAR (M2); ME-1; PF-11; ST-1 |
 | 2e | 2: no visible LOD pop-in | **§12** (ADR 0024 §17.1) | M3 (transition event log) | M9 | GX-13 TODO(threshold): B-LOD-POP, M5; HM-3 |
 | 3a | 3: per-voxel colour variation | **§7** | M1 (schema: phys_class, freeze item F1) | M5 | AD-13 (vi); AD-5; AD-4 |
 | 3b | 3: soft worn edges | **§8** | M5 (engine); M4b+ (sandbox) | M5 (engine); M9 (sandbox) | AD-13 (vii); GX-13 TODO(threshold): B-LOD-POP; PF-12; AD-8 |
@@ -2110,7 +2146,7 @@ overshoot; §2.1).
 | 4a | 4: wind in grass | **§9** | M5 | M9 | AD-11; AD-13 (i); GX-13 |
 | 4b | 4: wind in trees | **§9** | M5 | M9 | AD-11; AD-13 (i) |
 | 4c | 4: smoke | **§10** (ADR 0024 §7) | M4 (fire smoke in froxels) | M9 | AD-13 (viii); GX-15; AD-11; PF-12 |
-| 4d | 4: water | **§10** (ADR 0024 §24) | M4 (O12 decided) | M9 (if O12 allows; Q2's default (b)) | AD-10; GX-2; TODO(threshold): water criteria by B-MM-1 and the planned water render ADR |
+| 4d | 4: water | **§10** (ADR 0024 §24) | M4 (O12 decided) | M9 (if O12 allows; Q2 b) | AD-10; GX-2; TODO(threshold): water criteria by B-MM-1 and the planned water render ADR |
 | 4e | 4: birds | **§10** (ADR 0024 §15) | M5 | M9 | AD-13 (iv); AD-11 |
 | 4f | 4: pollen | **§10** | M5 | M9 | AD-13 (v); AD-11 |
 | 5a | 5: per-region palettes | **§14** | M2 (region tint sets) | M9 | AD-3; AD-6; AD-7 (ii) |
@@ -2135,8 +2171,8 @@ overshoot; §2.1).
 | 16a | 16: rain that wets surfaces | ADR 0024 §10.2 (here: §7.1) (own design) | M4b+ | M9 (gloss at M5) | PL-22; AD-10; GX-2 |
 | 16b | 16: fire that spreads | ADR 0024 §10.2 (here: §7.1) (own design) | M4 (fire field, B-FIRE-1) | M9 (soot and smoke) | PL-23; DE-1; HM-7 |
 | 17c | 17: presentation pacing and degradation order | **§6.1** (ADR 0024 §16) | M4b+ | M8 | PF-12; AD-11; PH-4 |
-| 20a | 20: 5–10 scripted camera paths (HeroPath records) | ADR 0024 §17.1 (here: §17) | M3 (gate 6: traversal-lite on W-TG-L) | M9 (HP-1 to HP-10) | HM-1 |
-| 20c | 20: objective checks (frame times, pop-in, flicker, clipping) | ADR 0024 §17.1 (here: §12) | M3 (HM-2 runner) | M9 | HM-3 TODO(threshold): B-LOD-POP sets τ_pop, M5 sets τ_f; HM-2; HM-4; HM-7 |
+| 20a | 20: 5–10 scripted camera paths (HeroPath records) | ADR 0024 §17.1 (here: §17) | M3 (gate 6: traversal-lite on W-TG-L) | M9 (HP-1..HP-10) | HM-1 |
+| 20c | 20: objective checks (frame times, pop-in, flicker, clipping) | ADR 0024 §17.1 (here: §12) | M3 (HM-2 runner) | M9 | HM-3 TODO(threshold): B-LOD-POP sets tau_pop, M5 sets tau_f; HM-2; HM-4; HM-7 |
 | 20d | 20: the owner's review on the RTX 4080 as the final judge | ADR 0024 §17 (here: §17) | M3b (SB-16) | M9 (SB-19) | HM-6; HM-1; SB-19 |
 
 ## Consequences
@@ -2146,10 +2182,10 @@ overshoot; §2.1).
   performance or destruction criterion is weakened; PF-11 and PF-12 become stricter (more
   workload, every time-of-day keyframe including golden hour).
 - **Schema items before the M1 freeze:** freeze item F1 (`phys_class`) and the `MaterialId` bands,
-  alongside ADR 0024's `Masonry` value (freeze item F3), and the ids of the environment part and the
-  plane-delta part (freeze items F4 and F5), all requested from ADR 0021 and ADR 0025 (§20.1 items
-  19 and 20). Missing the freeze would make per-piece variation cost N² pair-table rows or need a
-  contract change later.
+  alongside ADR 0024's `Masonry` value (freeze item F3), requested from ADR 0025, and the ids of the
+  environment part and the plane-delta part (freeze items F4 and F5), which ADR 0021 revision 7
+  reserved (tags `0x45` and `0x50`; §20.1 items 19 and 20). Missing the freeze would make per-piece
+  variation cost N² pair-table rows or need a contract change later.
 - **Contract cascade (README rule 5):** `vx-material` is not started, so `phys_class` and the
   id bands rebuild nothing now. After the M1 freeze the same change would rebuild vx-gen,
   vx-world, vx-struct, vx-fields, vx-light, vx-render, vx-audio-synth and vx-audio-prop
@@ -2172,12 +2208,13 @@ overshoot; §2.1).
   lights in fog are charged to an allocation that is full on paper (§5, §16); one-sided finishes
   are over-represented at coarse LOD (§8); the GPC talk, the most important primary source on
   Tiny Glade's rendering, is unread.
-- **New risks from the feature list:** on current estimates §6.1's rows exceed PF-12 on every tier
-  even at noon (3.71–3.95 / 5.16–5.60 / 5.31–5.60 ms against 3.6 / 5.1 / 5.4 [DERIVED ADR 0023]) and
-  more at golden hour, so §6.1's degradation order (the low-sun fallbacks, then DoF) may reduce LOW
-  and MID until B-L8 and B-L6 measure; the weathering planes may exceed ME-6's 0.5 B per surface
-  voxel if their blocks are not sparse in practice; MID and HIGH do not hold 10 km at the planned
-  LOD on current estimates (C5), so the vista distance is per tier.
+- **New risks from the feature list:** on current estimates §6.1's rows exceed PF-12 at noon on
+  LOW and MID and, at the upper end of its range, on HIGH (3.71–3.95 / 5.16–5.60 / 5.31–5.60 ms
+  against 3.6 / 5.1 / 5.4 [DERIVED ADR 0023]) and more at golden hour, so §6.1's degradation
+  order (the low-sun fallbacks, then DoF) may reduce LOW and MID until B-L8 and B-L6 measure;
+  the weathering planes may exceed ME-6's 0.5 B per surface voxel if their blocks are not sparse
+  in practice; MID and HIGH do not hold 10 km at the planned LOD on current estimates (C5), so
+  the vista distance is per tier.
 - **Repository growth:** each owner review commits up to 13 PNGs at 1920×1080 plus JSON.
 
 ## Verification
@@ -2234,11 +2271,11 @@ finish case) and adds SC-ART-1 and -2 from M3b and SC-ART-4 when W-VISTA exists.
 
 ### Automated checks and when they start
 
-1. **M1:** schema tests for `phys_class` (freeze item F1) and the id bands, and for the ids this
-   ADR requests (freeze items F4 and F5); the ADR 0020 §9 LOD function's exhaustive test (already
-   planned) plus a regression test that reproduces §8's id-order results (skin below core: 1.00
-   exposed skin share at LOD1–LOD3; mortar above stones: joints gone by LOD2; the one-sided
-   finish case with §8 item 3's side-face shares for both id orders).
+1. **M1:** schema tests for `phys_class` (freeze item F1) and the id bands, and for the ids this ADR
+   requested and ADR 0021 revision 7 reserved (freeze items F4 and F5); the ADR 0020 §9 LOD
+   function's exhaustive test (already planned) plus a regression test that reproduces §8's id-order
+   results (skin below core: 1.00 exposed skin share at LOD1–LOD3; mortar above stones: joints gone
+   by LOD2; the one-sided finish case with §8 item 3's side-face shares for both id orders).
 2. **M2:** DT-10 on new generator programs; W-VISTA ring counts in B-RES and B-FAR (AD-9 (ii)'s
    expected counts); AD-14 on W-VISTA's fixture castle; region tint sets (5a) in the schema
    tests; B-STR-2 as §7 states.
@@ -2298,7 +2335,10 @@ others stay in scratch and their outputs are quoted in the text.
 - `critic_calc.py` (SHA-256 `b2545c0a…a382318`): the LOW low-sun shadow range of §6 item 13; the
   unpacked plane size.
 - `look_calc.py` (SHA-256 `31e35613…98fb75`): the night/day luma ratio; the three-ring shares of
-  the world pool (§12 item 8).
+  the world pool (§12 item 8), from R-WR's rounded per-ring values (+90–123 / +366–489 /
+  +1,461–1,953 MB rather than §12's +92 / +366 / +1,464 and +122 / +488 / +1,952 MB);
+  `numbers3.py` recomputes the MID and HIGH shares from the per-ring sizes (22.88–30.51 % and
+  29.29–39.05 %), which round to the same 23–31 % and 29–39 %.
 - `numbers3.py` (SHA-256 `250c414c…6e7cb0`): the door-height grammar of §13, the
   two-ring totals, 1,728 ÷ 450, the frame-to-millisecond conversions of §2.1 and the timelapse
   phase bands of §3.4 (each contains its study and check values).
@@ -2317,7 +2357,9 @@ others stay in scratch and their outputs are quoted in the text.
   change applied in order to `0fb3317` and `e02129e` with unique
   anchors; the amended `milestones.json` parses; ACCEPTANCE §7 (1–22), ARCHITECTURE §11 (1–25)
   and the README open questions (1–31) stay consecutive; ACCEPTANCE's AD, GX-12 to GX-16 and
-  ME-6 rows equal §3.3's; no prose line of either file is longer than 100 characters.
+  ME-6 rows equal §3.3's up to the "ADR 0023 " prefix of cross-references (AD-8's references to
+  owner item 20 and SB-19 differed in wording until revision 5); no prose line of either file is
+  longer than 100 characters.
 - Id collisions: `git grep` at `0fb3317` and `e02129e` finds no use of the new ids outside the
   ADR drafts (AD-9 to AD-14, GX-12 to GX-16, ME-6, SC-ART-10 to -13, B-LOD-POP, LP-n).
 - After the fixes from the independent check of revision 3: `check_amendments_0023.py`,
@@ -2325,6 +2367,77 @@ others stay in scratch and their outputs are quoted in the text.
   `package_calc.py` §1 re-run for §6.1's note (i); a structure check of this file (prose lines
   ≤ 100 characters, no plan-local ids, section references) and a comparison of §21 with the
   rows of ADR 0024 §23.2.
+
+### Checks run for revision 5 [MEAS ADR 0023]
+
+**The independent verification of revision 4** (AGENTS.md rule 8; 2026-12-16, at repository
+commit `300424a`): the lead's review workflow checked ADR 0023 revision 4 and ADR 0024 revision 3
+in four dimensions (this ADR's numbers and owner scope, ADR 0024's claims and owner scope), each
+by a reviewer and then by an adversarial verifier who re-checked every finding and looked for
+missed ones. Its records stay in the lead's scratch space. For this ADR:
+
+- **Numbers (19 checks), found correct:** the 11 committed `art-stats` scripts (SHA-256 values as
+  cited; re-run, outputs as quoted, including §6.1's sums and reductions, §6 item 13's low-sun
+  range, the night/day ratio and the ring shares); the R-VA correction (8 of 8 values); R-OI's
+  `synth/scripts/derived.py` (output identical to `derived.txt`) and every DoF number of §5 and
+  C37; §7's byte table against ADR 0020 §3's layout; §4's readability table; §6.1's 13 r04 rows,
+  new rows, footnotes, sums and reductions; every §3.4 band against `numbers.py` and R-OI's
+  outside-band values; §11's and §12's arithmetic; every frame-to-millisecond conversion; the
+  cited R-OI, R-TB, R-TA, R-VB, R-VX, R-WR, R-VA, r04, SYN and ADR numbers; no frame geometry
+  (R-F12) and no taste claim. §3.3 equalled ACCEPTANCE in 19 of 20 rows and §21 ADR 0024 §23.2 in
+  45 of 49; the rest differed in wording only (A23N-4).
+- **Owner scope (15 checks), found correct:** 13 owner quotes, verbatim and with their UTC times;
+  the six AGENTS.md recording commits; AGENTS.md's 20 items against the owner's list; about 40
+  Tiny Glade quotes and claims against the developer posts, the store page and the 80.lv
+  articles; the Wikipedia claims; no performance or destruction criterion weakened; no reference
+  image, frame or crop committed (under `docs/research` only the 12 renders of our own geometry,
+  with provenance); no reference proper noun in `crates/` or `tools/`; the cross-references to
+  ADRs 0020, 0021 and 0024, ACCEPTANCE, ARCHITECTURE and the README.
+- **Not checkable here:** R-OI's numbers against the owner's images (never in the repository; the
+  committed derived outputs were checked instead) and its by-eye count of lit openings; frame
+  counts against the videos (media never committed; checked against the notes); the GPC talk and
+  the longer video (YouTube's bot check); the Tony McMapface repository and the Steam API
+  (refused by the proxy); GPU milliseconds and megabytes (estimates; no GPU here, and lavapipe
+  timings are not GPU results); whether ref1 to ref3 are YouTube frames; taste (the owner's, at
+  AD-8); owner runs.
+- **Findings, fixed in revision 5** (none changes a decision, gate or threshold): numbers A23N-1
+  (§3.4), A23N-2 (Consequences), A23N-3 (§6.1 note (e)), A23N-4 (§21 and AD-8 now word for word
+  as ADR 0024 §23.2 and ACCEPTANCE), A23N-5 (Checks run for revision 3, `look_calc.py`); A23N-6
+  was refuted. Owner scope a23-owner-01 (§20.1), -02 (ADR 0021 revision 7: Context, §1.1, §6 item
+  14, §7.1, §20.1 item 19, Consequences, Verification), -03 (the R-OI tag), -04 (Context items 7
+  and 8), -05 (as A23N-4), -06 (the "cozy" wording of R-WR and R-VA), -07 (R-OI's provenance),
+  -08 (Context item 3; AGENTS.md's Scale bullet is the lead's). Found by the verifiers: the
+  near-canopy band's derivation (§3.4), the revision-2 open-item count (Revision history),
+  committed paths for committed scripts (§3.4, §4, §8 item 3), this record, the eye-level DoF
+  ceiling as R-OI's one binding value (Context) and the eye-level ruling in the Status line. With
+  ADR 0024's A24O-04: the owner's upload of the shorter video and the longer video's bot check
+  (Context item 6, Open items 9).
+
+**Checks run on revision 5's changes** (this container, Python 3.13.18, `python3 -I`):
+
+- The 11 `art-stats` scripts re-run in `docs/research/prototypes/art-stats/` (exit 0); R-OI's
+  `scripts/derived.py` (`6d06ae4a…943f30`) re-run in `docs/research/prototypes/art-refimg/synth/`,
+  output identical to `derived.txt`. `look_calc.py` takes R-WR's rounded per-ring values for the
+  three-ring shares; `numbers3.py` recomputes the MID and HIGH shares from the per-ring sizes
+  (22.88–30.51 % and 29.29–39.05 %), which round to §12's 23–31 % and 29–39 %.
+- Revision 4's arithmetic on R-OI's values, re-done: the 0.458–0.507 m tile at a 2.1 m door
+  rescaled to a 2.0–2.2 m door is 43.6–53.1 cm (44–53 cm); the turret factor 0.64 ÷ 0.507 to
+  0.67 ÷ 0.458 is 1.26–1.46; 14 × 1.2 to 20 × 1.5 is 16.8–30 voxels (17–30); s ÷ (8θ) gives
+  35.7–39.5 / 53.6–59.3 / 71.4–79.0 m; the eye-level cap is 2.16 / 3.24 / 6.48 px at 720 / 1080 /
+  2160 lines and a = 0.001 is 1.08 px at 1080 lines; the leaf bound 0.0018 is `derived.txt`'s.
+- §21's first-cut, full and checks cells against ADR 0024 §23.2: 0 differences in 49 rows; §3.3
+  against ACCEPTANCE after removing the "ADR 0023 " prefix: 0 differences in 20 rows.
+- The owner messages of 01:10:56Z, 07:16:42Z and 07:52:48Z and the upload of 02:43:28Z against
+  the session transcript, and its record of the bot-check redirect for the longer video (about
+  02:34Z); AGENTS.md §1's history with `git log` and `git show` (f734640's Scale clause was not
+  kept by the merge `99acceb`).
+- The revision-2 check's record (scratch): 41 findings resolved, one partly, 20 new defects and
+  one optional nit, 22 open items.
+- `features.py --check` (75 records agree with the table) and `test_features.py`, every JSON
+  under `docs/` and `tools/` loads, `git diff --check`, prose lines ≤ 100 characters, the
+  relative links of the changed files, `cargo fmt --all -- --check`. Revision 5 adds no
+  criterion, gate or experiment id; the finding ids `A23N-n` and `a23-owner-n` occur only in this
+  ADR and occurred nowhere at `300424a`.
 
 ## Open items
 
@@ -2367,13 +2480,15 @@ others stay in scratch and their outputs are quoted in the text.
    through Wikipedia or not used.
 8. **UI and font:** principles only in this revision (our own identity; no reference UI, AD-7);
    the font is data with its licence recorded (ADR 0024 §4); a UI and font ADR comes before M9.
-9. **The owner's longer video** (W-YH) was not fetched; the shorter one (W-TL) was studied (R-TB,
-   R-TA). The longer one would add uncut timing distributions, undo behaviour and long idle
-   stretches (wind, water, clouds, birds); fetching it follows the same handling rules (scratch
-   only, derived media never committed).
-10. **Size of this ADR:** about 240 KB (237 KiB) at revision 4, about 200 KB at revision 3, over the
-    lead's aim of about 170 KB per ADR file (Revision history). The lead accepts it or orders §15
-    and §16 cut to cross-references.
+9. **The owner's longer video** (W-YH) was not fetched: the owner invited the fetch (02:28:08Z),
+   and YouTube's bot check refused this container. The shorter one (W-TL) was studied from the
+   copy the owner uploaded (R-TB, R-TA). The longer one would add uncut timing distributions, undo
+   behaviour and long idle stretches (wind, water, clouds, birds). An owner-supplied copy, as for
+   the shorter video, would unblock it; it follows the same handling rules (scratch only, derived
+   media never committed).
+10. **Size of this ADR:** about 258 KB (252 KiB, `wc -c`) at revision 5, about 240 KB (237 KiB) at
+    revision 4 and about 200 KB at revision 3, over the lead's aim of about 170 KB per ADR file
+    (Revision history). The lead accepts it or orders §15 and §16 cut to cross-references.
 11. **Depth of field at eye level** (the owner's ruling after revision 3, 2026-12-16; AGENTS.md §1:
     "eye-level blur is fine, keep it subtle"): decided in revision 4 (§5, AD-1 (iii), AD-12, the cap
     from R-OI); the defaults in force are a frame cap of 0.003 of the screen height and a far
@@ -2431,7 +2546,7 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
 | W-TONY | Tony McMapface repository (developer's own) | https://github.com/h3r2tic/tony-mc-mapface |
 | W-GPC | GPC talk (not watched) | https://www.youtube.com/watch?v=jusWW2pPnA0 |
 | W-TL | "Tiny Glade Timelapse: French Village 10H", the owner's shorter video (R-TB, R-TA) | https://www.youtube.com/watch?v=JYEiXxkCae0 |
-| W-YH | The owner's longer video (not fetched) | https://www.youtube.com/watch?v=YH6xfesGurc |
+| W-YH | The owner's longer video (not fetched: a bot check; Open items 9) | https://www.youtube.com/watch?v=YH6xfesGurc |
 | W-ER | Wikipedia, "Elden Ring" | https://en.wikipedia.org/wiki/Elden_Ring |
 | W-SOTE | Wikipedia, "Elden Ring Shadow of the Erdtree" | https://en.wikipedia.org/wiki/Elden_Ring_Shadow_of_the_Erdtree |
 | W-MF | Wikipedia, "Miniature faking" (cites Held et al. 2010, https://doi.org/10.1145/1731047.1731057, not read) | https://en.wikipedia.org/wiki/Miniature_faking |
@@ -2478,8 +2593,8 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
   measured ranges rounded outward; masonry on ADR 0024's lattice; ≤ 4 materials per brick and
   `MaterialId` bands; vista ring arithmetic; the stand test; a wider originality review; AD-8 a
   review with the RTX 4080 as the final judge; supersession records; §21 placeholders for the
-  owner's feature list. An independent check found 41 findings resolved, one partly, and 20 new
-  defects; revision 3 fixes all of them.
+  owner's feature list. An independent check found 41 findings resolved (one with an optional
+  nit), one partly, and 20 new defects; revision 3 fixes all 22 open items.
 - **Revision 3 (2026-12-16).** Integrates the owner's feature list of 2026-12-16T02:28:08Z with
   ADR 0024's revision 3, under the lead architect's binding plan and rulings. What changed and
   why:
@@ -2493,10 +2608,11 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
   - **Evidence:** five study notes (R-VB, R-VS, R-VX, R-TB, R-TA) with independent checks whose
     corrected values replace the originals; frame-to-millisecond conversions at each source's
     frame rate; behaviour the references do not show is labelled our own design.
-  - **Revision-2 check fixes:** all 22 open items, among them the one-sided finish values and
-    the M1 test's expected values (§8 item 3), 1,728 units (§11), scene availability per
-    milestone, the B-REP-MASONRY scope, the cross-ADR list with ADR 0024's contradictions
-    (a)–(g) (§20.1), and owner quotes cited from the session transcript.
+  - **Revision-2 check fixes:** all 22 open items (the partly resolved finding, the 20 new
+    defects and the optional nit), among them the one-sided finish values and the M1 test's
+    expected values (§8 item 3), 1,728 units (§11), scene availability per milestone, the
+    B-REP-MASONRY scope, the cross-ADR list with ADR 0024's contradictions (a)–(g) (§20.1), and
+    owner quotes cited from the session transcript.
   - **Corrections found while integrating:** ADR 0021 §3 already decides the weather-in-epoch
     question, so A29 changes no ARCHITECTURE text and the environment part is requested as freeze
     item F4; two extra rings total about 1.64 GB on MID (not 1.63); storeys on a 2.1 m door
@@ -2550,17 +2666,41 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
   no quote changed. R-VA's row now says that its two SHA-256 values are those of the files that
   produced its numbers and points to the trimmed files' record in
   `docs/research/prototypes/art-stats/README.md`. No rule or number changed.
-- **Revision 5 (2026-12-16; in progress, started with ADR 0024's revision 4).** Applies the
-  lead's decisions on the post-merge verification of revision 4. Done so far, with ADR 0024's
-  revision 4: the owner's eye-level depth-of-field ruling of 2026-12-16T07:52:48Z joins the owner
-  scope in the Status line; the engine-side first cuts of 1f, 3b and 3c move to M5 (`SunState`
-  and its Commands, the P4 edge-wear term, AD-10's freshness and moss), with their sandbox
-  gestures and UI on the M4b+ track (§1's M4b+ entry, §6 item 14, §7.1, §8 item 7, §15 rows 38,
-  43 and 50, §19, §21 rows 1f, 3b, 3c and 15a); AD-10's freshness and moss gate at M5 exit (7)
-  (§3.3; Verification items 6 and 7, with AD-13 split as its gate column says); HP-1's swoop leg
-  at RV-1 (§17 item 1, AD-8); the weather ADR's deadline (§6 item 14, Open items 6) and freeze
-  item F4's layout deadline (§20.1 item 19); §20.1's revision-2 points marked applied, point 4
-  and replacement (e) superseded (ADR 0024's A24O-05); "(own design)" on rows 10a, 10b and 11;
-  τ_f in row 20c. The findings on this ADR's numbers and owner wording (a23-numbers, a23-owner)
-  and the eye-level DoF ceiling are the next step of this revision. Not yet independently
-  verified.
+- **Revision 5 (2026-12-16; with ADR 0024's revision 4).** Applies the lead's decisions on the
+  independent verification of revision 4 at `300424a` (Verification, "Checks run for revision 5").
+  No decision, gate or threshold changes. What changed:
+  - **With ADR 0024's revision 4:** the owner's eye-level depth-of-field ruling of
+    2026-12-16T07:52:48Z joins the owner scope in the Status line; the engine-side first cuts of
+    1f, 3b and 3c move to M5 (`SunState` and its Commands, the P4 edge-wear term, AD-10's
+    freshness and moss), with their sandbox gestures and UI on the M4b+ track (§1's M4b+ entry, §6
+    item 14, §7.1, §8 item 7, §15 rows 38, 43 and 50, §19, §21 rows 1f, 3b, 3c and 15a); AD-10's
+    freshness and moss gate at M5 exit (7) (§3.3; Verification items 6 and 7, with AD-13 split as
+    its gate column says); HP-1's swoop leg at RV-1 (§17 item 1, AD-8); the weather ADR's
+    deadline (§6 item 14, Open items 6) and freeze item F4's layout deadline (§20.1 item 19);
+    "(own design)" on rows 10a, 10b and 11.
+  - **This ADR's numbers:** ref4's best 90° hue window (0.5991) moves to §3.4's outside-band
+    table, at the floor (A23N-1); the noon PF-12 risk holds on LOW and MID and on HIGH only at the
+    upper end of its range (Consequences; A23N-2); §6.1 note (e) says r04 gives no MID bloom value
+    (A23N-3); §21 rows 2d, 4d, 20a and 20c and the AD-8 row word for word as ADR 0024 §23.2 and
+    ACCEPTANCE (A23N-4, a23-owner-05); the revision-3 checks name the rounded ring values
+    `look_calc.py` takes (A23N-5). A23N-6 was refuted; no change. The near-canopy band is
+    R-OI's advisory band, wider than its measured values rounded outward, and §3.4 says so; the
+    revision-2 check left 22 open items (41 resolved, one partly, 20 new defects and one optional
+    nit); §3.4, §4 and §8 item 3 cite the committed `art-stats` scripts, not scratch paths.
+  - **Owner scope and wording:** §20.1's revision-2 points marked applied by ADR 0024's revision
+    3 and `f734640`, point 4 and replacement (e) superseded (a23-owner-01, ADR 0024's A24O-05);
+    ADR 0021 revision 7's answers to AR-01 to AR-05 (tags `0x45` and `0x50`, `EventKind`
+    `0x0100`, α as the presentation clock) in the Context, §1.1, §6 item 14, §7.1, §20.1 item 19,
+    Consequences and Verification (a23-owner-02); the R-OI tag gives a region only on our own
+    renders (a23-owner-03; ruling R-F12); the Context lists the owner's images message
+    (07:16:42Z) and eye-level ruling (07:52:48Z) verbatim as items 7 and 8, the video upload of
+    02:43:28Z and the longer video's bot check in item 6 and Open items 9 (a23-owner-04); item 3
+    records that the merge `99acceb` kept AGENTS.md's "overhead views" (a23-owner-08; AGENTS.md
+    is the lead's); R-OI's values are advisory except the eye-level DoF ceiling of 0.003 of the
+    screen height, which binds (Context, the README's R-OI tag; the lead's decision 6).
+  - **Research notes:** R-OI's provenance says the images are video frames (YouTube player
+    controls in ref4) and marks ref1 to ref3's source as an assumption (a23-owner-07), and its §10
+    records this verification; R-WR and R-VA call "cozy" a candidate and an inference
+    (a23-owner-06). `docs/STATUS.md` and `docs/adr/README.md` follow.
+  - **Verification:** "Checks run for revision 5" records the verification of revision 4 and the
+    checks run on this revision's changes (the lead's decision 9). Not yet independently verified.

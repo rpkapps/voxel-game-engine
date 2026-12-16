@@ -344,9 +344,9 @@ Each principle is [INF], drawn from the facts above and from general theory that
 - Golden hour: "daylight is redder and softer than when the sun is higher"; "Because the contrast is
   less during the golden hour, shadows are less dark"; "the sun's low angle … produces longer
   shadows" [SRC] https://en.wikipedia.org/wiki/Golden_hour_(photography).
-- [INF] Golden hour is where the two references meet: soft, warm and low-contrast (cozy), with raking
-  light and long shadows that model terrain relief (grand). 04 lists "low-sun golden hour, long soft
-  shadows" and "dramatic dynamic skies and storms" [M-04].
+- [INF] Golden hour is where the two references meet: soft, warm and low-contrast (a "cozy"
+  candidate; AD-8 judges), with raking light and long shadows that model terrain relief (grand). 04
+  lists "low-sun golden hour, long soft shadows" and "dramatic dynamic skies and storms" [M-04].
 
 **(g) How distance, fog and light shape the landscape.**
 - Aerial perspective: "As the distance between an object and a viewer increases, the contrast between

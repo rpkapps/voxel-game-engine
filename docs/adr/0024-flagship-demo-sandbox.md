@@ -2207,6 +2207,53 @@ before §2–§24 become Accepted. Checks run for revision 2 [MEAS ADR 0024], on
   always means the owner review point. The finding ids are not renamed, because the same README
   records the committed SHA-256 of R-TB's note, which cites RV-8.
 
+**Checks run for revision 4** [MEAS ADR 0024]. The independent verification of revision 3
+(AGENTS.md rule 8; 2026-12-16, at repository commit `300424a`): the lead's review workflow checked
+this ADR's revision 3 and ADR 0023's revision 4 in four dimensions (this ADR's claims and owner
+scope, ADR 0023's numbers and owner scope), each by a reviewer and then by an adversarial verifier
+who re-checked every finding and looked for missed ones. Its records stay in the lead's scratch
+space. For this ADR:
+
+- Found correct, claims (18 checks): revisions 2's and 3's label collisions re-run at `2f48f7d`
+  and `e02129e`; `count_m.py` (248 tokens in 23 files, 247 in 22, 114 = 89 + 25); the
+  environment facts; `package_calc.py` and the hand arithmetic above; §23.2's 75 rows and homes
+  (44, 3 and 28) with `features.py --check`; ten owner messages against the session transcript;
+  the Wikipedia and Steam store quotes; DR's sourced figures; the cross-references to ADRs 0012,
+  0015, 0018 to 0020 and 0022, ARCHITECTURE and ACCEPTANCE; the code claims (`EditOp`,
+  `MAX_EXTENT_VOXELS`); the experiment table's 25 rows; Appendix A against AGENTS.md rule 9; no
+  frame geometry (R-F12); determinism (rule 4); prose lines ≤ 100 characters.
+- Found correct, owner scope (20 checks): every owner quote, verbatim, and the hardware
+  attribution; AGENTS.md's 20 items against the owner's word for word; §1's pillars; a
+  regenerated `features.json` byte-identical to the committed one, and `test_features.py`;
+  §23.2's counts, homes and "Also in" sections; ADR 0023 §21's 49 rows (except four notation
+  differences, ADR 0023's A23N-4); every check id of §23.2 in ACCEPTANCE; `milestones.json`;
+  ACCEPTANCE's gate columns; STATUS.md; ARCHITECTURE; the ADR README's rows and freeze items F1
+  to F8; §24's deadlines against ADR 0023; §17.1's ten paths; no claim that something sounds good
+  or is cozy.
+- Not checkable here: the Steam news posts and the 80.lv interview (not re-fetched); the owner's
+  longer video (YouTube's bot check); frame counts and offsets against the videos and whether the
+  Own column's behaviours are absent from them (media never committed, R-F12; checked against the
+  notes); R-TB §11.2's classification counts (not re-derived); §22's State column at `e02129e`
+  beyond M1; GPU timings (lavapipe only); owner runs on the RTX 4080 and M8's tier PCs; the
+  owner's verdicts on feel, look and sound (SB-16, SB-17, SB-19, RV-1, AD-8, HM-6), which agents
+  cannot judge.
+- Findings, all confirmed by the verifiers and applied in revision 4 (Revision history): claims
+  A24C-01 to A24C-13 and the six items that verifier added (XC-5's order against ADR 0018 §1,
+  SB-8's and SB-20's open thresholds, Appendix A's gates against rule 9's check families, A.3's
+  η grade, §19 gate 6's Xvfb wording, the M4b+ experiment rows' gate); owner scope A24O-01 to
+  A24O-14 and the seven that verifier added (PL-14, PL-17 and PL-22 at M5, AD-13's split in M5
+  gate (7), PL-16, PL-18 and PL-21 at M9 gate 6, the 02:43:28Z upload, the M4b+ risk wording in
+  STATUS and ADR 0023, the track's place beside M4b, Follow-up 13 and the freeze table).
+- Checks run on revision 4's changes, on this container with `python3 -I`: each of the 13 added
+  items above found applied in this ADR, ACCEPTANCE, STATUS, ADR 0023 or `milestones.json`;
+  `features.py --check` (75 records agree with the table) and `test_features.py`; the owner
+  messages of 07:16:42Z and 07:52:48Z quoted in Context against the session transcript; ADR 0023
+  §21 against §23.2 (0 differences in 49 rows, after ADR 0023's revision 5); the finding ids
+  `A24C-n` and `A24O-n` occur only in this ADR and ADR 0023 and occurred nowhere at `300424a`;
+  `git diff --check`, every JSON under `docs/` and `tools/` loads, prose lines ≤ 100 characters,
+  the relative links of the changed files, `cargo fmt --all -- --check`. Revision 4 is not yet
+  independently verified; §2–§24 stay Proposed until it is.
+
 **Of the decisions.** The gates of §19–§21 and the criteria of ACCEPTANCE §4.12 to §4.14.
 Experiments defined here (pre-registered; none run):
 
@@ -2424,8 +2471,9 @@ kept; its §12 is now `docs/adr/README.md`, "Amendment requests to ADRs in prepa
      (Appendix A); §19 gate 6's Xvfb wording; the M4b+ experiment rows' gate; Follow-up 13 and the
      freeze table's answered ids.
 
-  `tools/progress/features.json` is regenerated for rows 1f, 3b, 3c, 11, 15a and 20c. Not yet
-  independently verified.
+  `tools/progress/features.json` is regenerated for rows 1f, 3b, 3c, 11, 15a and 20c.
+  Verification's "Checks run for revision 4" records the verification of revision 3 and the
+  checks run on these changes (the lead's decision 9). Not yet independently verified.
 
 ## Appendix A. Sound classes: principles, synthesis and gates
 

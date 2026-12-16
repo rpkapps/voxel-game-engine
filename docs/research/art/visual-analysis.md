@@ -684,7 +684,7 @@ The Steam page: "sheep waddle through your paths, and fireflies light up the nig
 - Big rounded cumulus with sphere-cluster silhouettes and soft shading.
 - Pink and lavender at dusk, white with soft grey bases in day (S7).
 
-## 7. What makes it read "cozy": 10 transferable principles, ranked
+## 7. Proposed for the owner's "cozy" brief: 10 transferable principles, ranked (an inference)
 
 Ranking is my judgement [INF], based on the measurements and observations above. "Cozy" is the
 developers' stated intent. They cite Townscaper, Unpacking and A Little to the Left and "the fuzzy
