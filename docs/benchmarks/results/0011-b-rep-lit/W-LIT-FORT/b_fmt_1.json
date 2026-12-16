@@ -1,0 +1,455 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_fmt_1",
+  "gate": "B-FMT-1 (M1 form)",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-LIT-FORT",
+    "seed": null,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [27,9,45],
+    "content_hash": "24c9c5697c1cab3f",
+    "views": [
+      {
+        "name": "box_grazing_1.7m",
+        "eye": [107.5,68.5,1439.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_down45",
+        "eye": [863.5,575.5,1439.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_aerial",
+        "eye": [172.5,575.5,287.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_level",
+        "eye": [863.5,40.5,1439.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ],
+    "w_lit": {
+      "scene": "W-LIT-FORT",
+      "asset": "modular_fort_01",
+      "authors": "Rico Cilliers",
+      "licence": "CC0 1.0 (Poly Haven, as stated to the project; licence page not fetched)",
+      "files_sha256_checked_at_load": [
+        {
+          "name": "modular_fort_01_1k.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_fort_01/modular_fort_01_1k.gltf",
+          "bytes": 71433,
+          "sha256": "829ac97d4c5c5672d3055d772e0ef4b545ad93cb4b639296f34e3ddf04cf9faf"
+        },
+        {
+          "name": "modular_fort_01.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_fort_01/modular_fort_01.bin",
+          "bytes": 1288144,
+          "sha256": "de86e71af4cd5b37006914a8e7ae7de59b245b73364317f1886285a6aa797f57"
+        }
+      ],
+      "triangles": 28218,
+      "materials": [
+        {
+          "gltf_index": 0,
+          "gltf_name": "modular_fort_01_wall_1",
+          "material": 1,
+          "material_name": "stone_a"
+        },
+        {
+          "gltf_index": 1,
+          "gltf_name": "modular_fort_01_trim_1",
+          "material": 2,
+          "material_name": "stone_b"
+        },
+        {
+          "gltf_index": 2,
+          "gltf_name": "modular_fort_01_plaster_1",
+          "material": 21,
+          "material_name": "plaster"
+        }
+      ],
+      "interior_material": 1,
+      "shift_voxels": [398.0,-9.0,-1362.0],
+      "domain_voxels": [1710,551,2859],
+      "domain_columns": 4888890,
+      "bounds_min_m": [10.000000476837158,-0.16934627294540405,-34.0],
+      "bounds_max_m": [52.669880390167236,13.50274658203125,37.375298738479614],
+      "shell_voxels": 10442238,
+      "interior_voxels": 27850890,
+      "occupied_voxels": 38293128
+    }
+  },
+  "git": {
+    "commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T12:47:10Z",
+  "date_end": "2026-12-16T12:48:20Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/target/release/examples/m1_stage_c --world W-LIT-FORT --out /tmp/claude-0/s/285910156668/scratchpad/run0011r/stage-c --only rep,fmt",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [13.9,13.93,11.53],
+    "load_end": [11.06,13.16,11.44],
+    "steal_ticks": 137,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 69765.737515,
+    "cpu_ms": 56420
+  },
+  "reduced_parameters": [],
+  "params": {
+    "image": "960 x 544 per view, primary and sun rays",
+    "bytes_per_ray_method": "c-gpu E5: distinct 32-byte sectors per 8 x 4 tile wave, no reuse between waves; hit shading excluded"
+  },
+  "counters": {
+    "primary_rays": 2088960,
+    "sun_rays_cast": 921254,
+    "base_walk_vs_tracer_mode_b_rays_checked_primary_and_sun": 3010214,
+    "base_walk_vs_tracer_mode_b_mismatches_primary_and_sun": 0,
+    "base_layout_vs_real_blob_mismatching_nodes": 0,
+    "storage": {
+      "payload_bricks": 155534,
+      "payload_bytes": 12328428,
+      "cell_mask_raw_bytes": 1244272,
+      "brick_summary_raw_bytes": 622136,
+      "coverage_byte_bytes": "0 (payload header reserved bits 13-31 hold it; a separate byte would be 1 B per payload brick before padding)",
+      "exposed_only_bricks_where_chosen": 0,
+      "exposed_only_raw_delta_bytes": 0,
+      "pool_bytes": {
+        "base": 15445344,
+        "cell_mask": 15655072,
+        "brick_summary": 15593296,
+        "exposed_only": 15445344
+      }
+    },
+    "configs": [
+      {
+        "config": "off",
+        "meaning": "ADR 0020 as shipped: mode B (brick -> 4^3 blocks by occ -> voxels); occ at payload + 4",
+        "layout": "Base",
+        "walk": "Blocks",
+        "pool_bytes": 15445344,
+        "pool_bytes_delta_vs_off": 0,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 13.484582280177696,
+          "p99": 83,
+          "max": 552
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 18.221446078431374,
+          "simd32_utilisation": 0.7400390848308863,
+          "lane_steps": 38063872,
+          "steps": 28168753,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 16.532077205882352,
+        "primary_loads_per_ray": 21.760068167892157,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 3.087374100030637,
+          "p99": 29,
+          "max": 426
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 5.68327205882353,
+          "simd32_utilisation": 0.5432388363737318,
+          "lane_steps": 11872128,
+          "steps": 6449401,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 22.198959244681706,
+        "sun_loads_per_cast_ray": 14.207268570882732,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "cell_mask_in_blocks",
+        "meaning": "ADR 0005 §5 aid: 8 B 4^3-cell mask after the header (occ at + 12), extra 2^3-cell level inside each non-empty 4^3 block",
+        "layout": "CellMask",
+        "walk": "BlocksCells",
+        "pool_bytes": 15655072,
+        "pool_bytes_delta_vs_off": 209728,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 13.712676164215686,
+          "p99": 83,
+          "max": 670
+        },
+        "primary_steps_mean_delta_vs_off": 0.2280938840379907,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 18.880300245098038,
+          "simd32_utilisation": 0.7262954500830017,
+          "lane_steps": 39440192,
+          "steps": 28645232,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 16.8663756127451,
+        "primary_loads_per_ray": 22.69891285615809,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 3.6872577742034314,
+          "p99": 34,
+          "max": 399
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 6.766176470588236,
+          "simd32_utilisation": 0.5449544200083315,
+          "lane_steps": 14134272,
+          "steps": 7702534,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 22.75854433196491,
+        "sun_loads_per_cast_ray": 15.451981755303098,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "cell_mask_replacing_blocks",
+        "meaning": "ADR 0005 §5 aid: 8 B 4^3-cell mask after the header (occ at + 12), 2^3 cells replace the 4^3-block level",
+        "layout": "CellMask",
+        "walk": "Cells",
+        "pool_bytes": 15655072,
+        "pool_bytes_delta_vs_off": 209728,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 13.151965092677695,
+          "p99": 83,
+          "max": 533
+        },
+        "primary_steps_mean_delta_vs_off": -0.33261718750000036,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 17.415839460784312,
+          "simd32_utilisation": 0.7551726187125409,
+          "lane_steps": 36380992,
+          "steps": 27473929,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 15.524647671568628,
+        "primary_loads_per_ray": 21.818885474111518,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 3.153521369485294,
+          "p99": 35,
+          "max": 363
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 5.655101102941177,
+          "simd32_utilisation": 0.5576419080898785,
+          "lane_steps": 11813280,
+          "steps": 6587580,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 21.168919755029556,
+        "sun_loads_per_cast_ray": 15.055857559370162,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "exposed_only_compaction",
+        "meaning": "ADR 0005 §5 aid (c-gpu F1): encoder variant, only where the index width is >= 4 bits and smaller; LOD 0 walk unchanged",
+        "layout": "Exposed",
+        "walk": "Blocks",
+        "pool_bytes": 15445344,
+        "pool_bytes_delta_vs_off": 0,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 13.484582280177696,
+          "p99": 83,
+          "max": 552
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 18.221446078431374,
+          "simd32_utilisation": 0.7400390848308863,
+          "lane_steps": 38063872,
+          "steps": 28168753,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 16.532077205882352,
+        "primary_loads_per_ray": 21.760068167892157,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 3.087374100030637,
+          "p99": 29,
+          "max": 426
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 5.68327205882353,
+          "simd32_utilisation": 0.5432388363737318,
+          "lane_steps": 11872128,
+          "steps": 6449401,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 22.198959244681706,
+        "sun_loads_per_cast_ray": 14.207268570882732,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "brick_summary_n5",
+        "meaning": "ADR 0005 §5 aid for 02 N5 (far LOD only): 4 B after the header, walk unchanged at LOD 0; its LOD 0 deltas are the 4 B and the 8-byte occ alignment they cause (identical to occ_aligned_8), not a summary effect",
+        "layout": "Summary",
+        "walk": "Blocks",
+        "pool_bytes": 15593296,
+        "pool_bytes_delta_vs_off": 147952,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 13.484582280177696,
+          "p99": 83,
+          "max": 552
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 18.221446078431374,
+          "simd32_utilisation": 0.7400390848308863,
+          "lane_steps": 38063872,
+          "steps": 28168753,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 16.412699142156864,
+        "primary_loads_per_ray": 21.760068167892157,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 3.087374100030637,
+          "p99": 29,
+          "max": 426
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 5.68327205882353,
+          "simd32_utilisation": 0.5432388363737318,
+          "lane_steps": 11872128,
+          "steps": 6449401,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 21.935909097816673,
+        "sun_loads_per_cast_ray": 14.207268570882732,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "occ_aligned_8",
+        "meaning": "ADR 0020 §3 candidate: 4 B pad after the header so occ starts at payload + 8 (no occ word straddles a 32-byte sector); same bytes as brick_summary_n5",
+        "layout": "OccAligned8",
+        "walk": "Blocks",
+        "pool_bytes": 15593296,
+        "pool_bytes_delta_vs_off": 147952,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 13.484582280177696,
+          "p99": 83,
+          "max": 552
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 18.221446078431374,
+          "simd32_utilisation": 0.7400390848308863,
+          "lane_steps": 38063872,
+          "steps": 28168753,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 16.412699142156864,
+        "primary_loads_per_ray": 21.760068167892157,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 3.087374100030637,
+          "p99": 29,
+          "max": 426
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 5.68327205882353,
+          "simd32_utilisation": 0.5432388363737318,
+          "lane_steps": 11872128,
+          "steps": 6449401,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 21.935909097816673,
+        "sun_loads_per_cast_ray": 14.207268570882732,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "node_masks_interleaved",
+        "meaning": "c-gpu L3 candidate: nonempty word w and full word w adjacent (blob + 16 + 16w, + 8); payloads and bytes as off",
+        "layout": "MasksInterleaved",
+        "walk": "Blocks",
+        "pool_bytes": 15445344,
+        "pool_bytes_delta_vs_off": 0,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 13.484582280177696,
+          "p99": 83,
+          "max": 552
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 18.221446078431374,
+          "simd32_utilisation": 0.7400390848308863,
+          "lane_steps": 38063872,
+          "steps": 28168753,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 17.049571078431374,
+        "primary_loads_per_ray": 21.760068167892157,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 3.087374100030637,
+          "p99": 29,
+          "max": 426
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 5.68327205882353,
+          "simd32_utilisation": 0.5432388363737318,
+          "lane_steps": 11872128,
+          "steps": 6449401,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 22.3938240702347,
+        "sun_loads_per_cast_ray": 14.207268570882732,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      }
+    ]
+  },
+  "verdicts": {
+    "verdict": "pass",
+    "rule": "consistency: base walk == Tracer mode B (hits and steps); aids keep the hits; modelled base layout == real blobs",
+    "detail": 0
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-LIT-FORT: world built\nm1_stage_c: W-LIT-FORT: B-REP-1 done\nm1_stage_c: W-LIT-FORT: B-FMT-1 done",
+  "artifact_exists": true,
+  "provenance_note": "Filed by the B-REP-LIT re-run after the review's fix (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+}

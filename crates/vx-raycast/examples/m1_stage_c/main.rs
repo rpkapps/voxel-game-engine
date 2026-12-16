@@ -2,7 +2,8 @@
 //! one JSON record per measurement (ADR 0004 fields) plus `summary.json`.
 //!
 //! ```text
-//! m1_stage_c --world <W-TG | W-RUB-M1 | W-CITY | W-TG-L | FIXTURE@x,y,z+sx,sy,sz | synthetic:tiny|hills>
+//! m1_stage_c --world <W-TG | W-RUB-M1 | W-CITY | W-TG-L | FIXTURE@x,y,z+sx,sy,sz | W-LIT-FORT |
+//!                     W-LIT-CLIFF | W-LIT-FACADE | synthetic:tiny|hills>
 //!            --out DIR [--workers N] [--adversarial N] [--adv-seed S] [--gate2-side N]
 //!            [--aadf-size WxH] [--ds5-blasts N] [--ds5-seed S] [--no-view-oracle]
 //!            [--only gate2,aadf,rep,fmt,id,ds5]
@@ -222,6 +223,7 @@ fn main() {
         .put("extent_size_chunks", Json::Arr(e.size_chunks().iter().map(|&x| Json::u64(x as u64)).collect()))
         .put("content_hash", Json::str(format!("{:016x}", built.world.content_hash())))
         .put("views", Json::Arr(built.views.iter().map(|v| v.to_json()).collect()))
+        .put("w_lit", built.lit.clone().unwrap_or(Json::Null))
         .build();
     let reduced = reduced_parameters(&o);
     let run = RunInfo { dir: dir.clone(), argv: argv.clone(), world_json, git, reduced: reduced.clone() };
@@ -444,7 +446,10 @@ fn main() {
             })
             .collect();
         let windows = rep::lod0_windows_json(&built.world, &eyes);
-        let (counters, verdicts) = rep::rep_json(c, s, o.world.table_a_scene(), windows);
+        // The W-LIT scenes do not cover their extent: bytes per occupied column as well.
+        let occupied =
+            matches!(o.world, WorldArg::Lit(_)).then(|| surface::occupied_columns(&built.world, &jobs));
+        let (counters, verdicts) = rep::rep_json(c, s, o.world.table_a_scene(), windows, occupied);
         // The driver flags failures by "FAIL", as `pass` writes them.
         let ok = |k: &str| {
             verdicts

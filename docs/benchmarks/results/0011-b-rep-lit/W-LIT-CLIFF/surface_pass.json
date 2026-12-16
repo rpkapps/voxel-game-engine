@@ -1,0 +1,140 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "surface_pass",
+  "gate": "B-REP-1, B-FMT-1, B-ID-1 inputs",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-LIT-CLIFF",
+    "seed": null,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [55,7,16],
+    "content_hash": "a2a5d495ac263976",
+    "views": [
+      {
+        "name": "box_grazing_1.7m",
+        "eye": [219.5,68.5,511.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_down45",
+        "eye": [1759.5,447.5,511.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_aerial",
+        "eye": [351.5,447.5,102.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_level",
+        "eye": [1759.5,74.5,511.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ],
+    "w_lit": {
+      "scene": "W-LIT-CLIFF",
+      "asset": "coastal_cliff_04",
+      "authors": "Rob Tuytel (photography, processing), Rico Cilliers (cleanup)",
+      "licence": "CC0 1.0 (Poly Haven, as stated to the project; licence page not fetched)",
+      "files_sha256_checked_at_load": [
+        {
+          "name": "coastal_cliff_04_1k.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/coastal_cliff_04/coastal_cliff_04_1k.gltf",
+          "bytes": 2828,
+          "sha256": "645cadf494f60e247434451af6a88291d3be3019aa0973d635596810b0fe2d11"
+        },
+        {
+          "name": "coastal_cliff_04.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/coastal_cliff_04/coastal_cliff_04.bin",
+          "bytes": 43704136,
+          "sha256": "f7c3a18acc848552b91b0de931ba8439d5f2a8849bd0d4ac718878aa4a90abcf"
+        }
+      ],
+      "triangles": 1537926,
+      "materials": [
+        {
+          "gltf_index": 0,
+          "gltf_name": "coastal_cliff_04",
+          "material": 1,
+          "material_name": "stone_a"
+        }
+      ],
+      "interior_material": 1,
+      "shift_voxels": [-1900.0,-28.0,-364.0],
+      "domain_voxels": [3475,444,974],
+      "domain_columns": 3384650,
+      "bounds_min_m": [-47.42515563964844,-0.647914469242096,-9.037689208984375],
+      "bounds_max_m": [39.346824645996094,10.351794242858887,15.209741592407227],
+      "shell_voxels": 5813640,
+      "interior_voxels": 30,
+      "occupied_voxels": 5813670
+    }
+  },
+  "git": {
+    "commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T12:48:36Z",
+  "date_end": "2026-12-16T12:48:36Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/target/release/examples/m1_stage_c --world W-LIT-CLIFF --out /tmp/claude-0/s/285910156668/scratchpad/run0011r/stage-c --only rep,fmt",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [10.34,12.9,11.38],
+    "load_end": [10.34,12.9,11.38],
+    "steal_ticks": 0,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 70.216683,
+    "cpu_ms": 70
+  },
+  "reduced_parameters": [],
+  "params": null,
+  "counters": {
+    "surface_voxels": 5657182,
+    "surface_voxels_outside_solid": 5657182,
+    "chunks": 6160
+  },
+  "verdicts": {
+    "verdict": "context",
+    "rule": "surface voxels per chunk and storage counts (shared pass; timing context)"
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-LIT-CLIFF: world built\nm1_stage_c: W-LIT-CLIFF: B-REP-1 done\nm1_stage_c: W-LIT-CLIFF: B-FMT-1 done",
+  "artifact_exists": true,
+  "provenance_note": "Filed by the B-REP-LIT re-run after the review's fix (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+}

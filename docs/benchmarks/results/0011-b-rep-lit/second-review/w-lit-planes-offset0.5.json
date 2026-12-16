@@ -1,0 +1,53 @@
+{
+  "W-LIT-FORT": {
+    "placement_offset_voxels": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "triangles": 28218,
+    "shift_voxels": [
+      397.5,
+      -9.5,
+      -1362.5
+    ],
+    "area_m2": 6138.052,
+    "axis_aligned_area_m2": 1839.104,
+    "on_voxel_face_area_m2": 0.0,
+    "on_voxel_face_share": 0.0
+  },
+  "W-LIT-CLIFF": {
+    "placement_offset_voxels": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "triangles": 1537926,
+    "shift_voxels": [
+      -1900.5,
+      -28.5,
+      -364.5
+    ],
+    "area_m2": 2598.931,
+    "axis_aligned_area_m2": 0.0,
+    "on_voxel_face_area_m2": 0.0,
+    "on_voxel_face_share": 0.0
+  },
+  "W-LIT-FACADE": {
+    "placement_offset_voxels": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "triangles": 270045,
+    "shift_voxels": [
+      -984.5,
+      -82.5,
+      -252.5
+    ],
+    "area_m2": 928.844,
+    "axis_aligned_area_m2": 550.12,
+    "on_voxel_face_area_m2": 0.471,
+    "on_voxel_face_share": 0.0005
+  }
+}

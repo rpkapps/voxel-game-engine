@@ -12,13 +12,23 @@ at build: Empty / Uniform / Node chunks, ADR 0020 §4), **LOD 0 only**:
 | W-TG-L | `WTgL` | 16,384 × 1,024 × 16,384 (409.6 × 25.6 × 409.6 m) | 256 × 16 × 256 | W-TG's generator on the large extent |
 
 Every extent starts at voxel (0, 0, 0), is chunk-aligned and has at most 2¹⁵ voxels per axis.
-W-LIT (the lighting fixture) is **not** in this crate.
+
+The **W-LIT scenes** (ADR 0020 Follow-ups "W-LIT", for B-REP-LIT) are published glTF models
+voxelised at 2.5 cm, not generated; their assets are downloaded separately and checked against
+pinned SHA-256 (section [W-LIT](#w-lit-w-lit-fort-w-lit-cliff-w-lit-facade)):
+
+| Fixture | `LitScene` | Domain (voxels) | Chunks | Content |
+|---|---|---|---|---|
+| W-LIT-FORT | `Fort` | 1,710 × 551 × 2,859 | 27 × 9 × 45 | Poly Haven `modular_fort_01`: a stone fort kit (walls, towers, gate), CC0 |
+| W-LIT-CLIFF | `Cliff` | 3,475 × 444 × 974 | 55 × 7 × 16 | Poly Haven `coastal_cliff_04`: a scanned rock cliff (open shell), CC0 |
+| W-LIT-FACADE | `Facade` | 2,066 × 684 × 271 | 33 × 11 × 5 | Poly Haven `modular_urban_apartments_facade`: an apartment facade kit, CC0 |
 
 ## Who may depend on it
 
 Test and benchmark support, layer L3 (tooling), beside `vx-bench` (ADR 0026 L50, which amends
-ADR 0003 §1–§2): it depends on `vx-core` and `vx-json` (L0; `vx-json` for the JSON reports) and
-on `vx-voxel` and `vx-jobs` (L1) only, and on no third-party crate. **Only
+ADR 0003 §1–§2): it depends on `vx-core` and `vx-json` (L0; `vx-json` for the JSON reports and
+the glTF reader) and on `vx-voxel` and `vx-jobs` (L1) only, and on no third-party crate (its
+SHA-256 and glTF reader are written here, standard library only). **Only
 `[dev-dependencies]`, examples, benches and tools may depend on `vx-fixtures`**; an engine crate
 must never list it under `[dependencies]`. Its material ids are provisional and its generators
 exist for measurements and tests; they are not the engine's procedural generation (vx-gen).
@@ -36,7 +46,12 @@ exist for measurements and tests; they are not the engine's procedural generatio
 | `noise` | the prototype noise family (bit-identical port) and the engine family (`rng64`, Q16 value noise) |
 | `views` | `View` (eye, yaw, pitch, vfov, hfov, image size) and the per-fixture views |
 | `stats` | `WorldCounts` (chunks and bricks by kind, payload bytes, distinct materials per brick, voxels per material; JSON), `peak_rss_bytes` (VmHWM) |
-| example `fixture_stats` | builds one fixture and prints its statistics as JSON |
+| `lit` | `LitScene::{Fort, Cliff, Facade}` (`ALL`, `name`, `from_name`, `spec`: pinned files, URLs, SHA-256, triangle count, material table, interior material), `LitFixture` (`load(scene, dir)` checks size and SHA-256 before parsing, `load_from_env` reads `VX_W_LIT_DIR`, `from_mesh`, `extent`, `build(&JobSystem)`, `material(p)`, `voxels()`), `verify`, `read_mesh`, `LitError` |
+| `gltf` | minimal glTF 2.0 reader: `Document::parse` / `load`, `triangles(&bin)` → `TriangleMesh` (world-space positions in f64, triangles with their primitive's material); typed `GltfError` |
+| `voxelize` | conservative triangle voxeliser and solidification: `place`, `TriSat`, `voxelize` (and `voxelize_brute_force`), `fill_outside` (and `fill_outside_brute_force`), `VoxelScene` |
+| `sha256` | FIPS 180-4 SHA-256 (`sha256`, `Sha256`, `hex`), tested on the NIST vectors |
+| example `fixture_stats` | builds one fixture (or W-LIT scene) and prints its statistics as JSON |
+| example `w_lit_review` | independent checks of a W-LIT scene: voxel-space triangle hash, sub-box dumps for `tools/m1/w-lit-oracle.py`, a face-plane census, a breadth-first solidification check |
 
 ## Contract
 
@@ -208,6 +223,164 @@ Eye height 1.7 m above the walking surface (`surface + 68` voxels, `CityGen::sur
 | long_street_1.7m | (32.5, 132, 5,120.5) | 90 | −2 | on the centre line of street z = 5120 at the west edge, looking east along the whole 256 m street |
 | window_1.7m | (4,320.5, 139, 4,176.5) | 0 | 0 | in the yard 2 m in front of building (3, 3), looking north through the middle of a ground-floor window (line of sight through it tested) |
 
+## W-LIT (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE)
+
+ADR 0020's Follow-ups ask for "at least one openly licensed interior scene, voxelised at 2.5
+cm, with its licence recorded" for B-REP-LIT (M1 gate 3; SYNTHESIS §3.2 row 2). No openly
+licensed interior scene was found on the hosts this machine can reach, and Khronos's Sponza is
+under the "CRYENGINE Limited License Agreement", which is not an open licence, so it is not
+used. The lead's ruling: W-LIT uses three CC0 scenes from Poly Haven, and **the interior gap
+stays open** (record 0011).
+
+**Licence:** Poly Haven publishes its assets under CC0 1.0. This is recorded as stated to the
+project: the licence page (polyhaven.com/license) was not reachable from the build machine, so
+its text was not fetched. Authors as Poly Haven's API lists them: Rico Cilliers (fort), Rob
+Tuytel and Rico Cilliers (cliff), James Ray Cock (facade).
+
+**Assets** (geometry only: the 1k glTF file and the `.bin` buffer it names, which the Poly Haven
+API, `api.polyhaven.com/files/<asset>`, lists under `gltf.1k`; no textures). They are **not**
+in the repository: `tools/m1/fetch-w-lit.sh DIR` downloads them into `DIR/<asset>/` and checks
+the pins; set `VX_W_LIT_DIR=DIR`. URLs are under
+`https://dl.polyhaven.org/file/ph-assets/Models/gltf/`:
+
+| scene | file (URL path) | bytes | SHA-256 |
+|---|---|---|---|
+| W-LIT-FORT | `1k/modular_fort_01/modular_fort_01_1k.gltf` | 71,433 | `829ac97d4c5c5672d3055d772e0ef4b545ad93cb4b639296f34e3ddf04cf9faf` |
+| W-LIT-FORT | `8k/modular_fort_01/modular_fort_01.bin` | 1,288,144 | `de86e71af4cd5b37006914a8e7ae7de59b245b73364317f1886285a6aa797f57` |
+| W-LIT-CLIFF | `1k/coastal_cliff_04/coastal_cliff_04_1k.gltf` | 2,828 | `645cadf494f60e247434451af6a88291d3be3019aa0973d635596810b0fe2d11` |
+| W-LIT-CLIFF | `8k/coastal_cliff_04/coastal_cliff_04.bin` | 43,704,136 | `f7c3a18acc848552b91b0de931ba8439d5f2a8849bd0d4ac718878aa4a90abcf` |
+| W-LIT-FACADE | `1k/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf` | 270,799 | `1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb` |
+| W-LIT-FACADE | `8k/modular_urban_apartments_facade/modular_urban_apartments_facade.bin` | 8,168,772 | `f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2` |
+
+(The `.bin` the API lists under `gltf.1k` lives under `8k/`: the buffer is the same for every
+texture resolution.) `LitFixture::load` reads both files, checks size and SHA-256, then parses
+those same bytes, checks that the glTF names the pinned `.bin` and the pinned material names,
+and that the scene has the pinned triangle count.
+
+**glTF reader** (`gltf`): glTF 2.0 JSON (`asset.version` "2.0", `minVersion` at most 2.0, no
+`extensionsRequired`) with exactly one buffer, an external file whose `uri` is a plain relative
+path (no data URI, no absolute path, no `..` or empty segment, no `\ : % ? #` or control
+character); the default scene (`scene`, else scene 0); nodes with `matrix` (affine: bottom row 0
+0 0 1) or TRS (`T · R · S`), composed parent to child (each node reached once, else
+`NodeGraph`); mesh primitives of mode 4 (triangles; other modes are errors); `POSITION` as float32
+VEC3 (byteStride honoured, 4–252 and a multiple of 4); indices u8, u16 or u32 (tightly packed),
+or none; every offset aligned and every read bounds-checked with overflow checks; non-finite
+positions refused. Each primitive's `material` index is kept. Every failure is a typed
+`GltfError`; mutation tests check it never panics.
+
+**Placement:** Y up as in glTF, no rotation or mirroring; per axis
+`q_k = 40 · p_k − (F_k − 2)`, `F_k = ⌊min of 40 · p_k over the scene's vertices⌋`, so the
+scene's minimum corner lies in voxel 2 of every axis. The domain is `D_k = ⌊max q_k⌋ + 2`
+voxels; voxel layers 0 and `D_k − 1` touch no triangle (the scene's bounding box padded by at
+least one empty voxel). The extent is chunks `0 .. ⌈D_k / 64⌉`; voxels outside the domain are
+empty. `place_offset` (`BuildOptions::offset`, `LitFixture::load_with`) moves the scene by 0 or
+½ voxel per axis before rounding (`q_k = 40 · p_k − (F_k − 2 − o_k)`), so that planes on voxel
+faces at offset 0 lie in voxel middles instead; it exists to measure the placement's effect
+(record 0011, "Second review"), and the fixtures use offset 0.
+
+**Voxel rule (conservative):** a voxel is a shell voxel of a triangle iff the closed triangle
+and the closed voxel cube intersect: the separating-axis test with the three box axes, the
+triangle normal and the nine edge cross products, in f64 in a fixed order, with the triangle's
+vertices taken relative to the box centre (no fused multiply-add; `voxelize` module
+documentation has the exact order). Touching counts: a triangle in a voxel face plane marks the
+voxels on both sides, exactly (tests check it on 3,000 random face-plane triangles and on cubes
+whose faces lie in face planes); other contacts within about 2⁻³⁰ voxel of touching may go
+either way. A shell voxel's material is the smallest fixture material among the triangles that
+touch it. `voxelize` bisects each triangle's voxel box and prunes boxes the same test (half-size
++ 1/64 voxel) separates; tests compare it with every voxel against every triangle.
+
+The review of record 0011 found that the first version, which projected absolute voxel
+coordinates, dropped some voxels beside face-plane triangles (rounding of `a · v` against
+`a · c ± r`): on W-LIT-FORT one face-plane triangle marked neither side at its centroid, and the
+fill leaked through the gaps (interior 20,515,442 voxels then, 27,850,890 now). Fixed; record
+0011 has the evidence (exact reference, before and after).
+
+**Solidification:** empty voxels 6-connected to the domain's boundary are outside (the boundary
+layers are empty, so this is "reachable from outside the padded box"); every other empty voxel
+is an enclosed cavity and gets the scene's interior material. Open shells (holes) are not
+filled. Row-wise bit-parallel flood fill (`fill_outside`), tested against a breadth-first fill.
+
+**Memory budget:** `place` caps the domain at 2¹⁵ voxels per axis (the extent limit), which
+still admits domains of 2⁴⁵ voxels whose bit grids would be terabytes. `VoxelScene::build` keeps
+a budget, `MAX_BUILD_BYTES` = 4 GiB: `build_bytes(domain, triangles)` bounds the bytes that
+depend on the domain and the triangle count (the placed triangles, the brick slots, the two bit
+grids, the fill's row flags and stack, the column tops; summed, with vector growth at its
+worst), and each touched 8³ brick costs at most `BYTES_PER_TOUCHED_BRICK` = 1,064 B. A scene over
+the budget gets `VoxError::OverBudget`: before anything that depends on the domain is allocated,
+or as soon as the touched bricks would take the total over it (review of record 0011, R4; before
+the budget such a domain aborted the process). The bound counts requested bytes, not the
+allocator's overhead, the input mesh or the world built afterwards. By this bound the pinned
+scenes need 915,840,077 B (fort, 21.3% of the budget), 630,964,336 B (cliff) and 152,878,084 B
+(facade) (unit test `the_w_lit_scenes_fit_the_budget`).
+
+**Material tables** (glTF material index → fixture material; names are stand-ins for the
+provisional ids, what matters is the partition: one fixture material per glTF material):
+
+| scene | glTF materials → fixture materials | interior |
+|---|---|---|
+| W-LIT-FORT | 0 `modular_fort_01_wall_1` → 1 stone_a; 1 `modular_fort_01_trim_1` → 2 stone_b; 2 `modular_fort_01_plaster_1` → 21 plaster | 1 stone_a |
+| W-LIT-CLIFF | 0 `coastal_cliff_04` → 1 stone_a | 1 stone_a |
+| W-LIT-FACADE | 0 `…_objects` → 20 steel; 1 `…_glass` → 14 glass; 2 `…_trim_01` → 12 concrete; 3 `…_trim_02` → 3 stone_c; 4 `…_plaster` → 21 plaster (prefix `modular_urban_apartments_facade`) | 21 plaster |
+
+`materials::PLASTER` (21) is new for W-LIT; no generated fixture uses it, so their goldens are
+unchanged.
+
+**Counts** (`fixture_stats`, release, 2 workers; record 0011's re-run from the clean commit
+`584cfa3` (the review's fix), `docs/benchmarks/results/0011-b-rep-lit/fixture_stats-<scene>.json`;
+peak RSS varies between runs):
+
+| | W-LIT-FORT | W-LIT-CLIFF | W-LIT-FACADE |
+|---|---|---|---|
+| triangles | 28,218 | 1,537,926 | 270,045 |
+| scene size (m, x × y × z) | 42.67 × 13.67 × 71.38 | 86.77 × 11.00 × 24.25 | 51.53 × 17.00 × 6.67 |
+| shell / interior voxels | 10,442,238 / 27,850,890 | 5,813,640 / 30 | 1,907,949 / 88,246 |
+| chunks: empty / uniform / node | 8,735 / 0 / 2,200 | 4,856 / 0 / 1,304 | 1,262 / 0 / 553 |
+| non-empty bricks (node uniform / full mixed / partial) | 191,851 (36,317 / 2,799 / 152,735) | 88,888 (0 / 0 / 88,888) | 23,478 (11 / 17 / 23,450) |
+| payload / node blob bytes | 12,328,428 / 15,357,856 | 6,399,936 / 8,014,944 | 1,781,136 / 2,232,240 |
+| `content_hash` | `24c9c5697c1cab3f` | `a2a5d495ac263976` | `bbd002e55269afe9` |
+| peak RSS (VmHWM) | 722,575,360 B | 465,059,840 B | 115,720,192 B |
+
+**What the scenes are, and their artefacts:**
+
+* The fort and the facade are **kits**: their pieces are laid out side by side, not assembled
+  into one building. Welded by position, 1 of the fort's 22 pieces is a closed mesh (1,242 of
+  its 42,937 edges are boundary edges), yet its voxel shell encloses most of its volume
+  (27,850,890 of 38,293,128 occupied voxels are interior); 4 of the facade's 147 pieces are
+  closed (27,551 boundary edges of 418,810), and its wall modules are mostly single planes
+  (`tools/m1/w-lit-oracle.py DIR <scene> closed`).
+* The cliff is a scan with an **open** surface: solidification fills only 30 voxels, so the
+  cliff is a shell about 1–2 voxels thick, with no rock behind it, and one material.
+* Planes lying exactly on a voxel face become **2 voxels thick** (touching counts): 24.5 % of
+  the facade's triangle area and 3.0 % of the fort's (`tools/m1/w-lit-planes.py`; record 0011);
+  `w_lit_review --face-planes` checks both layers at every such triangle's centroid. At a
+  ½-voxel placement offset (no face-plane doubling) bytes per surface voxel (accounting T) are
+  17.6 % higher on the facade and 1.8 % on the fort, and the cliff (no face planes) changes by
+  0.02 % (record 0011, "Second review", Table 8).
+* Geometry only: per-voxel colour variation from the textures is not represented; the palette
+  per brick comes from the material partition alone.
+
+**Goldens:** `tests/w_lit.rs` pins, per scene, the domain, shell and interior voxels, the
+`content_hash`, node chunks, non-empty and partial bricks, and checks sampled voxels against
+the scene. These tests are `#[ignore]`d because they need the assets; run them with
+`VX_W_LIT_DIR=DIR cargo test --release -p vx-fixtures --test w_lit -- --ignored --nocapture`
+(without `VX_W_LIT_DIR` they fail). The default tests in `tests/w_lit.rs` run the whole
+pipeline on the hand-made `tests/data/gltf/cube.gltf` and compare every voxel of the built
+world with a brute-force reference (every voxel against every triangle, breadth-first fill),
+check worker-count independence, and check that an open shell is not filled. The ignored
+`w_lit_damaged_files_are_typed_errors` reads damaged copies of the real files (truncated
+buffers; out-of-range counts, offsets and references; bad strides; an index past the vertices;
+a non-triangle mode; a non-finite position; then 300 random damages per scene) and checks for a
+typed `GltfError` and no panic.
+
+**Independent review checks** (record 0011, "Review"): `tools/m1/w-lit-oracle.py` (a second
+glTF reader in Python, and an exact rational voxel rule on sub-boxes against
+`w_lit_review --boxes` dumps) and `w_lit_review --bfs` (every domain voxel against a plain
+breadth-first fill). `tests/gltf_crosscheck.rs` runs the second reader on the hand-made test
+files, which use the rotation, scale, matrix and stride paths that the W-LIT files do not, and
+requires the same world-space vertices bit for bit (it passes with a notice without `python3`);
+`transforms_gltf_matches_its_transforms_written_out` checks `transforms.gltf` against its
+transforms written out by hand (within 10⁻¹²).
+
 ## Goldens
 
 `content_hash` (ADR 0020 §9: over the logical content, ids excluded) with the canonical seed. The
@@ -251,7 +424,15 @@ the RSS unit test's read order).
 ```text
 cargo run --release -p vx-fixtures --example fixture_stats -- <W-TG|W-RUB-M1|W-CITY|W-TG-L> \
     [--seed N] [--workers N] [--surface] [--compact]
+cargo run --release -p vx-fixtures --example fixture_stats -- \
+    <W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE> [--assets DIR] [--offset X,Y,Z] [--workers N] \
+    [--surface] [--compact]
 ```
+
+For the W-LIT scenes, `--assets DIR` defaults to `$VX_W_LIT_DIR`, the output adds a `w_lit`
+object (provenance, placement, voxel counts), and `--offset X,Y,Z` (each 0 or 0.5) voxelises
+with a placement offset (`voxelize::place_offset`; the fixtures use 0) to measure the
+placement's effect (record 0011, "Review").
 
 Prints JSON: `extent`; `chunks` by kind (empty, uniform, node); `bricks` by kind (in uniform
 chunks, node uniform, node full mixed, node partial); `payload_bytes` (B8P, ADR 0020 §3, without
@@ -259,10 +440,12 @@ granule padding) and `node_blob_bytes`; `raw_mode_bricks`; `distinct_materials_p
 histogram `[k, bricks]`, and report 01's buckets 1, 2, 3–4, 5–8 plus 9–16, 17–255, 256+);
 `nonempty_voxels` and `voxels_per_material`; `content_hash`; `timing` (generation, counting and
 hashing seconds, threads); `memory` (VmHWM peak RSS of the process, and RSS after the build);
-the four `views`; `build` (profile, target features and the x86-64 level they imply, ADR 0004's `target_cpu`; added in review); `git_commit` (`-dirty` with uncommitted changes); `date_utc`; `machine` (CPU,
-logical CPUs, load average at the end). `--surface` adds `VoxelWorld::stats()`'s surface-voxel
-count (slow). These are inputs to B-REP-1 and B-ID-1 (counts of the representation), **not
-benchmark results**; the timings are context for the run, measured on a shared machine.
+the four `views`; `build` (profile, target features and the x86-64 level they imply, ADR 0004's
+`target_cpu`; added in review); `git_commit` (`-dirty` with uncommitted changes); `date_utc`;
+`machine` (CPU, logical CPUs, load average at the end). `--surface` adds `VoxelWorld::stats()`'s
+surface-voxel count (slow). These are inputs to B-REP-1 and B-ID-1 (counts of the
+representation), **not benchmark results**; the timings are context for the run, measured on a
+shared machine.
 
 Recorded outputs (one process per fixture, `--workers` default 3, i.e. 4 threads; full JSON in
 `records/fixture_stats-<fixture>.json`; command
@@ -308,6 +491,20 @@ gap that explains is not measured.
   to direct sampling for windows 1, 2, 5, 18, 1000), stats (counts of a small world agree with
   `VoxelWorld::stats`), views (vfov, city views where the docs say), API (names, extents,
   regions outside refused, chunks outside the extent empty).
+* W-LIT unit tests: `sha256` (NIST vectors, incremental), `gltf` (hand-made files in
+  `tests/data/gltf/`: translation, matrix and TRS hierarchy, interleaved stride, u8/u16/u32 and
+  no indices; typed rejections; 1,200 random mutations never panic), `voxelize` (face, edge and
+  corner contact; 300 random triangles, degenerate and on-face ones included, against brute
+  force; 3,000 random face-plane triangles mark both layers; 200 cubes with faces in face
+  planes are watertight; the bit-parallel fill against a breadth-first fill on random grids and
+  on closed and open shells; a closed cube's interior; the memory budget: domains over it are
+  refused before allocating, the brick budget is exact to the byte, the bound covers the
+  retained allocations, the pinned scenes fit), `lit` (names, pins, the fetch script's pin list,
+  size-then-hash check, material-name and buffer checks).
+* `tests/w_lit.rs`: see [W-LIT](#w-lit-w-lit-fort-w-lit-cliff-w-lit-facade).
+* `tests/gltf_crosscheck.rs`: the glTF reader against `tools/m1/w-lit-oracle.py file` on the four
+  hand-made files, bit for bit (needs `python3`, else passes with a notice), and
+  `transforms.gltf` against its transforms written out.
 * integration tests (`tests/fixtures.rs`): `sub_box_goldens`, `determinism_and_seed`,
   `worker_count_independence`, `chunk_locality`, `w_tg_l_extends_w_tg`, `extents_of_built_worlds`,
   `city_buildings_have_report_03s_counts`, `view_goldens`.
@@ -423,7 +620,9 @@ GB" gives no derivation, so the gap cannot be attributed further here.
 
 ## Limitations
 
-* **W-LIT is not implemented** (out of scope of this crate).
+* **W-LIT has no interior scene** (no openly licensed one found; Sponza's licence is not open);
+  its three CC0 scenes are kits and a scan, not assembled buildings or terrain, and are geometry
+  only. Their assets are not in the repository (`tools/m1/fetch-w-lit.sh`).
 * **LOD 0 only**; no coarser LODs.
 * **Material ids are provisional** (`// STUB: provisional ids until the vx-material schema (M1
   gate 5)`): numbered as report 01's prototype; ids 15–18 unused and undefined.

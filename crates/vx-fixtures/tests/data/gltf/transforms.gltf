@@ -1,0 +1,30 @@
+{
+  "asset": {"version": "2.0", "generator": "vx-fixtures test data, written by hand"},
+  "scene": 1,
+  "scenes": [{"nodes": []}, {"nodes": [0]}],
+  "nodes": [
+    {"matrix": [0.8, 0.36, -0.48, 0, -0.6, 0.48, -0.64, 0, 0.1, 0.75, 0.55, 0, 3.5, -1.75, 0.3, 1],
+     "children": [1, 2]},
+    {"mesh": 0, "translation": [-3.25, 0.5, 7.1],
+     "rotation": [0.18257418583505536, 0.3651483716701107, 0.5477225575051661, 0.7302967433402214],
+     "scale": [1.5, 0.25, 2.0]},
+    {"scale": [-1, 1, 1], "children": [3]},
+    {"mesh": 0, "translation": [0.1, 0.2, 0.3], "rotation": [0, 0, 0.3826834323650898, 0.9238795325112867]}
+  ],
+  "meshes": [{"primitives": [
+    {"attributes": {"POSITION": 0}, "indices": 1, "material": 0},
+    {"attributes": {"POSITION": 2}, "material": 1}
+  ]}],
+  "materials": [{"name": "a"}, {"name": "b"}],
+  "accessors": [
+    {"bufferView": 0, "byteOffset": 4, "componentType": 5126, "count": 5, "type": "VEC3"},
+    {"bufferView": 1, "componentType": 5123, "count": 6, "type": "SCALAR"},
+    {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC3"}
+  ],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 80, "byteStride": 16},
+    {"buffer": 0, "byteOffset": 80, "byteLength": 12},
+    {"buffer": 0, "byteOffset": 92, "byteLength": 36}
+  ],
+  "buffers": [{"uri": "transforms.bin", "byteLength": 128}]
+}

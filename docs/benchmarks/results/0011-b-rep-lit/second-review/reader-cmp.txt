@@ -1,0 +1,3 @@
+W-LIT-FORT: reader-W-LIT-FORT.json of this run equals review/reader-W-LIT-FORT.json (cmp exit 0)
+W-LIT-CLIFF: reader-W-LIT-CLIFF.json of this run equals review/reader-W-LIT-CLIFF.json (cmp exit 0)
+W-LIT-FACADE: reader-W-LIT-FACADE.json of this run equals review/reader-W-LIT-FACADE.json (cmp exit 0)

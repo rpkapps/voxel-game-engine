@@ -1,0 +1,12 @@
+W-LIT-FORT offset 0 start 13:41:40 load 5.42
+W-LIT-FORT offset 0 end 13:41:55 load 5.33 exit 0
+W-LIT-FORT offset 0.5 start 13:41:55 load 5.33
+W-LIT-FORT offset 0.5 end 13:42:08 load 5.43 exit 0
+W-LIT-CLIFF offset 0 start 13:42:08 load 5.43
+W-LIT-CLIFF offset 0 end 13:42:22 load 5.47 exit 0
+W-LIT-CLIFF offset 0.5 start 13:42:22 load 5.47
+W-LIT-CLIFF offset 0.5 end 13:42:36 load 5.33 exit 0
+W-LIT-FACADE offset 0 start 13:42:36 load 5.33
+W-LIT-FACADE offset 0 end 13:42:40 load 5.38 exit 0
+W-LIT-FACADE offset 0.5 start 13:42:40 load 5.38
+W-LIT-FACADE offset 0.5 end 13:42:44 load 5.43 exit 0

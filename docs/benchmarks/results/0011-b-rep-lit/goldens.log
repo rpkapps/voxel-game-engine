@@ -1,0 +1,19 @@
+   Compiling vx-fixtures v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/crates/vx-fixtures)
+    Finished `release` profile [optimized] target(s) in 33.88s
+     Running tests/w_lit.rs (target/release/deps/w_lit-f1a6cc724f0c6b93)
+
+running 4 tests
+test w_lit_cliff ... W-LIT-CLIFF: 24.7 s, VmHWM Some(465371136) bytes, domain [3475, 444, 974], shell 5813640, interior 30, hash 0xa2a5d495ac263976, node chunks 1304, bricks 88888, partial 88888
+ok
+test w_lit_damaged_files_are_typed_errors ... W-LIT-FORT: damaged files: typed errors in every targeted case; random damage 145 ok, 155 errors
+W-LIT-CLIFF: damaged files: typed errors in every targeted case; random damage 91 ok, 209 errors
+W-LIT-FACADE: damaged files: typed errors in every targeted case; random damage 111 ok, 189 errors
+ok
+test w_lit_facade ... W-LIT-FACADE: 5.8 s, VmHWM Some(465371136) bytes, domain [2066, 684, 271], shell 1907949, interior 88246, hash 0xbbd002e55269afe9, node chunks 553, bricks 23478, partial 23450
+ok
+test w_lit_fort ... W-LIT-FORT: 33.6 s, VmHWM Some(746287104) bytes, domain [1710, 551, 2859], shell 10442238, interior 27850890, hash 0x24c9c5697c1cab3f, node chunks 2200, bricks 191851, partial 152735
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 98.66s
+
+goldens exit 0

@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Tables of the M1 stage C records (B-0007, B-0008, B-0009) from the harness's raw JSON.
+"""Tables of the M1 stage C records (B-0007, B-0008, B-0009, B-0011) from the harness's raw JSON.
 
 Usage: tools/m1/stage-c-tables.py RESULTS_DIR SECTION
 
-RESULTS_DIR holds one directory per fixture (W-TG, W-RUB-M1, W-CITY, W-TG-L), each written by
-`tools/m1/stage-c.sh` (example `m1_stage_c` of vx-raycast), plus `icount.json`.
+RESULTS_DIR holds one directory per fixture (W-TG, W-RUB-M1, W-CITY, W-TG-L, and the W-LIT scenes
+W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE), each written by `tools/m1/stage-c.sh` (example
+`m1_stage_c` of vx-raycast), plus `icount.json`. Records a run did not write (`--only`) are
+skipped in `env`.
 SECTION is one of: env, gate2, adversarial, oracle, aadf-primary, aadf-sun, aadf-pooled,
-aadf-adversarial, aadf-reference, ds5, icount, rep, rep-materials, window, fmt, fmt-delta, fmt-storage, id.
+aadf-adversarial, aadf-reference, ds5, icount, rep, rep-materials, window, fmt, fmt-delta, fmt-storage, id,
+lit (W-LIT provenance, voxelisation, hidden bricks, the judged Table A ratio read both ways,
+palette histogram, occupied columns).
 
 Prints Markdown tables to stdout. Standard library only; reads the JSON and does arithmetic on
 the recorded counters (ratios, sums); every number it prints comes from the raw files.
@@ -16,7 +20,7 @@ import json
 import os
 import sys
 
-FIXTURES = ["W-TG", "W-RUB-M1", "W-CITY", "W-TG-L"]
+FIXTURES = ["W-TG", "W-RUB-M1", "W-CITY", "W-TG-L", "W-LIT-FORT", "W-LIT-CLIFF", "W-LIT-FACADE"]
 MODES = ["V", "T1", "B", "C", "A"]
 
 
@@ -64,6 +68,8 @@ def env(root):
              "b_fmt_1", "b_id_1", "b_aadf_1_ds5_repair"]
     for fx in fixtures(root):
         for n in names:
+            if not os.path.isfile(os.path.join(root, fx, n + ".json")):
+                continue
             d = load(root, fx, n)
             e, t = d["env"], d["timing"]
             status = "context" if t["status"].startswith("context") else "not measured"
@@ -438,6 +444,75 @@ def ids(root):
              d["verdicts"]["verdict"]])
 
 
+def lit(root):
+    scenes = [fx for fx in fixtures(root) if fx.startswith("W-LIT-")]
+    header(["scene", "asset (authors)", "file", "bytes", "SHA-256 (checked at load)"])
+    for fx in scenes:
+        w = load(root, fx, "world")["world"]["w_lit"]
+        for f in w["files_sha256_checked_at_load"]:
+            row([fx, f"`{w['asset']}` ({w['authors']})", f"`{f['name']}`", i(f["bytes"]), f"`{f['sha256']}`"])
+    print()
+    header(["scene", "glTF material", "fixture material", "interior material"])
+    for fx in scenes:
+        w = load(root, fx, "world")["world"]["w_lit"]
+        for m in w["materials"]:
+            row([fx, f"{m['gltf_index']} `{m['gltf_name']}`", f"{m['material']} {m['material_name']}",
+                 w["interior_material"]])
+    print()
+    header(["scene", "triangles", "bounds (m)", "shift (voxels)", "domain (voxels)", "shell voxels",
+            "interior voxels", "occupied voxels"])
+    for fx in scenes:
+        w = load(root, fx, "world")["world"]["w_lit"]
+        size = [hi - lo for lo, hi in zip(w["bounds_min_m"], w["bounds_max_m"])]
+        row([fx, i(w["triangles"]), " x ".join(f2(x) for x in size), ", ".join(str(int(x)) for x in w["shift_voxels"]),
+             " x ".join(i(x) for x in w["domain_voxels"]), i(w["shell_voxels"]), i(w["interior_voxels"]),
+             i(w["occupied_voxels"])])
+    print()
+    header(["scene", "surface voxels", "non-empty bricks", "hidden bricks (share)", "payload bricks",
+            "T B / surface voxel", "R B / surface voxel", "columns: extent / domain / occupied",
+            "T B / column: extent / domain / occupied", "R B / column: extent / domain / occupied"])
+    for fx in scenes:
+        c = load(root, fx, "b_rep_1")["counters"]
+        w = load(root, fx, "world")["world"]["w_lit"]
+        o = c["occupied_columns"]
+        t, r = c["bytes_t_table_a_style"], c["bytes_r_resident"]
+        cols = [c["columns"], w["domain_columns"], o["columns_occupied"]]
+        row([fx, i(c["surface_voxels"]), i(c["nonempty_bricks"]),
+             f"{i(c['hidden_bricks'])} ({f3(c['hidden_brick_share'])})",
+             i(c["payload_bricks_full_mixed"] + c["payload_bricks_partial"]),
+             f3(c["t_bytes_per_surface_voxel"]), f3(c["r_bytes_per_surface_voxel"]),
+             " / ".join(i(x) for x in cols), " / ".join(f2(t / x) for x in cols),
+             " / ".join(f2(r / x) for x in cols)])
+    print()
+    # The judged quantity (B-0009 and c-skep M2): T bytes per surface voxel against the scene's
+    # Table A row, read both ways ("differ by more than 1.5x"), with the shape counters that set it.
+    buildings = {load(root, fx, "b_rep_1")["counters"]["table_a_context"][1]["table_a_b_per_surf"]
+                 for fx in scenes}
+    assert len(buildings) == 1 and all(
+        load(root, fx, "b_rep_1")["counters"]["table_a_context"][1]["scene"] == "buildings" for fx in scenes)
+    (b_buildings,) = buildings
+    header(["scene", "Table A scene (B/surf)", "T B/surf", "ratio", "within 1.5x both ways",
+            f"ratio to buildings ({b_buildings})", "surface voxels / non-empty brick",
+            "surface voxels / occupied column", "mean payload B / payload brick"])
+    for fx in scenes:
+        d = load(root, fx, "b_rep_1")
+        c, v = d["counters"], d["verdicts"]["table_a_1_5x"]["detail"]
+        ratio = c["t_bytes_per_surface_voxel"] / v["table_a_b_per_surf"]
+        row([fx, f"{v['scene']} ({v['table_a_b_per_surf']})", f3(c["t_bytes_per_surface_voxel"]), f3(ratio),
+             str(1 / 1.5 <= ratio <= 1.5).lower(), f3(c["t_bytes_per_surface_voxel"] / b_buildings),
+             f2(c["surface_voxels"] / c["nonempty_bricks"]),
+             f2(c["surface_voxels"] / c["occupied_columns"]["columns_occupied"]),
+             f2(c["mean_payload_bytes_per_payload_brick"])])
+    print()
+    hist = sorted({int(k) for fx in scenes
+                   for k in load(root, fx, "b_rep_1")["counters"]["palette_histogram_payload_bricks"]})
+    header(["scene", "payload bricks by distinct materials"] + [str(k) for k in hist])
+    for fx in scenes:
+        h = load(root, fx, "b_rep_1")["counters"]["palette_histogram_payload_bricks"]
+        tot = sum(h.values())
+        row([fx, i(tot)] + [f"{i(h.get(str(k), 0))} ({f3(h.get(str(k), 0) / tot)})" for k in hist])
+
+
 SECTIONS = {
     "env": env,
     "gate2": gate2,
@@ -457,6 +532,7 @@ SECTIONS = {
     "fmt-delta": fmt_delta,
     "fmt-storage": fmt_storage,
     "id": ids,
+    "lit": lit,
 }
 
 

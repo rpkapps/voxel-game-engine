@@ -9,6 +9,8 @@
 //! comment above `ground_flat`): 1–3 stone strata, 4 dirt, 5 turf, 6 pebble, 7/8 grass,
 //! 9 flower, 10 brick, 11 mortar, 12 concrete, 13 wood, 14 glass, 19 paving, 20 steel. Its ids 15
 //! (roof tile), 16 (bark) and 17/18 (leaves) are not used by any fixture and are not defined.
+//! [`PLASTER`] (21) is this crate's addition for the W-LIT scenes' plaster materials
+//! (`crate::lit`); no generated fixture uses it.
 //!
 //! # Rules (and their source)
 //!
@@ -68,11 +70,13 @@ pub const GLASS: MaterialId = 14;
 pub const PAVING: MaterialId = 19;
 /// Steel (rubble: rebar).
 pub const STEEL: MaterialId = 20;
+/// Plaster (W-LIT scenes only, `crate::lit`).
+pub const PLASTER: MaterialId = 21;
 
 /// Every material id a fixture can produce, ascending.
-pub const ALL: [MaterialId; 16] = [
+pub const ALL: [MaterialId; 17] = [
     STONE_A, STONE_B, STONE_C, DIRT, TURF, PEBBLE, GRASS_A, GRASS_B, FLOWER, BRICK, MORTAR, CONCRETE, WOOD,
-    GLASS, PAVING, STEEL,
+    GLASS, PAVING, STEEL, PLASTER,
 ];
 
 /// The name of a provisional material id (`"?"` for an unknown id).
@@ -95,6 +99,7 @@ pub fn name(m: MaterialId) -> &'static str {
         GLASS => "glass",
         PAVING => "paving",
         STEEL => "steel",
+        PLASTER => "plaster",
         _ => "?",
     }
 }

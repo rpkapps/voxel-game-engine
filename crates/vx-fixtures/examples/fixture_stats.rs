@@ -4,8 +4,16 @@
 //! ```text
 //! cargo run --release -p vx-fixtures --example fixture_stats -- <W-TG|W-RUB-M1|W-CITY|W-TG-L>
 //!     [--seed N] [--workers N] [--surface] [--compact]
+//! cargo run --release -p vx-fixtures --example fixture_stats -- <W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE>
+//!     [--assets DIR] [--offset X,Y,Z] [--workers N] [--surface] [--compact]
 //! ```
 //!
+//! * `--assets DIR`: the W-LIT asset directory (`tools/m1/fetch-w-lit.sh DIR`); default
+//!   `$VX_W_LIT_DIR`. The W-LIT scenes have no seed; their output adds a `w_lit` object (files,
+//!   SHA-256, material table, placement, shell and interior voxel counts).
+//! * `--offset X,Y,Z` (W-LIT only): the placement offset in voxels per axis, each 0 or 0.5
+//!   (`vx_fixtures::voxelize::place_offset`; default 0, the fixtures' placement), to measure the
+//!   placement's effect (record 0011). Printed as `w_lit.placement_offset_voxels`.
 //! * `--workers N`: job-system worker threads besides the calling thread (default: available
 //!   parallelism − 1). The content never depends on it.
 //! * `--surface`: also run `VoxelWorld::stats()` for the surface-voxel count (slow: visits every
@@ -18,6 +26,7 @@
 use std::process::{Command, ExitCode};
 use std::time::Instant;
 
+use vx_fixtures::lit::{LitFixture, LitScene};
 use vx_fixtures::stats::{WorldCounts, current_rss_bytes, peak_rss_bytes};
 use vx_fixtures::{Fixture, FixtureId};
 use vx_jobs::JobSystem;
@@ -25,7 +34,9 @@ use vx_json::{Map, Value};
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage: fixture_stats <W-TG|W-RUB-M1|W-CITY|W-TG-L> [--seed N] [--workers N] [--surface] [--compact]"
+        "usage: fixture_stats <W-TG|W-RUB-M1|W-CITY|W-TG-L> [--seed N] [--workers N] [--surface] [--compact]\n       \
+         fixture_stats <W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE> [--assets DIR] [--offset X,Y,Z] [--workers N] \
+         [--surface] [--compact]"
     );
     ExitCode::from(2)
 }
@@ -36,6 +47,8 @@ fn main() -> ExitCode {
     let mut seed = vx_fixtures::CANONICAL_SEED;
     let mut workers = std::thread::available_parallelism().map(|n| n.get().saturating_sub(1)).unwrap_or(0);
     let (mut surface, mut compact) = (false, false);
+    let mut assets: Option<std::path::PathBuf> = None;
+    let mut offset = [0.0f64; 3];
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -50,6 +63,20 @@ fn main() -> ExitCode {
                 }
                 i += 1;
             }
+            "--assets" => {
+                let Some(v) = args.get(i + 1) else { return usage() };
+                assets = Some(v.into());
+                i += 1;
+            }
+            "--offset" => {
+                let parsed: Option<Vec<f64>> =
+                    args.get(i + 1).and_then(|v| v.split(',').map(|x| x.parse::<f64>().ok()).collect());
+                match parsed.as_deref() {
+                    Some(&[x, y, z]) if [x, y, z].iter().all(|&o| o == 0.0 || o == 0.5) => offset = [x, y, z],
+                    _ => return usage(),
+                }
+                i += 1;
+            }
             "--surface" => surface = true,
             "--compact" => compact = true,
             s if name.is_none() && !s.starts_with("--") => name = Some(s.to_string()),
@@ -57,14 +84,39 @@ fn main() -> ExitCode {
         }
         i += 1;
     }
-    let Some(id) = name.as_deref().and_then(FixtureId::from_name) else {
-        return usage();
-    };
-    let fixture = Fixture::new(id, seed);
+    let Some(name) = name else { return usage() };
     let jobs = JobSystem::new(workers);
+    let (fixture, lit) = match (FixtureId::from_name(&name), LitScene::from_name(&name)) {
+        (Some(_), _) if offset != [0.0; 3] => return usage(),
+        (Some(id), _) => (Some(Fixture::new(id, seed)), None),
+        (None, Some(scene)) => {
+            let dir = match assets.map(Ok).unwrap_or_else(vx_fixtures::lit::asset_dir_from_env) {
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("fixture_stats: {e}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let t = Instant::now();
+            let options = vx_fixtures::voxelize::BuildOptions { offset, ..Default::default() };
+            match LitFixture::load_with(scene, &dir, options) {
+                Ok(f) => (None, Some((f, t.elapsed().as_secs_f64(), current_rss_bytes()))),
+                Err(e) => {
+                    eprintln!("fixture_stats: {scene}: {e}");
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+        (None, None) => return usage(),
+    };
 
     let t = Instant::now();
-    let world = match fixture.build(&jobs) {
+    let built = match (&fixture, &lit) {
+        (Some(f), _) => f.build(&jobs),
+        (None, Some((f, _, _))) => f.build(&jobs),
+        (None, None) => unreachable!("one of the two is set"),
+    };
+    let world = match built {
         Ok(w) => w,
         Err(e) => {
             eprintln!("fixture_stats: {e}");
@@ -101,8 +153,10 @@ fn main() -> ExitCode {
     extent.insert("chunks", Value::from(e.chunk_count() as u64));
 
     let mut o = Map::new();
-    o.insert("fixture", Value::from(id.name()));
-    o.insert("seed", Value::from(seed));
+    o.insert("fixture", Value::from(name.to_ascii_uppercase()));
+    if fixture.is_some() {
+        o.insert("seed", Value::from(seed));
+    }
     o.insert("extent", Value::Object(extent));
     if let Value::Object(m) = counts.to_json() {
         for (k, v) in m.iter() {
@@ -111,6 +165,9 @@ fn main() -> ExitCode {
     }
     o.insert("content_hash", Value::from(format!("{hash:016x}")));
     let mut timing = Map::new();
+    if let Some((_, voxelise_s, _)) = &lit {
+        timing.insert("load_and_voxelise_s", Value::from(round3(*voxelise_s)));
+    }
     timing.insert("generation_s", Value::from(round3(generation_s)));
     timing.insert("counts_s", Value::from(round3(counts_s)));
     timing.insert("content_hash_s", Value::from(round3(hash_s)));
@@ -123,9 +180,17 @@ fn main() -> ExitCode {
     }
     let mut mem = Map::new();
     mem.insert("peak_rss_bytes_vmhwm", opt_u64(peak_rss_bytes()));
+    if let Some((_, _, rss)) = &lit {
+        mem.insert("rss_after_voxelise_bytes", opt_u64(*rss));
+    }
     mem.insert("rss_after_build_bytes", opt_u64(rss_after_build));
     o.insert("memory", Value::Object(mem));
-    o.insert("views", Value::Array(fixture.views().iter().map(view_json).collect()));
+    if let Some(f) = &fixture {
+        o.insert("views", Value::Array(f.views().iter().map(view_json).collect()));
+    }
+    if let Some((f, _, _)) = &lit {
+        o.insert("w_lit", lit_json(f));
+    }
     o.insert("build", vx_fixtures::stats::build_info());
     o.insert("git_commit", Value::from(git_commit()));
     o.insert("date_utc", Value::from(date_utc()));
@@ -143,6 +208,49 @@ fn round3(x: f64) -> f64 {
 
 fn opt_u64(v: Option<u64>) -> Value {
     v.map(Value::from).unwrap_or_else(|| Value::from("not measured"))
+}
+
+/// The W-LIT scene's provenance and voxelisation (counts, not timings).
+fn lit_json(f: &LitFixture) -> Value {
+    let scene = f.scene().expect("loaded from the pinned files");
+    let spec = scene.spec();
+    let mut m = Map::new();
+    m.insert("asset", Value::from(spec.asset));
+    m.insert("authors", Value::from(spec.authors));
+    m.insert("source", Value::from("Poly Haven (polyhaven.com), glTF 1k, geometry only"));
+    let files = [spec.gltf, spec.bin].map(|a| {
+        let mut o = Map::new();
+        o.insert("name", Value::from(a.name));
+        o.insert("url", Value::from(LitScene::url(&a)));
+        o.insert("bytes", Value::from(a.bytes));
+        o.insert("sha256", Value::from(a.sha256));
+        Value::Object(o)
+    });
+    m.insert("files", Value::Array(files.into_iter().collect()));
+    m.insert("triangles", Value::from(f.triangles() as u64));
+    let table = spec.materials.iter().enumerate().map(|(i, (gltf, id))| {
+        let mut o = Map::new();
+        o.insert("gltf_index", Value::from(i as u64));
+        o.insert("gltf_name", Value::from(*gltf));
+        o.insert("material", Value::from(*id as u64));
+        o.insert("material_name", Value::from(vx_fixtures::materials::name(*id)));
+        Value::Object(o)
+    });
+    m.insert("materials", Value::Array(table.collect()));
+    let v = f.voxels();
+    m.insert("interior_material", Value::from(v.interior() as u64));
+    let p = v.placement();
+    let arr = |a: [f64; 3]| Value::Array(a.iter().map(|&x| Value::from(x)).collect());
+    m.insert("placement_offset_voxels", arr(f.placement_offset()));
+    m.insert("shift_voxels", arr(p.shift));
+    m.insert("domain_voxels", Value::Array(p.domain.iter().map(|&d| Value::from(d as u64)).collect()));
+    m.insert("bounds_min_m", arr(p.bounds_m[0]));
+    m.insert("bounds_max_m", arr(p.bounds_m[1]));
+    m.insert("shell_voxels", Value::from(v.shell_voxels()));
+    m.insert("interior_voxels", Value::from(v.interior_voxels()));
+    m.insert("occupied_voxels", Value::from(v.occupied_voxels()));
+    m.insert("shell_bricks_domain_grid", Value::from(v.shell_bricks() as u64));
+    Value::Object(m)
 }
 
 fn view_json(v: &vx_fixtures::views::View) -> Value {

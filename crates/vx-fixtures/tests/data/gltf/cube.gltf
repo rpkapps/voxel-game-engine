@@ -1,0 +1,27 @@
+{
+  "asset": {"version": "2.0", "generator": "vx-fixtures test data, written by hand"},
+  "scene": 0,
+  "scenes": [{"nodes": [0, 2]}],
+  "nodes": [
+    {"matrix": [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 10, 0, 0, 1], "children": [1]},
+    {"mesh": 0, "translation": [0, 1, 0], "rotation": [0, 0.7071067811865476, 0, 0.7071067811865476]},
+    {"mesh": 0}
+  ],
+  "meshes": [{"primitives": [
+    {"attributes": {"POSITION": 0, "NORMAL": 3}, "indices": 1, "material": 0},
+    {"attributes": {"POSITION": 0, "NORMAL": 3}, "indices": 2, "material": 1}
+  ]}],
+  "materials": [{"name": "side"}, {"name": "cap"}],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 1]},
+    {"bufferView": 1, "componentType": 5123, "count": 24, "type": "SCALAR"},
+    {"bufferView": 2, "componentType": 5125, "count": 12, "type": "SCALAR"},
+    {"bufferView": 0, "byteOffset": 12, "componentType": 5126, "count": 8, "type": "VEC3"}
+  ],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 192, "byteStride": 24},
+    {"buffer": 0, "byteOffset": 192, "byteLength": 48},
+    {"buffer": 0, "byteOffset": 240, "byteLength": 48}
+  ],
+  "buffers": [{"uri": "cube.bin", "byteLength": 288}]
+}

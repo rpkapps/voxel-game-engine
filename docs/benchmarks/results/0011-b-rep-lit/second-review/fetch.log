@@ -1,0 +1,7 @@
+fetch-w-lit: modular_fort_01/modular_fort_01_1k.gltf present, SHA-256 matches
+fetch-w-lit: modular_fort_01/modular_fort_01.bin present, SHA-256 matches
+fetch-w-lit: coastal_cliff_04/coastal_cliff_04_1k.gltf present, SHA-256 matches
+fetch-w-lit: coastal_cliff_04/coastal_cliff_04.bin present, SHA-256 matches
+fetch-w-lit: modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf present, SHA-256 matches
+fetch-w-lit: modular_urban_apartments_facade/modular_urban_apartments_facade.bin present, SHA-256 matches
+fetch exit 0
