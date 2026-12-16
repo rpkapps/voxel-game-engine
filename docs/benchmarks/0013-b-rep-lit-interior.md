@@ -736,6 +736,11 @@ Bistro at 0.625 m per scene unit (RV1); CC BY URI (RV6)"):
   before any voxelisation at 0.625 m. A dry run of the Bistro from the uncommitted tree
   (17:32–17:34) gave the goldens' values and is not filed. Stage C, the independent checks, the
   oracle self-test and the goldens then ran from `54e535b` (Date; Table 7; Table 8).
+- **Gates** on commit `5ea0a71` (clean tree; the commit after it adds only this bullet),
+  18:10:13–18:17:13 UTC (1-minute load 1.20 at the start, 5.93 at the end: context): `cargo fmt
+  --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo check
+  --workspace --all-targets --target x86_64-pc-windows-gnu` pass; `cargo test --workspace`:
+  1,028 passed, 0 failed, 29 ignored (`CARGO_BUILD_JOBS=2`).
 - **Kept as context:** the first filing's records, logs and checks, moved unchanged to
   `first-filing-40-per-unit/` (its `README.txt`); `fetch/`, `mutations.json`,
   `mutations-rerun.json`, `decisions-before-voxelisation.txt` and `independent-review/` stay at
