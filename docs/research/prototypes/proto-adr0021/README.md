@@ -11,13 +11,11 @@ record, byte ownership, retention and coalescing).
 - **Kept as run.** The files are byte-identical to the ones that produced the recorded outputs;
   their sha256 values match ADR 0021's Verification section. Check them with
   `sha256sum -c SHA256SUMS` in this directory.
-- **Known wording error, kept as run.** In `epoch_model.py` (revision 4) the `AudioWorker`
-  docstring says "an empty or a draining ring never causes a drop", and one assertion message
-  says "a draining ring: no record is dropped". ADR 0021 §7.5 states the rule: an empty ring, or
-  one with free space, never causes a drop. Case (e) of `full_run.txt` drops 585 records from a
-  ring that the real-time thread drains at up to 2 records per tick. The next model revision,
-  which needs a full re-run and new sha256 values anyway, corrects both texts; editing them now
-  would invalidate the recorded values.
+- **Wording error, corrected in revision 5.** In revision 4's file (`history/rev4/`) the
+  `AudioWorker` docstring says "an empty or a draining ring never causes a drop", and one
+  assertion message says "a draining ring: no record is dropped". ADR 0021 §7.5 states the rule:
+  an empty ring, or one with free space, never causes a drop. Revision 5 corrects both texts;
+  revision 4's file is kept as run.
 - **Origin.** Written for ADR 0021 in a session scratchpad on 2026-12-16 and committed with it.
   Unlike the other directories here, it is not a copy of a research report's prototype.
   `aadf_entries.py` and `representation_records.py` were written by ADR 0021's lifecycle review
@@ -30,7 +28,7 @@ record, byte ownership, retention and coalescing).
 
 | File | sha256 | Content |
 |---|---|---|
-| `epoch_model.py` | `7603eb200bf2bc65c6bacef79b2d6bc0fdc4ecd70e60c78ee63e4c6e1b08f1c1` | the model, revision 4 (the ADR's revision 4); Python standard library only |
+| `epoch_model.py` | `e2bcc14a60ddd36b542cf4b91d1eaf7d327f9f155ff65c76881eebb435fc9fdd` | the model, revision 5 (the ADR's revision 7); Python standard library only |
 | `full_run.txt` | see `SHA256SUMS` | its full run |
 | `sizes.rs` | `de524746dda24c79f5ae167de68b7983961850b3315bd5f21bbffeefd0417371` | `size_of` of ADR 0021 §2's record types, `std` only |
 | `sizes_out.txt` | see `SHA256SUMS` | its output |
@@ -40,6 +38,8 @@ record, byte ownership, retention and coalescing).
 | `aadf_entries_out.txt` | see `SHA256SUMS` | its output |
 | `representation_records.py` | `bd9e3ba0a9a7ea8b0a5d89b661ed848bbdd60f5e921e5f9d36e1e5749a1607a4` | `kept` `REPRESENTATION` records of a tunnel through Uniform ground |
 | `representation_out.txt` | see `SHA256SUMS` | its output |
+| `history/rev4/epoch_model.py` | `7603eb200bf2bc65c6bacef79b2d6bc0fdc4ecd70e60c78ee63e4c6e1b08f1c1` | the model, revision 4 (the ADR's revisions 4–6) |
+| `history/rev4/full_run.txt` | see `SHA256SUMS` | its full run |
 | `history/rev3/epoch_model.py` | `faed66425fd03aa0467f66b9532492da06c79c7ef2aa5418c9500e3fb2ad588b` | the model, revision 3 |
 | `history/rev3/full_run.txt` | see `SHA256SUMS` | its full run |
 | `history/rev2/epoch_model.py` | `b237d301e8d6cc1b10e09314a5c863e3f943b197a9e7b989c496d8f5c9714697` | the model, revision 2 |
@@ -52,8 +52,8 @@ record, byte ownership, retention and coalescing).
 ## Commands, expected outputs and where ADR 0021 cites them
 
 Run every command in this directory. These wrappers (bash) reproduce the layout of the recorded
-files: the `uptime`, `date` and `time` lines around the output. Revision 4's `full_run.txt` was
-written with the last one.
+files: the `uptime`, `date` and `time` lines around the output. Revision 5's `full_run.txt` was
+written with the last one (into a scratch file, then copied here), as revision 4's was.
 
 ```
 (uptime; rustc --edition 2021 -O -C target-cpu=x86-64-v3 lockhold.rs -o lockhold && for i in 1 2 3 4; do ./lockhold; done; uptime) > lockhold_out.txt 2>&1
@@ -127,7 +127,7 @@ speeds"), §4 item 6, §6 rule 3 (where the bytes bind at ≈ 16–17 epochs) an
 ### 5. The model: `epoch_model.py`
 
 ```
-python3 -I epoch_model.py            # full run: 6 min 49 s here
+python3 -I epoch_model.py            # full run: 9 min 43 s here, under load
 python3 -I epoch_model.py --quick    # shorter runs
 ```
 
@@ -154,9 +154,12 @@ ADR 0021 cites the model in Options (Q1, Q4, Q9–Q14), §6 rule 3, §8.2 and Ve
 | Generation wrap; Q12 | `generation modulus 4: …` |
 | Minimum window (Q9, §6 rule 3), table and control | `minimum window sweep …` and the 16 lines after it |
 | Stop, pause, V13 and images (Q10) | `stop: …`, `pause: …`, `V13: …`, `image rules (a)-(c): …`, `image rules (d): …` |
+| Q17 and §6 rule 5's queue-eviction case (revision 7): I(101) dropped with its continuation, the flag set again, I(166) built by the same `finish_tick`; revision 4's put as the control | `image rules (e): …`, `image rules (e) control: …` |
+| Q15 and §3's frame (revision 7): 60 real epochs round-trip; 9 reserved-part and 251 trailing-byte streams rejected; skipping changes the stream and the digest | `later parts (revision 7): …` |
+| Q16 and §8.5's preconditions (revision 7): 12 directed transitions, 8 refused, 3 admitted with P1 and P3, the implied-id case; revision 4's consumer as the control | `representation preconditions (revision 7): …` |
 | Images while no tick runs (Q13), the start before tick 1 included (§6 rule 5) | `image while no tick runs [<case>]: …` |
 | Audio horizon (Q14), table | `audio horizon (a)` … `audio horizon (e)` |
-| Run time 6 min 49 s (5 min 23 s user), load average ≈ 7.1–10.3 | the `real` and `user` lines and the `uptime` lines |
+| Run time 9 min 43 s (7 min 3 s user), load average ≈ 10.0–15.9 | the `real` and `user` lines and the `uptime` lines |
 
 Figures from the earlier model revisions:
 
@@ -164,6 +167,7 @@ Figures from the earlier model revisions:
 |---|---|
 | Ring of 14 with late jobs, "revision 2's worker: 114 holds, no drop, 1 resync" | `history/rev2/full_run.txt`, block `[ring of 14 records (2 x the most events in one tick)]`: `audio=1`, `0 dropped at a full ring`, `ring waits …: 114` |
 | Ring of 3 with late jobs, "revision 2's worker: 12 resyncs and 932 events lost" | `history/rev2/full_run.txt`, block `[ring of 3 records (fewer than the most events in one tick)]`: `audio=12`, `932 lost` |
+| "Revision 4's file took 6 min 49 s" | `history/rev4/full_run.txt`, `real 6m48.859s` |
 | "Revision 3's file took 5 min 36 s" | `history/rev3/full_run.txt`, `real 5m36.330s` |
 | "Revision 2's file took 9 min 9 s" | `history/rev2/full_run.txt`, `real 9m9.320s` |
 | "revision 1's 2 min 7 s" | `history/rev1/full_run.txt`, `real 2m7.332s` |
@@ -171,7 +175,16 @@ Figures from the earlier model revisions:
 The earlier revisions run the same way:
 
 ```
+python3 -I history/rev4/epoch_model.py
 python3 -I history/rev3/epoch_model.py
 python3 -I history/rev2/epoch_model.py
 python3 -I history/rev1/epoch_model.py
 ```
+
+**Revision 5's run against revision 4's** (checked with `diff` after removing the elapsed times
+the model prints): every line of revision 4's `full_run.txt` is in revision 5's, unchanged, apart
+from the `uptime`, `date` and `time` lines; revision 5 adds four lines (`image rules (e)`, its
+control, `later parts (revision 7)` and `representation preconditions (revision 7)`). The exhaustive
+and two-key counts are therefore unchanged by the anchor brick, and every reference-run counter
+is unchanged by the part frames (the determinism checks compare per-tick digests within one run,
+so the new frames change no check).

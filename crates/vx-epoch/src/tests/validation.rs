@@ -158,6 +158,45 @@ fn v9_vr6_distinct_ids() {
     assert_eq!(rules(&ok), (None, None));
 }
 
+/// V9, VR6 (revision 7, review note N1): in an image, the implied ids `base..base + 512` of the
+/// Uniform entries are pairwise disjoint and contain no changed id. Before revision 7 such an
+/// image passed validation and the decoder, and only the reference consumer refused it.
+#[test]
+fn v9_vr6_implied_ids_of_an_image() {
+    let uniform = |x: i32, base: u32| {
+        (ChunkKey::lod0(x, 0, 0), LogicalEntry::Uniform { material: 2, base: BrickId(base) })
+    };
+    // Two Uniform chunks with disjoint blocks next to a Node chunk with brick id 11.
+    let mut i = image();
+    i.voxel.entries.push(uniform(1, 1024));
+    i.voxel.entries.push(uniform(2, 1536));
+    assert_eq!(i.validate_without_extent().err().map(|v| v.rule), None);
+    // Overlapping blocks (by one id, either order).
+    let mut e = i.clone();
+    e.voxel.entries[2].1 = LogicalEntry::Uniform { material: 2, base: BrickId(1535) };
+    assert_eq!(e.validate_without_extent().err().map(|v| v.rule), Some(Rule::Vr6));
+    e.voxel.entries[1].1 = LogicalEntry::Uniform { material: 2, base: BrickId(1536 + 511) };
+    e.voxel.entries[2].1 = LogicalEntry::Uniform { material: 2, base: BrickId(1536) };
+    assert_eq!(e.validate_without_extent().err().map(|v| v.rule), Some(Rule::Vr6));
+    // A changed id at the first and the last id of a block, inside it, and just outside it.
+    let cases = [
+        (11, 11, Some(Rule::Vr6)),
+        (11, 0, Some(Rule::Vr6)),
+        (11, 12, None),
+        (600, 89, Some(Rule::Vr6)),
+        (600, 88, None),
+    ];
+    for (id, base, rule) in cases {
+        let mut e = image();
+        e.voxel.changed[0].id = BrickId(id);
+        e.voxel.entries.push(uniform(1, base));
+        assert_eq!(e.validate_without_extent().err().map(|v| v.rule), rule, "id {id}, base {base}");
+    }
+    // A transition carries no Uniform entry (VR10), so the rule is about images only; the extent
+    // check is VR10's, so the extent-free result is the point here.
+    assert_eq!(rules(&image()), (None, None));
+}
+
 /// V9, VR7: no id is u32::MAX; payloads canonical and covering the arena; no material 0; a
 /// Uniform entry's id block does not contain u32::MAX.
 #[test]
@@ -220,8 +259,10 @@ fn v9_vr9_shapes() {
     breaks(&i, Rule::Vr9, |e| e.voxel.kept = vec![kp(k(2), 1, 1, None)]);
     breaks(&i, Rule::Vr9, |e| e.voxel.changed[0] = ch(k(1), 11, false, 1));
     breaks(&i, Rule::Vr9, |e| e.voxel.entries[0].1 = LogicalEntry::Empty { aadf: [0; 6] });
+    // A brick in a Uniform chunk (base 512: the implied ids 512..1024 do not contain the brick's
+    // id 11, so VR6 of revision 7 does not fire first).
     breaks(&i, Rule::Vr9, |e| {
-        e.voxel.entries[0].1 = LogicalEntry::Uniform { material: 1, base: BrickId(0) };
+        e.voxel.entries[0].1 = LogicalEntry::Uniform { material: 1, base: BrickId(512) };
     });
     breaks(&i, Rule::Vr9, |e| e.voxel.changed[0].key = BrickKey::lod0(8, 0, 0)); // chunk absent
     breaks_with_extent_only(&i, Rule::Vr9, |e| {

@@ -2,8 +2,9 @@
 //!
 //! The simulation publishes what it changed as **epochs**: immutable transitions from the state
 //! at `from` to the state at `to` that consumers (renderer, lighting, audio) turn into their own
-//! state. This crate is ADR 0021's M1 subset: the record, merge and reference consumer (stage
-//! A), and the log without resets, publication, images and the consumer helpers (stage B):
+//! state. This crate is ADR 0021's M1 subset (revision 7): the record, merge and reference
+//! consumer (stage A), the log without resets, publication, images and the consumer helpers
+//! (stage B), and the ids reserved for later parts:
 //!
 //! | ADR 0021 | module | main items |
 //! |---|---|---|
@@ -16,6 +17,7 @@
 //! | §8.5 reference consumer | `epoch_reference` | `Mirror` (re-exported nowhere) |
 //! | §10.2–§10.3 stream, digest, decoder | [`canonical`] | [`Epoch::from_canonical_bytes`], [`DecodeError`] |
 //! | §10.3–§10.4 read API | `epoch_read` | `EpochRead` (re-exported nowhere) |
+//! | §3 ids reserved at the M1 freeze (revision 7) | [`reserved`] | part tags, `EventKind` of `BuildFx` |
 //!
 //! `vx-epoch` depends on `vx-core` and `vx-voxel` only, contains no `unsafe` code and no floats,
 //! and iterates only sorted lists. The log uses `std::sync::Mutex` and atomics only; nothing in
@@ -107,6 +109,7 @@ pub mod log;
 pub mod merge;
 pub mod producer;
 pub mod record;
+pub mod reserved;
 pub mod validate;
 
 #[cfg(test)]

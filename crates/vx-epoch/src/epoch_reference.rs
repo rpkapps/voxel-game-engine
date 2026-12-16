@@ -91,6 +91,14 @@ pub enum MirrorError {
     },
     /// After the transition one id is held at two keys.
     IdTwice,
+    /// The transition leaves a chunk's bricks inconsistent with its entry (revision 7, §8.5
+    /// steps 2 and 6, invariant I4): a chunk that leaves Uniform without each of its bricks
+    /// listed as retired, changed or kept with `REPRESENTATION`; a brick in an Empty chunk; a
+    /// brick of a Uniform chunk retired or changed; or a Node chunk without a brick.
+    Representation {
+        /// The chunk.
+        chunk: ChunkKey,
+    },
 }
 
 impl core::fmt::Display for MirrorError {
@@ -104,8 +112,9 @@ impl std::error::Error for MirrorError {}
 /// The reference consumer (§8.5): a full copy of the presented world (entries by chunk, bricks
 /// by key), the `dirty` effect since the last [`Mirror::ack`], and `to`.
 ///
-/// [`Mirror::apply`] checks every precondition of §8.5 (invariant I4). On an error the mirror is
-/// left in an unspecified state: clone it first to keep it.
+/// [`Mirror::apply`] checks every precondition of §8.5 (invariant I4), revision 7's
+/// representation rules included. On an error the mirror is left in an unspecified state: clone
+/// it first to keep it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Mirror {
     extent: Extent,
@@ -170,6 +179,15 @@ impl Mirror {
         self.dirty.entry(key).or_insert(Dirty { start: held, born: false, chg: false, mask: 0, flags: 0 })
     }
 
+    /// The held bricks of `chunk`, in Morton order (a chunk's bricks are contiguous in
+    /// ADR 0020 §1's Morton order of `BrickKey`).
+    fn chunk_bricks(&self, chunk: ChunkKey) -> impl Iterator<Item = BrickKey> + '_ {
+        let [x, y, z] = [chunk.x, chunk.y, chunk.z].map(|c| c.wrapping_shl(3));
+        let lo = BrickKey::new(chunk.lod, x, y, z);
+        let hi = BrickKey::new(chunk.lod, x.wrapping_add(7), y.wrapping_add(7), z.wrapping_add(7));
+        self.bricks.range(lo..=hi).map(|(k, _)| *k)
+    }
+
     /// Applies a transition (§8.5 steps 1–7), after `T.validate(extent)` (in every build).
     pub fn apply(&mut self, t: &Epoch) -> Result<(), MirrorError> {
         t.validate(&self.extent).map_err(MirrorError::Invalid)?;
@@ -184,6 +202,25 @@ impl Mirror {
             Some(f) => {
                 if self.to != Some(f) {
                     return Err(MirrorError::NotContiguous);
+                }
+                // 2 (revision 7). A listed chunk that was Uniform leaves Uniform (VR10: a
+                // transition writes no Uniform entry); each brick it held is listed as retired,
+                // changed, or kept with REPRESENTATION, so that no consumer keeps a brick the
+                // transition does not mention (review finding F3 (a)-(c)).
+                for &(c, _) in &v.entries {
+                    if !matches!(self.entries.get(&c), Some(LogicalEntry::Uniform { .. })) {
+                        continue;
+                    }
+                    let listed = |k: BrickKey| {
+                        v.retired.binary_search_by(|r| r.0.cmp(&k)).is_ok()
+                            || v.changed.binary_search_by(|r| r.key.cmp(&k)).is_ok()
+                            || v.kept
+                                .binary_search_by(|r| r.key.cmp(&k))
+                                .is_ok_and(|i| v.kept[i].flags & REPRESENTATION != 0)
+                    };
+                    if !self.chunk_bricks(c).all(listed) {
+                        return Err(MirrorError::Representation { chunk: c });
+                    }
                 }
             }
         }
@@ -267,6 +304,41 @@ impl Mirror {
         ids.sort_unstable();
         if ids.windows(2).any(|w| w[0] == w[1]) {
             return Err(MirrorError::IdTwice);
+        }
+        // 6 (revision 7). Every chunk the transition touches (a listed entry, or a listed brick)
+        //    agrees with its entry at `to`: Empty holds no brick; Uniform loses and changes none
+        //    (its bricks stay base + n2, generation 1); Node holds one (ADR 0020 §5). An image
+        //    has this shape by VR9.
+        if t.from.is_some() {
+            // Chunks with a retired or changed brick, then every touched chunk.
+            let mut rewritten: Vec<ChunkKey> = v
+                .retired
+                .iter()
+                .map(|r| r.0.chunk())
+                .chain(v.changed.iter().map(|c| c.key.chunk()))
+                .collect();
+            rewritten.sort_unstable();
+            rewritten.dedup();
+            let mut touched: Vec<ChunkKey> = v
+                .entries
+                .iter()
+                .map(|e| e.0)
+                .chain(rewritten.iter().copied())
+                .chain(v.kept.iter().map(|k| k.key.chunk()))
+                .collect();
+            touched.sort_unstable();
+            touched.dedup();
+            for c in touched {
+                let ok = match self.entries.get(&c) {
+                    Some(LogicalEntry::Empty { .. }) => self.chunk_bricks(c).next().is_none(),
+                    Some(LogicalEntry::Uniform { .. }) => rewritten.binary_search(&c).is_err(),
+                    Some(LogicalEntry::Node) => self.chunk_bricks(c).next().is_some(),
+                    None => false,
+                };
+                if !ok {
+                    return Err(MirrorError::Representation { chunk: c });
+                }
+            }
         }
         let bricks = &self.bricks;
         self.dirty.retain(|k, d| d.start.is_some() || bricks.contains_key(k));

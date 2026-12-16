@@ -294,6 +294,20 @@ pub fn ref_validate(e: &RefEpoch, extent: Option<&Extent>) -> Result<(), u8> {
     if live.windows(2).any(|w| w[0] == w[1]) || dead.windows(2).any(|w| w[0] == w[1]) {
         return Err(6);
     }
+    // VR6 of revision 7: in an image, every implied id `base + n` (n < 512) of a Uniform entry is
+    // distinct from every other implied id and from every listed id (a set of all of them).
+    if e.from.is_none() {
+        let mut all: BTreeSet<u64> = live.iter().map(|&id| id as u64).collect();
+        for &(_, en) in &e.entries {
+            if let REntry::Uniform { base, .. } = en {
+                for n in 0..512u64 {
+                    if !all.insert(base as u64 + n) {
+                        return Err(6);
+                    }
+                }
+            }
+        }
+    }
     // VR7
     if live.iter().chain(&dead).any(|&id| id == u32::MAX) {
         return Err(7);
@@ -410,9 +424,17 @@ pub struct RDirty {
 
 pub type Dirty = BTreeMap<BrickKey, RDirty>;
 
-/// Applies `t` to (`s`, `d`) by §8.5 steps 1–7, checking every precondition (I4). `contiguous`
-/// checks `t.from = s.to` (off for chains of one tick's per-apply transitions). Does not run
-/// `validate`. On error the state is unspecified.
+/// The held bricks of chunk `c` (a plain scan, independent of the key order).
+fn bricks_of(s: &RefState, c: ChunkKey) -> Vec<BrickKey> {
+    s.bricks.keys().copied().filter(|k| k.chunk() == c).collect()
+}
+
+/// Applies `t` to (`s`, `d`) by §8.5 steps 1–7, checking every precondition (I4), including
+/// revision 7's representation preconditions (F3): a chunk that leaves Uniform lists each of its
+/// held bricks (retired, changed, or kept with `REPRESENTATION`), and after the transition every
+/// chunk it touches agrees with its entry (Empty: no brick; Uniform: no retired or changed brick;
+/// Node: at least one brick). `contiguous` checks `t.from = s.to` (off for chains of one tick's
+/// per-apply transitions). Does not run `validate`. On error the state is unspecified.
 pub fn ref_apply(s: &mut RefState, d: &mut Dirty, t: &RefEpoch, contiguous: bool) -> Result<(), String> {
     match t.from {
         None => {
@@ -422,6 +444,20 @@ pub fn ref_apply(s: &mut RefState, d: &mut Dirty, t: &RefEpoch, contiguous: bool
         Some(f) => {
             if contiguous && s.to != Some(f) {
                 return Err(format!("not contiguous: state at {:?}, transition from {f}", s.to));
+            }
+            let listed: BTreeSet<BrickKey> = t
+                .retired
+                .iter()
+                .map(|r| r.0)
+                .chain(t.changed.iter().map(|c| c.key))
+                .chain(t.kept.iter().filter(|k| k.flags & 2 != 0).map(|k| k.key))
+                .collect();
+            for &(c, _) in &t.entries {
+                if matches!(s.entries.get(&c), Some(REntry::Uniform { .. }))
+                    && bricks_of(s, c).iter().any(|k| !listed.contains(k))
+                {
+                    return Err(format!("chunk {c:?} leaves Uniform without listing every brick"));
+                }
             }
         }
     }
@@ -500,6 +536,29 @@ pub fn ref_apply(s: &mut RefState, d: &mut Dirty, t: &RefEpoch, contiguous: bool
     ids.sort_unstable();
     if ids.windows(2).any(|w| w[0] == w[1]) {
         return Err("one id at two keys".into());
+    }
+    if t.from.is_some() {
+        let rewritten: BTreeSet<ChunkKey> =
+            t.retired.iter().map(|r| r.0.chunk()).chain(t.changed.iter().map(|c| c.key.chunk())).collect();
+        let touched: BTreeSet<ChunkKey> = t
+            .entries
+            .iter()
+            .map(|e| e.0)
+            .chain(rewritten.iter().copied())
+            .chain(t.kept.iter().map(|k| k.key.chunk()))
+            .collect();
+        for c in touched {
+            let n = bricks_of(s, c).len();
+            let ok = match s.entries.get(&c) {
+                Some(REntry::Empty(_)) => n == 0,
+                Some(REntry::Uniform { .. }) => !rewritten.contains(&c),
+                Some(REntry::Node) => n >= 1,
+                None => false,
+            };
+            if !ok {
+                return Err(format!("chunk {c:?} disagrees with its entry"));
+            }
+        }
     }
     let bricks = &s.bricks;
     d.retain(|k, e| e.start.is_some() || bricks.contains_key(k));

@@ -1,0 +1,64 @@
+== example --world/args: synthetic, 3b6f844
+start:
+ 13:52:53 up 14:01,  0 user,  load average: 7.58, 5.36, 5.91
+Wed Dec 16 13:52:53 UTC 2026
+exit 0
+end:
+ 13:54:13 up 14:02,  0 user,  load average: 8.11, 5.91, 6.05
+Wed Dec 16 13:54:13 UTC 2026
+== example --world/args: w-tg, 3b6f844
+start:
+ 13:54:13 up 14:02,  0 user,  load average: 8.11, 5.91, 6.05
+Wed Dec 16 13:54:13 UTC 2026
+exit 0
+end:
+ 13:54:50 up 14:03,  0 user,  load average: 7.31, 5.97, 6.07
+Wed Dec 16 13:54:50 UTC 2026
+== example --world/args: w-rub-m1, 3b6f844
+start:
+ 13:54:50 up 14:03,  0 user,  load average: 7.31, 5.97, 6.07
+Wed Dec 16 13:54:50 UTC 2026
+exit 0
+end:
+ 13:55:23 up 14:03,  0 user,  load average: 5.74, 5.72, 5.98
+Wed Dec 16 13:55:23 UTC 2026
+== example --world/args: w-city, 3b6f844
+start:
+ 13:55:23 up 14:03,  0 user,  load average: 5.74, 5.72, 5.98
+Wed Dec 16 13:55:23 UTC 2026
+exit 0
+end:
+ 13:55:52 up 14:04,  0 user,  load average: 5.27, 5.61, 5.94
+Wed Dec 16 13:55:52 UTC 2026
+== example --world/args: synthetic-24x4x24-large2t, 3b6f844
+start:
+ 13:56:15 up 14:04,  0 user,  load average: 5.17, 5.57, 5.91
+Wed Dec 16 13:56:15 UTC 2026
+exit 0
+end:
+ 13:56:19 up 14:04,  0 user,  load average: 5.08, 5.55, 5.90
+Wed Dec 16 13:56:19 UTC 2026
+== icount bench (record), 3b6f844
+start:
+ 13:56:23 up 14:04,  0 user,  load average: 4.99, 5.52, 5.89
+Wed Dec 16 13:56:23 UTC 2026
+exit 0
+end:
+ 14:02:16 up 14:10,  0 user,  load average: 2.66, 4.32, 5.33
+Wed Dec 16 14:02:16 UTC 2026
+== icount bench (re-run of the same binary), 3b6f844
+start:
+ 14:09:28 up 14:17,  0 user,  load average: 2.45, 2.89, 4.25
+Wed Dec 16 14:09:28 UTC 2026
+exit 0
+end:
+ 14:15:25 up 14:23,  0 user,  load average: 3.05, 3.55, 4.13
+Wed Dec 16 14:15:25 UTC 2026
+== icount bench at 321686a (attribution)
+start:
+ 14:02:52 up 14:11,  0 user,  load average: 2.42, 4.06, 5.20
+Wed Dec 16 14:02:52 UTC 2026
+exit 0
+end:
+ 14:09:03 up 14:17,  0 user,  load average: 2.97, 3.02, 4.32
+Wed Dec 16 14:09:03 UTC 2026

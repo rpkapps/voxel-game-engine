@@ -14,6 +14,12 @@
 //! 4. content: byte `0x01` and the material as `u16`; or byte `0x02`, the payload length as
 //!    `u32`, and the payload bytes.
 //!
+//! 5. later parts (revision 7, [`crate::reserved`]): none in M1. Each would follow the voxel
+//!    part, in ascending tag order, as its tag, its layout version, its body length (`u32`) and
+//!    its body; the format number stays 1. The decoder rejects a reserved tag after the voxel
+//!    part with [`DecodeError::ReservedPart`] and any other byte with
+//!    [`DecodeError::TrailingBytes`].
+//!
 //! The digest is `vx_core`'s XXH64 [`StableHasher`] (seed 0) over this stream, written with
 //! `StableHasher::write` only.
 
@@ -23,6 +29,7 @@ use vx_core::StableHasher;
 use vx_voxel::{BrickId, BrickKey, ChunkEntry, ChunkKey, EntryValue, Extent, LogicalEntry};
 
 use crate::record::{BrickContent, Changed, Epoch, Kept, REPRESENTATION, VoxelPart};
+use crate::reserved::RESERVED_PART_TAGS;
 use crate::validate::ValidationError;
 
 /// The stream's format number (§10.2 item 1).
@@ -39,8 +46,15 @@ const CONTENT_PAYLOAD: u8 = 0x02;
 pub enum DecodeError {
     /// The stream ends inside an item.
     Truncated,
-    /// Bytes follow the last section.
+    /// Bytes follow the voxel part that do not start a reserved part.
     TrailingBytes,
+    /// A later part follows the voxel part: its tag is one of [`crate::reserved`]'s, whose
+    /// layout this build does not implement (ADR 0021 §3 and §10.3, revision 7). The stream is
+    /// rejected, never skipped.
+    ReservedPart {
+        /// The part's tag.
+        tag: u8,
+    },
     /// The format number is not 1.
     UnknownFormat(u16),
     /// An unknown tag byte: the `from` flag (not 0 or 1), the part tag (not 0x56) or a content
@@ -241,9 +255,9 @@ impl<'a> Reader<'a> {
 
 impl Epoch {
     /// Parses §10.2's stream and runs [`Epoch::validate`] (in every build). Rejects a truncated
-    /// stream, trailing bytes, an unknown format or tag, and any stream whose epoch fails
-    /// VR1–VR10. A changed byte that yields another valid epoch decodes to that epoch: the
-    /// digest, not the decoder, detects such changes.
+    /// stream, trailing bytes, a reserved later part (revision 7), an unknown format or tag, and
+    /// any stream whose epoch fails VR1–VR10. A changed byte that yields another valid epoch
+    /// decodes to that epoch: the digest, not the decoder, detects such changes.
     pub fn from_canonical_bytes(bytes: &[u8], extent: &Extent) -> Result<Epoch, DecodeError> {
         let mut r = Reader { b: bytes, at: 0 };
         let format = r.u16()?;
@@ -318,7 +332,12 @@ impl Epoch {
             entries.push((ChunkKey::new(lod, x, y, z), logical));
         }
         if r.at != bytes.len() {
-            return Err(DecodeError::TrailingBytes);
+            let tag = bytes[r.at];
+            return Err(if RESERVED_PART_TAGS.contains(&tag) {
+                DecodeError::ReservedPart { tag }
+            } else {
+                DecodeError::TrailingBytes
+            });
         }
         let mut payloads = Vec::with_capacity(payload_total);
         for (s, l) in payload_spans {
