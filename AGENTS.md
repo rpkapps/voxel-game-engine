@@ -112,7 +112,7 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
 - **The owner's test machine** (the only real hardware available; reported 2026-12-16): Windows 11;
   NVIDIA GeForce RTX 4080 16 GB; Intel UHD Graphics (the i7-13700K's integrated GPU, 128 MB
   dedicated plus shared memory); Intel Core i7-13700K (8 performance + 8 efficiency cores, 24
-  threads, AVX2 but no AVX-512). RAM not reported. It is not one of ACCEPTANCE §1.2's tier
+  threads, AVX2 but no AVX-512); 32 GB RAM. It is not one of ACCEPTANCE §1.2's tier
   reference machines: the RTX 4080 sits between the MID and HIGH reference cards, and the
   integrated GPU is a "recent iGPU" in LOW's hardware list. Runs on it are owner runs: agents
   prepare builds, scripts and checklists, and the owner runs them and reports results. Windows
