@@ -8,10 +8,10 @@ Legend: **done** = implemented, tested, reviewed · **partial** = works with lis
 ## Phase
 
 Research and architecture are complete: research reports and critiques are in `docs/research/`, and
-ADRs 0001–0024 and 0026 are in `docs/adr/` (0025 and 0027 are reserved, in preparation). ADR 0020
-(the M1 voxel contract, revision 6) and ADR 0021 (presentation epochs, revision 6; verified by two
-independent checks and two re-check rounds) are in force for M1 and may be revised in place until
-the M1 freeze. ADR 0023 (art direction) and ADR 0024
+ADRs 0001–0024, 0026 and 0028 are in `docs/adr/` (0025 and 0027 are reserved, in preparation). ADR
+0020 (the M1 voxel contract, revision 7) and ADR 0021 (presentation epochs, revision 6; verified by
+two independent checks and two re-check rounds) are in force for M1 and may be revised in place
+until the M1 freeze. ADR 0023 (art direction) and ADR 0024
 (flagship demo) are at revision 3: their owner scope is Accepted as owner instruction, and their
 engineering decisions are Proposed until the independent verification and their gates. Revision 3's
 integration review found 3 medium and 7 low defects and a check of the fixes 2 medium and 9 low; all
@@ -30,13 +30,17 @@ idle (B-0006, 1-minute load 0.33–1.07); gate 6, the ADRs, is met. Open for M0:
 idle VM; the EN-1, EN-2 and EN-5 budgets stay provisional), the owner's Windows runs of gates 2, 3
 and 5, and the follow-ups listed in B-0003 to B-0006. M1 stage A is done: vx-voxel and vx-lod are
 reviewed and merged (gate 1 passes on the merged tree); stage B (vx-raycast and vx-fixtures) is
-reviewed and merged; stage C is recorded (see "M1 stage C" below); vx-epoch (ADR 0021, M1 scope) is
-implemented in two stages, each independently reviewed, and merged (321686a). Before the M1 freeze,
+reviewed and merged; stage C is recorded (see "M1 stage C" below); W-LIT and B-REP-LIT are recorded
+on three CC0 exterior scenes (B-0011, see "W-LIT and B-REP-LIT" below), and ADR 0028 rules that
+gate 3's B-REP-LIT is not met as specified (L53); vx-epoch (ADR 0021, M1 scope) is implemented in
+two stages, each independently reviewed, and merged (321686a). Before the M1 freeze,
 ADR 0021 must answer requests AR-01 to AR-03 (their ids) and AR-05 (AR-04 is due before the M4b+
 track's item 14) (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"), and ADR 0025
-requests AR-06 to AR-08 and AR-12. On d051008 (2026-12-16), `cargo test --workspace` gives 960
-passed, 0 failed, 23 ignored (the sum of its 89 "test result" lines), and the workspace also
-passes `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs
+requests AR-06 to AR-08 and AR-12. On the tree of the commit that adds ADR 0028 (`ec489c1` plus
+one comment in `crates/vx-fixtures/src/voxelize.rs`; its other changes are documents;
+2026-12-16), `CARGO_BUILD_JOBS=2 cargo test --workspace` gives 996 passed, 0 failed, 27 ignored
+(the sum of its 91 "test result" lines), and the workspace also passes `cargo check` and
+`cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs
 Windows, AGENTS.md §3); no Windows test run has been done.
 ADR 0024 sets the flagship demo's scope (an owner instruction) and plan: milestone M3b, a playable
 building prototype, follows M3; M4b, an explorable destructible sandbox, follows M3b and M4; a
@@ -60,8 +64,9 @@ ADR 0026 records the lead's rulings on the results (L42–L47).
   on an idle machine (L45).
 - B-REP-1 fails ACCEPTANCE ME-3 on W-TG, W-RUB-M1 and W-TG-L (resident 4.016–5.495 B per surface
   voxel and 20.05–21.22 B per column, against 3.0 and 16) and passes on W-CITY (2.593 and 10.23).
-  Table A's 1.5× rule, judged per surface voxel, fails on W-CITY and W-TG-L; per column every
-  fixture is within 1.5×. The FAILs stand, and ADR 0027 (reserved) re-derives the budgets (L42).
+  Table A's 1.5× rule, judged per surface voxel, fails on W-CITY and W-TG-L (above; the same
+  under ADR 0028 L52's two-sided reading); per column every fixture is within 1.5×. The FAILs
+  stand, and ADR 0027 (reserved) re-derives the budgets (L42).
 - B-FMT-1's checks pass; no aid is adopted at M1 (L46). `cell_mask_in_blocks` and
   `node_masks_interleaved` are dropped as dominated; `occ_aligned_8` and
   `cell_mask_replacing_blocks` are layout candidates for ADR 0027, with their instruction cost
@@ -71,10 +76,35 @@ ADR 0026 records the lead's rulings on the results (L42–L47).
   allowed-area rule cannot fail under carve-only edits and is untested until insert traces exist
   (M4/M5).
 
+**W-LIT and B-REP-LIT** are recorded in B-0011. W-LIT is three CC0 exterior scenes from Poly
+Haven (W-LIT-FORT, a masonry kit; W-LIT-CLIFF, a scanned cliff; W-LIT-FACADE, a facade kit),
+geometry only, voxelised at 2.5 cm; there is no interior scene. An independent review fixed a
+voxel-rule defect and re-ran the record (`584cfa3`; the fort's and the facade's numbers changed, no
+verdict did); a follow-up round (`b574a98`), checked independently, changed no number and added
+Table 8. ADR 0028 records the lead's rulings (L52–L55):
+
+- T per surface voxel is 1.347 / 1.230 / 1.066 B (fort / cliff / facade): 1.214× and 0.960×
+  Table A's buildings scene on the fort and the facade, and 0.418× terrain_grass on the cliff,
+  outside the two-sided 1.5× band, below (L52). The VRAM rows are already being re-derived (ADR
+  0027, with B-0011 as an input); B-0009's verdicts are the same under the two-sided reading.
+- ME-3 is judged per surface voxel only on these scenes (R 1.548 / 1.425 / 1.223 B); their
+  per-column values are context (11.81 / 3.81 / 48.05 B per occupied column) (L54). The W-LIT
+  bytes are lower bounds for the same geometry (geometry-only materials, one interior material,
+  the open cliff shell, planes doubled on voxel faces: without the doubling, at a ½-voxel offset,
+  T per surface voxel is 17.6% higher on the facade and 1.8% on the fort, B-0011 Table 8), so
+  they alone cannot show a budget sufficient (L55).
+- Gate 3's B-REP-LIT is not met as specified: an openly licensed interior scene (ADR 0020) and a
+  comparison with published numbers on standard scenes (c-skep M2) are missing (L53).
+
 **Open for the M1 exit:**
 
-- gate 3: B-REP-LIT (the W-LIT fixture does not exist yet) and ADR 0027 (resident and VRAM budgets
-  re-derived from B-0009); B-REP-1 is re-run when ADR 0025's material schema lands (B-0009);
+- gate 3: B-REP-LIT is recorded and judged on three exterior scenes (B-0011) but not met as
+  specified: the openly licensed interior scene and the comparison with published numbers are
+  open (ADR 0028 L53). Paths: Bistro (its reachable copies need the owner's approval), Sponza (if
+  the owner rules on its licence) or another openly licensed interior on a reachable host; if
+  every other M1 exit gate is met first, the lead rules again. Also ADR 0027 (resident and VRAM
+  budgets re-derived from B-0009, with B-0011 as an input; ADR 0028 L52); B-REP-1 is re-run when
+  ADR 0025's material schema lands (B-0009);
 - gate 5's freeze: ADR 0025 (the `vx-material` schema) and ADR 0021 revision 7 answering AR-01
   to AR-03 and AR-05 (vx-epoch itself is merged, 321686a);
 - `vx-fixtures`' crate documentation (`src/lib.rs`) and its `Cargo.toml` comment still say layer
@@ -103,7 +133,7 @@ and `vx-raycast` (L50's edges; "Not measured" points to B-0007 to B-0009) agree 
 | vx-epoch | partial | ADR 0021 rev 6, M1 scope, merged in 321686a. Stage A (impl ba10b64, review 1a69657): record with VR1–VR10, producer, fragment algebra, `merge` and `fold` with §8.3 normalization, the reference consumer `Mirror`, the §10.2 canonical stream with seed-0 XXH64 digest and a validating decoder, §10.4 access control (name, `pub use` and crate-graph scans; compile-fail doctests checked on the pinned nightly). Stage B (impl 04afaf0 + da9d0c2, review 321686a): the log (64 epochs / 24 + 8 MiB / W = 8, stash, flush, settle, `Lagged`, image slot and requests, Q13), publication, consumer helpers C1–C6 (atomic, stream, lossy reader, binary-counter fold, C6 upload skip) and the B-EPOCH-1 M1 runner. V1–V19 tested; V4's exhaustive counts equal the model's. Review fixes: R-1 (medium; a waiting image whose continuation the queue evicts at T9 panicked debug builds and lost the request in release; also an ADR 0021 §6 rule 5 and model gap; README deviation 26), R-2 (low; stream `lost_ticks` counted twice), mutation S13 now caught; stage A review fixed F1 and F2. Open, pending ADR 0021 revision 7 (in progress): the AR-01 to AR-03 and AR-05 answers, the F3 consistency preconditions of §8.5, and the other errata in the README. NOT IMPLEMENTED: §6 rule 8 resets (M2/M7); the M4–M6 body, field-slice, audio-event and weather parts; C7 and C8 (no consumer crates yet); B-EPOCH-1's M2–M4 stages. No wall times measured; B-EPOCH-1 counters are in the README, not yet a docs/benchmarks record. See its README. |
 | vx-lod | done | Reviewed (impl 81f9568, review 7e119eb, merged in c8b1a9f). `LodPolicy` (validation, Annular rejected, exact hand-off), clipmap rings with hysteresis and toroidal slots, O(Δ) slabs, focus points and the square simulation window (ADR 0020 §12). No timings measured. No distance-to-LOD helper (ADR 0020 §12 does not fix the owner of a distance of exactly d_k). Open contract point: the slot rule implies a dense 2R+1 table in y too, 6.3 / 34.5 / 211.5 MiB at LOW / MID / HIGH [computed, not measured] against 05 §4.6's 29 MB; to be decided with vx-world (M2). Tier presets provisional until M8. |
 | vx-raycast | done | Reviewed (impl f94ff13 + 0c524fc, review f4e73f7 on merge 69f4ff7; merged in 245d003). ADR 0020 rev 5 §11: validation by value before the flush, normative f32 arithmetic, mode V, exact skips with lexicographic counting, entry from outside, modes T1/B/C/A (C and A side structures rebuilt, not maintained), guarded f64 oracle, `compare_modes`/`compare_oracle` on vx-jobs, adversarial/random/camera ray sets, vx-bench `raycast/v_vs_b`. Review: an independent stepper equals every mode on 1,000,800 rays (0 mismatches); an independent oracle equals the crate's on 1,008,932 rays, with 0 untied V mismatches; side structures equal brute force; 20 mutants all caught (`cargo test --release -p vx-raycast -- --ignored`, 2026-12-16). Deterministic counts on the bench world: V 306.85 vs B 30.74 steps per ray; 695.4M vs 282.0M instructions per 12,288-ray pass (icount). No wall times measured. STUB: chunks that are not resident are an opaque stop (M2). M1 gate 2 on the fixtures passes (B-0007). The three ADR 0020 §11 clarifications (t_max not flushed, the oracle's t_max decisions at every visited voxel, the validation order) are pinned by tests and are in ADR 0020 revision 6. Open: no clipmap rings or gameplay-ray clamp (M2/M3). See its README. |
-| vx-fixtures | partial | Reviewed (impl 441cfc1, review fixes 2398125 and record 79d8361; merged in ec6b1f9). M1 fixture worlds at LOD 0 built with `VoxelWorld::build`: W-TG and W-RUB-M1 are bit-identical ports of aadf_vs_masks `build_grid` (797,465 / 827,728 partial bricks, as the prototype measured); W-CITY is 8 x 8 copies of report 03's building (12,487,008 voxels in 27,648 bricks each) on flat ground with streets; W-TG-L is 16384 x 1024 x 16384. Full-world goldens pass (ignored tests, run in review on 2026-12-16). W-TG-L peaks at 6.6 GB (VmHWM 6,603,501,568 B, `fixture_stats W-TG-L`, 34 min on the shared VM) against ADR 0020's 1.3 GB estimate: node blobs alone are 5.37 GB, because no fixture chunk is Uniform (every solid chunk crosses a 24-voxel stratum band). Generation runs on about one core (`VoxelWorld::build` samples mixed chunks sequentially). Views are data for B-AADF-1 and carry no sun direction. Missing: W-LIT, coarser LODs, DS4 debris. The stage C harness process (`m1_stage_c`, run 1) peaks at 7,975,792,640 B on W-TG-L and 1,744,404,480 B on W-CITY (`summary.json` in `docs/benchmarks/results/0007-0009-m1-stage-c/`). Material ids are provisional (STUB, pending ADR 0025). Layer: L3 test support (ADR 0026 L50), as its README says; its crate documentation (`src/lib.rs`) and `Cargo.toml` comment still say L1. |
+| vx-fixtures | partial | Reviewed (impl 441cfc1, review fixes 2398125 and record 79d8361; merged in ec6b1f9). M1 fixture worlds at LOD 0 built with `VoxelWorld::build`: W-TG and W-RUB-M1 are bit-identical ports of aadf_vs_masks `build_grid` (797,465 / 827,728 partial bricks, as the prototype measured); W-CITY is 8 x 8 copies of report 03's building (12,487,008 voxels in 27,648 bricks each) on flat ground with streets; W-TG-L is 16384 x 1024 x 16384. Full-world goldens pass (ignored tests, run in review on 2026-12-16). W-TG-L peaks at 6.6 GB (VmHWM 6,603,501,568 B, `fixture_stats W-TG-L`, 34 min on the shared VM) against ADR 0020's 1.3 GB estimate: node blobs alone are 5.37 GB, because no fixture chunk is Uniform (every solid chunk crosses a 24-voxel stratum band). Generation runs on about one core (`VoxelWorld::build` samples mixed chunks sequentially). Views are data for B-AADF-1 and carry no sun direction. W-LIT (B-0011; impl c7afd52, review fix 584cfa3, follow-up round b574a98, checked independently): three CC0 Poly Haven scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE), geometry only, fetched and pinned by `tools/m1/fetch-w-lit.sh` (not committed); glTF reader cross-checked bit for bit against `tools/m1/w-lit-oracle.py`; voxel rule checked exactly against rational clipping on 24 sub-boxes; build budget 4 GiB (`MAX_BUILD_BYTES`); goldens are ignored tests that need the assets; placement offset 0 or ½ voxel for measurement only. Missing: a W-LIT interior scene (ADR 0028 L53), coarser LODs, DS4 debris. The stage C harness process (`m1_stage_c`, run 1) peaks at 7,975,792,640 B on W-TG-L and 1,744,404,480 B on W-CITY (`summary.json` in `docs/benchmarks/results/0007-0009-m1-stage-c/`). Material ids are provisional (STUB, pending ADR 0025). Layer: L3 test support (ADR 0026 L50), as its README says; its crate documentation (`src/lib.rs`) and `Cargo.toml` comment still say L1. |
 
 ## Not started
 
@@ -119,6 +149,7 @@ Risks recorded by ADRs. Each names the benchmark that decides it.
 
 | Risk | Source | Decided by |
 |---|---|---|
+| M1 gate 3 stays open without an openly licensed interior scene and a comparison with published numbers on standard scenes; Bistro's reachable copies need the owner's approval (a host outside the network allowlist; a repository attachment the session's permission check refused) | ADR 0028 L53 | the owner (Bistro's hosts; Sponza's licence); otherwise the lead rules again when every other M1 exit gate is met |
 | ME-3 fails on terrain content with M1's store: resident 4.016–5.495 B per surface voxel and 20.05–21.22 B per column on the W-TG family [MEAS B-0009]; LOD 0 ring 0 needs 2.09–2.49× the bytes per column with which report 05 sized its LOD 0 VRAM | ADR 0026 L42 | ADR 0027 (N1 deferral, dedup, layout candidates, budgets) |
 | AU-2 on MID and HIGH: the estimated audio real-time share (76.8% / 140.6% of a core [DERIVED ADR 0022]) exceeds AU-2's bound of half a core | ADR 0022 L32 | B-AUD-CPU (M6 gate 2) |
 | GX-9 on LOW: at 20 m/s, first-time-seen VSRC tiles already use 85–103% of 04's combined 4k cap for new or dirty tiles [MEAS c-gpu E4]; GX-9 is judged at 40 m/s | ADR 0022 L37 | B-L14 (M5) |

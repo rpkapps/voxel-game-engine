@@ -18,8 +18,8 @@
 //! [`place_offset`] moves the scene by a placement offset `o_k` of 0 or ½ voxel per axis
 //! before rounding, `q_k = 40 · p_k − (F_k − 2 − o_k)` (`F_k − 2 − o_k` is still exact): with
 //! ½, a plane that lies on a voxel face at offset 0 lies in a voxel's middle instead. It exists
-//! to measure how the results depend on the placement (record 0011, "Review"); the fixtures use
-//! offset 0.
+//! to measure how the results depend on the placement (record 0011, "Second review"); the
+//! fixtures use offset 0.
 //!
 //! # The voxel rule (conservative)
 //!

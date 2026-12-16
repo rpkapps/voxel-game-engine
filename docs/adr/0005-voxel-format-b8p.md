@@ -169,3 +169,5 @@ enabled.
   0011 (GPU upload), 0017 (disk regions).
 - Amended by ADR 0026 (L42: the 1.5× rule's accounting, FAILs stand; L46: §5 aids at M1;
   L51: Verification (2) compares with mode V).
+- Amended by ADR 0028 (L52: the Follow-ups' 1.5× rule is two-sided: within 1.5× above or below
+  01 Table A).
