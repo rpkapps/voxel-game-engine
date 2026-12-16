@@ -20,6 +20,7 @@ and seamless streaming. Primary target: modern gaming PCs.
 **Graphics** — Elden-Ring-class lighting and atmosphere; voxel-native geometry; no required authored
 textures or UVs; smooth (non-blocky) surfaces; fully dynamic GI; realistic weather, clouds and
 volumetrics; optional cinematic path tracing.
+
 **Art direction (standing instruction from the project owner, 2026-12-16):** the art style should be
 similar to Tiny Glade (https://store.steampowered.com/app/2198150/Tiny_Glade/): a cozy, hand-crafted
 miniature-diorama look. This is the default look and the flagship demo's style target; the lighting
