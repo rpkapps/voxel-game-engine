@@ -19,8 +19,9 @@
 //!   Simulation code must not read them.
 //! - **Simulation** (`focus`, `window`): Class I, integer-only. Their functions take focus points,
 //!   voxel positions and chunk keys only; no view, camera, ring or `LodPolicy` argument exists in
-//!   them, and they import nothing from the presentation modules (a source-scan test checks the
-//!   imports).
+//!   them, and they import nothing from the presentation modules. A source-scan test (a small
+//!   lexer over their production code and `morton`'s) checks that no presentation module or type,
+//!   no camera, no floating point and no hash container is named there.
 //! - **Crate graph:** `vx-lod` depends on `vx-core` only (ARCHITECTURE §3), so it can never see a
 //!   render, GPU, platform or camera type (ADR 0002 §6, ADR 0003). A test parses this crate's
 //!   `Cargo.toml` and fails on any other dependency. The workspace-wide crate-graph test that
@@ -68,6 +69,9 @@ pub use rings::{ChunkBox, ClipmapRings, LevelDelta, RingUpdate, view_chunk};
 pub use window::{DEFAULT_SIM_WINDOW_HALF_WIDTH_VOX, DEFAULT_SIM_WINDOW_SIDE_VOX, SimWindow, SimWindowShape};
 
 #[cfg(test)]
+mod review_tests;
+
+#[cfg(test)]
 mod tests {
     /// Dependency names declared in one `[section]` of a manifest (keys before `=`).
     fn section_keys(manifest: &str, section: &str) -> Option<Vec<String>> {
@@ -107,22 +111,168 @@ mod tests {
         assert_eq!(section_keys(core, "[dependencies]"), Some(vec!["glam".to_string()]));
     }
 
-    /// The simulation-side modules import nothing from the presentation-side modules, so no
-    /// view, ring or `LodPolicy` value can reach a simulation API.
+    /// What a Rust source contains outside comments, string literals and char literals:
+    /// identifiers and numeric literals, plus whether any numeric literal is a float.
+    ///
+    /// A deliberately small lexer for the source-scan tests below. Lifetimes (`'a`) are not char
+    /// literals; a number right after `.` is a tuple index (`t.0.1`), not a float.
+    fn code_tokens(src: &str) -> (Vec<String>, bool) {
+        let c: Vec<char> = src.chars().collect();
+        let (mut i, mut idents, mut has_float) = (0, Vec::new(), false);
+        let ident_char = |ch: char| ch.is_ascii_alphanumeric() || ch == '_';
+        while i < c.len() {
+            let next = c.get(i + 1).copied();
+            if c[i] == '/' && next == Some('/') {
+                while i < c.len() && c[i] != '\n' {
+                    i += 1;
+                }
+            } else if c[i] == '/' && next == Some('*') {
+                i += 2;
+                while i + 1 < c.len() && !(c[i] == '*' && c[i + 1] == '/') {
+                    i += 1;
+                }
+                i += 2;
+            } else if c[i] == '"' {
+                i += 1;
+                while i < c.len() && c[i] != '"' {
+                    i += if c[i] == '\\' { 2 } else { 1 };
+                }
+                i += 1;
+            } else if c[i] == '\'' && next == Some('\\') {
+                i += 2;
+                while i < c.len() && c[i] != '\'' {
+                    i += 1;
+                }
+                i += 1;
+            } else if c[i] == '\'' && c.get(i + 2) == Some(&'\'') {
+                i += 3;
+            } else if c[i].is_ascii_digit() {
+                let tuple_index = i > 0 && c[i - 1] == '.';
+                let start = i;
+                while i < c.len() && ident_char(c[i]) {
+                    i += 1;
+                }
+                let mut lit: String = c[start..i].iter().collect();
+                if !tuple_index && c.get(i) == Some(&'.') && c.get(i + 1).is_some_and(|d| d.is_ascii_digit())
+                {
+                    i += 1;
+                    while i < c.len() && ident_char(c[i]) {
+                        i += 1;
+                    }
+                    lit = c[start..i].iter().collect();
+                }
+                let radix_prefixed = lit.starts_with("0x") || lit.starts_with("0b") || lit.starts_with("0o");
+                if !tuple_index
+                    && (lit.contains('.')
+                        || lit.ends_with("f32")
+                        || lit.ends_with("f64")
+                        || (!radix_prefixed && lit.contains(['e', 'E'])))
+                {
+                    has_float = true;
+                }
+            } else if ident_char(c[i]) {
+                let start = i;
+                while i < c.len() && ident_char(c[i]) {
+                    i += 1;
+                }
+                idents.push(c[start..i].iter().collect());
+            } else {
+                i += 1;
+            }
+        }
+        (idents, has_float)
+    }
+
+    /// Identifiers the simulation-side (Class I) modules must not use: the presentation modules
+    /// and their types, the camera, floating-point types, and hash containers.
+    const CLASS_I_FORBIDDEN: [&str; 21] = [
+        "policy",
+        "rings",
+        "presets",
+        "LodPolicy",
+        "LodPolicyError",
+        "WindowShape",
+        "RingGeometry",
+        "ClipmapRings",
+        "RingUpdate",
+        "LevelDelta",
+        "ChunkBox",
+        "TierPreset",
+        "view_chunk",
+        "camera",
+        "Camera",
+        "f32",
+        "f64",
+        "HashMap",
+        "HashSet",
+        "FxHashMap",
+        "FxHashSet",
+    ];
+
+    fn class_i_violations(src: &str) -> Vec<String> {
+        let (idents, has_float) = code_tokens(src);
+        let mut bad: Vec<String> =
+            idents.into_iter().filter(|t| CLASS_I_FORBIDDEN.contains(&t.as_str())).collect();
+        if has_float {
+            bad.push("float literal".to_string());
+        }
+        bad
+    }
+
+    /// The production code (everything before the first `#[cfg(test)]`) of the simulation-side
+    /// modules (`focus`, `window`) and of the shared `morton` module imports and names nothing
+    /// from the presentation-side modules (so no view, ring or `LodPolicy` value can reach a
+    /// simulation API), and uses no floating point and no hash containers (Class I). Their test
+    /// modules may use floats (for example `Rng::chance`).
+    ///
+    /// Comments, strings and char literals are skipped by a small lexer, so grouped or relative
+    /// imports (`use crate::{policy::X}`, `use super::rings`) are caught; the earlier line-based
+    /// scan (`line.contains("crate::policy")`) missed both.
     #[test]
     fn simulation_modules_do_not_import_presentation_modules() {
-        for (name, src) in [("focus.rs", include_str!("focus.rs")), ("window.rs", include_str!("window.rs"))]
-        {
-            for line in src.lines().map(str::trim) {
-                if line.starts_with("//") {
-                    continue;
-                }
-                for forbidden in
-                    ["crate::policy", "crate::rings", "crate::presets", "LodPolicy", "ClipmapRings"]
-                {
-                    assert!(!line.contains(forbidden), "{name} uses {forbidden}: {line}");
-                }
-            }
+        for (name, src) in [
+            ("focus.rs", include_str!("focus.rs")),
+            ("window.rs", include_str!("window.rs")),
+            ("morton.rs", include_str!("morton.rs")),
+        ] {
+            let production = src.split("#[cfg(test)]").next().unwrap();
+            assert!(production.len() > 1000 && production.contains("pub "), "{name}");
+            assert_eq!(class_i_violations(production), Vec::<String>::new(), "{name}");
+        }
+    }
+
+    /// The scanner itself: it flags what the old line scan missed and ignores comments,
+    /// strings, lifetimes, ranges and tuple indices.
+    #[test]
+    fn source_scanner_catches_evasions_and_ignores_non_code() {
+        let flagged = [
+            ("use crate::{morton::ChunkCoord, policy::CHUNK_SHIFT};", "policy"),
+            ("use super::rings::view_chunk;", "rings"),
+            ("use crate :: presets;", "presets"),
+            ("fn f(p: crate::LodPolicy) {}", "LodPolicy"),
+            ("impl<'a> X for &'a Y { fn f() -> f64 { 0 } }", "f64"),
+            ("let x = 1.5;", "float literal"),
+            ("let x = 2e3;", "float literal"),
+            ("let x = 7f32;", "float literal"),
+            ("let m: HashMap<u8, u8>;", "HashMap"),
+        ];
+        for (src, what) in flagged {
+            assert!(
+                class_i_violations(src).iter().any(|v| v == what),
+                "{src}: {:?}",
+                class_i_violations(src)
+            );
+        }
+        let clean = [
+            "// f64 and crate::policy in a comment\nlet a = 1;",
+            "/* LodPolicy */ let b = 2;",
+            r#"let s = "policy rings f64 1.5";"#,
+            "let c = '\"'; let d = '\\''; let e = 'x';",
+            "for i in 0..64 {} let t = p.0.1; let h = 0x1e5; let r = 1..=2;",
+            "impl<'a> IntoIterator for &'a FocusSet {}",
+        ];
+        for src in clean {
+            assert_eq!(class_i_violations(src), Vec::<String>::new(), "{src}");
         }
     }
 }

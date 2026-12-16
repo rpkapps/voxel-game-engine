@@ -20,7 +20,7 @@ Dependencies: `vx-core` only (ARCHITECTURE §3). No dev-dependencies, no `unsafe
 | Side | Modules | Rule |
 |---|---|---|
 | Presentation | `policy`, `presets`, `rings` | Tier presets choose the values; floats are allowed. Rings follow the **view** passed to `ClipmapRings::update`, never the focus points. Simulation code must not read them. |
-| Simulation | `focus`, `window` | Class I: integer-only and deterministic. No function takes a view, camera, ring or `LodPolicy`; a source-scan test checks that these modules import nothing from the presentation modules. |
+| Simulation | `focus`, `window` | Class I: integer-only and deterministic. No function takes a view, camera, ring or `LodPolicy`; a source-scan test (a small lexer that skips comments and literals) checks that the production code of these modules and of `morton` names nothing from the presentation modules and uses no floating point and no hash containers. |
 | Both | `morton` | `ChunkCoord`, a local chunk key ordered by ADR 0020 §1's Morton order. |
 
 Crate-graph note: `vx-lod` depends on `vx-core` only, so it cannot reach a render, GPU, platform or
@@ -150,9 +150,11 @@ every tier to match those budgets.
 
 ## Test coverage
 
-`cargo test -p vx-lod` runs 47 unit tests and 1 doctest (debug and release; no `#[ignore]`d
-tests). Randomized tests use `vx_core::Rng` with fixed seeds; four of them run 6–10× more
-iterations in release builds (`cfg!(debug_assertions)` selects the count).
+`cargo test -p vx-lod` runs 66 unit tests and 1 doctest (debug and release; no `#[ignore]`d
+tests): the implementer's 47 (one of them, the source scan, rewritten in review) and 19 added by
+the independent review (marked "review" below; `src/review_tests.rs`,
+`src/rings/review_tests.rs`). Randomized tests use `vx_core::Rng` with fixed seeds; six of them
+run 5–10× more iterations in release builds (`cfg!(debug_assertions)` selects the count).
 
 | Test | What it proves |
 |---|---|
@@ -202,7 +204,25 @@ iterations in release builds (`cfg!(debug_assertions)` selects the count).
 | `morton::ord_matches_u128_definition` | `ChunkCoord`'s `Ord` equals the `(lod, u128)` definition on random, edge and extreme keys |
 | `morton::order_examples` | lod first; the sign bias; x least and z most significant |
 | `tests::crate_graph_depends_on_vx_core_only` | The manifest declares `vx-core` only |
-| `tests::simulation_modules_do_not_import_presentation_modules` | `focus` and `window` import nothing from `policy`, `rings` or `presets` |
+| `tests::simulation_modules_do_not_import_presentation_modules` | The production code of `focus`, `window` and `morton` names nothing from `policy`, `rings` or `presets` (types included), no camera, no `f32`/`f64` or float literal, no hash container; grouped and `super::` imports are caught (rewritten in review: the line scan missed them) |
+| `tests::source_scanner_catches_evasions_and_ignores_non_code` (review) | The scan's lexer flags grouped/relative imports, float literals (`1.5`, `2e3`, `7f32`) and `HashMap`, and ignores comments, strings, char literals, lifetimes, ranges, tuple indices and hex literals |
+| `review_tests::exact_reach_matches_independent_f64_reference` (review) | `exact_reach_chunks` equals an independent reference (the exact `f64` product `32·q·vfov`, split from its own bits) on 200,000 draws: all positive finite `f32` incl. subnormals, realistic values, near-integer quotients (±3 ulps), and the `s` = 96..=127 shift zone; `None` results included |
+| `review_tests::reach_and_radius_guards_at_their_exact_edges` (review) | D = 2^20 accepted and 2^20 + 1 → `None`; R = 2^20 accepted and 2^20 + 1 → `RingTooLarge`; an exact quotient (D = 100, not 101; h = 101 accepted, 102 rejected); power-of-two q up to 2^127 (the `e > 79` guard) |
+| `review_tests::handoff_distance_panics_above_16` (review) | The documented panic |
+| `review_tests::chunk_corner_boundaries_are_inclusive` (review) | Chunk membership exactly at hw² = Δx² + Δz² (3-4-5, 5-12-13) and hw = max leg, at chunk corners in all four quadrants: in at hw, out at hw − 1; brute force agrees |
+| `review_tests::default_size_windows_against_brute_force` (review) | At hw = 1,920 (Square and Circle), two overlapping focus points at negative x: `union_chunks` equals the `chunk_intersects` set in Morton order; `chunk_intersects` equals brute force on every chunk within 128 voxels of the boundary |
+| `review_tests::nearest_ties_at_extreme_distances` (review) | Ties at (2^31 − 1)² go to the smallest id in every insertion order |
+| `review_tests::morton_hand_goldens` (review) | 11 interleave values written out by hand from §1 (e.g. 0 → `0xe` + 23 zero nibbles) and a hand-sorted key list |
+| `rings::review_tests::box_difference_matches_naive_on_arbitrary_boxes` (review) | The slab difference on boxes of unequal size, empty and nested boxes: exact, disjoint, non-empty slabs, ≤ 6 (≤ 3 for equal extents) |
+| `rings::review_tests::contains_box_and_intersects_match_brute_force` (review) | `ChunkBox::contains_box`, `intersects`, `count`, `contains` against sets |
+| `rings::review_tests::hysteresis_boundaries_are_exact_floor_boundaries` (review) | On every axis and both directions, at LOD 0 and 1: voxel 64(h + 1) − 1 does not move the centre, 64(h + 1) does; −64h does not, −64h − 1 does |
+| `rings::review_tests::delta_sizes_follow_the_overlap_formula_and_updates_are_idempotent` (review) | Each moved level enters and leaves exactly n³ − Π max(0, n − \|Δ_a\|) chunks (n = 2R + 1) on every preset and random paths; repeating a view moves nothing |
+| `rings::review_tests::parent_before_child_at_preset_scale_with_largest_accepted_hysteresis` (review) | LOW with h = D + 1 (R = 46), 7 levels, whole-ring replacements: requests coarse to fine, each with its parent in the new ring k + 1; releases fine to coarse, none with a child in the new ring k − 1; per-level counts match (over 10⁶ requests checked) |
+| `rings::review_tests::adr_walk_at_every_lod_of_sixteen_levels` (review) | ADR 0020's nesting walk (on the y axis) at every k = 0..14 of a 16-level set, h = D + 1 and D + 2, every preset |
+| `rings::review_tests::ring_radius_guard_edge_has_no_overflow` (review) | R = 2^20 with 16 levels and views at the `i32` extremes: exact counts ((2^21 + 1)³), exact delta sizes, nesting |
+| `rings::review_tests::containment_is_monotone_in_lod` (review) | A point in ring j is in every coarser ring; `finest_lod_containing` is the first ring containing it |
+| `rings::review_tests::slot_matches_naive_modulo` (review) | Slots equal `((c mod n) + n) mod n` in `i64` for n = 3 up to 2^21 + 1 over the whole `i32` range |
+| `rings::review_tests::view_chunk_panics_above_lod_15`, `ring_panics_for_a_missing_level` (review) | The documented panics |
 | doctest (`lib.rs`) | The README-level usage compiles and its values hold |
 
 Commands:
@@ -231,12 +251,50 @@ No timings are claimed. Costs by construction (counted, not measured):
 * `update`: O(levels) centre checks, plus at most 3 entering and 3 leaving boxes per moved level.
   Box construction is O(1); iterating them is O(Δ).
 * Chunks per ring, (2R + 1)³, at the presets' h = 1: 117,649 (LOW, R = 24), 753,571 (MID, R = 45),
-  5,545,233 (HIGH, R = 88). A one-chunk move along one axis enters (2R + 1)² chunks per moved
-  level: 2,401 / 8,281 / 31,329.
+  5,545,233 (HIGH, R = 88). A centre moves only when the view's chunk is more than h away, so at
+  h = 1 the smallest move is 2 chunks along one axis and enters 2·(2R + 1)² chunks per moved
+  level: 4,802 / 16,562 / 62,658 (with h = 0, a one-chunk move enters (2R + 1)²: 2,401 / 8,281 /
+  31,329). Travelling along an axis, a ring enters (2R + 1)² chunks per chunk travelled on
+  average for any h.
 * `union_chunks`: O(F·(2·hw/64 + 2)² + N log N) for F focus points and N listed chunks. The
   default window touches 61 × 61 = 3,721 chunk columns per focus point.
 * `FocusSet`: `upsert`, `remove` and `get` are binary searches plus a `Vec` shift; `nearest` is a
   linear scan.
+
+## Independent review (AGENTS.md rule 8)
+
+The implementation (commit 81f9568) was reviewed line by line against ADR 0020 revision 5 (§1,
+§12, Verification) and ADR 0007; every figure in "Computed values", the preset table and the
+performance notes was recomputed independently (exact rationals in Python). No correctness bug
+was found in the crate's behaviour. The review found and fixed:
+
+* **Test gaps, shown by surviving mutations.** Each of these mutations passed all 47 original
+  tests and is now caught by a review test:
+  - `exact_reach_chunks`'s `s > 95` shift guard weakened to `s > 127`: `res_y << s` then
+    silently overflows `u128` and returns `Some(0)` where the answer is `None` (seen:
+    `res_y = 1372459800`, `q = 0x2de9e7ce`, `vfov ≈ 6.39e-15`). The original bracket test
+    skipped `None` results, and no original test reached `s` in 96..=127;
+  - the `e > 79` guard weakened to `e > 87` (`p << e` wraps to 0 for power-of-two inputs and
+    divides by zero). `e > 80` and `e > 81` are equivalent mutations: for `f32` inputs `p << e`
+    is then exact or wraps to at least 2^81 > `res_y`, so D = 1 either way;
+  - `d > MAX_RING_RADIUS` → `≥` in `exact_reach_chunks`, and `R > MAX_RING_RADIUS` → `≥` in
+    validation;
+  - `ChunkBox::contains_box` checking one corner only; `ChunkBox::intersects` without its
+    emptiness checks; the slab difference emitting empty slabs (`≤` for `<`);
+  - the documented panics of `view_chunk` (lod 16) and `handoff_distance_m` (k = 17) removed.
+* **A weak source scan.** The line-based scan for presentation imports in `focus.rs` and
+  `window.rs` accepted `use crate::{policy::CHUNK_SHIFT};` and `use super::rings::view_chunk;`
+  (checked by inserting both). It is replaced by a lexer-based scan that also covers `morton.rs`
+  and bans floats and hash containers from Class I production code.
+* **Doc inaccuracies.** `RingUpdate::levels`/`is_empty` said unmoved rings are absent, but
+  `full_load` lists every ring; the performance note implied one-chunk moves at h = 1.
+
+Open contract point (not a deviation, not fixed here): the dense toroidal table implied by
+§12's per-axis slot rule exceeds 05 §4.6's residency-table budget at MID and HIGH (see "Known
+limitations").
+
+Not applicable to this crate (they belong to `vx-voxel`): raw-mode bricks, generation wrap,
+exposure rules, AADF caps and extent clipping.
 
 ## Interpretations and additions (not deviations)
 
@@ -269,10 +327,18 @@ None. Open points found while implementing are listed under "Known limitations".
 
 * **Tier presets are PROVISIONAL** (M8 ADR). The hysteresis value is a placeholder, and the
   internal-resolution question above is open.
-* **Rings are cubes in chunk space, including y.** At HIGH's R = 88 a full toroidal table would hold
-  5,545,233 entries per level (about 42 MiB at 8 bytes), while 01/05 budget a 128 × 32 × 128 table
-  per level. Clipping rings to the world's vertical extent is not specified by ADR 0020 and is not
-  done here; `vx-world` (M2) and `vx-gpu` (M3) must decide it (or a revision of ADR 0020 must).
+* **Rings are cubes in chunk space, including y** (ADR 0020 §12's slot rule is per axis, so a dense
+  toroidal table has 2R + 1 slots in y too). At 8 bytes per entry and the presets' h = 1 a dense
+  table set would take 0.90 MiB × 7 = 6.3 MiB (LOW), 5.75 MiB × 6 = 34.5 MiB (MID) and
+  42.3 MiB × 5 = 211.5 MiB (HIGH), against 05 §4.6's 29 MB for all tiers (128 × 32 × 128 × 8 B ×
+  7 levels); computed, not measured. Clipping rings to the world's vertical extent is not
+  specified by ADR 0020 and is not done here; `vx-world` (M2) and `vx-gpu` (M3) must decide it,
+  or a revision of ADR 0020 must (open point raised by the independent review).
+* **NOT IMPLEMENTED (absent): distance → LOD selection.** The crate gives `d_k`, but no function
+  that maps a distance to its LOD ("LOD k from `d_k` out to `d_{k+1}`, LOD 0 also on [0, `d_0`]");
+  ADR 0020 §12 does not say which LOD owns a distance of exactly `d_k`, so such a function would
+  fix a convention the ADR has not. Consumers compare against `handoff_distance_m` themselves
+  until an ADR revision decides the boundary.
 * **NOT IMPLEMENTED (absent, not stubbed): `Annular` windows.** Rejected until an ADR defines them
   (05 §4.1's LOW option).
 * **NOT IMPLEMENTED (absent): ADR 0007 §1's other rendering rules.** Continuing a ray into coarser

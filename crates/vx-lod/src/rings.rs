@@ -231,12 +231,14 @@ pub struct RingUpdate {
 }
 
 impl RingUpdate {
-    /// The per-level deltas, coarse to fine. Rings whose centre did not move are absent.
+    /// The per-level deltas, coarse to fine. From [`ClipmapRings::update`], rings whose centre did
+    /// not move are absent; from [`ClipmapRings::full_load`], every ring is listed (with
+    /// `old_centre == new_centre` and the whole ring entering).
     pub fn levels(&self) -> &[LevelDelta] {
         &self.levels
     }
 
-    /// Whether no centre moved.
+    /// Whether no level is listed (for [`ClipmapRings::update`]: no centre moved).
     pub fn is_empty(&self) -> bool {
         self.levels.is_empty()
     }
@@ -398,5 +400,7 @@ impl ClipmapRings {
     }
 }
 
+#[cfg(test)]
+mod review_tests;
 #[cfg(test)]
 mod tests;
