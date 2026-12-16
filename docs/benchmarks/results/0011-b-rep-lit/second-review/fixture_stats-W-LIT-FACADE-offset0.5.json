@@ -1,0 +1,191 @@
+{
+  "fixture": "W-LIT-FACADE",
+  "extent": {
+    "min_voxel": [
+      0,
+      0,
+      0
+    ],
+    "size_voxels": [
+      2112,
+      704,
+      320
+    ],
+    "size_chunks": [
+      33,
+      11,
+      5
+    ],
+    "chunks": 1815
+  },
+  "chunks": {
+    "empty": 1277,
+    "uniform": 0,
+    "node": 538
+  },
+  "bricks": {
+    "nonempty": 22708,
+    "in_uniform_chunks": 0,
+    "node_uniform": 8,
+    "node_full_mixed": 20,
+    "node_partial": 22680
+  },
+  "payload_bytes": 1722488,
+  "node_blob_bytes": 2159840,
+  "raw_mode_bricks": 0,
+  "distinct_materials_per_brick": [
+    [
+      1,
+      18120
+    ],
+    [
+      2,
+      4316
+    ],
+    [
+      3,
+      226
+    ],
+    [
+      4,
+      46
+    ]
+  ],
+  "distinct_materials_buckets": {
+    "1": 18120,
+    "2": 4316,
+    "3-4": 272,
+    "5-8": 0,
+    "9-16": 0,
+    "17-255": 0,
+    "256+": 0
+  },
+  "nonempty_voxels": 1639865,
+  "voxels_per_material": {
+    "3:stone_c": 178785,
+    "12:concrete": 131386,
+    "14:glass": 65652,
+    "20:steel": 565448,
+    "21:plaster": 698594
+  },
+  "content_hash": "8b2ddaea256d62f7",
+  "timing": {
+    "load_and_voxelise_s": 1.607,
+    "generation_s": 1.828,
+    "counts_s": 0.08,
+    "content_hash_s": 0.002,
+    "workers": 2,
+    "threads": 3
+  },
+  "surface_voxels": 1511159,
+  "surface_stats_s": 0.034,
+  "memory": {
+    "peak_rss_bytes_vmhwm": 114933760,
+    "rss_after_voxelise_bytes": 80896000,
+    "rss_after_build_bytes": 86945792
+  },
+  "w_lit": {
+    "asset": "modular_urban_apartments_facade",
+    "authors": "James Ray Cock",
+    "source": "Poly Haven (polyhaven.com), glTF 1k, geometry only",
+    "files": [
+      {
+        "name": "modular_urban_apartments_facade_1k.gltf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf",
+        "bytes": 270799,
+        "sha256": "1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb"
+      },
+      {
+        "name": "modular_urban_apartments_facade.bin",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_urban_apartments_facade/modular_urban_apartments_facade.bin",
+        "bytes": 8168772,
+        "sha256": "f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2"
+      }
+    ],
+    "triangles": 270045,
+    "materials": [
+      {
+        "gltf_index": 0,
+        "gltf_name": "modular_urban_apartments_facade_objects",
+        "material": 20,
+        "material_name": "steel"
+      },
+      {
+        "gltf_index": 1,
+        "gltf_name": "modular_urban_apartments_facade_glass",
+        "material": 14,
+        "material_name": "glass"
+      },
+      {
+        "gltf_index": 2,
+        "gltf_name": "modular_urban_apartments_facade_trim_01",
+        "material": 12,
+        "material_name": "concrete"
+      },
+      {
+        "gltf_index": 3,
+        "gltf_name": "modular_urban_apartments_facade_trim_02",
+        "material": 3,
+        "material_name": "stone_c"
+      },
+      {
+        "gltf_index": 4,
+        "gltf_name": "modular_urban_apartments_facade_plaster",
+        "material": 21,
+        "material_name": "plaster"
+      }
+    ],
+    "interior_material": 21,
+    "placement_offset_voxels": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "shift_voxels": [
+      -984.5,
+      -82.5,
+      -252.5
+    ],
+    "domain_voxels": [
+      2066,
+      684,
+      271
+    ],
+    "bounds_min_m": [
+      -24.52999696135521,
+      -2.0,
+      -6.240000009536743
+    ],
+    "bounds_max_m": [
+      27.000000119209304,
+      15.000000476837158,
+      0.42500004172325134
+    ],
+    "shell_voxels": 1552956,
+    "interior_voxels": 86909,
+    "occupied_voxels": 1639865,
+    "shell_bricks_domain_grid": 22700
+  },
+  "build": {
+    "profile": "release",
+    "target_arch": "x86_64",
+    "target_os": "linux",
+    "target_features": [
+      "sse4.2",
+      "popcnt",
+      "avx",
+      "avx2",
+      "bmi2",
+      "fma"
+    ],
+    "target_cpu": "x86-64-v3"
+  },
+  "git_commit": "b574a98cbee6f2a99040046df43020215b9012fb",
+  "date_utc": "2026-12-16T13:42:44Z",
+  "machine": {
+    "os": "linux",
+    "logical_cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "loadavg_at_end": "5.43 6.23 7.00"
+  }
+}

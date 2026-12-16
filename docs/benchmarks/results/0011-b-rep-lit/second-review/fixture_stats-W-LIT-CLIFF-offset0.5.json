@@ -1,0 +1,151 @@
+{
+  "fixture": "W-LIT-CLIFF",
+  "extent": {
+    "min_voxel": [
+      0,
+      0,
+      0
+    ],
+    "size_voxels": [
+      3520,
+      448,
+      1024
+    ],
+    "size_chunks": [
+      55,
+      7,
+      16
+    ],
+    "chunks": 6160
+  },
+  "chunks": {
+    "empty": 4858,
+    "uniform": 0,
+    "node": 1302
+  },
+  "bricks": {
+    "nonempty": 88919,
+    "in_uniform_chunks": 0,
+    "node_uniform": 0,
+    "node_full_mixed": 0,
+    "node_partial": 88919
+  },
+  "payload_bytes": 6402168,
+  "node_blob_bytes": 8017536,
+  "raw_mode_bricks": 0,
+  "distinct_materials_per_brick": [
+    [
+      1,
+      88919
+    ]
+  ],
+  "distinct_materials_buckets": {
+    "1": 88919,
+    "2": 0,
+    "3-4": 0,
+    "5-8": 0,
+    "9-16": 0,
+    "17-255": 0,
+    "256+": 0
+  },
+  "nonempty_voxels": 5816425,
+  "voxels_per_material": {
+    "1:stone_a": 5816425
+  },
+  "content_hash": "08ee1dc4dae0743a",
+  "timing": {
+    "load_and_voxelise_s": 7.744,
+    "generation_s": 6.063,
+    "counts_s": 0.283,
+    "content_hash_s": 0.005,
+    "workers": 2,
+    "threads": 3
+  },
+  "surface_voxels": 5660088,
+  "surface_stats_s": 0.143,
+  "memory": {
+    "peak_rss_bytes_vmhwm": 465084416,
+    "rss_after_voxelise_bytes": 311689216,
+    "rss_after_build_bytes": 335527936
+  },
+  "w_lit": {
+    "asset": "coastal_cliff_04",
+    "authors": "Rob Tuytel (photography, processing), Rico Cilliers (cleanup)",
+    "source": "Poly Haven (polyhaven.com), glTF 1k, geometry only",
+    "files": [
+      {
+        "name": "coastal_cliff_04_1k.gltf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/coastal_cliff_04/coastal_cliff_04_1k.gltf",
+        "bytes": 2828,
+        "sha256": "645cadf494f60e247434451af6a88291d3be3019aa0973d635596810b0fe2d11"
+      },
+      {
+        "name": "coastal_cliff_04.bin",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/coastal_cliff_04/coastal_cliff_04.bin",
+        "bytes": 43704136,
+        "sha256": "f7c3a18acc848552b91b0de931ba8439d5f2a8849bd0d4ac718878aa4a90abcf"
+      }
+    ],
+    "triangles": 1537926,
+    "materials": [
+      {
+        "gltf_index": 0,
+        "gltf_name": "coastal_cliff_04",
+        "material": 1,
+        "material_name": "stone_a"
+      }
+    ],
+    "interior_material": 1,
+    "placement_offset_voxels": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "shift_voxels": [
+      -1900.5,
+      -28.5,
+      -364.5
+    ],
+    "domain_voxels": [
+      3476,
+      444,
+      974
+    ],
+    "bounds_min_m": [
+      -47.42515563964844,
+      -0.647914469242096,
+      -9.037689208984375
+    ],
+    "bounds_max_m": [
+      39.346824645996094,
+      10.351794242858887,
+      15.209741592407227
+    ],
+    "shell_voxels": 5816401,
+    "interior_voxels": 24,
+    "occupied_voxels": 5816425,
+    "shell_bricks_domain_grid": 88919
+  },
+  "build": {
+    "profile": "release",
+    "target_arch": "x86_64",
+    "target_os": "linux",
+    "target_features": [
+      "sse4.2",
+      "popcnt",
+      "avx",
+      "avx2",
+      "bmi2",
+      "fma"
+    ],
+    "target_cpu": "x86-64-v3"
+  },
+  "git_commit": "b574a98cbee6f2a99040046df43020215b9012fb",
+  "date_utc": "2026-12-16T13:42:36Z",
+  "machine": {
+    "os": "linux",
+    "logical_cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "loadavg_at_end": "5.33 6.24 7.01"
+  }
+}

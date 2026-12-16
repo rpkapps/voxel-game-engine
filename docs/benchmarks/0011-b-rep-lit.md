@@ -32,7 +32,9 @@ result and is printed as context only.
   pre-registered wording ("differ by more than 1.5×") is two-sided, and the cliff differs by 2.39×
   (below). Under that wording the cliff triggers the re-derivation of the VRAM rows, which B-0009
   already triggered on W-CITY and W-TG-L; it adds a data point below Table A, not a new action.
-  Against the buildings scene the cliff is 1.108×.
+  Against the buildings scene the cliff is 1.108×. Without the face-plane doubling (a ½-voxel
+  placement offset; "Second review", Table 8) the facade costs 1.253 B (1.129×) and the fort
+  1.371 B (1.235×): the verdicts do not change.
 - **ME-3** (resident accounting R): ≤ 3.0 B per surface voxel passes on all three (1.223–1.548 B);
   ≤ 16 B per column passes on the harness's definition (columns of the whole extent: 2.24–3.32 B),
   but that check is **not representative** here: the scenes are kits and scans without ground that
@@ -46,7 +48,9 @@ result and is printed as context only.
 
 **Date:** 2026-12-16. Record run (the re-run after the review's fix, "Review"): 12:41:30 to
 12:57:15 UTC (fetch, goldens, `fixture_stats`, stage C from 12:45:51 to 12:50:28, then the review
-checks). It supersedes the first run (11:41:32 to 11:46:09 UTC, commit `c7afd52`).
+checks). It supersedes the first run (11:41:32 to 11:46:09 UTC, commit `c7afd52`). The second
+review's follow-up run ("Second review"): 13:40:18 to 13:43:03 UTC, commit `b574a98`; it changes
+none of the numbers above and adds Table 8.
 
 **Machine, toolchain, commit:** the cloud dev container (Intel Xeon Processor @ 2.10 GHz, 4 logical
 CPUs, 16,868,511,744 B RAM (`free -b`), Linux 6.18.44-fc-v2641 x86_64); rustc 1.97.0 (2d8144b78
@@ -65,6 +69,10 @@ come from `tools/m1/stage-c-tables.py` of the commit that files this record.
 - None of the three scenes is an interior. ADR 0020's W-LIT follow-up (an interior scene) is **not
   met** by this record; the per-surface-voxel numbers below are for a masonry kit, a building facade
   kit and a scanned rock face.
+- A **second review** (commit `b574a98`) added a memory budget to the voxeliser, cross-checked the
+  glTF reader's matrix, rotation, scale and stride paths against the second reader, and measured
+  the face-plane doubling's effect (Table 8); no number above and no verdict changed ("Second
+  review", which also lists the findings left to the lead).
 
 ## Scenes and licences
 
@@ -216,11 +224,24 @@ $S/review309/old-cbb9d16/target/release/examples/w_lit_review <scene> --assets $
     > review/before/review-<scene>.json
 python3 -I $O $R/assets <scene> check review/<scene>.boxes $R/dumps-before/<scene> \
     review/before/review-<scene>.json > review/before/oracle-<scene>.json
+# Second review (outputs in second-review/; A=$S/w-lit-assets, Q=$S/run0011s; commit b574a98):
+tools/m1/fetch-w-lit.sh $A
+VX_W_LIT_DIR=$A CARGO_BUILD_JOBS=2 cargo test --release -p vx-fixtures --test w_lit \
+    -- --ignored --nocapture --test-threads 1
+CARGO_BUILD_JOBS=2 cargo build --release -p vx-fixtures --example fixture_stats
+target/release/examples/fixture_stats <scene> --assets $A --offset <o>,<o>,<o> --workers 2 \
+    --surface > fixture_stats-<scene>-offset<o>.json      # o = 0 and 0.5, per scene
+(cd $S && python3 -I <worktree>/tools/m1/w-lit-planes.py $A 0.5) > w-lit-planes-offset0.5.json
+(cd $S && python3 -I $O $A <scene> reader) > $Q/reader-<scene>.json   # then cmp with review/
+python3 -I tools/m1/w-lit-offset.py $Q > offset-table.md                # Table 8
+CARGO_BUILD_JOBS=2 cargo test -p vx-fixtures --test gltf_crosscheck  # in cargo test --workspace
 ```
 
 The driver script of this run (`$S/review309/scripts/run0011r.sh`, not committed) ran these in
 order and recorded each review process's peak RSS (`review-rss.txt`: per scene, first this
-commit's `w_lit_review`, then the before-fix one).
+commit's `w_lit_review`, then the before-fix one). The second review's driver
+(`$S/scripts0011s/run0011s.sh`, not committed) ran its block in order and recorded the reader
+processes' peak RSS (`second-review/reader-rss.txt`: fort, cliff, facade).
 
 Sections: `lit`, `rep`, `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `env`. The
 big-fixture lock was not needed: no process exceeded 2 GB (the largest, the review's breadth-first
@@ -539,10 +560,9 @@ B-ID-1 on these scenes). The content hashes equal the ignored goldens' (`goldens
 - **GPU VRAM:** the window bytes are the CPU store's accounting R (no GPU in M1).
 - **N1** (hidden-brick deferral) and **brick dedup:** not implemented in M1. The fort's and the
   facade's kits repeat pieces, so dedup would likely save bytes there; how much is not measured.
-- **The size of the face-plane doubling's effect:** 24.5% of the facade's triangle area (3.0% of the
-  fort's) lies on voxel faces and becomes 2 voxels thick; its effect on bytes per surface voxel is
-  not measured (direction: see below).
-- Other placements (sub-voxel offsets, rotations) and other voxel sizes.
+- Other placements and voxel sizes: rotations, offsets other than 0 and ½ voxel on every axis
+  (per-axis offsets are implemented but were not run) and voxel sizes other than 2.5 cm. The
+  face-plane doubling's effect was measured by the second review (Table 8).
 
 ## What this decides and what it does not
 
@@ -570,7 +590,8 @@ B-ID-1 on these scenes). The content hashes equal the ignored goldens' (`goldens
     material; a cliff in a world has a solid interior with strata, as Table A's terrain and W-TG do.
   - Planes on voxel faces become 2 voxels thick: in such a brick the surface voxels double while the
     payload of a one-material brick does not change, which lowers bytes per surface voxel (24.5% of
-    the facade's area, 3.0% of the fort's; size not measured).
+    the facade's area, 3.0% of the fort's). Measured by the second review (Table 8): at a ½-voxel
+    offset, T per surface voxel is 17.6% higher on the facade and 1.8% on the fort.
   - Each scene's enclosed cavities get one interior material, so solid interiors add no material
     boundaries (W-TG's strata and pebbles do).
 - **Per column:** the scenes are kits and scans without ground and cover 6.9–58.7% of their extent's
@@ -610,8 +631,8 @@ kept; the commands under "Commands" rebuild them).
   12,388 / 204,552), bounds, shifts and domains as Table 1, and the same SHA-256 over every
   triangle's voxel-space vertices (f64, bit for bit) as `w_lit_review` prints for the Rust reader
   (fort `8548ddd2…`, cliff `37e75fbe…`, facade `04a3c846…`). The three files use only translations
-  and no byte strides, so the readers' rotation, scale and stride paths are checked by unit tests
-  only.
+  and no byte strides; the readers' matrix, rotation, scale and stride paths are cross-checked on
+  a hand-made file since the second review ("Second review", R5).
 - **Voxel rule, exact** (`w-lit-oracle.py ... check`): 24 sub-boxes of 24³ voxels (9 fort, 7
   cliff, 8 facade; around random triangles, a face-plane triangle, a vertex where materials meet
   and the thinnest triangle), every candidate voxel decided with rational arithmetic by clipping
@@ -652,10 +673,115 @@ kept; the commands under "Commands" rebuild them).
   quotes from ADR 0020, SYNTHESIS, c-skep M2, ACCEPTANCE ME-3 and report 01 Table A match their
   sources. Corrected: "the fort's pieces are closed meshes" (1 of 22 is); the cliff's depth in
   `lit.rs`'s table (24.2 m, was 24.3).
-- **Open:** the domain is capped per axis (2¹⁵ voxels) but not in total, so a mesh passed to
-  `LitFixture::from_mesh` can still ask `VoxelScene::build` for bit grids larger than memory (the
-  pinned files cannot: the fort's domain is 2.69 G voxels). The harness's `table_a_1_5x` stays
-  one-sided (the two-sided reading is in Table 2).
+- **Open after this review:** the domain was capped per axis (2¹⁵ voxels) but not in total, so a
+  mesh passed to `LitFixture::from_mesh` could ask `VoxelScene::build` for bit grids larger than
+  memory (the pinned files cannot: the fort's domain is 2.69 G voxels); the second review fixed
+  it (R4). The harness's `table_a_1_5x` stays one-sided (the two-sided reading is in Table 2; F1).
+
+## Second review (independent; AGENTS.md rule 8)
+
+A second review of this record raised ten findings (R4, R5, F1–F6, F8, F9). Commit `b574a98`
+resolves four (R4 and R5 in code with tests, F5 with tools and a measurement, F9 in text) and
+found an eleventh in the oracle (F10, fixed); one follow-up run measured what the findings asked
+for. Run: 13:40:18 to 13:43:03 UTC on 2026-12-16, commit
+`b574a98cbee6f2a99040046df43020215b9012fb` (0 changed files at the start), the same machine and
+toolchain as above; 1-minute load 7.08 at the start, 5.33–5.47 during `fixture_stats` and 5.38 at
+the end (`second-review/run-start.txt`, `run-log.txt`, `run-end.txt`). Every step exited 0
+(`fetch.log`, `goldens.log`, `run-log.txt`, `reader-rss.txt`; the two Python table scripts were
+re-run from the same commit: exit 0, byte-identical outputs). Of the processes whose peak RSS was
+recorded none exceeded 2 GB (the largest, the cliff's reader, 782,072 kB; the goldens test
+process 772,460,544 B), so the big-fixture lock was not needed. Outputs are in
+`second-review/`; the commands are under "Commands". The numbers in the sections above are
+unchanged: the fetch matches every pin, the ignored goldens pass with the same content hashes
+(`goldens.log`), the offset-0 runs of `fixture_stats` give the same counters as
+`fixture_stats-<scene>.json` (they differ in date, commit, load, memory and timing, and add the
+surface-voxel count and the offset), and the oracle's reader outputs are byte-identical to
+`review/reader-<scene>.json` (`reader-cmp.txt`).
+
+**Fixed:**
+
+- **R4 (low): the domain's total size.** `VoxelScene::build` now keeps a build budget of 4 GiB
+  (`voxelize::MAX_BUILD_BYTES`). `build_bytes(domain, triangles)` bounds every allocation that
+  depends on the domain (bit grids, brick slots, column tops, the fill's row flags and stack, the
+  placed triangles; vector growth at its worst), and each touched brick costs at most
+  `BYTES_PER_TOUCHED_BRICK` = 1,064 B. `VoxError::OverBudget` comes before anything that depends
+  on the domain is allocated, or as soon as the touched bricks would pass the budget. Tests: a
+  triangle spanning 800 m on every axis (domain 32,004³ voxels; needs more than 8 × 10¹² B) and a
+  flat one (32,004 × 4 × 32,004; more than 5 × 10⁹ B) are refused, the latter through
+  `LitFixture::from_mesh`; the brick budget is exact to the byte (20 random meshes: the exact
+  budget builds the same voxels, one byte less is refused with the exact need); the bound covers
+  the retained allocations at their actual capacities; the pinned scenes need 915,840,077 B
+  (fort, 21.3% of the budget), 630,964,336 B (cliff) and 152,878,084 B (facade). Disabling the
+  static check or the brick limit fails the tests. Not tried as a mutation: removing the budget
+  entirely (the tests would then allocate terabytes).
+- **R5 (low): the reader's matrix, rotation, scale and stride paths.** `tests/gltf_crosscheck.rs`
+  runs the oracle's new mode `w-lit-oracle.py file <gltf>` on the hand-made glTF files and
+  compares every triangle's vertices bit for bit (f64) and its material with the Rust reader. A
+  new `tests/data/gltf/transforms.gltf` has a general affine node matrix (no zero in its upper
+  3 × 4), a TRS node with a rotation about an oblique axis and a non-uniform scale, a mirroring
+  scale (−1, 1, 1), a POSITION stride of 16 B with an accessor offset of 4 B, u16 indices, a
+  primitive without indices and default scene 1; a second test compares it with the transforms
+  written out by hand (within 10⁻¹²). Reassociating the Rust matrix product or applying the
+  translation before the linear part fails the cross-check. The test passes with a notice where
+  `python3` is missing.
+- **F10 (new; found by R5's check): the oracle's matrix product.** It used Python's `sum()`,
+  which compensates rounding (Neumaier) since Python 3.12 (3.13 here), so on `transforms.gltf` it
+  differed from the Rust reader's left-to-right sums in the last bits; it now sums left to right,
+  and returning to `sum()` fails the cross-check. Its outputs on the W-LIT files did not change
+  (their nodes are translations only; `reader-cmp.txt`).
+- **F5 (low): the face-plane doubling's effect, measured.** A placement offset
+  (`BuildOptions::offset`, `LitFixture::load_with`, `fixture_stats --offset X,Y,Z`; 0 or ½ voxel
+  per axis; the fixtures keep 0) moves the scene by ½ voxel before rounding, so planes that lay
+  on voxel faces lie in voxel middles. The triangle area on voxel faces drops to 0 m² (fort),
+  0 m² (cliff) and 0.471 m² (facade, 0.05% of its area; `w-lit-planes-offset0.5.json`). Tests: a
+  0.25 m cube on face planes is 12³ − 8³ shell voxels at offset 0 and 11³ − 9³ at ½; offsets
+  other than 0 and 0.5 panic; the option reaches the voxeliser through `LitFixture`. Table 8.
+- **F9 (low): two prose lines over 100 characters** (`crates/vx-fixtures/README.md`,
+  `tools/m1/README.md`) are rewrapped.
+
+### Table 8: the scenes at placement offset 0 and ½ voxel (`second-review/offset-table.md`)
+
+T and R as Table 2 (`tools/m1/w-lit-offset.py`, from `fixture_stats-<scene>-offset<o>.json`).
+
+| scene | offset (voxels) | content hash | domain | shell / interior voxels | surface voxels | Node bricks | payload bytes | T bytes | T B / surface voxel | R B / surface voxel | T / surface voxel vs offset 0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| W-LIT-FORT | 0, 0, 0 | `24c9c5697c1cab3f` | 1,710 x 551 x 2,859 | 10,442,238 / 27,850,890 | 9,976,662 | 191,851 | 12,328,428 | 13,438,772 | 1.347 | 1.548 | 1.000 |
+| W-LIT-FORT | 0.5, 0.5, 0.5 | `d176ff949bbf3dd7` | 1,711 x 551 x 2,859 | 10,158,760 / 27,986,918 | 9,743,038 | 193,061 | 12,242,768 | 13,357,816 | 1.371 | 1.575 | 1.018 |
+| W-LIT-CLIFF | 0, 0, 0 | `a2a5d495ac263976` | 3,475 x 444 x 974 | 5,813,640 / 30 | 5,657,182 | 88,888 | 6,399,936 | 6,957,472 | 1.230 | 1.425 | 1.000 |
+| W-LIT-CLIFF | 0.5, 0.5, 0.5 | `08ee1dc4dae0743a` | 3,476 x 444 x 974 | 5,816,401 / 24 | 5,660,088 | 88,919 | 6,402,168 | 6,959,556 | 1.230 | 1.425 | 1.000 |
+| W-LIT-FACADE | 0, 0, 0 | `bbd002e55269afe9` | 2,066 x 684 x 271 | 1,907,949 / 88,246 | 1,836,763 | 23,478 | 1,781,136 | 1,957,516 | 1.066 | 1.223 | 1.000 |
+| W-LIT-FACADE | 0.5, 0.5, 0.5 | `8b2ddaea256d62f7` | 2,066 x 684 x 271 | 1,552,956 / 86,909 | 1,511,159 | 22,708 | 1,722,488 | 1,893,748 | 1.253 | 1.439 | 1.176 |
+
+- The offset-0 rows equal Tables 1 and 2 (content hashes, voxels, T and R).
+- Without the doubling, T per surface voxel rises by 17.6% on the facade (1.066 to 1.253 B:
+  1.129× Table A's buildings) and by 1.8% on the fort (1.347 to 1.371 B: 1.235×): the facade
+  loses 17.7% of its surface voxels but only 3.3% of its payload bytes. The cliff, which has no
+  face-plane triangle, is the control: −0.02% (1.230 B both). R per surface voxel is 1.575 /
+  1.425 / 1.439 B (fort / cliff / facade), under ME-3's 3.0 B. No verdict changes.
+- The offset moves every surface, not only the face planes, so the change also contains a
+  sampling-phase part; on the cliff it is 0.05% of the surface voxels. Other offsets, per-axis
+  offsets and rotations were not run.
+
+**Not fixed (for the lead or the owner):**
+
+- **F2 (high): the interior gap.** Open, as above: no openly licensed interior scene was found
+  on the hosts this machine reaches, and Sponza is not used (licence). ADR 0020's W-LIT
+  follow-up is not met; whether gate 3 closes without it is the lead's decision.
+- **F1 (medium): one-sided criterion.** The harness's `table_a_1_5x` stays one-sided, as in
+  B-0009, whose filed verdicts use the same field; the record reports both readings (Table 2,
+  "Verdicts per criterion"), and under the two-sided one the cliff is outside (0.418×, below).
+  Which reading gate 3 uses is the lead's ruling, not a code fix.
+- **F3 (medium): ME-3's per-column check is not representative.** Per occupied column the
+  scenes cost 11.81 / 3.81 / 48.05 B (fort / cliff / facade; Table 2); a representative check
+  needs a filled world (B-0009's fixtures). These scenes cannot give it.
+- **F4 (medium): geometry only.** Textures are outside this record (geometry only, as set for
+  W-LIT); the bias is towards fewer bytes ("Biases"), and its size is not measured.
+- **F6 (low): scratch paths in the records.** The records' `command` and `argv` name the scratch
+  directories that the run used; they are filed as written, since rewriting them would misstate
+  what ran ("Filing"); "Commands" gives the same commands with `$R`.
+- **F8 (low): the API's `polycount`.** No change: the record uses the glTF files' triangle
+  counts, on which two independent readers agree triangle by triangle ("Review", "Reader"); what
+  the API field counts is not documented in this record's sources, and it is not used.
 
 ## Filing
 
@@ -675,6 +801,15 @@ kept; the commands under "Commands" rebuild them).
   0), `stderr_tail` (the process's `m1_stage_c: <scene>:` lines of `stage-c.log`) and
   `artifact_exists` true; `provenance_note` says so and that the files were copied unchanged apart
   from these four fields. The records' `command` and `argv` name the scratch output directory.
+- The second review's run wrote into `/tmp/claude-0/s/285910156668/scratchpad/run0011s/` with the
+  assets in `.../scratchpad/w-lit-assets/`; `second-review/` holds copies, unchanged:
+  `run-start.txt` (commit, `git status` count, `date -u`, `uname`, CPU model, `nproc`, `free -b`,
+  `/proc/loadavg`, `rustc --version`), `run-log.txt` (each `fixture_stats` call's start, end,
+  load and exit status), `run-end.txt`, `fetch.log`, `goldens.log`,
+  `fixture_stats-<scene>-offset0.json` and `-offset0.5.json`, `w-lit-planes-offset0.5.json`,
+  `reader-rss.txt` (exit status and peak RSS of the oracle's reader: fort, cliff, facade),
+  `reader-cmp.txt` (`cmp` of its outputs with `review/reader-<scene>.json`; the outputs are not
+  filed twice) and `offset-table.md` (Table 8).
 - The assets are not committed; `fetch.log` has their URLs, sizes and SHA-256, which equal the pins.
 - Every committed result file is text and under 20 kB.
 
@@ -688,3 +823,4 @@ shell and interior voxels) and `summary.json`; the run-level files listed under 
 `review-` (the `w_lit_review` summary: triangle hash, counts, face-plane census, breadth-first
 check) and `oracle-<scene>.json` (per box: exact tests, reference and Rust shell voxels,
 mismatches, solidification checks); `review/before/` the same two kinds for the before-fix build.
+`results/0011-b-rep-lit/second-review/`: the second review's run (Table 8; files under "Filing").

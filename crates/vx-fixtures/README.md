@@ -275,7 +275,7 @@ least one empty voxel). The extent is chunks `0 .. ⌈D_k / 64⌉`; voxels outsi
 empty. `place_offset` (`BuildOptions::offset`, `LitFixture::load_with`) moves the scene by 0 or
 ½ voxel per axis before rounding (`q_k = 40 · p_k − (F_k − 2 − o_k)`), so that planes on voxel
 faces at offset 0 lie in voxel middles instead; it exists to measure the placement's effect
-(record 0011, "Review"), and the fixtures use offset 0.
+(record 0011, "Second review"), and the fixtures use offset 0.
 
 **Voxel rule (conservative):** a voxel is a shell voxel of a triangle iff the closed triangle
 and the closed voxel cube intersect: the separating-axis test with the three box axes, the
@@ -351,7 +351,10 @@ peak RSS varies between runs):
   cliff is a shell about 1–2 voxels thick, with no rock behind it, and one material.
 * Planes lying exactly on a voxel face become **2 voxels thick** (touching counts): 24.5 % of
   the facade's triangle area and 3.0 % of the fort's (`tools/m1/w-lit-planes.py`; record 0011);
-  `w_lit_review --face-planes` checks both layers at every such triangle's centroid.
+  `w_lit_review --face-planes` checks both layers at every such triangle's centroid. At a
+  ½-voxel placement offset (no face-plane doubling) bytes per surface voxel (accounting T) are
+  17.6 % higher on the facade and 1.8 % on the fort, and the cliff (no face planes) changes by
+  0.02 % (record 0011, "Second review", Table 8).
 * Geometry only: per-voxel colour variation from the textures is not represented; the palette
   per brick comes from the material partition alone.
 
