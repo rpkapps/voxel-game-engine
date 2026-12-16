@@ -5,7 +5,7 @@
       "id": "M0",
       "name": "Foundations",
       "state": "in_progress",
-      "note": "crates being implemented and independently reviewed; exit gates 2-5 pending"
+      "note": "all 8 foundation crates reviewed and merged; exit gates 2-5 (cross-build goldens, vx-jobs 1,000-run gate, icount with L18 pins, CAL-1 VM half, B-COMP-2) pending"
     },
     {
       "id": "M1",

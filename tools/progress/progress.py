@@ -148,11 +148,25 @@ def collect(args):
             for c in crates:
                 crate_state[c] = {"state": state, "commit": commit}
 
+    # docs/STATUS.md at HEAD is the record of merged work: a crate whose row says "done" is
+    # implemented, independently reviewed and merged, whatever the journals say.
+    status_rows = {}
+    try:
+        status_md = git(repo, "show", "HEAD:docs/STATUS.md")
+    except subprocess.CalledProcessError:
+        status_md = ""
+    for line in status_md.split("\n"):
+        m = re.match(r"\|\s*(vx-[a-z0-9-]+)\s*\|\s*(done|partial|skeleton|missing)\s*\|", line)
+        if m:
+            status_rows[m.group(1)] = m.group(2)
     crates = []
     on_main = sorted(d for d in git(repo, "ls-tree", "--name-only", "HEAD", "crates/").split("\n") if d)
     names = sorted(set([os.path.basename(d) for d in on_main]) | set(crate_state))
     for c in names:
-        st = dict(crate_state.get(c, {"state": "on_main", "commit": head}))
+        if status_rows.get(c) in ("done", "partial"):
+            st = {"state": "merged" if status_rows[c] == "done" else "partial", "commit": head}
+        else:
+            st = dict(crate_state.get(c, {"state": "on_main", "commit": head}))
         if st["commit"] is None:  # implementing: count what is on the main branch so far
             st["counted_at"] = head
         try:
@@ -174,8 +188,10 @@ def collect(args):
         "definitions": {
             "rs_lines": "all lines in the crate's .rs files at the listed commit (code, tests, comments)",
             "test_attrs": "count of #[test] attributes at that commit (includes #[ignore]d long tests)",
-            "states": "reviewed = independent reviewer finished; review_running / review_queued = implementation "
-                      "committed on its branch, review not finished; on_main = as on the main branch (skeleton)",
+            "states": "merged = docs/STATUS.md says done (implemented, independently reviewed, merged); "
+                      "partial = STATUS.md says partial; reviewed = independent reviewer finished, not yet merged; "
+                      "review_running / review_queued = implementation committed on its branch, review not "
+                      "finished; on_main = as on the main branch (skeleton)",
         },
     }
 
@@ -184,6 +200,7 @@ STATE_LABEL = {
     "done": ("✓", "Done", "good"), "in_progress": ("◐", "In progress", "accent"),
     "next": ("→", "Next", "neutral"), "not_started": ("○", "Not started", "muted"),
     "blocked": ("■", "Needs hardware", "warn"),
+    "merged": ("✓", "Reviewed, merged", "good"), "partial": ("◐", "Partial (merged)", "accent"),
     "reviewed": ("✓", "Reviewed", "good"), "review_running": ("◐", "Review running", "accent"),
     "review_queued": ("…", "Review queued", "neutral"), "on_main": ("○", "Skeleton", "muted"),
     "implementing": ("◐", "Being implemented", "accent"),
@@ -202,7 +219,7 @@ def compact(n):
 def render(d):
     e = html.escape
     impl = [c for c in d["crates"] if c["state"] not in ("on_main", "implementing")]
-    reviewed = [c for c in d["crates"] if c["state"] == "reviewed"]
+    reviewed = [c for c in d["crates"] if c["state"] in ("reviewed", "merged")]
     total_lines = sum(c["rs_lines"] for c in d["crates"])
     total_tests = sum(c["test_attrs"] for c in d["crates"])
     cur = next((m for m in d["milestones"] if m["state"] == "in_progress"), None)
