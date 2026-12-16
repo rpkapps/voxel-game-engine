@@ -258,8 +258,8 @@ pub fn lit_pbrt_json(f: &LitFixture) -> Json {
                 "rule",
                 Json::str(concat!(
                     "square of columns centred on the camera eye's column; side: the largest of ",
-                    "128, 64, 32, ... chunks whose static build bytes fit half of the 4 GiB budget; ",
-                    "all heights",
+                    "128, 64, 32, ... chunks whose static build bytes fit half of the 4 GiB ",
+                    "budget; all heights",
                 )),
             )
             .put(
