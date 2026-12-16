@@ -4,7 +4,7 @@
   gate 5) it may be revised in place, and every revision is listed under "Revision history". At
   the freeze it becomes Accepted, and later changes need a superseding ADR (AGENTS.md rule 5).
   §12's window shape is in force now: it corrects ADR 0019 L5 (see "Supersedes / Related").
-- **Date:** 2026-12-16 (revision 5)
+- **Date:** 2026-12-16 (revision 6)
 - **Decides:** the open details of the M1 contract crates `vx-voxel` and `vx-raycast`, and of
   `vx-lod`'s types (§12):
   - the TODOs left by ADRs 0005, 0006, 0007, 0008 and 0010 and by ARCHITECTURE §5.1, §5.2, §6.2
@@ -435,7 +435,10 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
   to +1e-8 too).
 - `t` is the ray parameter: point = origin + t·dir, in voxels. With a unit `dir`, t is a
   distance in voxels.
-- A query is `cast(ray, t_max)`, where `t_max` is a non-negative f32 and may be +∞.
+- A query is `cast(ray, t_max)`, where `t_max` is a non-negative f32 and may be +∞. `t_max` is
+  validated by value and never flushed [revision 6]: a positive subnormal `t_max` behaves exactly
+  like 0, because no `t_entry` is subnormal (`(n − cell) − frac` is 0 or at least 2⁻¹²⁶ in
+  magnitude after the flush, and |inv| ≥ 1); a negative subnormal is rejected as < 0.
 - `cell[a]` lies in [lo[a] − 2²³, hi[a] + 2²³] on every axis, with [lo, hi] the extent's
   inclusive voxel range. M1 extents are at most 2¹⁵ voxels
   per axis (§4), so every `n − cell` a query evaluates (with the clamp in Skips step 4) is at
@@ -446,6 +449,9 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
   `t_max` is NaN or < 0 (−0.0 is accepted as 0); or some `cell[a]` lies outside
   [lo[a] − 2²³, hi[a] + 2²³]. `frac = 1.0` is not normalised. Only after validation are
   subnormal `frac` and `dir` components flushed to +0.0.
+- The checks run in this order, and the first that fails decides the `CastError` variant
+  [revision 6]: `frac` x, y, z (each: not finite, < 0, ≥ 1); `dir` x, y, z (each: not finite,
+  |d| > 1); `t_max` (NaN, < 0); `cell` x, y, z.
 
 **Arithmetic** (f32, normative, no `mul_add`, no other operation order):
 
@@ -526,6 +532,12 @@ every non-empty voxel stops them.
     `t_max > 0` is also a decision, an oracle tie when |t_entry − t_max| ≤ 2⁻²⁰·max(|t_entry|, 1).
     A ray is tied if any decision the oracle makes is tied, up to and including the decision at
     which it stops (hit or Miss).
+  - The `t_max` decision is made at every voxel the oracle visits, outside the extent before
+    entry included, as mode V's Miss rule applies at every voxel [revision 6]. The narrower
+    reading (only inside the extent) also gave 0 untied mismatches in the `vx-raycast` review
+    (1,008,932 valid rays; 690 V mismatches, all tied under either reading). With a positive
+    subnormal `t_max` every ray ties at its first decision (`t_entry` = 0), so the oracle check
+    is vacuous there; mode V's equality with the other modes still applies.
   - Mode V may differ from the oracle in voxel, face, or hit versus Miss only on tied rays.
   - The guard is part of the reference geometry: an axis with |d| < 1e-8 crosses a boundary
     every 1e8 units of t, so an axis-aligned ray whose `frac` lies within t·1e-8 of a boundary
@@ -597,10 +609,13 @@ every non-empty voxel stops them.
 **Negative**
 
 - Interior bricks of uniform chunks consume ids and generation entries: 512 ids and 1 KiB of
-  generations per uniform chunk. The total for W-TG is not measured; B-ID-1 measures it. An "ids
-  only for exposed bricks" policy would need a new ADR; B-ID-1 and M2 memory data decide whether
-  to pursue it.
-- Raw-mode bricks cost 16 bits per voxel. B-REP-1 reports how often they occur.
+  generations per uniform chunk. Measured [revision 6]: no M1 fixture has a Uniform chunk, so the
+  ids go to the bricks of Node chunks (W-TG 6,270,476 ids, W-TG-L 101,220,178), and an "ids only
+  for exposed bricks" policy would save 30,779,418 B on W-TG and 513,703,338 B on W-TG-L [MEAS
+  B-0009 Table 7]. Such a policy needs a new ADR; ADR 0027 (reserved, ADR 0026 L43) and M2
+  memory data decide whether to pursue it.
+- Raw-mode bricks cost 16 bits per voxel. B-REP-1 found 0 raw-mode bricks on every M1 fixture
+  [MEAS B-0009 Table 1; revision 6].
 - Representation after edits depends on history; only the logical hash is canonical.
 - Generations recur after 65,536 changes to one id.
 
@@ -611,18 +626,37 @@ every non-empty voxel stops them.
   - **W-TG** as in SYN §3.1.
   - **W-RUB-M1:** W-TG plus the 10 m-radius, 3 m-tall pile of SYN §2.1's prototype, without the
     DS4 debris, which needs M4.
-  - **W-CITY:** report 03's test building on an 8 × 8 grid.
-  - **W-TG-L at LOD 0 only:** 256 × 16 × 256 chunks, about 1.3 GB [EST review].
+  - **W-CITY:** report 03's test building on an 8 × 8 grid: 64 buildings of 12,487,008 voxels
+    (799,168,512) on flat ground with streets; 7,835,758,530 non-empty voxels in all
+    (`crates/vx-fixtures/records/fixture_stats-w-city.json`; revision 6).
+  - **W-TG-L at LOD 0 only:** 256 × 16 × 256 chunks, about 1.3 GB [EST review]. Measured
+    [revision 6]: resident store (accounting R) 5,382,913,040 B, of which node blobs are
+    5,374,524,432 B [MEAS B-0009 Table 1]. Peak RSS: the fixture build peaks at 6,591,967,232 B
+    (`VmHWM`, `fixture_stats W-TG-L`, `crates/vx-fixtures/records/fixture_stats-w-tg-l.json`;
+    6,603,501,568 B in the README's re-run at `7a72e22`); the stage C harness process
+    (`m1_stage_c --world W-TG-L`) peaks at 7,975,792,640 B (its `summary.json` in
+    `docs/benchmarks/results/0007-0009-m1-stage-c/W-TG-L/`).
+  - No M1 fixture has a Uniform chunk: the stone strata are bands 24 voxels thick, so every
+    64-voxel chunk below the dirt layer crosses a band boundary, and the dirt layer holds 3%
+    pebble voxels (B-0009; revision 6).
   - **W-LIT:** at least one openly licensed interior scene, voxelised at 2.5 cm, with its licence
     recorded.
 - Records:
-  - **B-REP-1** and **B-REP-LIT** (gate 3).
-  - **B-FMT-1** (gate 3): bytes and steps in M1; B-ISA completes it in M3.
+  - **B-REP-1** and **B-REP-LIT** (gate 3). B-REP-1 is recorded in B-0009 [revision 6]; its
+    LOD 0 window is ring 0 of `ClipmapRings` per tier preset (ADR 0026 L44), and its FAILs stand
+    (ADR 0026 L42). B-REP-LIT is not measured (W-LIT does not exist).
+  - **B-FMT-1** (gate 3): bytes and steps in M1; B-ISA completes it in M3. Recorded in B-0009; no
+    aid is adopted at M1 (ADR 0026 L46; revision 6).
   - **B-AADF-1** (gate 4): steps and eff lane-steps on W-TG, W-RUB-M1, W-CITY and W-TG-L. It uses
     the prototype's 4 views plus ADR 0002 §5's adversarial set, at 960 × 544 rays. It includes
-    DS5 repair cost: B's upkeep work meter and core-ms, and A's exact SAT repair.
-  - **B-ID-1**.
-- **Gate 2:** 1024 × 1024 = 2²⁰ rays per view, every mode against mode V.
+    DS5 repair cost: B's upkeep work meter and core-ms, and A's exact SAT repair. The views
+    [revision 6]: trace_bench's on W-TG and W-TG-L, aadf_vs_masks' on W-RUB-M1 and four chosen
+    views on W-CITY (`crates/vx-fixtures/src/views.rs`); sun rays use aadf_vs_masks' direction
+    normalize(0.35, 0.8, 0.25). The counters are recorded in B-0008; the timed part (core-ms of
+    traversal per mode, B's upkeep and A's repair) moves to M3 with B-ISA (ADR 0026 L45).
+  - **B-ID-1**: CPU half recorded in B-0009 (ADR 0026 L47; revision 6).
+- **Gate 2:** 1024 × 1024 = 2²⁰ rays per view, every mode against mode V. Passes on the four
+  fixtures: 0 mismatches over 17,177,216 rays per mode [MEAS B-0007; revision 6].
 - ARCHITECTURE.md §5.1, §5.2 and §6.3 are updated to this ADR when M1 freezes.
 
 ## Verification
@@ -699,7 +733,7 @@ in force now:
 | ADR 0007 §1 | `Annular` is rejected until an ADR defines it; ring extents, centre rule and nesting condition are fixed |
 | SYN §6 M1 gates 2 and 4, ADR 0008 Verification | M1 uses W-RUB-M1 (no DS4 debris) for W-RUB; B-AADF-1's B-ISA instructions per step move to M3 with B-FMT-1 |
 
-Related: 0002, 0003, 0019 (L14, L15), 0021.
+Related: 0002, 0003, 0019 (L14, L15), 0021, 0026 (L42–L47 read stage C against this ADR).
 
 ## Revision history
 
@@ -762,3 +796,13 @@ Related: 0002, 0003, 0019 (L14, L15), 0021.
   - Verification: the transitions item compares `edit_version`s from a start value of 2; the
     `vx-lod` nesting check names its walk and bypasses validation for the failing h;
   - the "leaves open" list names ADR 0010's DE-7 K and edit budget.
+- **Revision 6 (2026-12-16).** Errata after M1 stages B and C, and the stage C results (ADR 0026).
+  No rule changes:
+  - §11: `t_max` is validated by value and not flushed (a positive subnormal behaves like 0; a
+    negative subnormal is rejected); the order of the validation checks decides the `CastError`
+    variant; the oracle's `t_max` decisions apply at every visited voxel, and its check is
+    vacuous for a subnormal `t_max`;
+  - Follow-ups: W-CITY's content; W-TG-L's resident bytes and peak RSS measured (fixture build
+    and harness process apart); no fixture chunk is Uniform; B-AADF-1's views and sun direction;
+    the stage C records (B-0007, B-0008, B-0009) and gate 2's pass;
+  - Consequences: the id total and raw-mode count measured (B-0009).

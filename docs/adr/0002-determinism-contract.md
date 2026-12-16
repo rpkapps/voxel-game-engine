@@ -173,3 +173,4 @@
   op-for-op float mirrors (02 N2, 04 B-L3).
 - Related: 0004 (build targets, icount), 0006 (epochs), 0007 (focus points, windows), 0010
   (PENDING), 0011 (WGSL hygiene), 0017 (saves), 0018 (job system, hash lanes).
+- Amended by ADR 0026 (L49: M0 gate 3's wording in Verification).

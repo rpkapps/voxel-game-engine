@@ -167,3 +167,5 @@ enabled.
 - Supersedes 02 §6.1's brick record and 02 N1 as the base format (c-gpu F1).
 - Related: 0006 (identity, COW, allocator), 0007 (LOD, O2), 0008 (traversal, chunk distances),
   0011 (GPU upload), 0017 (disk regions).
+- Amended by ADR 0026 (L42: the 1.5× rule's accounting, FAILs stand; L46: §5 aids at M1;
+  L51: Verification (2) compares with mode V).

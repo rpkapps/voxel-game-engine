@@ -157,6 +157,10 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
   representative** of real hardware and must never be reported as GPU performance results. CPU
   benchmarks measured here are valid for *relative* comparisons on this machine (4-core Xeon with
   AVX-512, 15 GB RAM); record that context.
+- The VM's host CPU can change between sessions: B-0002 (2026-12-15) recorded family/model/stepping
+  6/173/1 at 2.30 GHz with 504 MiB of L3, B-0006 (2026-12-16) 6/207/2 at 2.10 GHz with 260 MiB of
+  L3. Every measurement records its `cpu_id`, and a CAL-1 VM factor applies only to measurements
+  on the `cpu_id` it was measured on (ACCEPTANCE §1.6; B-0006, "Conversion factor").
 - Rust stable toolchain 1.97.0 (pinned in `rust-toolchain.toml`) for all builds; `cargo`, `clippy`
   and `rustfmt` are available. Miri is not available on stable: a pinned `nightly-2026-12-01` with
   Miri is installed only for `cargo +nightly-2026-12-01 miri test -p <crate>` (ADR 0019 L19).
@@ -213,6 +217,7 @@ docs/
   DEPENDENCIES.md    third-party dependency justifications
 tools/
   m0/                M0 exit-gate scripts (goldens, vx-jobs 1,000 runs, icount pins, CAL-1)
+  m1/                M1 stage C harness driver and record tools (stage-c.sh, tables, compare, fill)
   progress/          progress board (git + workflow journals -> JSON/HTML/PNG; milestones.json;
                      features.json generated from ADR 0024 §23.2 by features.py)
 ```

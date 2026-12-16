@@ -10,12 +10,14 @@
   the cross-subsystem interfaces are in §6.
 - **Acceptance criteria** are in [ACCEPTANCE.md](ACCEPTANCE.md). Criterion ids (PF-1, DE-5, …) refer to it.
 - **Evidence tags** are as in ACCEPTANCE.md. All budgets in §8 are allocations [ALLOC] or estimates
-  [EST]/[ESTIMATE]. **Nothing in the engine has been measured yet.**
+  [EST]/[ESTIMATE]. Engine measurements are the records in `docs/benchmarks/` (B-0001 to B-0009),
+  cited by ACCEPTANCE's Status cells.
 - **TODO** marks anything the sources do not yet specify. Each TODO names the ADR or benchmark
   that must close it.
 - **Lead rulings on the open items** (L1–L30) are in
-  [ADR 0019](adr/0019-lead-rulings-on-open-items.md), and L31–L41 in
-  [ADR 0022](adr/0022-lead-rulings-round-2.md); the statements below follow them.
+  [ADR 0019](adr/0019-lead-rulings-on-open-items.md), L31–L41 in
+  [ADR 0022](adr/0022-lead-rulings-round-2.md) and L42–L51 in
+  [ADR 0026](adr/0026-lead-rulings-round-3.md); the statements below follow them.
 
 **Lead-architect rulings** (ADR 0001), binding on everything below:
 
@@ -85,6 +87,7 @@ L4 apps         vxe (runner: headless, VXP, replay)      vxctl (VXP CLI)      vx
                 game-sandbox (flagship demo game; uses vxe's interactive loop library)
                  |
 L3 edges/tools  vx-platform (winit)  vx-ctl (VXP server)  vx-test  vx-audio-qa  vx-bench
+                vx-fixtures (test support: dev-dependencies only)
                  |
 L2 simulation   vx-world  vx-struct  vx-rigid  vx-fields  vx-nav  vx-anim  vx-entity  vx-character
                      \______________________________________________________________________/
@@ -146,26 +149,27 @@ Legend:
 | 5 | tooling |
 | 6 | flagship demo (ADR 0024) |
 
-**Status** (docs/STATUS.md; checked 2026-12-15):
+**Status** (docs/STATUS.md; checked 2026-12-16):
 
-- The 8 foundation crates exist as skeletons (each `src/lib.rs` is 3 lines). M0 implementation is in
-  progress.
+- The 8 foundation crates are done; M0 met its exit gates on this Linux VM.
+- M1: `vx-voxel` (partial), `vx-lod`, `vx-raycast` and `vx-fixtures` (partial) are merged;
+  `vx-epoch` is being implemented (not merged); the `vx-material` schema waits for ADR 0025.
 - Every other crate is **not started**.
 
 | Layer | Crate | Responsibility (SYN §4.2) | Workspace deps | External | Track | Milestone | Status |
 |---|---|---|---|---|---|---|---|
-| L0 | vx-core | glam re-exports, fixed point, `dmath`, counter RNG, hashing, generational handles and pools, bitsets, Morton | — | glam 0.34 | F | M0 | skeleton; in progress |
-| L0 | vx-json | JSON value, lenient parser, canonical writer | — | — | F | M0 | skeleton; in progress |
-| L0 | vx-reflect | `macro_rules!` records: defaults, JSON I/O, JSON Schema, field paths | vx-json | — | F | M0 | skeleton; in progress |
-| L0 | vx-trace | spans, counters, histograms, work meters, Chrome trace | vx-core, vx-json | — | F | M0 | skeleton; in progress |
-| L0 | vx-image | PNG with own DEFLATE, PPM, PFM, FLIP-ready float images | vx-core | — | F | M0 | skeleton; in progress |
-| L0 | vx-wav | WAV I/O | vx-core | — | F | M0 | skeleton; in progress |
-| L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting; the submitting thread helps execute its batch (ADR 0019 L6) | vx-core, vx-trace | — | F | M0 | skeleton; in progress |
-| L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | not started |
-| L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | not started |
-| L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records | vx-core, vx-voxel | — | C | M1 | not started |
+| L0 | vx-core | glam re-exports, fixed point, `dmath`, counter RNG, hashing, generational handles and pools, bitsets, Morton | — | glam 0.34 | F | M0 | done |
+| L0 | vx-json | JSON value, lenient parser, canonical writer | — | — | F | M0 | done |
+| L0 | vx-reflect | `macro_rules!` records: defaults, JSON I/O, JSON Schema, field paths | vx-json | — | F | M0 | done |
+| L0 | vx-trace | spans, counters, histograms, work meters, Chrome trace | vx-core, vx-json | — | F | M0 | done |
+| L0 | vx-image | PNG with own DEFLATE, PPM, PFM, FLIP-ready float images | vx-core | — | F | M0 | done |
+| L0 | vx-wav | WAV I/O | vx-core | — | F | M0 | done |
+| L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting; the submitting thread helps execute its batch (ADR 0019 L6) | vx-core, vx-trace | — | F | M0 | done |
+| L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | partial |
+| L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | done |
+| L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records | vx-core, vx-voxel | — | C | M1 | in progress (not merged) |
 | L1 | vx-material | Material table (render, physics, acoustic), **schema (contract)** with `phys_class` and `MaterialId` bands (ADR 0023), hot reload, `material_lint` (id order and bands, emitter luminance) | vx-core, vx-reflect, vx-json | — | C (schema) | M1 (schema) | not started |
-| L1 | vx-raycast | CPU twin of every GPU traversal kernel; layout constants, tie-aware oracle, step counters; gameplay rays clamped to the simulation window | vx-core, vx-voxel | — | C | M1 | not started |
+| L1 | vx-raycast | CPU twin of every GPU traversal kernel; layout constants, tie-aware oracle, step counters; gameplay rays clamped to the simulation window (M2; not in M1) | vx-core, vx-voxel, vx-jobs (dev: vx-bench, vx-fixtures, vx-lod; ADR 0026 L50) | — | C | M1 | done for M1 (gate 2 passes, B-0007) |
 | L1 | vx-space | Free-space labelling for navigation, flight and the audio air graph | vx-core, vx-voxel, vx-jobs | — | 4 | M6 (audio air graph); M9 (navigation) | not started |
 | L1 | vx-io | Region files (zstd-3), journal, checkpoints, crash consistency | vx-core, vx-voxel, vx-json | zstd | 1 | M2 | not started |
 | L1 | vx-gen | Chunk-local deterministic generator programs (SDF, grammar, L-system); integer core; macro landforms, vegetation seeding and static terrain snow; the castle typology design generator (ADR 0023 §12), realised through vx-build (ADR 0024); castles, ruins and the city certified offline by the world-plan build (ADR 0024 §3, §21) | vx-core, vx-voxel, vx-material, vx-reflect; vx-build (from M9, ADR 0024 §22 point 1) | — | 1 | M2; M9 (vx-build edge) | not started |
@@ -191,7 +195,8 @@ Legend:
 | L3 | vx-ctl | VXP server | vx-json, vx-reflect, vx-trace | — | 5 | M7 | not started |
 | L3 | vx-test | Golden images (FLIP port), hash goldens, scenario runner, replay verification, `art_stats`, SC-ART captures and the unflagged pop detector (ADR 0023); the `HeroPath` record, the HM-2 runner and the hero suite (ADR 0024 §17.1) | vx-core, vx-json, vx-image, vx-wav, vx-trace | — | 5 | M2 (source scans, ADR 0020 §8); M3 (FLIP port, goldens, `HeroPath`, HM-2 runner); M3b (session files replayed through vxe, replay verification); M4 (offline digest recorder, ADR 0021 §10.3); M7 (scenario runner, VXP sessions, the hero suite) (ADR 0024 §4) | not started |
 | L3 | vx-audio-qa | AR(32) click detector, loudness, mode fit (std only) | vx-core, vx-wav | — | 4 | M6 | not started |
-| L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | vx-core, vx-json, vx-trace | — | F / 5 | M0 | skeleton; in progress |
+| L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | vx-core, vx-json, vx-trace | — | F / 5 | M0 | done |
+| L3 | vx-fixtures | M1 fixture worlds (W-TG, W-RUB-M1, W-CITY, W-TG-L) and their views; test support: only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) | vx-core, vx-voxel, vx-jobs, vx-json | — | C | M1 | partial |
 | L4 | vxe | Engine runner: headless, VXP, replay; the interactive loop (platform thread, fixed 60 Hz ticks, interpolation, main thread ≤ 4 ms per PF-3) as a library target for game crates (ADR 0024 §4) | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | 3 / 6 | M3 (`--headless`); M3b (interactive loop) | not started |
 | L4 | vxctl | VXP CLI client | vx-json, vx-ctl | — | 5 | M7 | not started |
 | L4 | vx-mcp | Optional MCP shim | vx-json, vx-ctl | — | 5 | M7 | not started |
@@ -356,7 +361,7 @@ pub trait VoxelQuery {
     fn material(&self, p: IVec3) -> MaterialId;
     fn brick_occupancy(&self, b: BrickKey) -> BrickView<'_>;   // Empty | Uniform(m) | Mixed(&payload)
     fn overlap(&self, aabb: IAabb, filter: MatFilter) -> OverlapSummary;
-    fn raycast(&self, ray: &Ray, t_max: f32, filter: MatFilter) -> Option<VoxelHit>;
+    // No `raycast` here (ADR 0020 §10, §11): rays are vx_raycast::cast / Tracer::cast.
 }
 pub enum EditOp {
     Carve { shape: SdfShape, filter: MatFilter },
@@ -601,11 +606,11 @@ Decided by [ADR 0011 §3](adr/0011-gpu-api-kernel-and-upload-rules.md),
 | Kernel | WGSL `vx_trace`, shared by every GPU ray user. Its CPU twin in `vx-raycast` is the specification; the kernel and its twin change in the same commit |
 | Output | 02: `VxHit { t, brick_slot, level, voxel_idx, face, gen }`. Amended: `brick_slot` → `BrickId` (ADR 0006: the VB stores `BrickId`). Test comparisons decode to world voxel coordinates, because slots are not stable outputs (c-eng E4) |
 | Visibility buffer | `RGBA32Uint`: depth f32, brick id, voxel/face/level/gen (02 §6.3). TODO: exact bit packing (ADR 0011) |
-| Parameters | `t_hand(ℓ) = s_ℓ / (θ·κ)`, κ = 2 on LOW and 1 on HIGH (02); a `cone` argument lets GI and shadow callers stop early; step caps 128 sector/brick + 64 voxel (02). TODO: caps under O1 default B (ADR 0008) |
+| Parameters | `t_hand(ℓ) = s_ℓ / (θ·κ)`, κ = 2 on LOW and 1 on HIGH (02); a `cone` argument lets GI and shadow callers stop early. M1's CPU twin has no step caps (ADR 0020 §11): every mode equals mode V, which has none. 02's caps (128 sector/brick + 64 voxel) are not in M1. TODO: caps or early stops in the M3 kernel, changed together with the twin (ADR 0011) |
 | Class I | Integer-exact (mask maintenance, VB ids, compaction): bit-identical CPU vs GPU; exact hash goldens |
-| Class F | Float: compared against an f64 oracle that treats ties within 1 ulp-scaled ε as "either answer". No FMA contraction; guarded reciprocals (c-eng E4 used a ±1e-8 guard); comparison order is part of the specification; no infinities, NaNs or subnormals; finiteness asserted in the CPU twin under `debug_assertions` |
-| Gates | B-ORACLE-1 (GX-1); B-ISA (PF-10); M1: every traversal mode matches T1 with 0 hit mismatches on 2²⁰ rays per view |
-| Gameplay rays | `vx-raycast` clamps them to the simulation window (§5.2). `gameplay_light_level` is CPU-side: 1 sun + 16 fixed sky + 1 ray per light, about 20 rays per query (04 §6.7) |
+| Class F | Float (ADR 0020 §11): mode V is compared against a guarded f64 oracle; on a tie (ε = 2⁻²⁰·max(\|t\|, 1)) either answer is accepted. No `mul_add` or reassociation; guarded reciprocals (±1e-8, as c-eng E4); comparison order is part of the specification. Inputs are validated by value: non-finite `frac` and `dir` are rejected, `t_max` may be +∞ but not NaN; subnormal `frac` and `dir` are flushed to +0.0 after validation, `t_max` is not flushed. Crossing values are asserted finite in the CPU twin under `debug_assertions` |
+| Gates | B-ORACLE-1 (GX-1); B-ISA (PF-10); M1: every traversal mode equals mode V with 0 hit mismatches on 2²⁰ rays per view (passes, B-0007) |
+| Gameplay rays | Planned: `vx-raycast` clamps them to the simulation window (§5.2); not in M1, which has no M2 world. `gameplay_light_level` is CPU-side: 1 sun + 16 fixed sky + 1 ray per light, about 20 rays per query (04 §6.7) |
 
 ### 6.4 Audio event records ([ADR 0016](adr/0016-audio-architecture.md); c-aud §7.3, §8.1)
 
@@ -956,6 +961,7 @@ in each file.
 | 0022 | Lead rulings, round 2 | L31–L41: ADR README open questions 22–24, ACCEPTANCE §7 items 4, 17, 18, §11 items 1, 13, 21 (L35 deferred); supersedes in part ADR 0019 L10, L17, L1's "LOW speed cap last" and ADR 0014's "B-L6 / B-L7" | [0022](adr/0022-lead-rulings-round-2.md) |
 | 0023 | Art direction and world reference (owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed) | AGENTS.md §1 look and world, and the owner's feature list as it bears on the look; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; state classes and presentation time; PF-12 allocation per tier; weathering planes; `phys_class` and `MaterialId` bands; O14; ADR 0014 §8 and ADR 0016 §1 superseded in part, by addition | [0023](adr/0023-art-direction.md) |
 | 0024 | Flagship demo: a cozy building-and-destruction sandbox (scope Accepted as an owner instruction; statuses by part in its header) | The demo's scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place`; the verification queue (amends ADR 0012 §2 in part); milestones M3b and M4b, M9 redefined, the M4b+ track and RV-1, track 6; the feature-list traceability (§23.2); milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform and P5–P7 | [0024](adr/0024-flagship-demo-sandbox.md) |
+| 0026 | Lead rulings, round 3: M1 stage C and the M0/M1 errata | L42–L51: ME-3's accounting (FAILs stand; budgets re-derived in ADR 0027, reserved), B-REP-1's LOD 0 window, ADR 0008's M1 evidence, ADR 0005's aids at M1, B-ID-1's CPU half, `BenchResult` scope, M0 gate 3's wording, `vx-fixtures` and `vx-raycast` layering, gate 2's reference (mode V) | [0026](adr/0026-lead-rulings-round-3.md) |
 
 ---
 
@@ -980,7 +986,8 @@ so; the others are still open.
    is not specified.
 6. **Chunk-AADF bit layout** under O1 default B, and the step caps for B, are not specified.
    ADR 0019 L15 fixes the entry at 8 bytes with six 4-bit distances; `vx-voxel` fixes the exact
-   bit layout in M1. The step caps for B are still open.
+   bit layout in M1. The step caps for B are still open: M1's CPU twin has none (ADR 0020 §11),
+   so caps or early stops in the M3 kernel change the twin with them (§6.3).
 7. **LOD hand-off convention.** 01/05 vs 02 differ by 1.85–3.8× in world VRAM [EST c-gpu M5]. No
    values are chosen. The default simulation window is a square of side 96 m (±48 m): ADR 0020
    §12 settles the shape that ADR 0019 L5 had called a radius (ACCEPTANCE §7 item 18).
