@@ -350,7 +350,9 @@ Run on 2026-12-16 on this machine (4-core Xeon @ 2.10 GHz, AVX-512, 15.7 GB; Doc
 `cf79b4f`, `git.dirty: true`), then again at the stage-B commit `04afaf0` (`git.dirty: false`,
 10:42–10:48 UTC) with the same arguments. In all five JSON documents every field except the date,
 git, machine, toolchain, loads and wall times is identical between the two runs. The JSON files
-were written to the session scratchpad and are not in the repository. Each run used
+were written to the session scratchpad; the first run's five documents were later committed as
+B-0012's comparison baseline (`docs/benchmarks/results/0012-b-epoch-1/stage-b-cf79b4f/`), and
+the re-run's are not in the repository. Each run used
 `./target/release/examples/b_epoch_1 --pretty` plus the arguments listed, with 900 ticks, seed 1,
 an 8 MiB budget and a 30‰ hold rate unless stated.
 
