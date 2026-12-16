@@ -9,7 +9,7 @@ Legend: **done** = implemented, tested, reviewed · **partial** = works with lis
 
 Research and architecture are complete: research reports and critiques are in `docs/research/`, and
 ADRs 0001–0026, 0028 and 0029 are in `docs/adr/` (0027 is reserved, in preparation; ADR 0025, the
-`vx-material` schema, is at revision 4, Proposed until M1 gate 5's independent verification). ADR
+`vx-material` schema, is at revision 5, Proposed until M1 gate 5's independent verification). ADR
 0020 (the M1 voxel contract, revision 7) and ADR 0021 (presentation epochs, revision 7; revisions
 1–6 verified by two independent checks and two re-check rounds, revision 7 by an independent review)
 are in force for M1 and may be revised in place until the M1 freeze. ADR 0023 (art direction) is at
@@ -58,7 +58,7 @@ framed with its own layout version, so no M1 stream or digest changes; AR-04's l
 change and comes with the first reset path, before the M4b+ track's item 14; α is the presentation
 clock. vx-epoch implements revision 7, and B-0012 records B-EPOCH-1's M1 stage (counters and
 instruction counts; no wall time). Before the M1 freeze, ADR 0025 had to answer requests AR-06 to
-AR-08, AR-12, AR-13 and AR-15: ADR 0025 (revision 4; Proposed until M1 gate 5's independent
+AR-08, AR-12, AR-13 and AR-15: ADR 0025 (revision 5; Proposed until M1 gate 5's independent
 verification) answers AR-06 to AR-15, none declined (its §16), and files AR-17 to ADR 0027; ADR 0029
 records the lead's rulings on its open items 1, 3, 4 and 5 and part of item 2 (L56–L60: gate 5 is
 met for `PhysMaterial` with its table reserved; the fixtures take the default set v1 through the
@@ -136,7 +136,7 @@ Table 8. ADR 0028 records the lead's rulings (L52–L55):
   0028 L52); B-REP-1 is re-run when the fixtures take ADR 0025's default set v1 and filed in the
   `vx-material` record, compared with B-0009 row by row (equal bytes and histograms expected, ADR
   0025 rule 66), and B-REP-LIT is re-measured in the same record (ADR 0029 L59);
-- gate 5's freeze: ADR 0025 revision 4 (the `vx-material` schema; Proposed) verified
+- gate 5's freeze: ADR 0025 revision 5 (the `vx-material` schema; Proposed) verified
   independently, `vx-material` implemented and passing its contract tests (ADR 0025, "Verifying
   this ADR"), and the fixtures' ids moved to its default set v1 through the edge `vx-fixtures` →
   `vx-material` (rule 66; ADR 0029 L58); `PhysMaterial`'s fields do not block it (ADR 0029 L56);
@@ -172,7 +172,7 @@ and `vx-raycast` (L50's edges; "Not measured" points to B-0007 to B-0009) agree 
 
 ## Not started
 
-The material tables (`vx-material`, M1; schema decided by ADR 0025 revision 4, Proposed), world
+The material tables (`vx-material`, M1; schema decided by ADR 0025 revision 5, Proposed), world
 storage beyond the M1 contract (vx-world, M2), world generation, renderer, lighting,
 physics/destruction, streaming, audio, navigation, animation, control protocol (VXP), engine runner,
 and the flagship demo (ADR 0024): window and input (vx-platform, M3b), building rules (vx-build,

@@ -6,7 +6,7 @@
   rule 4; README, "How to add an ADR", rule 5). Every revision is listed under "Revision
   history". The lead's rulings on open items 1, 3, 4 and 5, and on item 2 in part, are
   [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60).
-- **Date:** 2026-12-16 (revision 4)
+- **Date:** 2026-12-16 (revision 5)
 - **Decides:**
   - the M1 contract of the L1 crate `vx-material` (ADR 0003 §1; ARCHITECTURE §3 and §5.4): ids,
     bands and roles (§2); `phys_class` (§3); the fracture pattern codes (§4); the versioned table
@@ -40,7 +40,9 @@
     item F5 (AR-03, accepted) and keeps §3's "Material-table reloads reach presentation through
     `vx-material`", on which rule 50 rests [READ
     docs/adr/0021-presentation-epoch-record-and-retention.md at `9788357`, §3]. Both are verified
-    with it at M1 gate 5; no request to it is needed.
+    with it at M1 gate 5. Rule 50's retention reads only the producer's `tick()` and
+    `stats().stash_epochs`, which take no lock [READ crates/vx-epoch/src/producer.rs at
+    `b0ec6f5`], so no request to it is needed.
   - ADR 0027 (in preparation; ADR 0026 L43), which re-derives the budgets. AR-17 (§16) asks it to
     include §9's figures, due at the M1 exit. If it declines, they stay unbudgeted and STATUS
     lists them; the M3 render-table decision then budgets the render table, and `vx-sim`'s stage
@@ -535,16 +537,16 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
     tables by reference count, so a snapshot costs the tables it changes, plus a new lookup if
     `registry` changed.
     - **History bound** (rule 50). After a publication the history's entries hold at most 131
-      snapshots: the newest, plus at most one per tick that retention keeps, which are the `to`s of
-      at most 64 queued epochs, the image slot's tick and the 65 ticks from N − 64 to N (ADR 0021 §6
-      rules 3 and 5): 1 + 64 + 1 + 65 = 131. The window holds the `to` of every epoch the epoch
-      stash can hold and the tick of any waiting image a consumer can still be handed (a waiting
-      image older than N − 64 is dropped in the same T9, rule 50); it can also hold ticks of a gap
-      between the queue and the epoch stash, counted among its 65. Between publications the entries
-      do not change, and the stash holds at most 64 snapshots, so the history holds at most 131 + 64
-      = 195 snapshots at any time. If each one changed `registry`, their lookups take 195 × 131,072
-      = 25,559,040 B (24.375 MiB) [DERIVED ADR 0025], plus the tables each one changed and what
-      consumers hold (rule 50).
+      snapshots: the newest, plus at most one per tick that retention keeps, which are the 65 ticks
+      from L − 64 to L and the 65 ticks from N − 64 to N: 1 + 65 + 65 = 131. The first window holds
+      the `to`s of the at most 64 queued epochs and the image slot's tick; the second holds the `to`
+      of every epoch the epoch stash can hold and the tick of any waiting image a consumer can still
+      be handed (a waiting image older than N − 64 is dropped in the same T9, rule 50; ADR 0021 §6
+      rules 3 and 5); it can also hold ticks of a gap between the queue and the epoch stash,
+      counted among its 65. Between publications the entries do not change, and the stash holds at
+      most 64 snapshots, so the history holds at most 131 + 64 = 195 snapshots at any time. If each
+      one changed `registry`, their lookups take 195 × 131,072 = 25,559,040 B (24.375 MiB)
+      [DERIVED ADR 0025], plus the tables each one changed and what consumers hold (rule 50).
     - **Class indices** (rule 39): a dense index of a class-keyed table costs 2 B × (largest class
       id + 1), at most 65,536 × 2 = 131,072 B; a pair index over C densely numbered classes holds
       C(C + 1) ÷ 2 entries, so 256 classes give 32,896 entries, 65,792 B at 2 B each [DERIVED ADR
@@ -666,21 +668,31 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
       rule 7, C6), counted. It keeps the `Arc` it took as long as it keeps the epoch, transition,
       image or events that need it.
     - **Retention.** In each publication, after the stash is published, the history drops its own
-      `Arc` of every snapshot that is not the newest and whose range holds none of these ticks:
-      the `to` of an epoch in the log's queue (the producer alone appends and evicts, so it knows
-      them), the image slot's tick, and every tick from N − 64 to N (N as under Publication). That
-      window holds the `to` of every epoch the producer's epoch stash can hold and the tick of any
-      waiting image a consumer can still be handed: a waiting image older than N − 64 is dropped
-      in the same T9 (ADR 0021 §6 rules 3 and 5).
+      `Arc` of every snapshot that is not the newest and whose range holds no tick from L − 64 to L
+      and none from N − 64 to N (N as under Publication). L is the newest `to` in the log's queue;
+      while the queue is empty it is the tick of the slot's image: tick0 at the start (ADR 0021 §5
+      item 1), or the tick of a line reset's image (Lines, below). `vx-sim` tracks L without the
+      log's lock: after each `finish_tick`, `flush` or `settle` that leaves the producer's epoch
+      stash empty (`stats().stash_epochs` = 0), L is the producer's `tick()`; after any other call
+      it keeps its value. Consumers only clone `Arc`s (ADR 0021 §6 rule 1), so the queue and the
+      slot change only in a call that leaves the epoch stash empty; the queue holds at most 64
+      epochs, contiguous in ticks (ADR 0021 §6 rules 1 and 3), and the slot's image, while the queue
+      continues it, has a tick from L − 64 to L (ADR 0021 §6 rule 5). So the first window holds the
+      `to` of every queued epoch and the slot's tick. The second holds the `to` of every epoch the
+      producer's epoch stash can hold and the tick of any waiting image a consumer can still be
+      handed: a waiting image older than N − 64 is dropped in the same T9 (ADR 0021 §6
+      rules 3 and 5).
     - **Gaps.** Retention is by covered tick, not by range. After an epoch stash drop (ADR 0021 §6
-      rule 3), the ticks of the gap between the queue and the epoch stash that lie in N − 64 to N
-      keep their snapshots, and rule 42's bound counts them there: a drop for bytes can leave the
-      epoch stash with only its newest W = 8 epochs, so the gap can lie inside the window. Gap
-      ticks below N − 64 keep no snapshot. Consumers' `Arc`s keep a dropped snapshot alive beyond
-      that, as ADR 0021 §6 rule 4 counts what consumers hold. The bound is rule 42's.
+      rule 3), the gap between the queue and the epoch stash lies above L; its ticks that lie in
+      N − 64 to N keep their snapshots, and rule 42's bound counts them there: a drop for bytes
+      can leave the epoch stash with only its newest W = 8 epochs, so the gap can lie inside the
+      window. Gap ticks below N − 64 do not by themselves keep a snapshot. Consumers' `Arc`s keep
+      a dropped snapshot alive beyond that, as ADR 0021 §6 rule 4 counts what consumers hold. The
+      bound is rule 42's.
     - **Lines.** A line reset (ADR 0021 §6 rule 8: a snapshot load, a replay rewind, a fork)
-      clears the history and its stash and seeds the history with the loaded set at the new line's
-      first tick; a consumer never resolves a tick of one line against another line's entry.
+      clears the history and its stash, seeds the history with the loaded set at the new line's
+      first tick and sets L to the tick of the image the reset publishes; a consumer never resolves
+      a tick of one line against another line's entry.
 51. **P changes** come from a file reload or VXP `config.set` on a P table and apply at the next
     frame boundary; they change no simulation state. They are presentation calls in ADR 0018 §5's
     sense, not Commands, and are recorded so that a session replays its look too (Q10):
@@ -1039,10 +1051,10 @@ row as amendment request AR-18 to ADR 0024 in the ADR README.
 14. Snapshot history in isolation: an entry is found for every tick of its range; a tick above
     `known_through` is not resolved; a dropped entry stays alive while a consumer holds its `Arc`;
     a tick whose snapshot was dropped returns `Dropped`, also between two held entries; retention
-    keeps the newest snapshot and exactly those whose ranges hold a tick it is given (queue `to`s,
-    the slot's tick, N − 64 to N), so the ticks of a queue and epoch-stash gap keep their
-    snapshots while they lie in N − 64 to N and keep none below it, and at most 131 remain; a
-    reset clears the history and seeds it (rules 42, 50; the tick use and the stash are M3b's).
+    keeps the newest snapshot and exactly those whose ranges hold a tick it is given (L − 64 to L,
+    N − 64 to N), so the ticks of a queue and epoch-stash gap keep their snapshots while they lie
+    in N − 64 to N and below it do not by themselves keep one, and at most 131 remain; a reset
+    clears the history and seeds it (rules 42, 50; the tick use and the stash are M3b's).
 15. ADR 0002 §6 and rule 28: review only at M1, because no `clippy.toml` exists at `8eeb0e0`
     (ADR 0002's follow-up is open; when it lands it covers `vx-material`); a `compile_fail` doc
     test shows that `SimTables` has no accessor for a P table.
@@ -1065,7 +1077,9 @@ row as amendment request AR-18 to ADR 0024 in the ADR README.
   shows it, without the fallback record, from the first presented tick at which it is registered
   (rule 55); a consumer that holds an epoch beyond the log's retention still reads its tick's set,
   and a stashed snapshot holds back the epochs that need it (rule 50); the snapshot stash holds at
-  most 64 snapshots, and a tick whose snapshot it dropped resolves to `Dropped` (rule 50); a live
+  most 64 snapshots, and a tick whose snapshot it dropped resolves to `Dropped` (rule 50); `vx-sim`
+  sets L from the producer's `tick()` and `stats().stash_epochs` alone, and on random schedules of
+  lock holds every queued epoch's `to` and the slot's tick lie in L − 64 to L (rule 50); a live
   path that names a version other than the one in force is refused by its creator (rule 44); the
   work meter reports (rule 45).
 - M4: `vx-struct`'s integration meets no code 5 until the masonry ADR (rule 14); B-TICK sets the
@@ -1101,6 +1115,27 @@ occur); every waiting image older than N − 64 at a T9's retention is dropped i
 every tick a consumer can still be handed resolves to a held entry unless the snapshot stash dropped
 its snapshot. Rules keep their numbers (1–66, no gap); prose lines at most 100 characters; relative
 links resolve; `git diff --check` and `cargo fmt --all -- --check` pass. No benchmark was run.
+
+**Checks run for revision 5** (2026-12-16): rule 50's L checked against `vx-epoch` itself, by a
+temporary in-crate test at `b0ec6f5` (not committed): `review_log_reference.rs`'s random schedules
+(ticks, lock holds at T9 and at `flush`, failed image puts, pauses, settles, image requests and
+pulls by three consumers; random retention limits, and M1's with probability 0.15 per run), with L
+set as rule 50 says after every step. In 400 runs of 1,500 steps each, at every check `retained()`'s
+newest `to` equals L and its oldest `from` is at least L − `max_epochs`, the queue is empty only
+while L = tick0, and `slot_tick()` lies in L − `max_epochs` to L; both lower bounds are reached
+(314,981 and 39,320 checks), and, with the queue not empty, L trails the producer's tick in 184,282
+checks, by more than `max_epochs` in 12,103. Rules 42 and 50 re-checked with revision 4's Python
+model, changed to retain L − 64 to L in place of the queue's `to`s and the slot's tick
+(`python3 -I check_0025_r5_history.py` in the integrator's scratch folder, not committed). In 400
+seeded runs of 1,500 ticks each: at every retention the queue's `to`s and the slot's tick lie in
+L − 64 to L; at most 131 entries after a publication (131 reached, with the two windows disjoint at
+23,542 retentions) and at most 140 snapshots at any time (the bound is 195); gap ticks inside N − 64
+to N keep their snapshots, and a snapshot that covers gap ticks below N − 64 and no tick retention
+is given is dropped (both occur); every waiting image older than N − 64 at a T9's retention is
+dropped in that T9 (20 cases); every tick a consumer can still be handed resolves to a held entry
+unless the snapshot stash dropped its snapshot. Rules keep their numbers (1–66, no gap); prose lines
+at most 100 characters; relative links resolve; `git diff --check` and `cargo fmt --all -- --check`
+pass. No benchmark was run.
 
 ## Open items (for the lead or the owner)
 
@@ -1261,3 +1296,18 @@ Items 1, 3, 4 and 5, and item 2 in part, are ruled by [ADR 0029](0029-lead-rulin
     part (V-03).
 
   Checks run: see "Checks run for revision 4". Not independently verified.
+- **Revision 5 (2026-12-16):** resolves the independent check of revision 4's integration
+  (CHK-01, CHK-02); rules keep their numbers. Changes:
+  - header, rules 42 and 50, test 14 and the M3b tests: retention keeps every tick from L − 64 to
+    L, where L is the newest `to` in the epoch queue, in place of the queue's `to`s and the slot's
+    tick, which that window holds; `vx-sim` tracks L from the producer's `tick()` and
+    `stats().stash_epochs`, which take no lock. Revision 4 said that the producer knows the
+    queue's `to`s, but `vx-epoch` gives them, and the slot's tick, only through
+    `EpochLog::retained()` and `slot_tick()`, which take the log's lock, and rule 50 never waits
+    during a tick (CHK-01). The bound stays 131: 1 + 65 + 65;
+  - rule 50 and test 14: gap ticks below N − 64 do not by themselves keep a snapshot; revision 4's
+    "keep no snapshot" could be read as "resolve to `Dropped`", but a snapshot whose range also
+    holds a tick that retention is given, or that is the newest, is kept (CHK-02);
+  - rule 50's Lines: a line reset sets L to the tick of the image it publishes.
+
+  Checks run: see "Checks run for revision 5". Not independently verified.

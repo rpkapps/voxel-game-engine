@@ -156,9 +156,9 @@ Legend:
 
 - The 8 foundation crates are done; M0 met its exit gates on this Linux VM.
 - M1: `vx-voxel` (partial), `vx-lod`, `vx-raycast`, `vx-fixtures` (partial) and `vx-epoch`
-  (partial) are merged; the `vx-material` schema is decided by ADR 0025 (revision 4, Proposed until
-  M1 gate 5's independent verification; the lead's rulings on its open items in ADR 0029); the
-  crate is not started.
+  (partial) are merged; the `vx-material` schema is decided by ADR 0025 (revision 5, Proposed until
+  M1 gate 5's independent verification; the lead's rulings on its open items 1, 3, 4 and 5, and
+  item 2 in part, in ADR 0029); the crate is not started.
 - Every other crate is **not started**.
 - Workspace deps: for merged crates, the edges in their `Cargo.toml` (checked 2026-12-16;
   dev-dependencies marked "dev"), with SYN §4.2's planned edges in brackets where they differ; for
@@ -525,7 +525,7 @@ used for epochs, which are deltas) and whether the weather state rides the epoch
 ### 5.4 `vx-material` schema
 
 Sources: 04 §6.2, 03 §6.2, 08 §4.3, 09 §4.1, c-aud §8.1. Decided by
-[ADR 0025](adr/0025-vx-material-schema.md) (revision 4, Proposed until M1 gate 5's independent
+[ADR 0025](adr/0025-vx-material-schema.md) (revision 5, Proposed until M1 gate 5's independent
 verification): the schema is a contract frozen at M1 gate 5 (its §15), and later data comes as new
 versioned tables with the owners its §8 names. Tables have three classes (its §6). Simulation (S)
 tables change only through journaled `Command::SetConfig` at a tick boundary and fold into
@@ -996,7 +996,7 @@ in each file.
 | 0022 | Lead rulings, round 2 | L31–L41: ADR README open questions 22–24, ACCEPTANCE §7 items 4, 17, 18, §11 items 1, 13, 21 (L35 deferred); supersedes in part ADR 0019 L10, L17, L1's "LOW speed cap last" and ADR 0014's "B-L6 / B-L7" | [0022](adr/0022-lead-rulings-round-2.md) |
 | 0023 | Art direction and world reference (owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed) | AGENTS.md §1 look and world, and the owner's feature list as it bears on the look; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; state classes and presentation time; PF-12 allocation per tier; weathering planes; `phys_class` and `MaterialId` bands; O14; ADR 0014 §8 and ADR 0016 §1 superseded in part, by addition | [0023](adr/0023-art-direction.md) |
 | 0024 | Flagship demo: a cozy building-and-destruction sandbox (scope Accepted as an owner instruction; statuses by part in its header) | The demo's scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place`; the verification queue (amends ADR 0012 §2 in part); milestones M3b and M4b, M9 redefined, the M4b+ track and RV-1, track 6; the feature-list traceability (§23.2); milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform and P5–P7 | [0024](adr/0024-flagship-demo-sandbox.md) |
-| 0025 | `vx-material` schema: the M1 contract of the material tables (Proposed, revision 4, until M1 gate 5's independent verification) | `MaterialId` bands and roles, `phys_class` (F1), `FracturePattern` codes with `Masonry` reserved (F3), versioned tables and their hashes (F6); S, R and P table classes, R fixed per session; the M1 tables; reserved F7 and F8 table ids with owners; table changes at a tick boundary, the snapshot history and the presentation log; the JSON schema file, `material_lint`'s M1 checks, the migration rule and the load policy; the default set v1; answers AR-06 to AR-15, files AR-17; amends by addition ADR 0016 §1, ADR 0017 §1 and §3, ADR 0018 §3 and §6 (and §5's reading), ADR 0024 §14 (those of ADR 0017 and ADR 0018 accepted by ADR 0029 L57) | [0025](adr/0025-vx-material-schema.md) |
+| 0025 | `vx-material` schema: the M1 contract of the material tables (Proposed, revision 5, until M1 gate 5's independent verification) | `MaterialId` bands and roles, `phys_class` (F1), `FracturePattern` codes with `Masonry` reserved (F3), versioned tables and their hashes (F6); S, R and P table classes, R fixed per session; the M1 tables; reserved F7 and F8 table ids with owners; table changes at a tick boundary, the snapshot history and the presentation log; the JSON schema file, `material_lint`'s M1 checks, the migration rule and the load policy; the default set v1; answers AR-06 to AR-15, files AR-17; amends by addition ADR 0016 §1, ADR 0017 §1 and §3, ADR 0018 §3 and §6 (and §5's reading), ADR 0024 §14 (those of ADR 0017 and ADR 0018 accepted by ADR 0029 L57) | [0025](adr/0025-vx-material-schema.md) |
 | 0026 | Lead rulings, round 3: M1 stage C and the M0/M1 errata | L42–L51: ME-3's accounting (FAILs stand; budgets re-derived in ADR 0027, reserved), B-REP-1's LOD 0 window, ADR 0008's M1 evidence, ADR 0005's aids at M1, B-ID-1's CPU half, `BenchResult` scope, M0 gate 3's wording, `vx-fixtures` and `vx-raycast` layering, gate 2's reference (mode V) | [0026](adr/0026-lead-rulings-round-3.md) |
 | 0028 | Lead rulings, round 4: W-LIT and M1 gate 3 | L52–L55: the 1.5× rule against 01 Table A is two-sided (B-0009's verdicts unchanged); gate 3's B-REP-LIT is recorded on three exterior scenes and judged but not met as specified (interior scene and published comparison open); ME-3's per-column rule on filled-world fixtures only; W-LIT bytes per surface voxel are lower bounds | [0028](adr/0028-lead-rulings-round-4.md) |
 | 0029 | Lead rulings, round 5: ADR 0025's open items | L56–L60: M1 gate 5 is met for `PhysMaterial` with its table reserved (fields by ADR 0015's M4 revision); ADR 0025's amendments of ADR 0017 and ADR 0018 accepted by addition; the fixtures take the default set v1 through the edge `vx-fixtures` → `vx-material`; the re-runs of B-REP-1 and B-REP-LIT filed in the `vx-material` record; the "Attribute planes" ADR commissioned at the M3 exit, AR-18 to ADR 0024 | [0029](adr/0029-lead-rulings-round-5.md) |

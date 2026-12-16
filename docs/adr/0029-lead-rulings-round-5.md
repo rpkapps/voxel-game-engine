@@ -1,15 +1,16 @@
 # ADR 0029: Lead rulings, round 5: ADR 0025's open items
 
-- **Status:** Accepted (lead rulings, 2026-12-16); revision 2 (errata, no ruling changed). The
+- **Status:** Accepted (lead rulings, 2026-12-16); revision 3 (errata, no ruling changed). The
   independent review of AGENTS.md rule 8 checks the items listed under "Verification".
 - **Date:** 2026-12-16
 - **Decides:** the lead's answers to open items 1, 3, 4 and 5, and to item 2 in part, of
-  [ADR 0025](0025-vx-material-schema.md) (the `vx-material` schema, revision 3, Proposed until M1
-  gate 5's independent verification): M1 gate 5 with `PhysMaterial` reserved (L56); ADR 0025's
-  amendments by addition of ADR 0017 and ADR 0018 (L57); how the fixtures reach the default
-  material set v1 (L58); how the re-runs of B-REP-1 and B-REP-LIT are recorded (L59); the
-  "Attribute planes" ADR and ADR 0024 §24's missing row (L60). Rulings continue ADR 0028's
-  numbering: L56–L60. Reserves no number (0027 stays reserved).
+  [ADR 0025](0025-vx-material-schema.md) (the `vx-material` schema, Proposed until M1 gate 5's
+  independent verification; ruled on its revision 3, and its revisions 4 and 5 leave open items
+  1–7 unchanged): M1 gate 5 with `PhysMaterial` reserved (L56); ADR 0025's amendments by addition
+  of ADR 0017 and ADR 0018 (L57); how the fixtures reach the default material set v1 (L58); how
+  the re-runs of B-REP-1 and B-REP-LIT are recorded (L59); the "Attribute planes" ADR and ADR 0024
+  §24's missing row (L60). Rulings continue ADR 0028's numbering: L56–L60. Reserves no number
+  (0027 stays reserved).
 
 ## Context
 
@@ -154,7 +155,7 @@ under independent verification, so its body is not edited. Tags follow the ADR R
   - The B-REP-1 re-run after the fixtures move to the default set v1 is filed in the
     `vx-material` implementation's benchmark record, with a row-by-row comparison against B-0009.
   - Equal results close ADR 0026's follow-up ("B-REP-1 is re-run when ADR 0025's material schema
-    lands"). B-0009 gets a pointer line only, when that record is filed.
+    lands"). B-0009 gets a pointer line only.
   - B-REP-LIT is re-measured in the same record, on B-0011's scenes and on any interior scene
     filed by then.
 
@@ -225,6 +226,12 @@ The independent review checks:
   "names its author". "Decides" names item 2 as ruled in part, as "Context" does; Options item 2
   (b) cites AGENTS.md rule 5 instead of the README; "Consequences" lists the README's 0024 index
   row, which names AR-18.
+- **Revision 3 (2026-12-16).** Errata from the independent check of the integration's second
+  round (CHK-03, CHK-04); no ruling changed. "Decides" and "Related" say that the rulings are on
+  ADR 0025's revision 3 and that its revisions 4 and 5 leave open items 1–7 unchanged; they cited
+  "revision 3" alone while ADR 0025 was at revision 4. L59 no longer adds "when that record is
+  filed" to the lead's "B-0009 gets a pointer line only"; the Follow-ups keep the order (the
+  record, then the pointer line).
 
 ## Supersedes / Related
 
@@ -234,6 +241,7 @@ pointer in each. Related: [ADR 0003](0003-workspace-layering-and-dependency-poli
 [ADR 0017](0017-persistence-seed-journal-checkpoints.md),
 [ADR 0018](0018-engine-runtime-jobs-tick-entities-vxp.md),
 [ADR 0024](0024-flagship-demo-sandbox.md) (§22, §24; AR-18),
-[ADR 0025](0025-vx-material-schema.md) (revision 3),
+[ADR 0025](0025-vx-material-schema.md) (ruled on revision 3; open items unchanged in revisions 4
+and 5),
 [ADR 0026](0026-lead-rulings-round-3.md) (L50, Follow-ups),
 [ADR 0028](0028-lead-rulings-round-4.md), 0027 (in preparation).
