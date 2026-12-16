@@ -1,7 +1,9 @@
 //! Provisional material ids and the per-voxel material rules of the fixtures.
 //!
-//! STUB: provisional ids until the vx-material schema (M1 gate 5). The `vx-material` crate and
-//! its schema (ADR 0025, to come) will define real materials; these constants only give the
+//! STUB: provisional ids until the vx-material schema (M1 gate 5). The `vx-material` crate, not
+//! yet implemented, will define the real materials under its schema (ADR 0025, Proposed), and
+//! these fixtures will take their ids from its default set v1 through the edge `vx-fixtures` ->
+//! `vx-material` (ADR 0025 rule 66, ADR 0029 L58). Until then these constants only give the
 //! fixtures realistic per-voxel material variation, so that B-REP-1's bytes per brick and
 //! B-ID-1's counts mean something. Changing any value changes every fixture golden.
 //!

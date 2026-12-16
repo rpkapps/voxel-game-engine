@@ -1,9 +1,9 @@
 # ADR 0029: Lead rulings, round 5: ADR 0025's open items
 
-- **Status:** Accepted (lead rulings, 2026-12-16). The independent review of AGENTS.md rule 8
-  checks the items listed under "Verification".
+- **Status:** Accepted (lead rulings, 2026-12-16); revision 2 (errata, no ruling changed). The
+  independent review of AGENTS.md rule 8 checks the items listed under "Verification".
 - **Date:** 2026-12-16
-- **Decides:** the lead's answers to open items 1 to 5 of
+- **Decides:** the lead's answers to open items 1, 3, 4 and 5, and to item 2 in part, of
   [ADR 0025](0025-vx-material-schema.md) (the `vx-material` schema, revision 3, Proposed until M1
   gate 5's independent verification): M1 gate 5 with `PhysMaterial` reserved (L56); ADR 0025's
   amendments by addition of ADR 0017 and ADR 0018 (L57); how the fixtures reach the default
@@ -46,9 +46,10 @@ under independent verification, so its body is not edited. Tags follow the ADR R
   0015's M4 revision fix the fields (Q5 (b)). (c) Keep gate 5 open until the fields exist, which
   ties the M1 exit to M4 work. (b) is chosen (L56).
 - **Item 2.** (a) Accept the additions as amendments by addition, with a pointer in each amended
-  ADR. (b) Require superseding ADRs for ADR 0017 and ADR 0018: the README reserves supersession
-  for a decision that changes, and these rules add steps and fields without changing one. (c) Edit
-  the rules into ADR 0017 and ADR 0018: accepted ADRs are not rewritten. (a) is chosen (L57).
+  ADR. (b) Require superseding ADRs for ADR 0017 and ADR 0018: AGENTS.md rule 5 asks for one
+  when a decision changes ("Changing a decision requires a new ADR that supersedes the old one"),
+  and these rules add steps and fields without changing one. (c) Edit the rules into ADR 0017 and
+  ADR 0018: accepted ADRs are not rewritten. (a) is chosen (L57).
 - **Item 3.** (a) The edge `vx-fixtures` → `vx-material`: one source of the ids. (b) Local
   constants in `vx-fixtures`, checked against the default set by a test: two copies of every id,
   kept equal only by that test. (a) is chosen (L58).
@@ -127,8 +128,8 @@ under independent verification, so its body is not edited. Tags follow the ADR R
     extensions with their owners" is ADR 0024 §22's.
   - `PhysMaterial`'s table is reserved: its table id (0x0010), its key (`phys_class`, key kind 1)
     and the fracture pattern codes (0–5, `Masonry` = 5 reserved) are fixed, and there is no
-    scalar restitution (e(v) per class pair only). Its fields belong to ADR 0015's M4 revision,
-    which adds them as version 1 of the reserved table (ADR 0025 rules 13, 14, 38, 39).
+    scalar restitution (e(v) per class pair only). Its fields belong to ADR 0015's M4 revision
+    (ADR 0025 rules 13, 14, 38, 39).
   - This matches the gate: the freeze items that concern it, F1 (its key), F3 (the pattern codes)
     and F6 (the versioned tables), are frozen, and its fields are not a freeze item; the schema
     that SYN §4.3 freezes is ADR 0025's container, M1 tables and reserved ids (its §15), in which
@@ -142,8 +143,6 @@ under independent verification, so its body is not edited. Tags follow the ADR R
     0018 §3 and §6 (rules 45–47), with ADR 0018 §5 read by rule 51.
   - ADR 0017's and ADR 0018's decisions stand. Each gets one pointer bullet in its "Supersedes /
     Related" section and no other change.
-  - Their content is ADR 0025's and is in force with it: Proposed until M1 gate 5's independent
-    verification.
 
 - **L58. The fixtures take the default set v1 through the edge `vx-fixtures` → `vx-material`**
   (open item 3).
@@ -161,7 +160,7 @@ under independent verification, so its body is not edited. Tags follow the ADR R
 
 - **L60. The "Attribute planes" ADR is commissioned by the lead at the M3 exit** (open item 5).
   - It is ADR 0025 rule 64's ADR, due at M4 entry and verified by M4 gate (9); the lead
-    commissions it, and names its author, at the M3 exit.
+    commissions it at the M3 exit.
   - ADR 0024 §24's missing row is filed as amendment request AR-18 to ADR 0024 in the ADR README,
     section "Amendment requests to ADRs in preparation". ADR 0024 is under independent
     verification, so its body is not edited.
@@ -181,7 +180,7 @@ under independent verification, so its body is not edited. Tags follow the ADR R
   They stay open in ADR 0025.
 - Applied in place with this ADR (edits, not decisions of it): ADR 0025 revision 3 (header, rules
   64 and 66, Follow-ups, Open items); one pointer bullet in each of ADR 0017 and ADR 0018 (L57);
-  the ADR README (index rows of 0017, 0018, 0025 and 0029, the section introduction of
+  the ADR README (index rows of 0017, 0018, 0024, 0025 and 0029, the section introduction of
   "Amendment requests to ADRs in preparation", ADR 0025's answers, AR-17 and AR-18);
   ARCHITECTURE's header, §3 (the planned edge `vx-fixtures` → `vx-material`) and §10; STATUS.md;
   `tools/progress/milestones.json`.
@@ -218,6 +217,14 @@ The independent review checks:
 ## Revision history
 
 - **Revision 1 (2026-12-16).** First text.
+- **Revision 2 (2026-12-16).** Errata from the independent check of the integration (V-03 to
+  V-06); no ruling changed. The record now holds only what the lead ruled: L56 no longer says
+  that ADR 0015's M4 revision adds the fields "as version 1 of the reserved table" (ADR 0025 rule
+  38 already gives each owner its version-1 layouts), L57 no longer has a third bullet on when its
+  content is in force (ADR 0025's own status says so), and L60 no longer says that the lead
+  "names its author". "Decides" names item 2 as ruled in part, as "Context" does; Options item 2
+  (b) cites AGENTS.md rule 5 instead of the README; "Consequences" lists the README's 0024 index
+  row, which names AR-18.
 
 ## Supersedes / Related
 

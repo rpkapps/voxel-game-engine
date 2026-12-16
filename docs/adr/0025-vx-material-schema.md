@@ -4,9 +4,9 @@
   until M1 gate 5's independent verification, when it becomes Accepted with the M1 freeze (ADR
   0024 §22, gate 5). Later changes need a new ADR that records the rebuild cascade (ADR 0003 §2
   rule 4; README, "How to add an ADR", rule 5). Every revision is listed under "Revision
-  history". The lead's rulings on open items 1–5 are [ADR 0029](0029-lead-rulings-round-5.md)
-  (L56–L60).
-- **Date:** 2026-12-16 (revision 3)
+  history". The lead's rulings on open items 1, 3, 4 and 5, and on item 2 in part, are
+  [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60).
+- **Date:** 2026-12-16 (revision 4)
 - **Decides:**
   - the M1 contract of the L1 crate `vx-material` (ADR 0003 §1; ARCHITECTURE §3 and §5.4): ids,
     bands and roles (§2); `phys_class` (§3); the fracture pattern codes (§4); the versioned table
@@ -535,11 +535,14 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
     tables by reference count, so a snapshot costs the tables it changes, plus a new lookup if
     `registry` changed.
     - **History bound** (rule 50). After a publication the history's entries hold at most 131
-      snapshots: the newest, plus one per tick that a consumer can still be handed, which are the
-      `to`s of at most 64 queued epochs, the image slot's tick and the 65 ticks from N − 64 to N
-      (ADR 0021 §6 rules 3 and 5): 1 + 64 + 1 + 65 = 131. Between publications the entries do not
-      change, and the stash holds at most 64 snapshots, so the history holds at most 131 + 64 =
-      195 snapshots at any time. If each one changed `registry`, their lookups take 195 × 131,072
+      snapshots: the newest, plus at most one per tick that retention keeps, which are the `to`s of
+      at most 64 queued epochs, the image slot's tick and the 65 ticks from N − 64 to N (ADR 0021 §6
+      rules 3 and 5): 1 + 64 + 1 + 65 = 131. The window holds the `to` of every epoch the epoch
+      stash can hold and the tick of any waiting image a consumer can still be handed (a waiting
+      image older than N − 64 is dropped in the same T9, rule 50); it can also hold ticks of a gap
+      between the queue and the epoch stash, counted among its 65. Between publications the entries
+      do not change, and the stash holds at most 64 snapshots, so the history holds at most 131 + 64
+      = 195 snapshots at any time. If each one changed `registry`, their lookups take 195 × 131,072
       = 25,559,040 B (24.375 MiB) [DERIVED ADR 0025], plus the tables each one changed and what
       consumers hold (rule 50).
     - **Class indices** (rule 39): a dense index of a class-keyed table costs 2 B × (largest class
@@ -663,15 +666,18 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
       rule 7, C6), counted. It keeps the `Arc` it took as long as it keeps the epoch, transition,
       image or events that need it.
     - **Retention.** In each publication, after the stash is published, the history drops its own
-      `Arc` of every snapshot that is not the newest and whose range holds no tick that a consumer
-      can still be handed: the `to` of an epoch in the log's queue (the producer alone appends and
-      evicts, so it knows them), the image slot's tick, and every tick from N − 64 to N (N as
-      under Publication), which holds the `to` of every epoch the producer's epoch stash can hold
-      and the tick of its waiting image (ADR 0021 §6 rules 3 and 5). Retention is by covered tick,
-      not by range: after an epoch stash drop, the gap between the queue and the epoch stash (ADR
-      0021 §6 rule 3) keeps no snapshot that only the gap's ticks need. Consumers' `Arc`s keep a
-      dropped snapshot alive beyond that, as ADR 0021 §6 rule 4 counts what consumers hold. The
-      bound is rule 42's.
+      `Arc` of every snapshot that is not the newest and whose range holds none of these ticks:
+      the `to` of an epoch in the log's queue (the producer alone appends and evicts, so it knows
+      them), the image slot's tick, and every tick from N − 64 to N (N as under Publication). That
+      window holds the `to` of every epoch the producer's epoch stash can hold and the tick of any
+      waiting image a consumer can still be handed: a waiting image older than N − 64 is dropped
+      in the same T9 (ADR 0021 §6 rules 3 and 5).
+    - **Gaps.** Retention is by covered tick, not by range. After an epoch stash drop (ADR 0021 §6
+      rule 3), the ticks of the gap between the queue and the epoch stash that lie in N − 64 to N
+      keep their snapshots, and rule 42's bound counts them there: a drop for bytes can leave the
+      epoch stash with only its newest W = 8 epochs, so the gap can lie inside the window. Gap
+      ticks below N − 64 keep no snapshot. Consumers' `Arc`s keep a dropped snapshot alive beyond
+      that, as ADR 0021 §6 rule 4 counts what consumers hold. The bound is rule 42's.
     - **Lines.** A line reset (ADR 0021 §6 rule 8: a snapshot load, a replay rewind, a fork)
       clears the history and its stash and seeds the history with the loaded set at the new line's
       first tick; a consumer never resolves a tick of one line against another line's entry.
@@ -1034,9 +1040,9 @@ row as amendment request AR-18 to ADR 0024 in the ADR README.
     `known_through` is not resolved; a dropped entry stays alive while a consumer holds its `Arc`;
     a tick whose snapshot was dropped returns `Dropped`, also between two held entries; retention
     keeps the newest snapshot and exactly those whose ranges hold a tick it is given (queue `to`s,
-    the slot's tick, N − 64 to N), so a queue and epoch-stash gap keeps none of the gap's
-    snapshots and at most 131 remain; a reset clears the history and seeds it (rules 42, 50; the
-    tick use and the stash are M3b's).
+    the slot's tick, N − 64 to N), so the ticks of a queue and epoch-stash gap keep their
+    snapshots while they lie in N − 64 to N and keep none below it, and at most 131 remain; a
+    reset clears the history and seeds it (rules 42, 50; the tick use and the stash are M3b's).
 15. ADR 0002 §6 and rule 28: review only at M1, because no `clippy.toml` exists at `8eeb0e0`
     (ADR 0002's follow-up is open; when it lands it covers `vx-material`); a `compile_fail` doc
     test shows that `SimTables` has no accessor for a P table.
@@ -1084,9 +1090,22 @@ integration branch at `300424a`; rules keep their numbers (1–66, no gap); pros
 characters; relative links resolve; `git diff --check` and `cargo fmt --all -- --check` pass. No
 benchmark was run.
 
+**Checks run for revision 4** (2026-12-16): rules 42 and 50 checked against ADR 0021 §6 rules 2, 3
+and 5 by a Python model of the epoch queue, the epoch stash (drops for count and for bytes, W = 8),
+the image slot and the waiting image (R-1 included), and the snapshot history with its stash,
+publication and retention (`python3 -I check_0025_r4_history.py` in the integrator's scratch folder,
+not committed). In 400 seeded runs of 1,500 ticks each: at most 131 entries after a publication (131
+reached) and at most 195 snapshots at any time; gap ticks inside N − 64 to N keep their snapshots,
+and a snapshot that covers gap ticks below N − 64 and no tick retention is given is dropped (both
+occur); every waiting image older than N − 64 at a T9's retention is dropped in that T9 (20 cases);
+every tick a consumer can still be handed resolves to a held entry unless the snapshot stash dropped
+its snapshot. Rules keep their numbers (1–66, no gap); prose lines at most 100 characters; relative
+links resolve; `git diff --check` and `cargo fmt --all -- --check` pass. No benchmark was run.
+
 ## Open items (for the lead or the owner)
 
-Items 1–5 are ruled by [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60); the rest stay open.
+Items 1, 3, 4 and 5, and item 2 in part, are ruled by [ADR 0029](0029-lead-rulings-round-5.md)
+(L56–L60); the rest stay open.
 
 1. Gate 5 with `PhysMaterial` reserved, not frozen (Q5): the lead confirms that this meets "the
    freeze items frozen or listed as versioned extensions with their owners".
@@ -1148,7 +1167,8 @@ Items 1–5 are ruled by [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60); t
   [ADR 0023](0023-art-direction.md) (§1.1, §7, §7.1, §8, §10, §14),
   [ADR 0024](0024-flagship-demo-sandbox.md) (§5–§7, §10, §14, §22–§24),
   [ADR 0026](0026-lead-rulings-round-3.md) (L43, L44, Follow-ups), ADR 0027 (in preparation),
-  [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60, the rulings on Open items 1–5);
+  [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60, the rulings on Open items 1, 3, 4 and 5
+  and part of item 2);
   [ARCHITECTURE §5.4](../ARCHITECTURE.md), [ACCEPTANCE](../ACCEPTANCE.md) (AD-3, AD-4, GX-10,
   ME-6), [the README's amendment requests](README.md).
 
@@ -1228,3 +1248,16 @@ Items 1–5 are ruled by [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60); t
   - MERGE-01 is a note on the living-doc edits, applied at this revision's integration.
 
   Checks run: see "Checks run for revision 3". Not independently verified.
+- **Revision 4 (2026-12-16):** resolves the independent check of revision 3's integration (V-01
+  to V-03); rules keep their numbers. Changes:
+  - rules 42 and 50 and test 14: the ticks of a gap between the epoch queue and the epoch stash
+    keep their snapshots while they lie in N − 64 to N, counted in the bound, and keep none below
+    it; revision 3 said a gap keeps none, which a drop for bytes down to W = 8 epochs contradicts
+    (V-01);
+  - rules 42 and 50: the window holds the tick of any waiting image a consumer can still be
+    handed; a waiting image older than N − 64 is dropped in the same T9 (ADR 0021 §6 rule 5;
+    V-02);
+  - header, Open items and Related: ADR 0029 rules on open items 1, 3, 4 and 5 and on item 2 in
+    part (V-03).
+
+  Checks run: see "Checks run for revision 4". Not independently verified.
