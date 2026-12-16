@@ -139,7 +139,9 @@ B-AADF-1's CPU counters on the four M1 fixtures (960 × 544 rays, four views per
   Settled by ADR 0019 L15: six 4-bit distances capped at 15 in the 8-byte entry; `vx-voxel` fixes
   the exact bit layout in M1 and tests the CPU traversal twin against a brute-force reference.
 - Re-run on W-TG-L and W-CITY (horizon views; c-skep L3) and on literature scenes (B-REP-LIT).
-  W-TG-L and W-CITY are done (B-0008); literature scenes wait for W-LIT (2026-12-16).
+  W-TG-L and W-CITY are done (B-0008). Literature scenes: W-LIT exists (B-0011, three exterior
+  scenes, no interior yet; ADR 0028 L53), but B-AADF-1 has not been run on it: B-0011 ran B-REP-1
+  and B-FMT-1 only (2026-12-16).
 
 ## Verification
 
