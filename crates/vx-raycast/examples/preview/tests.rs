@@ -2,16 +2,18 @@
 //! floor-and-box world and of a marker world, checked against independent f64 geometry.
 
 use crate::render::{CameraSpec, Frame, Light, MAX_EXAMPLES, PALETTE, SampleInfo, Settings, Sun};
+use crate::render::{Faults, fit_to_display, render_with_faults, shade_hit};
 use crate::render::{encode_png, face_normal, linear_from_srgb8, render, shadow_ray, sky, srgb8};
 use crate::scenes::{BOX_HI, BOX_LO, FLOOR_TOP, WorldArg, box_views, overview_views};
 use crate::scenes::{floor_box_material, floor_box_view, floor_box_world};
 use std::sync::atomic::{AtomicBool, Ordering};
 use vx_core::{IVec3, Vec3};
-use vx_fixtures::FixtureId;
 use vx_fixtures::lit::LitScene;
 use vx_fixtures::materials as mat;
+use vx_fixtures::{Fixture, FixtureId};
 use vx_jobs::{JobConfig, JobSystem};
-use vx_raycast::{FACE_NONE, FRAC_MAX, Mode, Ray, Tracer, VoxelHit};
+use vx_raycast::VoxelHit;
+use vx_raycast::{FACE_NONE, FRAC_MAX, MAX_CELL_OUTSIDE, Mode, PinholeCamera, Ray, Tracer};
 use vx_voxel::{BrickPayload, ChunkEntry, ChunkKey, Extent, MaterialId, NodeView};
 use vx_voxel::{VoxelGridView, VoxelWorld};
 
@@ -489,4 +491,297 @@ fn box_and_overview_views_frame_the_world() {
         assert!(f.samples[(9 * 33 + 16) as usize].hit.is_some(), "{} looks at the world", v.name);
         assert!(!f.stats.has_defects());
     }
+}
+
+// The debug look restated from its documentation (render.rs's header and constants) with std f64
+// maths and the constants as literals, independent of render.rs's code: sRGB decoding and
+// encoding, the sun direction, Lambert n·L, ambient by the normal's y, haze, the fit to 1 and
+// the sky gradient.
+
+/// The sRGB transfer function's inverse (IEC 61966-2-1), std `powf`.
+fn ref_linear(v: u8) -> f64 {
+    let s = v as f64 / 255.0;
+    if s <= 0.040_45 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+}
+
+/// The sRGB transfer function, clamped to [0, 1], as 8 bits, std `powf`.
+fn ref_srgb8(c: f64) -> u8 {
+    let c = c.clamp(0.0, 1.0);
+    let s = if c <= 0.003_130_8 { 12.92 * c } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 };
+    (s * 255.0).round() as u8
+}
+
+fn ref_mix(a: [f64; 3], b: [f64; 3], w: f64) -> [f64; 3] {
+    [0, 1, 2].map(|k| a[k] * (1.0 - w) + b[k] * w)
+}
+
+/// The test sun's direction (azimuth 240°, elevation 35°), std trigonometry, rounded to f32 as
+/// render.rs documents.
+fn ref_sun() -> [f64; 3] {
+    let (az, el) = (240f64.to_radians(), 35f64.to_radians());
+    [az.sin() * el.cos(), el.sin(), az.cos() * el.cos()].map(|x| x as f32 as f64)
+}
+
+/// The sky in direction `d`: horizon (0.60, 0.68, 0.78) to zenith (0.16, 0.31, 0.66) by the
+/// square root of the elevation sine; below the horizon toward (0.25, 0.25, 0.27), reached at an
+/// elevation sine of −1/6.
+fn ref_sky(d: [f64; 3]) -> [f64; 3] {
+    let y = d[1] / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    let horizon = [0.60, 0.68, 0.78];
+    if y >= 0.0 {
+        ref_mix(horizon, [0.16, 0.31, 0.66], y.sqrt())
+    } else {
+        ref_mix(horizon, [0.25, 0.25, 0.27], (-6.0 * y).min(1.0))
+    }
+}
+
+/// A hit's colour: `albedo · (sun · n·L [if lit] + ambient)` with sun (1.80, 1.70, 1.53) and
+/// ambient from ground (0.11, 0.10, 0.08) at `n_y = −1` to sky (0.26, 0.31, 0.40) at `n_y = 1`,
+/// linear in `n_y`; then a fraction `0.85 (1 − e^(−d / 500 m))` of the horizon colour; then, if
+/// a channel exceeds 1, divided by the largest channel.
+fn ref_hit(albedo_srgb: [u8; 3], normal: [f64; 3], lit: bool, dist_m: f64) -> [f64; 3] {
+    let l = ref_sun();
+    let ndl = normal[0] * l[0] + normal[1] * l[1] + normal[2] * l[2];
+    let sun_term = if lit { ndl } else { 0.0 };
+    let (sun, sky, ground) = ([1.80, 1.70, 1.53], [0.26, 0.31, 0.40], [0.11, 0.10, 0.08]);
+    let w = (1.0 + normal[1]) / 2.0;
+    let c = [0, 1, 2].map(|k| {
+        let ambient = ground[k] * (1.0 - w) + sky[k] * w;
+        ref_linear(albedo_srgb[k]) * (sun[k] * sun_term + ambient)
+    });
+    let c = ref_mix(c, [0.60, 0.68, 0.78], 0.85 * (1.0 - (-dist_m / 500.0).exp()));
+    let m = c[0].max(c[1]).max(c[2]);
+    if m > 1.0 { c.map(|x| x / m) } else { c }
+}
+
+/// The palette's sRGB colour of `m`.
+fn palette_srgb(m: MaterialId) -> [u8; 3] {
+    PALETTE.iter().find(|p| p.0 == m).expect("a palette material").1
+}
+
+/// The outward normal of entry face `face`, written out: faces 0..5 are −x, +x, −y, +y, −z, +z.
+fn ref_normal(face: u8) -> [f64; 3] {
+    let mut n = [0.0; 3];
+    n[face as usize / 2] = if face % 2 == 1 { 1.0 } else { -1.0 };
+    n
+}
+
+fn assert_close(got: [f64; 3], want: [f64; 3], what: &str) {
+    for k in 0..3 {
+        assert!((got[k] - want[k]).abs() <= 1e-12, "{what}: got {got:?}, want {want:?}");
+    }
+}
+
+#[test]
+fn every_sample_and_pixel_matches_the_restated_shading() {
+    let world = floor_box_world();
+    let tracer = Tracer::with_modes(&world, &[Mode::A]);
+    let jobs = JobSystem::new(1);
+    let (w, h, ss) = (48u32, 32u32, 2u32);
+    let s = settings(w, h, ss);
+    let mut views = vec![floor_box_view()];
+    views.extend(overview_views(&world.extent(), 59.0).into_iter().map(|v| v.cam));
+    let l = ref_sun();
+    // What the three views cover between them.
+    let (mut lit, mut shadowed, mut away, mut faces) = (0, 0, 0, [0u32; 6]);
+    let (mut above, mut below) = (0, 0);
+    for cam in &views {
+        let f = render(&tracer, cam, &s, &jobs);
+        assert!(!f.stats.has_defects());
+        let tcam = cam.camera(w * ss, h * ss);
+        for py in 0..h {
+            for px in 0..w {
+                let mut mean = [0.0; 3];
+                for k in 0..ss * ss {
+                    let (sx, sy) = (k % ss, k / ss);
+                    let i = ((py * w + px) * ss * ss + k) as usize;
+                    let smp = &f.samples[i];
+                    let ray = tcam.ray(px * ss + sx, py * ss + sy);
+                    let d = ray.dir.to_array().map(f64::from);
+                    let want = match smp.hit {
+                        None => {
+                            if d[1] >= 0.0 {
+                                above += 1
+                            } else {
+                                below += 1
+                            }
+                            ref_sky(d)
+                        }
+                        Some(hit) => {
+                            let n = ref_normal(hit.face);
+                            let ndl = n[0] * l[0] + n[1] * l[1] + n[2] * l[2];
+                            // The sun term is n·L when lit; n·L below 1e-8 is facing away.
+                            match smp.light {
+                                Light::Lit => lit += 1,
+                                Light::Shadowed => shadowed += 1,
+                                Light::FacingAway => away += 1,
+                                other => panic!("{other:?}"),
+                            }
+                            assert_eq!(smp.light == Light::FacingAway, ndl < 1e-8, "{smp:?}");
+                            faces[hit.face as usize] += 1;
+                            let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+                            let dist_m = hit.t as f64 * len * 0.025;
+                            let albedo = palette_srgb(floor_box_material(hit.voxel));
+                            ref_hit(albedo, n, smp.light == Light::Lit, dist_m)
+                        }
+                    };
+                    assert_close(smp.rgb, want, &format!("{cam:?} pixel ({px}, {py}) sample {k}"));
+                    for c in 0..3 {
+                        mean[c] += want[c] / (ss * ss) as f64;
+                    }
+                }
+                let i = 3 * (py * w + px) as usize;
+                assert_eq!(f.rgb8[i..i + 3], mean.map(ref_srgb8), "{cam:?} pixel ({px}, {py})");
+            }
+        }
+    }
+    // Lit and unlit hits, the −x, +x, +y, −z and +z faces, and misses above and below the
+    // horizon are all among the checked samples (−y faces are not visible in this world).
+    let counts = [lit, shadowed, away, above, below];
+    assert!(counts.iter().all(|&n| n > 100), "lit, shadowed, away, above, below: {counts:?}");
+    for face in [0, 1, 3, 4, 5] {
+        assert!(faces[face] > 20, "face {face}: {faces:?}");
+    }
+}
+
+#[test]
+fn shading_terms_match_the_restated_formula_and_only_flower_exceeds_one() {
+    // Every palette colour on every face orientation, lit and unlit, at 0 m and 300 m: shade_hit
+    // (and the fit to 1) against the restated formula. The sun term is n·L of the f32 sun.
+    let l = SUN.dir().to_array().map(f64::from);
+    assert_eq!(l, ref_sun());
+    let mut over_one = Vec::new();
+    for (m, srgb) in PALETTE {
+        let albedo = srgb.map(linear_from_srgb8);
+        for face in 0..6u8 {
+            let n = ref_normal(face);
+            let ndl = n[0] * l[0] + n[1] * l[1] + n[2] * l[2];
+            for lit in [false, true] {
+                if lit && ndl < 1e-8 {
+                    continue;
+                }
+                let sun_term = if lit { ndl } else { 0.0 };
+                for dist_m in [0.0, 300.0] {
+                    let raw = shade_hit(albedo, n[1], sun_term, dist_m / 0.025);
+                    let (got, clipped) = fit_to_display(raw);
+                    let want = ref_hit(srgb, n, lit, dist_m);
+                    assert_close(got, want, &format!("material {m} face {face} lit {lit}"));
+                    let max = raw[0].max(raw[1]).max(raw[2]);
+                    assert_eq!(clipped, max > 1.0);
+                    if clipped {
+                        // The hue is kept: the largest channel is exactly 1, the ratios stay.
+                        assert_eq!(got[0].max(got[1]).max(got[2]), 1.0);
+                        assert!((got[1] / got[0] - raw[1] / raw[0]).abs() < 1e-12);
+                        assert!((got[2] / got[0] - raw[2] / raw[0]).abs() < 1e-12);
+                        over_one.push(m);
+                    }
+                }
+            }
+        }
+    }
+    // With the default sun only FLOWER's sunlit faces exceed 1 (its +y and −x faces).
+    over_one.dedup();
+    assert_eq!(over_one, [mat::FLOWER]);
+    // Values up to 1 pass unchanged.
+    assert_eq!(fit_to_display([1.0, 0.5, 0.0]), ([1.0, 0.5, 0.0], false));
+    // The sky over elevations from −90° to 90° (and the straight-up and straight-down rays).
+    for e in -90..=90 {
+        let (se, ce) = (e as f64).to_radians().sin_cos();
+        for az in [0.0f64, 100.0, 240.0] {
+            let (sa, ca) = az.to_radians().sin_cos();
+            let d = [sa * ce, se, ca * ce];
+            assert_close(sky(d), ref_sky(d), &format!("elevation {e}, azimuth {az}"));
+            assert_close(sky(d.map(|x| 3.0 * x)), ref_sky(d), "an unnormalised direction");
+        }
+    }
+}
+
+#[test]
+fn the_defect_counters_count_rejected_rays_and_shadow_self_hits() {
+    let world = floor_box_world();
+    let tracer = Tracer::with_modes(&world, &[Mode::A]);
+    let jobs = JobSystem::new(1);
+    // An eye more than 2²³ voxels outside the extent on x: `prepare` rejects every primary ray.
+    let far = -(MAX_CELL_OUTSIDE as f64) - 100.5;
+    let cam = CameraSpec { eye: [far, 32.5, 64.5], yaw_deg: 90.0, pitch_deg: 0.0, vfov_deg: 60.0 };
+    let f = render(&tracer, &cam, &settings(8, 6, 2), &jobs);
+    let st = &f.stats;
+    assert_eq!((st.primary_rays, st.invalid_rays), (8 * 6 * 4, 8 * 6 * 4), "{st:?}");
+    assert_eq!((st.hits, st.misses, st.shadow_rays, st.primary_checked), (0, 0, 0, 0));
+    assert!(f.samples.iter().all(|s| s.light == Light::Invalid && s.hit.is_none()));
+    assert!(st.has_defects());
+    // 200 voxels nearer, inside the limit, the same view is accepted (the rays miss the world).
+    let near = CameraSpec { eye: [far + 200.0, 32.5, 64.5], ..cam };
+    let f = render(&tracer, &near, &settings(8, 6, 2), &jobs);
+    assert_eq!((f.stats.invalid_rays, f.stats.misses), (0, 8 * 6 * 4), "{:?}", f.stats);
+    assert!(!f.stats.has_defects());
+
+    // Shadow rays started at the centre of their own hit voxel (a deliberate fault): every one
+    // hits that voxel, and every one is counted as a self-hit.
+    let s = settings(48, 32, 1);
+    let faults = Faults { shadow_from_hit_voxel: true };
+    let f = render_with_faults(&tracer, &floor_box_view(), &s, &jobs, faults);
+    let st = &f.stats;
+    assert!(st.shadow_rays > 500, "{st:?}");
+    assert_eq!((st.shadow_self_hits, st.shadowed), (st.shadow_rays, st.shadow_rays));
+    assert_eq!((st.primary_mismatches, st.shadow_mismatches, st.invalid_rays), (0, 0, 0));
+    assert!(st.has_defects());
+    for smp in f.samples.iter().filter(|s| s.light == Light::Shadowed) {
+        assert_eq!(smp.occluder.unwrap().voxel, smp.hit.unwrap().voxel);
+    }
+    assert!(f.samples.iter().all(|s| s.light != Light::Lit));
+    // Without the fault the same frame has no self-hit.
+    let f = render(&tracer, &floor_box_view(), &s, &jobs);
+    assert_eq!(f.stats.shadow_self_hits, 0);
+    assert!(f.stats.shadowed < f.stats.shadow_rays);
+}
+
+#[test]
+fn at_960x544_the_fixture_views_cast_the_b_aadf_1_rays() {
+    // The stage C harness's B-AADF-1 camera (examples/m1_stage_c/views.rs, `ViewSpec::camera`
+    // via `aadf_camera`), restated field by field: the preview's camera at 960 × 544 equals it,
+    // so `--size 960x544 --ss 1` casts the same rays. Its horizontal field of view is 90° there
+    // and 90.42° at the preview's default 1280 × 720.
+    for id in [FixtureId::WTg, FixtureId::WRubM1, FixtureId::WCity] {
+        for v in Fixture::canonical(id).views() {
+            let (eye, yaw_deg, pitch_deg, vfov_deg) = (v.eye, v.yaw_deg, v.pitch_deg, v.vfov_deg);
+            let spec = CameraSpec { eye, yaw_deg, pitch_deg, vfov_deg };
+            let r = Ray::from_point(v.eye, Vec3::new(0.0, 0.0, 1.0));
+            let harness = PinholeCamera {
+                eye_cell: r.cell,
+                eye_frac: r.frac,
+                yaw: v.yaw_deg.to_radians(),
+                pitch: v.pitch_deg.to_radians(),
+                vfov: v.vfov_deg.to_radians(),
+                width: 960,
+                height: 544,
+            };
+            assert_eq!(spec.camera(960, 544), harness, "{id:?} {}", v.name);
+            assert!((spec.hfov_deg(960, 544) - 90.0).abs() < 1e-9, "{}", v.name);
+            assert!((spec.hfov_deg(1280, 720) - 90.4228).abs() < 1e-4, "{}", v.name);
+        }
+    }
+}
+
+#[test]
+fn clipped_samples_counts_the_hits_fitted_to_one() {
+    // The floor-and-box world with a FLOWER floor: its sunlit top faces exceed 1 in red
+    // (0.79 · (1.80 · 0.57 + 0.26) ≈ 1.02, and the haze over these distances takes off less than
+    // 0.01), so every lit floor sample is fitted to 1; shadowed ones and the box are not.
+    let flower = |p: IVec3| match floor_box_material(p) {
+        mat::CONCRETE => mat::FLOWER,
+        m => m,
+    };
+    let world = VoxelWorld::build(floor_box_world().extent(), &flower).unwrap();
+    let f = render_world(&world, &floor_box_view(), &settings(48, 32, 1), 1);
+    let fitted = |s: &&SampleInfo| s.material == mat::FLOWER && s.light == Light::Lit;
+    let n = f.samples.iter().filter(fitted).count() as u64;
+    assert!(n > 500, "{n}");
+    assert_eq!(f.stats.clipped_samples, n);
+    for s in f.samples.iter().filter(fitted) {
+        assert_eq!(s.rgb[0], 1.0, "{s:?}");
+        assert!(s.rgb[1] < 1.0 && s.rgb[2] < s.rgb[1], "yellow: {s:?}");
+    }
+    assert!(f.samples.iter().filter(|s| !fitted(s)).all(|s| s.rgb.iter().all(|&c| c < 1.0)));
+    assert!(!f.stats.has_defects());
 }

@@ -21,12 +21,18 @@
 //! peak, 34 min to build). The W-LIT scenes read their assets from `VX_W_LIT_DIR`
 //! (`tools/m1/fetch-w-lit.sh`).
 //!
+//! The views keep their vertical field of view (the fixtures': 59.08°), so the horizontal one
+//! follows the aspect ratio: 90.42° at 1280 × 720, 90° at B-AADF-1's 960 × 544. With
+//! `--size 960x544 --ss 1` the primary rays of the fixture views and of the box views (a port of
+//! the harness's) are B-AADF-1's: the stage C harness's `ViewSpec::aadf_camera` builds the same
+//! `PinholeCamera` (tested for the fixture views).
+//!
 //! For each view it writes `DIR/<world>__<view>.png` and a JSON sidecar `DIR/<world>__<view>.json`
 //! (command, git commit, world, view, sun, resolution, samples, hit/miss and shadow counts, the
 //! mode V cross-check counts and mismatch examples, the CPU from /proc/cpuinfo, the PNG's
-//! SHA-256, and wall times labelled as context only), and prints one JSON line per image. The
-//! exit status is 1 if any image has a mode A/V mismatch, a shadow self-hit or a rejected ray
-//! (the images are still written), 2 on a usage or input error.
+//! SHA-256, the peak RSS so far, and wall times labelled as context only), and prints one JSON
+//! line per image. The exit status is 1 if any image has a mode A/V mismatch, a shadow self-hit
+//! or a rejected ray (the images are still written), 2 on a usage or input error.
 
 mod render;
 mod scenes;
@@ -54,6 +60,10 @@ const CAMERA: &str = "vx_raycast::PinholeCamera: right-handed, y up, yaw 0 = +z,
                       (-x at yaw 0)";
 /// What the cross-check compares.
 const COMPARED: &str = "voxel, entry face and the bits of t (VoxelHit equality), or both misses";
+/// Where the sidecar's peak RSS comes from.
+const PEAK_RSS_SOURCE: &str = "VmHWM of /proc/self/status when this sidecar was written: the \
+                               process's peak so far (world build, mode A side structure and \
+                               every render before this sidecar); null where there is no /proc";
 /// The defect message.
 const DEFECTS: &str = "preview: DEFECTS FOUND (mode A/V mismatches, shadow self-hits or \
                        rejected rays); see the JSON sidecars";
@@ -222,6 +232,7 @@ fn cross_check_json(f: &Frame, check_every: u32) -> Json {
     });
     let subset = match check_every {
         0 => "none".to_string(),
+        1 => "every sample of every pixel; primary and shadow rays".to_string(),
         n => format!(
             "every sample of the pixels with (px + py) % {n} == 0; primary and shadow \
              rays"
@@ -261,6 +272,7 @@ fn sidecar(o: &Opts, run: &Json, info: &ImageInfo<'_>, f: &Frame) -> Json {
         .put("shadowed", Json::u64(st.shadowed))
         .put("shadow_self_hits", Json::u64(st.shadow_self_hits))
         .put("invalid_rays", Json::u64(st.invalid_rays))
+        .put("clipped_samples", Json::u64(st.clipped_samples))
         .build();
     let sampling = format!(
         "{0} x {0} ordered grid at the sub-pixel centres (PinholeCamera of {1} x {2}), box \
@@ -288,6 +300,16 @@ fn sidecar(o: &Opts, run: &Json, info: &ImageInfo<'_>, f: &Frame) -> Json {
         .put("png", Json::str(info.png_name.clone()))
         .put("png_sha256", Json::str(info.png_sha256.clone()))
         .put("render_wall_s", wall(info.render_wall_s))
+        .put("memory", memory_json())
+        .build()
+}
+
+/// The process's peak resident set size so far (VmHWM), or null where there is no /proc.
+fn memory_json() -> Json {
+    let peak = vx_fixtures::stats::peak_rss_bytes();
+    ObjBuilder::new()
+        .put("peak_rss_bytes", peak.map_or(Json::Null, Json::u64))
+        .put("source", Json::str(PEAK_RSS_SOURCE))
         .build()
 }
 
@@ -365,6 +387,7 @@ fn main() {
             .put("mismatches", Json::u64(st.primary_mismatches + st.shadow_mismatches))
             .put("shadow_self_hits", Json::u64(st.shadow_self_hits))
             .put("invalid_rays", Json::u64(st.invalid_rays))
+            .put("clipped_samples", Json::u64(st.clipped_samples))
             .build();
         println!("{}", line.to_compact());
     }

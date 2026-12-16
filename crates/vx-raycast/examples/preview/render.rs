@@ -15,10 +15,13 @@
 //!   their mean on side faces;
 //! * **haze**: a mild blend toward the horizon colour with distance.
 //!
-//! A miss gets a sky gradient by the ray's elevation. Samples are averaged in linear RGB and
-//! encoded as 8-bit sRGB. Not here, and not to be judged here: ambient occlusion, global
-//! illumination, smooth (non-blocky) surfaces, textures, per-voxel colour variation, tone mapping
-//! and every art-direction item. They come with the GPU renderer and lighting (M3 to M5).
+//! A miss gets a sky gradient by the ray's elevation. There is no tone curve: a hit whose colour
+//! exceeds 1 in some channel is scaled down so that its largest channel is 1, which keeps its hue
+//! ([`fit_to_display`]; counted as `clipped_samples`). With the default sun only FLOWER's sunlit
+//! faces exceed 1 (tested). Samples are averaged in linear RGB and encoded as 8-bit sRGB. Not
+//! here, and not to be judged here: ambient occlusion, global illumination, smooth (non-blocky)
+//! surfaces, textures, per-voxel colour variation, tone mapping and every art-direction item.
+//! They come with the GPU renderer and lighting (M3 to M5).
 //!
 //! Correctness (AGENTS.md rule 3): on the pixels with `(px + py) % check_every == 0`, every
 //! primary and shadow ray is also cast in mode V ([`REFERENCE`], the canonical sequence of ADR 0020
@@ -68,8 +71,10 @@ pub const PALETTE: [(MaterialId, [u8; 3]); 17] = [
 pub const UNKNOWN_SRGB: [u8; 3] = [0xff, 0x00, 0xff];
 
 // Debug lighting constants (linear RGB; chosen by eye for legibility, not physically derived).
-/// Sun radiance scale.
-const SUN_RADIANCE: [f64; 3] = [2.10, 1.98, 1.78];
+// The tests restate them as literals (`tests.rs`, `ref_hit`, `ref_sky`): change both together.
+/// Sun radiance scale: low enough that, with the default sun, every palette colour but FLOWER's
+/// stays at or below 1 on every face (PLASTER's sunlit −x faces reach 0.98 in red).
+const SUN_RADIANCE: [f64; 3] = [1.80, 1.70, 1.53];
 /// Ambient light on faces with normal +y (sky).
 const SKY_AMBIENT: [f64; 3] = [0.26, 0.31, 0.40];
 /// Ambient light on faces with normal −y (ground bounce).
@@ -273,6 +278,8 @@ pub struct Stats {
     pub shadow_self_hits: u64,
     /// Rays whose query `cast` rejected (must be 0).
     pub invalid_rays: u64,
+    /// Hits whose colour exceeded 1 in some channel and was scaled down ([`fit_to_display`]).
+    pub clipped_samples: u64,
     /// Primary rays also cast in mode V.
     pub primary_checked: u64,
     /// Of those, results that differ from mode A's.
@@ -298,6 +305,7 @@ impl Stats {
         self.shadowed += o.shadowed;
         self.shadow_self_hits += o.shadow_self_hits;
         self.invalid_rays += o.invalid_rays;
+        self.clipped_samples += o.clipped_samples;
         self.primary_checked += o.primary_checked;
         self.primary_mismatches += o.primary_mismatches;
         self.shadow_checked += o.shadow_checked;
@@ -433,6 +441,21 @@ pub fn shade_hit(albedo: [f64; 3], ny: f64, sun_term: f64, dist_vox: f64) -> [f6
     lerp(c, HORIZON, haze)
 }
 
+/// `c` scaled down so that its largest channel is 1, if it exceeds 1 (the hue, the ratio of the
+/// channels, is kept), and whether it was scaled. Not a tone curve: values up to 1 are unchanged.
+pub fn fit_to_display(c: [f64; 3]) -> ([f64; 3], bool) {
+    let m = c[0].max(c[1]).max(c[2]);
+    if m > 1.0 { (c.map(|x| x / m), true) } else { (c, false) }
+}
+
+/// Deliberate faults, for the tests only: they show that the defect counters count.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Faults {
+    /// Start every shadow ray at the centre of its primary hit voxel instead of in the entry
+    /// face's neighbour ([`shadow_ray`]), so that it hits its own voxel.
+    pub shadow_from_hit_voxel: bool,
+}
+
 /// Everything one frame's rows share.
 struct Ctx<'a, 'v, V: VoxelGridView + ?Sized> {
     tracer: &'a Tracer<'v, V>,
@@ -440,6 +463,7 @@ struct Ctx<'a, 'v, V: VoxelGridView + ?Sized> {
     s: Settings,
     palette: Palette,
     sun: Vec3,
+    faults: Faults,
 }
 
 impl<V: VoxelGridView + ?Sized> Ctx<'_, '_, V> {
@@ -500,7 +524,8 @@ impl<V: VoxelGridView + ?Sized> Ctx<'_, '_, V> {
         let hit = Some(h);
         let Some((axis, sign)) = face_normal(h.face) else {
             st.start_voxel_hits += 1;
-            let rgb = shade_hit(albedo, 0.0, 0.0, dist);
+            let (rgb, clipped) = fit_to_display(shade_hit(albedo, 0.0, 0.0, dist));
+            st.clipped_samples += u64::from(clipped);
             return SampleInfo { hit, material, light: Light::StartVoxel, occluder: None, rgb };
         };
         let ny = if axis == 1 { sign as f64 } else { 0.0 };
@@ -510,7 +535,11 @@ impl<V: VoxelGridView + ?Sized> Ctx<'_, '_, V> {
             (Light::FacingAway, 0.0, None)
         } else {
             st.shadow_rays += 1;
-            let sr = shadow_ray(ray, &h, axis, sign, self.sun);
+            let sr = if self.faults.shadow_from_hit_voxel {
+                Ray::new(h.voxel, Vec3::splat(0.5), self.sun)
+            } else {
+                shadow_ray(ray, &h, axis, sign, self.sun)
+            };
             match self.cast(&sr, check, At { kind: RayKind::Shadow, ..at }, st) {
                 CastOut::Invalid => (Light::Invalid, ndl, None),
                 CastOut::Done(None) => (Light::Lit, ndl, None),
@@ -523,7 +552,8 @@ impl<V: VoxelGridView + ?Sized> Ctx<'_, '_, V> {
                 }
             }
         };
-        let rgb = shade_hit(albedo, ny, sun_term, dist);
+        let (rgb, clipped) = fit_to_display(shade_hit(albedo, ny, sun_term, dist));
+        st.clipped_samples += u64::from(clipped);
         SampleInfo { hit, material, light, occluder, rgb }
     }
 
@@ -579,6 +609,17 @@ pub fn render<V: VoxelGridView + Sync + ?Sized>(
     settings: &Settings,
     jobs: &JobSystem,
 ) -> Frame {
+    render_with_faults(tracer, cam, settings, jobs, Faults::default())
+}
+
+/// [`render`] with deliberate `faults` (the tests' hook; [`render`] passes none).
+pub fn render_with_faults<V: VoxelGridView + Sync + ?Sized>(
+    tracer: &Tracer<'_, V>,
+    cam: &CameraSpec,
+    settings: &Settings,
+    jobs: &JobSystem,
+    faults: Faults,
+) -> Frame {
     let s = settings;
     assert!(s.ss >= 1 && s.width >= 1 && s.height >= 1, "empty image or ss = 0");
     assert!(tracer.supports(MODE), "the tracer must be built with mode A");
@@ -588,6 +629,7 @@ pub fn render<V: VoxelGridView + Sync + ?Sized>(
         s: *s,
         palette: Palette::new(),
         sun: s.sun.dir(),
+        faults,
     };
     let rows = jobs.map_indices(s.height as usize, Chunking::Len(1), |py| ctx.row(py as u32));
     let mut f = Frame {
