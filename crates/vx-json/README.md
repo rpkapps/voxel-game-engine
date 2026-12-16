@@ -182,16 +182,22 @@ thread scheduling.
 
 ## Benchmarks
 
-`benches/json_kernels.rs` (`harness = false`, with `vx-bench` as dev-dependency) registers 2
-kernels on a generated document of about 256 KiB: `json/parse/256KiB` (strict parse) and
-`json/write/256KiB` (compact write). Every object of the document has at most
-`INDEX_THRESHOLD` (8) members, so no hash index is built and the counts depend on the binary
-only. vx-bench writes records only where `--out` (or `VX_BENCH_OUT`) says; run without
-arguments, as `cargo test --benches` does, the binary measures and writes nothing.
+`benches/json_kernels.rs` (`harness = false`, with `vx-bench` as dev-dependency) registers 2 kernels
+on a generated document of about 256 KiB: `json/parse/256KiB` (strict parse) and `json/write/256KiB`
+(compact write). Every object of the document has at most `INDEX_THRESHOLD` (8) members, so no hash
+index is built and lookup work does not depend on std's per-process `RandomState` key. The counts
+still depend on more than the binary: Ir on glibc's allocator (its configuration and free-list
+state) and on the heap layout (with byte-identical binaries, B-0005 R2 measured `json/parse/256KiB`
+at 25,007,447.25 and 25,007,419.75 Ir/iter), and the simulated misses also on the command line,
+environment and executable path (B-0005 interpretation 3, R2, R3). vx-bench writes records only
+where `--out` (or `VX_BENCH_OUT`) says; run without arguments, as `cargo test --benches` does, the
+binary measures and writes nothing. cargo runs a bench binary in its crate's directory, so a
+relative `--out` path resolves there, inside the repository; the example below, run from the
+repository root, writes under `target/`.
 
 ```sh
 cargo bench -p vx-json --bench json_kernels -- --mode icount --icount-iters 8 --ll 9m,16m,32m \
-    --out icount.jsonl
+    --out "$PWD/target/icount.jsonl"
 ```
 
 B-0005 (`docs/benchmarks/0005-m0-icount-ll-pins.md`) records their instruction counts and

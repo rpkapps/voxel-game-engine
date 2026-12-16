@@ -356,7 +356,10 @@ pub struct EnvInfo {
 /// recorded in a record's `env` (B-0005: glibc's allocator settings change the instruction
 /// counts of allocating kernels, and valgrind reads extra options from `VALGRIND_OPTS`). Values
 /// are kept as set (`Some("")` for a variable that is set but empty); non-UTF-8 values are
-/// converted lossily.
+/// converted lossily. A name that occurs more than once in the environment block (possible when
+/// a parent passes a hand-built `envp` to `execve`) is recorded once, with its first value, which
+/// is the one glibc's `getenv` returns; so `malloc_vars` never repeats a member name, which the
+/// record readers would refuse.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MeasurementVars {
     /// `VALGRIND_OPTS`: extra valgrind options (icount mode runs valgrind with this environment).
@@ -368,15 +371,22 @@ pub struct MeasurementVars {
 }
 
 impl MeasurementVars {
-    /// Picks the recorded variables out of `(name, value)` pairs, e.g. `std::env::vars_os()`.
+    /// Picks the recorded variables out of `(name, value)` pairs in environment order, e.g.
+    /// `std::env::vars_os()`; the first value of a repeated name is kept.
     pub fn from_vars(vars: impl IntoIterator<Item = (OsString, OsString)>) -> MeasurementVars {
         let mut m = MeasurementVars::default();
         for (k, v) in vars {
             let (k, v) = (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned());
             match k.as_str() {
-                "VALGRIND_OPTS" => m.valgrind_opts = Some(v),
-                "GLIBC_TUNABLES" => m.glibc_tunables = Some(v),
-                _ if k.starts_with("MALLOC_") => m.malloc.push((k, v)),
+                "VALGRIND_OPTS" => {
+                    m.valgrind_opts.get_or_insert(v);
+                }
+                "GLIBC_TUNABLES" => {
+                    m.glibc_tunables.get_or_insert(v);
+                }
+                _ if k.starts_with("MALLOC_") && !m.malloc.iter().any(|(n, _)| *n == k) => {
+                    m.malloc.push((k, v))
+                }
                 _ => {}
             }
         }
@@ -646,6 +656,22 @@ model\t\t: 173\nmodel name\t: Intel(R) Xeon(R) Processor @ 2.30GHz\nflags\t\t: f
         );
         assert_eq!(j.path(&["malloc_vars", "MALLOC_ARENA_MAX"]).and_then(Json::as_str), Some("2"));
         assert_eq!(j.path(&["malloc_vars", "MALLOC_TOP_PAD_"]).and_then(Json::as_str), Some("1"));
+        // Review finding F9: a name repeated in the environment block keeps its first value (as
+        // getenv), and malloc_vars does not repeat a member name, so the record stays readable.
+        let m = MeasurementVars::from_vars([
+            os("VALGRIND_OPTS", "--vgdb=no"),
+            os("MALLOC_ARENA_MAX", "2"),
+            os("GLIBC_TUNABLES", "first"),
+            os("VALGRIND_OPTS", "--vgdb=yes"),
+            os("MALLOC_ARENA_MAX", "8"),
+            os("GLIBC_TUNABLES", "second"),
+        ]);
+        assert_eq!(m.valgrind_opts.as_deref(), Some("--vgdb=no"));
+        assert_eq!(m.glibc_tunables.as_deref(), Some("first"));
+        assert_eq!(m.malloc, [("MALLOC_ARENA_MAX".to_string(), "2".to_string())]);
+        e.vars = m;
+        let line = format!(r#"{{"schema":"vx-bench/1","env":{}}}"#, e.to_json().to_compact());
+        assert!(crate::gate::parse_records(&line).is_ok(), "{line}");
         // Unset variables are null, and no MALLOC_* variable gives an empty object.
         e.vars = MeasurementVars::from_vars([os("HOME", "/root")]);
         let j = e.to_json();

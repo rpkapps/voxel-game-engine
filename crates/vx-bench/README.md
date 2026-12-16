@@ -126,18 +126,27 @@ was judged. An earlier version passed with inconclusive, invalid or incomparable
 comparisons, so an all-inconclusive candidate passed (review finding, fixed). Rules per kind:
 
 - **icount Ir** regresses when `|cand/base − 1| > max(0.5 %, history fence)`.
-- **icount L1/LL misses** are informational unless `--gate-misses` is given. A change counts
-  when `|cand − base| > max(T · |base|, A)`: T = `max(2 %, history fence)` is the relative
-  threshold (`--floor-misses`) and A = 1 miss per iteration the absolute floor
-  (`--floor-misses-abs`). One stray miss in the measured window moves a per-iteration value by
-  1/N ≤ 1. B-0005 (interpretation 4) found such one-miss steps (LL misses 0.125 vs 0 per
-  iteration between the two windows of `png/encode/level6`, N = 8) and noted that the purely
-  relative rule reports 0 → 0.125 as a regression from a zero baseline. For a positive base the
-  comparison keeps its ratio, and `threshold` records `max(T, A / base)`, with a note when the
-  floor raised it. A base ≤ 0 (zero, or negative, which the setup subtraction can give) has no
-  ratio: the difference alone is judged, with the note "baseline value is zero" (or
-  "negative"). Ir keeps its purely relative rule. `--floor-misses-abs 0` restores the rule used
-  before 2026-12-16, under which any rise from a zero baseline counted. Miss comparisons are
+- **icount L1/LL misses** are informational unless `--gate-misses` is given. A change counts when
+  `|cand − base| > max(T · |base|, K / N)` per iteration: T = `max(2 %, history fence)` is the
+  relative threshold (`--floor-misses`), K = 1 miss per measured window the absolute floor
+  (`--floor-misses-abs`), and N = `harness.iters`. A per-iteration miss value is the count over
+  the window of N iterations from N to 2N divided by N, so one stray miss in the window moves it
+  by 1/N. B-0005 (interpretation 4) found such one-miss steps (LL misses 0.125 vs 0 per iteration
+  between the two windows of `png/encode/level6`, N = 8) and noted that the purely relative rule
+  reports `0 → 0.125` as a regression from a zero baseline. With K = 1 that step is *unchanged*,
+  and `0 → 0.25` (two misses) is a regression. The floor is one miss per window, not one per
+  iteration: the first version of this rule (commit `7b3e351`) used 1 miss per iteration, which
+  hid up to N misses per window and, for bases below 50 misses per iteration, raised the
+  effective threshold above 2 % (review finding). Where T · |base| is the larger bound, a
+  positive base is judged on its ratio, as before the floor existed. Where the floor is the
+  larger, `threshold` records `K / (N · base)`, with a note, and the change is judged in misses
+  per window: each value times N, rounded to the integer it is within 1e-9 of. Without the
+  rounding a one-miss step at N = 7 would be a regression, since `29 / 7 · 7 − 28 / 7 · 7 > 1`
+  in f64. A base ≤ 0 (zero, or negative, which the setup subtraction can give) has no ratio: the
+  difference alone is judged, with the note "baseline value is zero" (or "negative"). A record
+  without `harness.iters` gives *invalid* miss comparisons. Ir keeps its purely relative rule.
+  `--floor-misses-abs 0` restores the purely relative rule used before 2026-12-16 for positive
+  bases; from a zero base any rise then counts, as it did before. Miss comparisons are
   *incomparable* when the two records used different N: per-iteration misses of a kernel whose
   state evolves between iterations depend on N (the A/A calibration measured 2.1 % for the
   pointer chase between N = 16 and N = 32). Pin `--icount-iters` for miss baselines.
@@ -230,7 +239,9 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
   - the environment variables that change a measurement without changing the binary:
     `env.valgrind_opts` (`VALGRIND_OPTS`) and `env.glibc_tunables` (`GLIBC_TUNABLES`), each a
     string or `null` when unset, and `env.malloc_vars`, an object with every `MALLOC_*`
-    variable (glibc's allocator settings) by name. Records made before 2026-12-16 lack them;
+    variable (glibc's allocator settings) by name. A name that occurs twice in the environment
+    block is recorded once, with its first value (the one `getenv` returns). Records made
+    before 2026-12-16 lack them;
   - the exact command, and the raw samples or counter totals.
 
   For `--b-exe`, arm B's toolchain is the one that executable reports, and its git commit is
@@ -255,11 +266,14 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
     and incomparable gating comparisons (with and without `--allow-unjudged`) and on candidates
     with no judged gating comparison; underpowered wall comparisons (a wide CI is *inconclusive*,
     a CI inside the threshold *unchanged*); the note on records without a load reading;
-    threshold validation; the absolute miss floor (0 → 0.125 and 0.125 → 0.25 *unchanged*,
-    0 → 5 a regression, 100 → 107 still a regression, Ir unaffected, and the old verdicts with
-    `--floor-misses-abs 0`); repeated member names and repeated record keys (both places named;
-    history exempt);
-  - `/proc` parsers, the recorded environment variables and the civil-date conversion;
+    threshold validation; the absolute miss floor of one miss per window (at N = 8, 0 → 0.125
+    and 0.125 → 0.25 *unchanged*, 0 → 0.25 and 0 → 0.875 regressions; 100 → 107 and 10 → 10.9
+    still regressions; the floor scaling with N; one-miss steps at N = 7 and N = 49 *unchanged*
+    through the rounding; *invalid* without `harness.iters`; Ir unaffected; the old verdicts
+    with `--floor-misses-abs 0`); repeated member names and repeated record keys (both places
+    named; history exempt);
+  - `/proc` parsers, the recorded environment variables (a name repeated in the environment
+    block keeps its first value, as with `getenv`) and the civil-date conversion;
   - the runner's warm-up, iteration sizing, setup variants, icount calibration of
     `iter_with_setup` (setup cost included), per-runner scratch directories, `--b-exe`
     resolution, a repeated params key, and runs without an output destination (no arguments:
@@ -274,7 +288,9 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
     an expensive setup is excluded (setup-alu < 2× the plain routine);
   - A/B: ABAB interleaving and the ratio record, in-binary and with `--b-exe`;
   - alloc: exact counts, and setup excluded;
-  - every record carries `env.valgrind_opts`, `env.glibc_tunables` and `env.malloc_vars`;
+  - every record carries `env.valgrind_opts`, `env.glibc_tunables` and `env.malloc_vars`, and a
+    run of the test binary as an ordinary benchmark binary (alloc mode) with `VALGRIND_OPTS`,
+    `GLIBC_TUNABLES` and `MALLOC_ARENA_MAX` set records those values;
   - icount, when valgrind is present: two complete runs give **identical** instruction counts,
     the N/2N/3N runs are exactly linear, a 2× workload gives 2.00 ± 0.05× Ir, the A/A ratio is
     exactly 1, the 9 MiB / 96 MiB presets are accepted, a 5× setup is subtracted to within 16
@@ -286,10 +302,10 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
     an empty candidate, on an incomplete candidate (pass with `--allow-missing`), on invalid
     (reduced-protocol) comparisons and on all-inconclusive comparisons (a copy of the records
     with `load_start` set to 99; also with `--allow-unjudged`), exit 2 on usage errors
-    (unknown flag, NaN threshold) and on a candidate given twice (repeated keys; a history
-    given twice is accepted). The checks about other rules pass `--max-load 1000
-    --floor-wall 10`, so that neither the machine's load nor the wide CIs of the reduced test
-    protocol make them inconclusive;
+    (unknown flag, NaN threshold) and on a candidate or a baseline given twice (repeated keys,
+    with no verdict printed; a history given twice is accepted). The checks about other rules
+    pass `--max-load 1000 --floor-wall 10`, so that neither the machine's load nor the wide CIs
+    of the reduced test protocol make them inconclusive;
   - `vx-bench-frames`: an injected hitch count is recovered exactly, and `insufficient n` is
     reported for a short stream.
 - `examples/aa_calibration.rs` contains a unit test (`test = true`) checking that the

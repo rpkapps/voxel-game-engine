@@ -248,7 +248,7 @@ cargo test -p vx-core --release -- --ignored --nocapture timing_
 `examples/golden_dump.rs` prints the goldens (`dmath`, every `Rng` output kind, `philox4x32_10`,
 `rng64`, XXH64, `StableHasher`, `FxHasher`, fixed point, Morton codes, bit select) as hexadecimal
 bit patterns, ending with the XXH64 digest of the dump. `tools/m0/gate2-goldens.sh` builds it in
-five variants and compares the dumps (M0 exit gate 2, B-0003,
+the five gate variants and a negative control, and compares the dumps (M0 exit gate 2, B-0003,
 `docs/benchmarks/0003-m0-cross-build-goldens.md`).
 
 ## Benchmarks
@@ -257,12 +257,14 @@ five variants and compares the dumps (M0 exit gate 2, B-0003,
 kernels: `core/xxh64/{64KiB,4MiB,12MiB}`, `core/stable-hasher/struct-stream`,
 `core/rng/{u64,f32}`, `core/dmath/{f64,f32}/{sin,cos,exp,ln}`, `core/morton/{encode3,decode3}`
 and `core/pool/churn`. vx-bench writes records only where `--out` (or `VX_BENCH_OUT`) says; run
-without arguments, as `cargo test --benches` does, the binary measures and writes nothing.
+without arguments, as `cargo test --benches` does, the binary measures and writes nothing. cargo
+runs a bench binary in its crate's directory, so a relative `--out` path resolves there, inside
+the repository; the example below, run from the repository root, writes under `target/`.
 
 ```sh
 cargo bench -p vx-core --bench core_kernels -- --list
 cargo bench -p vx-core --bench core_kernels -- --mode icount --icount-iters 8 --ll 9m,16m,32m \
-    --out icount.jsonl
+    --out "$PWD/target/icount.jsonl"
 ```
 
 B-0005 (`docs/benchmarks/0005-m0-icount-ll-pins.md`, made with `tools/m0/gate4-icount.sh`)

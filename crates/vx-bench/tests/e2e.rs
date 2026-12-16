@@ -434,16 +434,17 @@ fn gate(dir: &Path, icount_files: Option<(PathBuf, PathBuf)>) {
     );
     assert_eq!(code, Some(0), "{}", j.to_compact());
     // Erratum 14(e): a key that occurs twice in a result set is an input error (exit 2, both
-    // places named), here the wall run given twice as the candidate; the history may repeat keys.
-    let (code_twice, err) = {
-        let o = Command::new(exe)
-            .args(["--baseline", w, "--candidate", w, "--candidate", w, "--allow-reduced"])
-            .output()
-            .unwrap();
-        (o.status.code(), String::from_utf8_lossy(&o.stderr).into_owned())
-    };
-    assert_eq!(code_twice, Some(2), "{err}");
-    assert!(err.contains("occurs twice") && err.contains(&format!("{w}:1")), "{err}");
+    // places named), here the wall run given twice as the candidate, then twice as the baseline
+    // (review finding F4: the binary reads both sets this way); the history may repeat keys.
+    let candidate_twice = ["--baseline", w, "--candidate", w, "--candidate", w];
+    let baseline_twice = ["--baseline", w, "--baseline", w, "--candidate", w];
+    for (set, twice) in [("candidate", candidate_twice), ("baseline", baseline_twice)] {
+        let o = Command::new(exe).args(twice).arg("--allow-reduced").output().unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(2), "{set} twice: {err}");
+        assert!(err.contains("occurs twice") && err.contains(&format!("{w}:1")), "{set} twice: {err}");
+        assert!(o.stdout.is_empty(), "{set} twice: no verdict is printed");
+    }
     let (code, j) = run_gate(
         &[&["--baseline", w, "--candidate", w, "--history", w, "--history", w, "--allow-reduced"][..], &calm]
             .concat(),
@@ -527,8 +528,40 @@ fn frames(dir: &Path) {
     eprintln!("e2e: frames ok ({injected_hitches} injected hitches found)");
 }
 
+/// Marker of a top-level run of this binary as an ordinary benchmark binary (see [`env_vars`]).
+const ENV_TOP_LEVEL: &str = "VX_BENCH_E2E_TOP_LEVEL";
+
+/// Erratum 14(b), review finding F2: a record carries the `VALGRIND_OPTS`, `GLIBC_TUNABLES` and
+/// `MALLOC_*` values of the process that wrote it. This process normally has none of them set
+/// (so the records above carry null and `{}`), so it runs this binary once more as a top-level
+/// benchmark binary (alloc mode, in-process) with known values and checks its record.
+fn env_vars(dir: &Path) {
+    let out = dir.join("env-vars.jsonl");
+    let me = std::env::current_exe().unwrap();
+    let o = Command::new(&me)
+        .args(["--mode", "alloc", "--alloc-iters", "1", "--exact", "--quiet", "--out"])
+        .arg(&out)
+        .arg("e2e/alu")
+        .env(ENV_TOP_LEVEL, "1")
+        .env_remove(vx_bench::runner::ENV_CHILD)
+        .env("VALGRIND_OPTS", "--vgdb=no")
+        .env("GLIBC_TUNABLES", "glibc.malloc.arena_max=2")
+        .env("MALLOC_ARENA_MAX", "2")
+        .output()
+        .expect("run e2e as a benchmark binary");
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let recs = vx_bench::gate::parse_records(&std::fs::read_to_string(&out).unwrap()).unwrap();
+    assert_eq!(recs.len(), 1);
+    let r = &recs[0];
+    assert_eq!(st(r, &["kind"]), "alloc");
+    assert_eq!(st(r, &["env", "valgrind_opts"]), "--vgdb=no");
+    assert_eq!(st(r, &["env", "glibc_tunables"]), "glibc.malloc.arena_max=2");
+    assert_eq!(st(r, &["env", "malloc_vars", "MALLOC_ARENA_MAX"]), "2");
+    eprintln!("e2e: recorded environment variables ok");
+}
+
 fn main() {
-    if vx_bench::is_child() {
+    if vx_bench::is_child() || std::env::var_os(ENV_TOP_LEVEL).is_some() {
         vx_bench::main(register);
         return;
     }
@@ -537,6 +570,7 @@ fn main() {
     std::fs::create_dir_all(&dir).unwrap();
     wall(&dir);
     alloc_mode(&dir);
+    env_vars(&dir);
     let ic = icount(&dir);
     gate(&dir, ic);
     frames(&dir);

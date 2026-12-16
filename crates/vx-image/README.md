@@ -189,11 +189,13 @@ a 256x256 RGBA8 image at level 6 with the default lazy strategy, and with
 `EncodeOptions::default()`), `png/decode/level6`, and `deflate/compress/level6-1MiB` and
 `deflate/decompress/level6-1MiB` (raw DEFLATE of 1 MiB of mixed data). vx-bench writes records
 only where `--out` (or `VX_BENCH_OUT`) says; run without arguments, as `cargo test --benches`
-does, the binary measures and writes nothing.
+does, the binary measures and writes nothing. cargo runs a bench binary in its crate's
+directory, so a relative `--out` path resolves there, inside the repository; the example below,
+run from the repository root, writes under `target/`.
 
 ```sh
 cargo bench -p vx-image --bench image_kernels -- --mode icount --icount-iters 8 \
-    --ll 9m,16m,32m --out icount.jsonl
+    --ll 9m,16m,32m --out "$PWD/target/icount.jsonl"
 ```
 
 B-0005 (`docs/benchmarks/0005-m0-icount-ll-pins.md`) records their instruction counts and

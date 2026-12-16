@@ -10,9 +10,12 @@
 #   3     a failing vx-core test in variant b                    fail              1
 #   4     the control x is not detected (its dump equals a's)    fail              1
 #   5     none, but GATE2_VARIANTS="a x" (a subset)              incomplete        3
+#   6     objdump -d fails in variant c (the run stops early)    (no summary)      4
+#   7     GATE2_VARIANTS="a q" (an unknown variant)              (no summary)      2
 #
-# Case 1 shows that the stubs reach a pass, so each of cases 2-4 differs from a passing run by
-# one planted fault. With the script before the fix, cases 2-5 exit 0 and this test fails.
+# Case 1 shows that the stubs reach a pass, so each of cases 2-4 and 6 differs from a passing run
+# by one planted fault. With the script before the R9 fix, cases 2-5 exit 0 and this test fails;
+# with the script before the EXIT trap (review finding F7), case 6 exits 1, like a verdict "fail".
 #
 # Usage, from the repository root (Linux: the script reads /proc; needs bash, jq, awk, sha256sum,
 # cmp, diff):
@@ -61,7 +64,14 @@ cat > "$T/bin/objdump" << 'EOF'
 f=${!#}
 case $1 in
     --version) echo "GNU objdump (gate2 selftest stub) 0.0" ;;
-    -d) cat "$f.disasm" ;;
+    -d)
+        # G2ST_FAULT=objdump: a failure in variant c (binaries under $GATE2_OUT/c/).
+        if [ "${G2ST_FAULT:-}" = objdump ] && [[ $f == "$GATE2_OUT/c/"* ]]; then
+            echo "objdump stub: planted failure" >&2
+            exit 1
+        fi
+        cat "$f.disasm"
+        ;;
     -p) printf '  NEEDED               libc.so.6\n' ;;
     -T | -t) ;;
     *) echo "objdump stub: unexpected arguments: $*" >&2; exit 1 ;;
@@ -178,7 +188,10 @@ run_case() {
         bash "$SCRIPT" > "$T/summary$n.json" 2> "$T/progress$n.log")
     status=$?
     set -e
-    verdict=$(jq -r '.verdict' "$T/summary$n.json" 2> /dev/null || echo "(no summary)")
+    verdict="(no summary)"
+    if [ -s "$T/summary$n.json" ]; then
+        verdict=$(jq -r '.verdict' "$T/summary$n.json" 2> /dev/null || echo "(unreadable summary)")
+    fi
     if [ "$verdict" = "$want_verdict" ] && [ "$status" -eq "$want_exit" ]; then
         echo "case $n ok: $desc: verdict $verdict, exit $status"
     else
@@ -195,8 +208,10 @@ run_case 2 "FMA instruction in variant a" fma "a b c d e x" fail 1
 run_case 3 "failing vx-core test in variant b" test "a b c d e x" fail 1
 run_case 4 "control x not detected" control "a b c d e x" fail 1
 run_case 5 "variants a and x only" "" "a x" incomplete 3
+run_case 6 "objdump fails in variant c" objdump "a b c d e x" "(no summary)" 4
+run_case 7 "unknown variant q" "" "a q" "(no summary)" 2
 if [ "$failed" -ne 0 ]; then
     echo "gate2-selftest: FAILED"
     exit 1
 fi
-echo "gate2-selftest: all 5 cases passed"
+echo "gate2-selftest: all 7 cases passed"
