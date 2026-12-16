@@ -21,7 +21,8 @@ and instructions for the owner's hardware run.
 M0 exit gate 5 is therefore **partially done**: the VM wall half still has to be run with
 `tools/m0/gate5-cal1.sh` when the VM is idle.
 
-**Date:** 2026-12-16. Counter runs 04:36:58–04:41:33 UTC; wall refusal 04:36:39 UTC.
+**Date:** 2026-12-16. Wall attempt started 04:36:39 UTC (refused); counter runs
+04:36:58–04:41:33 UTC.
 
 **Machine:** cloud VM (`systemd-detect-virt`: docker; cpuinfo `hypervisor` flag set).
 - CPU: 4 vCPU Intel Xeon @ 2.10 GHz (family/model/stepping **6/207/2**), 1 thread per core,
@@ -81,9 +82,10 @@ Notes:
   keep the visiting order (4 and 64 MiB) for their post-checks; the measured loop does not read
   it.
 - The f32 kernels fix the evaluation order (16 lanes, then a fixed tree; ADR 0002 §3), and Rust
-  never contracts `a * b + c` into FMA. Their checksums are therefore the same in scalar, AVX2 and
-  AVX-512 code. The test `f32_kernels_match_scalar_reference_bit_for_bit` compares them with a
-  scalar loop.
+  never contracts `a * b + c` into FMA, so their checksums do not depend on the vector width. The
+  test `f32_kernels_match_scalar_reference_bit_for_bit` compares them with a scalar loop in the
+  same order and passes at opt-level 1 and 3 (AVX2 code in the release build). An AVX-512 build
+  was not run (see Limitations).
 - **Codegen of the measured x86-64-v3 binary** (`objdump -d -C`; command in the appendix):
   - `cal1::axpy`: 4 `vmulps` and 4 `vaddps` on `ymm`; `cal1::dot16`: 10 `vmulps` and 10 `vaddps`
     on `ymm`; no `vfmadd` in either.
