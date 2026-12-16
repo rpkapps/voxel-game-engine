@@ -104,6 +104,9 @@ pub struct Built {
     pub seed: Option<u64>,
     /// W-LIT scenes: provenance and voxelisation counts ([`lit_json`]).
     pub lit: Option<Json>,
+    /// The fixture (whole or sub-box), for per-chunk regeneration; `None` for synthetic worlds
+    /// and the W-LIT scenes.
+    pub fixture: Option<Fixture>,
 }
 
 /// Builds the world (fixtures on `jobs`).
@@ -114,7 +117,7 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
             let f = Fixture::canonical(*id);
             let world = f.build(jobs).expect("fixture builds");
             let views = f.views().iter().map(ViewSpec::from_fixture).collect();
-            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), lit: None }
+            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), lit: None, fixture: Some(f) }
         }
         WorldArg::SubBox(id, lo, s) => {
             let f = Fixture::canonical(*id);
@@ -122,7 +125,7 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
                 Extent::from_chunks(IVec3::new(lo[0], lo[1], lo[2]), *s).expect("sub-box is a valid extent");
             let world = f.build_region(region, jobs).expect("sub-box lies inside the fixture");
             let views = box_views(&world, vfov);
-            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), lit: None }
+            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), lit: None, fixture: Some(f) }
         }
         WorldArg::Lit(scene) => {
             let f = LitFixture::load_from_env(*scene).unwrap_or_else(|e| {
@@ -131,12 +134,12 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
             });
             let world = f.build(jobs).expect("W-LIT world builds");
             let views = box_views(&world, vfov);
-            Built { world, views, seed: None, lit: Some(lit_json(&f)) }
+            Built { world, views, seed: None, lit: Some(lit_json(&f)), fixture: None }
         }
         WorldArg::Synthetic(n) => {
             let world = if n == "tiny" { tiny_world() } else { hills_world() };
             let views = box_views(&world, vfov);
-            Built { world, views, seed: None, lit: None }
+            Built { world, views, seed: None, lit: None, fixture: None }
         }
     }
 }
