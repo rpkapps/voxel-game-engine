@@ -54,5 +54,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-voxel"
+version = "0.1.0"
+dependencies = [
+ "vx-core",
+]
+
+[[package]]
 name = "vx-wav"
 version = "0.1.0"
