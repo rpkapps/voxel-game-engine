@@ -116,7 +116,10 @@ committed JSONL.
 x 2 arms):
 
 - **Default settings:** all 24 comparisons are *inconclusive*, because every run started above
-  load 1.5. Verdict: pass.
+  load 1.5. Verdict: pass. *(Later gate change, 2026-12-16: a gate that judged nothing no longer
+  passes. The current gate gives **fail** for all four run pairs, also with `--allow-unjudged`
+  (checked on the committed JSONL with the commands of the appendix); see the
+  `vx-bench` README.)*
 - **Load rule disabled** (`--max-load 100`), threshold = 3 % floor only: **5 of 24** comparisons
   are flagged as changes, although the code is identical:
 
@@ -181,7 +184,11 @@ Arm B is identical in all 33 A/B pairs.
   3N), `per_iter`, `per_iter_check` and `ab` are identical in all 30 records.
   `vx-bench-gate --gate-misses` gives 90/90 *unchanged*.
 - **Fixed N (run 1) vs auto N (run 3)** with the final gate: 10 *unchanged* (Ir, and misses where
-  N matched) and 8 *incomparable* (misses with different N). Verdict: pass.
+  N matched) and 8 *incomparable* (misses with different N). Verdict: pass. *(Later gate
+  change: the current gate gives **fail** unless `--allow-missing` is added, because run 3
+  covers only the 32m preset and 24 of run 1's 30 keys have no candidate record. With
+  `--allow-missing` it passes: the incomparable misses are not gating without `--gate-misses`.
+  See the `vx-bench` README.)*
 
 ## Interpretation
 

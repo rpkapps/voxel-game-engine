@@ -73,7 +73,8 @@ There are at most 64 tags, and tag 0 is "untagged". The scope guard is thread-lo
 ### Gate
 
 ```text
-vx-bench-gate --baseline base.jsonl --candidate cand.jsonl [--history aa.jsonl] [--allow-missing] [--pretty]
+vx-bench-gate --baseline base.jsonl --candidate cand.jsonl [--history aa.jsonl] [--allow-missing]
+              [--allow-unjudged] [--pretty]
 ```
 
 The gate prints one `vx-bench-gate/1` JSON object. Exit status: 0 pass, 1 fail, 2 usage or input
@@ -83,10 +84,18 @@ arm, params, LL geometry) and uses the last record per key. The verdict is **fai
 - a gating comparison is a regression;
 - no candidate record matches any baseline record (nothing was compared, e.g. an empty file);
 - a baseline key has no candidate record, unless `--allow-missing` is given. A benchmark that
-  crashed or was dropped writes no record, so passing on missing records would hide it.
+  crashed or was dropped writes no record, so passing on missing records would hide it;
+- a gating comparison is *invalid* (a reduced-protocol wall record without `--allow-reduced`, or
+  a record with missing data);
+- a gating comparison is *inconclusive* or *incomparable*, unless `--allow-unjudged` is given;
+- no gating comparison was judged (*regression*, *improvement* or *unchanged*) at all, even with
+  `--allow-unjudged`. For example, a candidate whose wall records all started above the load
+  limit proves nothing about a regression.
 
-`failure_reasons` in the output says which. *Inconclusive*, *invalid* and *incomparable*
-comparisons do not fail the gate (they are counted in `counts`). Rules per kind:
+`failure_reasons` in the output says which, and `counts` counts every status. Comparisons that
+are not gating (icount misses without `--gate-misses`, frames records) never fail the gate. An
+earlier version passed with inconclusive, invalid or incomparable gating comparisons, so an
+all-inconclusive candidate passed (review finding, fixed). Rules per kind:
 
 - **icount Ir** regresses when `|cand/base − 1| > max(0.5 %, history fence)`.
 - **icount L1/LL misses** use a 2 % floor and are informational unless `--gate-misses` is given.
@@ -103,10 +112,12 @@ comparisons do not fail the gate (they are counted in `counts`). Rules per kind:
 The history fence is Q3 + 1.5·IQR of the historical relative changes. A/A records (`ab.ratio`)
 count as history.
 
-The missing-record rule is newer than `docs/benchmarks/0002-vm-noise-calibration.md`, whose
-appendix ran the gate built from commit `18dccb1`. Its "fixed N (run 1) vs auto N (run 3)"
-comparison reported *pass*; with the current gate it fails unless `--allow-missing` is added,
-because run 3 covers only the 32m preset (24 of run 1's 30 keys have no candidate record).
+The missing-record and unjudged-comparison rules are newer than
+`docs/benchmarks/0002-vm-noise-calibration.md`, whose appendix ran the gate built from commit
+`18dccb1`. With the current gate, its "fixed N (run 1) vs auto N (run 3)" comparison fails
+unless `--allow-missing` is added, because run 3 covers only the 32m preset (24 of run 1's 30
+keys have no candidate record). Its wall comparisons with default settings, all *inconclusive*,
+now fail instead of passing. The document notes both changes.
 
 ## Statistics
 
@@ -186,7 +197,9 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
   - cachegrind output parsing and geometry validation (including overflowing geometries);
   - config parsing (including non-UTF-8 arguments);
   - frames parsing and analysis (including backwards timestamps);
-  - gate rules, the verdict on missing or unmatched candidate records, and threshold validation;
+  - gate rules, the verdict on missing or unmatched candidate records, on invalid, inconclusive
+    and incomparable gating comparisons (with and without `--allow-unjudged`) and on candidates
+    with no judged gating comparison, and threshold validation;
   - `/proc` parsers and the civil-date conversion;
   - the runner's warm-up, iteration sizing, setup variants, icount calibration of
     `iter_with_setup` (setup cost included), per-runner scratch directories and `--b-exe`
@@ -208,8 +221,11 @@ All of this is in `src/stats.rs` and needs no special-function libraries:
     ratio of exactly 1, and an external executable reporting AVX-512 features is refused before
     valgrind runs. On an AVX-512 build it checks the refusal instead;
   - `vx-bench-gate`: pass on identical runs, fail with exit 1 on a doctored +10 % Ir record, on
-    an empty candidate and on an incomplete candidate (pass with `--allow-missing`), and exit 2
-    on usage errors (unknown flag, NaN threshold);
+    an empty candidate, on an incomplete candidate (pass with `--allow-missing`), on invalid
+    (reduced-protocol) comparisons and on all-inconclusive comparisons (`--max-load 0`, also
+    with `--allow-unjudged`), and exit 2 on usage errors (unknown flag, NaN threshold). The
+    checks about other rules pass `--max-load 1000` so that a busy test machine does not make
+    them inconclusive;
   - `vx-bench-frames`: an injected hitch count is recovered exactly, and `insufficient n` is
     reported for a short stream.
 - `examples/aa_calibration.rs` contains a unit test (`test = true`) checking that the

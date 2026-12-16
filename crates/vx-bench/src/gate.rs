@@ -25,7 +25,10 @@
 //! The verdict is "fail" when a gating comparison is a regression, when no candidate record
 //! matches any baseline record (nothing was compared), or when a baseline key has no candidate
 //! record (unless `allow_missing`): a benchmark that crashed or was dropped writes no record, and
-//! a gate that passed on missing data could never catch that.
+//! a gate that passed on missing data could never catch that. For the same reason it is "fail"
+//! when a gating comparison could not be judged: *invalid* always, *inconclusive* or
+//! *incomparable* unless `allow_unjudged`, and in any case when no gating comparison was judged
+//! at all (a candidate whose wall records all started on a loaded machine proves nothing).
 
 use crate::json::{self, Json, ObjBuilder};
 use crate::stats::{self, BootstrapConfig};
@@ -53,6 +56,10 @@ pub struct GateConfig {
     /// Pass even if some baseline keys have no candidate record (e.g. the candidate ran a
     /// filtered subset). A run with no matching record at all fails regardless.
     pub allow_missing: bool,
+    /// Pass even if some gating comparisons are inconclusive or incomparable. A run in which no
+    /// gating comparison was judged (regression, improvement or unchanged) fails regardless,
+    /// and invalid gating comparisons always fail.
+    pub allow_unjudged: bool,
 }
 
 impl Default for GateConfig {
@@ -67,6 +74,7 @@ impl Default for GateConfig {
             bootstrap: BootstrapConfig::default(),
             min_history: 4,
             allow_missing: false,
+            allow_unjudged: false,
         }
     }
 }
@@ -147,20 +155,40 @@ pub struct GateReport {
     pub new_in_candidate: Vec<String>,
     /// Copy of [`GateConfig::allow_missing`] used by [`GateReport::verdict`].
     pub allow_missing: bool,
+    /// Copy of [`GateConfig::allow_unjudged`] used by [`GateReport::verdict`].
+    pub allow_unjudged: bool,
 }
 
 impl GateReport {
     /// Why the verdict is "fail" (empty when it is "pass"): gating regressions, no comparison at
-    /// all, or baseline keys without a candidate record (unless `allow_missing`).
+    /// all, baseline keys without a candidate record (unless `allow_missing`), invalid gating
+    /// comparisons, inconclusive or incomparable gating comparisons (unless `allow_unjudged`),
+    /// or no judged gating comparison at all.
     pub fn failure_reasons(&self) -> Vec<String> {
         let mut reasons = Vec::new();
-        let regressions =
-            self.comparisons.iter().filter(|c| c.gating && c.status == Status::Regression).count();
+        let gating = |st: Status| self.comparisons.iter().filter(|c| c.gating && c.status == st).count();
+        let regressions = gating(Status::Regression);
         if regressions > 0 {
             reasons.push(format!("{regressions} gating regression(s)"));
         }
         if self.comparisons.is_empty() {
             reasons.push("no candidate record matches a baseline record: nothing was compared".to_string());
+        }
+        let invalid = gating(Status::Invalid);
+        if invalid > 0 {
+            reasons.push(format!(
+                "{invalid} gating comparison(s) are invalid (a protocol violation or missing data; see notes)"
+            ));
+        }
+        let unjudged = gating(Status::Inconclusive) + gating(Status::Incomparable);
+        if unjudged > 0 && !self.allow_unjudged {
+            reasons.push(format!(
+                "{unjudged} gating comparison(s) are inconclusive or incomparable (see notes; --allow-unjudged to accept)"
+            ));
+        }
+        let judged = regressions + gating(Status::Improvement) + gating(Status::Unchanged);
+        if judged == 0 && !self.comparisons.is_empty() {
+            reasons.push("no gating comparison was judged: the candidate proves nothing".to_string());
         }
         if !self.missing_in_candidate.is_empty() && !self.allow_missing {
             reasons.push(format!(
@@ -538,6 +566,7 @@ pub fn compare(base: &[Json], cand: &[Json], history: &[Json], cfg: &GateConfig)
         missing_in_candidate: missing,
         new_in_candidate,
         allow_missing: cfg.allow_missing,
+        allow_unjudged: cfg.allow_unjudged,
     }
 }
 
@@ -577,6 +606,7 @@ pub fn report_json(rep: &GateReport, cfg: &GateConfig) -> Json {
                 .put("bootstrap_seed", Json::u64(cfg.bootstrap.seed))
                 .put("min_history", Json::u64(cfg.min_history as u64))
                 .put("allow_missing", Json::Bool(cfg.allow_missing))
+                .put("allow_unjudged", Json::Bool(cfg.allow_unjudged))
                 .build(),
         )
         .put(
@@ -625,11 +655,15 @@ USAGE: vx-bench-gate --baseline FILE... --candidate FILE... [OPTIONS]
   --max-load X         wall records starting above this 1-min load are inconclusive (default 1.5)
   --allow-reduced      accept wall records with a reduced protocol
   --allow-missing      pass even if some baseline records have no candidate record
+  --allow-unjudged     pass even if some gating comparisons are inconclusive or incomparable
+                       (at least one gating comparison must still be judged)
   --pretty             pretty-print the JSON verdict
 
 Prints one JSON object (schema vx-bench-gate/1). Exit status: 0 pass, 1 fail (a gating
-regression, no record compared at all, or a baseline record without a candidate record unless
---allow-missing; see failure_reasons), 2 usage or input error.
+regression; no record compared at all; a baseline record without a candidate record unless
+--allow-missing; an invalid gating comparison; an inconclusive or incomparable gating
+comparison unless --allow-unjudged; no gating comparison judged; see failure_reasons),
+2 usage or input error.
 ";
 
 /// Parsed CLI of `vx-bench-gate`.
@@ -672,6 +706,7 @@ pub fn parse_gate_args(args: &[String]) -> Result<GateArgs, String> {
             "--gate-misses" => g.cfg.gate_misses = true,
             "--allow-reduced" => g.cfg.allow_reduced = true,
             "--allow-missing" => g.cfg.allow_missing = true,
+            "--allow-unjudged" => g.cfg.allow_unjudged = true,
             "--pretty" => g.pretty = true,
             "--help" | "-h" => g.help = true,
             other => return Err(format!("unknown argument {other:?} (see --help)")),
@@ -741,7 +776,7 @@ mod tests {
         assert_eq!(better.comparisons[0].status, Status::Improvement);
         let other = compare(&b, &[icount_rec("k", 900.0, "native")], &[], &cfg);
         assert_eq!(other.comparisons[0].status, Status::Incomparable);
-        assert_eq!(other.verdict(), "pass");
+        assert_eq!(other.verdict(), "fail", "an incomparable gating comparison is not a pass");
         let missing = compare(&b, &[icount_rec("other", 1.0, "x86-64-v3")], &[], &cfg);
         assert_eq!(missing.missing_in_candidate.len(), 1);
         assert_eq!(missing.new_in_candidate.len(), 1);
@@ -773,9 +808,75 @@ mod tests {
             "{:?}",
             rep.comparisons[1].notes
         );
+        // With --gate-misses the incomparable misses are gating, so the gate fails unless
+        // --allow-unjudged (Ir was judged, so that is enough to pass)...
+        assert_eq!(rep.verdict(), "fail");
+        let cfg_u = GateConfig { allow_unjudged: true, ..cfg.clone() };
+        let rep_u = compare(&[with_n(1000.0, 16)], &[with_n(1000.0, 32)], &[], &cfg_u);
+        assert_eq!(rep_u.verdict(), "pass", "{:?}", rep_u.failure_reasons());
+        // ...and without it they are informational and do not affect the verdict.
+        let rep_i = compare(&[with_n(1000.0, 16)], &[with_n(1000.0, 32)], &[], &GateConfig::default());
+        assert!(rep_i.comparisons[1..].iter().all(|c| !c.gating && c.status == Status::Incomparable));
+        assert_eq!(rep_i.verdict(), "pass", "{:?}", rep_i.failure_reasons());
         // Same N: misses are compared.
         let same = compare(&[with_n(1000.0, 32)], &[with_n(1000.0, 32)], &[], &cfg);
         assert!(same.comparisons.iter().all(|c| c.status == Status::Unchanged));
+        assert_eq!(same.verdict(), "pass");
+    }
+
+    #[test]
+    fn unjudged_gating_comparisons_fail_the_gate() {
+        let cfg = GateConfig::default();
+        let cfg_u = GateConfig { allow_unjudged: true, ..cfg.clone() };
+        let has = |rep: &GateReport, what: &str| rep.failure_reasons().iter().any(|r| r.contains(what));
+        // Review finding: a candidate whose wall records all started on a loaded machine used to
+        // pass, although every comparison was inconclusive (here it even hides a +10% change).
+        let b = vec![wall_rec("w", 1000, 0.2, "full"), wall_rec("v", 1000, 0.2, "full")];
+        let loaded = vec![wall_rec("w", 1100, 2.5, "full"), wall_rec("v", 1000, 2.5, "full")];
+        for c in [&cfg, &cfg_u] {
+            let rep = compare(&b, &loaded, &[], c);
+            assert!(rep.comparisons.iter().all(|x| x.gating && x.status == Status::Inconclusive));
+            assert_eq!(rep.verdict(), "fail", "allow_unjudged={}", c.allow_unjudged);
+            assert!(has(&rep, "no gating comparison was judged"));
+            assert_eq!(has(&rep, "inconclusive or incomparable"), !c.allow_unjudged);
+        }
+        // Partly judged: one inconclusive comparison fails unless allow_unjudged.
+        let mixed = vec![wall_rec("w", 1000, 0.2, "full"), wall_rec("v", 1000, 2.5, "full")];
+        let rep = compare(&b, &mixed, &[], &cfg);
+        assert_eq!(rep.verdict(), "fail");
+        assert!(has(&rep, "1 gating comparison(s) are inconclusive or incomparable"));
+        assert!(!has(&rep, "no gating comparison was judged"));
+        let rep = compare(&b, &mixed, &[], &cfg_u);
+        assert_eq!(rep.verdict(), "pass", "{:?}", rep.failure_reasons());
+        // allow_unjudged never hides a regression among the judged comparisons.
+        let worse = vec![wall_rec("w", 1100, 0.2, "full"), wall_rec("v", 1000, 2.5, "full")];
+        let rep = compare(&b, &worse, &[], &cfg_u);
+        assert_eq!(rep.verdict(), "fail");
+        assert!(has(&rep, "1 gating regression(s)"));
+        // Invalid gating comparisons fail even with allow_unjudged; allow_reduced accepts the
+        // reduced protocol explicitly.
+        let reduced = vec![wall_rec("w", 1000, 0.2, "reduced"), wall_rec("v", 1000, 0.2, "full")];
+        let rep = compare(&b, &reduced, &[], &cfg_u);
+        assert_eq!(rep.comparisons[1].status, Status::Invalid);
+        assert_eq!(rep.verdict(), "fail");
+        assert!(has(&rep, "1 gating comparison(s) are invalid"));
+        let rep = compare(&b, &reduced, &[], &GateConfig { allow_reduced: true, ..cfg.clone() });
+        assert_eq!(rep.verdict(), "pass", "{:?}", rep.failure_reasons());
+        // Only non-gating comparisons (a kind that is not compared): nothing was judged.
+        let frames = json::parse(r#"{"schema":"vx-bench/1","id":"f","kind":"frames","arm":null}"#).unwrap();
+        let rep = compare(std::slice::from_ref(&frames), std::slice::from_ref(&frames), &[], &cfg_u);
+        assert_eq!(rep.comparisons[0].status, Status::NotCompared);
+        assert_eq!(rep.verdict(), "fail");
+        assert!(has(&rep, "no gating comparison was judged"));
+        // The report carries the flag and the reasons.
+        let j = report_json(&compare(&b, &mixed, &[], &cfg_u), &cfg_u);
+        assert_eq!(j.path(&["config", "allow_unjudged"]).and_then(Json::as_bool), Some(true));
+        assert_eq!(j.get("verdict").and_then(Json::as_str), Some("pass"));
+        let a: Vec<String> = ["--baseline", "a", "--candidate", "b", "--allow-unjudged"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert!(parse_gate_args(&a).unwrap().cfg.allow_unjudged);
     }
 
     #[test]

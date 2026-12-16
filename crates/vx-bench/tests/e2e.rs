@@ -11,8 +11,9 @@
 //!    an expensive setup is subtracted exactly (iter_with_setup Ir = plain routine Ir); `--b-exe`
 //!    with the same binary gives Ir ratio exactly 1, and an external executable that reports
 //!    AVX-512 target features is refused before valgrind runs;
-//! 4. the `vx-bench-gate` binary on those records (pass), on a doctored regression (fail) and on
-//!    empty or incomplete candidates (fail unless `--allow-missing`);
+//! 4. the `vx-bench-gate` binary on those records (pass), on a doctored regression (fail), on
+//!    empty or incomplete candidates (fail unless `--allow-missing`) and on invalid or
+//!    inconclusive comparisons (fail);
 //! 5. the `vx-bench-frames` binary on synthetic FrameRecord streams.
 
 use std::path::{Path, PathBuf};
@@ -336,14 +337,26 @@ fn gate(dir: &Path, icount_files: Option<(PathBuf, PathBuf)>) {
     };
     let wall = dir.join("wall.jsonl");
     let w = wall.to_str().unwrap();
-    // Wall records against themselves: ratio exactly 1, never a regression.
-    let (code, j) = run_gate(&["--baseline", w, "--candidate", w, "--allow-reduced"]);
+    // Wall records against themselves: ratio exactly 1, never a regression. The load rule would
+    // make every comparison inconclusive (and fail the gate) when this test runs on a busy
+    // machine, so the checks that are about other rules switch it off with --max-load 1000.
+    let (code, j) = run_gate(&["--baseline", w, "--candidate", w, "--allow-reduced", "--max-load", "1000"]);
     assert_eq!(code, Some(0), "{}", j.to_compact());
     assert_eq!(j.get("verdict").and_then(Json::as_str), Some("pass"));
-    // Without --allow-reduced the reduced-protocol records are invalid (still not a failure).
-    let (code, j) = run_gate(&["--baseline", w, "--candidate", w]);
-    assert_eq!(code, Some(0));
+    // Without --allow-reduced the reduced-protocol records are invalid, which fails the gate
+    // (a gate must not pass on comparisons it could not judge).
+    let (code, j) = run_gate(&["--baseline", w, "--candidate", w, "--max-load", "1000"]);
+    assert_eq!(code, Some(1), "{}", j.to_compact());
     assert!(j.path(&["counts", "invalid"]).and_then(Json::as_u64).unwrap() > 0);
+    // A loaded machine makes every wall comparison inconclusive: fail, even with
+    // --allow-unjudged, because nothing was judged.
+    for extra in [&[][..], &["--allow-unjudged"][..]] {
+        let a =
+            [&["--baseline", w, "--candidate", w, "--allow-reduced", "--max-load", "0"][..], extra].concat();
+        let (code, j) = run_gate(&a);
+        assert_eq!(code, Some(1), "{}", j.to_compact());
+        assert_eq!(j.path(&["counts", "unchanged"]).and_then(Json::as_u64), Some(0), "{}", j.to_compact());
+    }
     if let Some((a, b)) = icount_files {
         let (a, b) = (a.to_str().unwrap(), b.to_str().unwrap());
         let (code, j) = run_gate(&["--baseline", a, "--candidate", b]);
@@ -381,7 +394,16 @@ fn gate(dir: &Path, icount_files: Option<(PathBuf, PathBuf)>) {
     let (code, j) = run_gate(&["--baseline", w, "--candidate", p, "--allow-reduced"]);
     assert_eq!(code, Some(1), "{}", j.to_compact());
     assert!(!j.get("missing_in_candidate").and_then(Json::as_array).unwrap().is_empty());
-    let (code, j) = run_gate(&["--baseline", w, "--candidate", p, "--allow-reduced", "--allow-missing"]);
+    let (code, j) = run_gate(&[
+        "--baseline",
+        w,
+        "--candidate",
+        p,
+        "--allow-reduced",
+        "--allow-missing",
+        "--max-load",
+        "1000",
+    ]);
     assert_eq!(code, Some(0), "{}", j.to_compact());
     // Usage errors -> exit 2 (an unknown flag; a NaN threshold that would disable the gate).
     let o = Command::new(exe).arg("--bogus").output().unwrap();
