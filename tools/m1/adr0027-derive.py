@@ -5,7 +5,8 @@ Usage: tools/m1/adr0027-derive.py [RESULTS_DIR] [SECTION ...]
 
 RESULTS_DIR defaults to docs/benchmarks/results/0010-budget (one directory per fixture, each with
 the `budget.json` that `tools/m1/stage-c.sh RESULTS_DIR -- --only budget` wrote). SECTION is any
-of: inputs, rings, ring-deferred, tiers, pool, pf7, ram, storm, levers, deep (default: all).
+of: inputs, rings, ring-deferred, tiers, pool, pf7, ram, storm, levers, deep, review (default:
+all). Section `review` prints the independent review's figures for options outside the ADR.
 
 Standard library only. Every number printed is either a counter read from the records or
 arithmetic on those counters and on the constants below, each of which names its source. Units:
@@ -492,13 +493,87 @@ def section_deep():
     print()
 
 
+def section_review(recs, rows):
+    """Figures of the independent review (ADR 0027 revision 2) for options the ADR does not take
+    and costs it does not count. Not ADR decisions: inputs for its author and the lead."""
+    print("## review: options and costs outside ADR 0027's decisions (independent review)\n")
+    grow = (1 + ALPHA) / (1 - RHO)  # live bytes to pool bytes, as section `pool`
+    print("Annular LOD >= 1 rings (ADR 0020 §12 freezes `Full`; `Annular` needs an ADR): ring k "
+          "drops the R x R LOD-k chunk columns that ring k - 1 covers, a share R^2/(2R + 1)^2 of "
+          "each coarser level; pool saved against the shortfall of section `pool`:\n")
+    for t in TIERS:
+        r = RING_R[t]
+        hole = r * r / (2 * r + 1) ** 2
+        u = WORLD_POOL[t] * (1 - RHO) / (1 + ALPHA)
+        smax = tier_max(rows, t, "sigma", FIXTURES)["sigma"]
+        rest = u - B0_ALLOC[t] * n0(t) - PLANES_B_PER_SURF * smax * n0(t)
+        parts = []
+        for name, bk in (("01", BK_R01_SHELL), ("05", BK_R05)):
+            c, _ = coarser(t, bk)
+            saved = hole * c * grow
+            short = (c - rest) * grow
+            parts.append(f"with {name}'s figures saves {mb(saved)} MB of pool against a shortfall "
+                         f"of {mb(short)} MB ({mb(saved - short)} left)")
+        print(f"- {t}: hole share {hole:.4f}; " + "; ".join(parts))
+    print("\nOne extra vista ring at the frozen ring size (N0 columns at 7 B [EST r01]), pool "
+          "bytes:\n")
+    for t in TIERS:
+        one = n0(t) * BK_REST * grow
+        print(f"- {t}: one ring {mb(one)} MB; three rings {mb(3 * one)} MB")
+    print("\nDeep multi-material solid inside the ring-0 cube (ring 0 spans R chunk layers below "
+          "the eye's chunk), B per LOD 0 column if every such layer is a fully deferred Node "
+          "chunk:\n")
+    a = 8 + 144 + pad16(8 * 512)
+    b = 8 + 144 + 64
+    for t in TIERS:
+        r = RING_R[t]
+        print(f"- {t}: {r} layers; marker A {r * a / 4096:.2f} B; marker B {r * b / 4096:.2f} B; "
+              f"a chunk-level Uniform-kind entry {r * 8 / 4096:.2f} B per column")
+    print("\nPer-id dense arrays outside R (ADR 0006 §1: generation 2 B per `BrickId`; the M5 "
+          "`light_page` 4 B per id, B-0010 `ids`):\n")
+    for t in TIERS:
+        sel = [x for x in recs_rows(recs, "render_lod0_ring") if x["tier_preset"] == t
+               and x["fx"] in TERRAIN]
+        g = [x["ids"]["generation_bytes_every_brick"] / x["columns"] for x in sel]
+        print(f"- {t} ring rows, terrain: generation {min(g):.3f}-{max(g):.3f} B per column; at "
+              f"N0 as pool {mb(max(g) * n0(t) * grow)} MB; `light_page` adds "
+              f"{mb(2 * max(g) * n0(t) * grow)} MB")
+    city = [x["ids"]["generation_bytes_every_brick"] / x["columns"]
+            for x in recs_rows(recs, "render_lod0_ring") if x["fx"] == "W-CITY"]
+    print(f"- W-CITY ring rows: generation {min(city):.3f}-{max(city):.3f} B per column")
+    def with_gen(x):
+        return (x["bytes_r"] + x["ids"]["generation_bytes_every_brick"]) / x["columns"]
+
+    top = max(recs_rows(recs, "simulation_window"), key=with_gen)
+    print(f"- simulation windows: R plus generation at most {with_gen(top):.3f} B per window "
+          f"column ({top['fx']} {top['focus']}) against ME-3b's {RAM_WINDOW_ALLOC} B")
+    print("\nRing-edge bricks whose outer face neighbour lies outside the ring (Decision 4 (a): "
+          "counted as empty, so not deferred), share of the ring's columns:\n")
+    for t in TIERS:
+        side = (2 * RING_R[t] + 1) * 8
+        share = 1 - ((side - 2) / side) ** 2
+        d = [x["r_col"] - x["ra_col"] for x in rows if x["tier"] == t and x["fx"] in TERRAIN]
+        print(f"- {t}: {100 * share:.2f}% of columns; at most {share * max(d):.3f} B per column "
+              f"(share x the largest R - R^A per column)")
+    print()
+
+
+def recs_rows(recs, kind):
+    out = []
+    for fx in FIXTURES:
+        for r in recs[fx]["counters"]["rows"]:
+            if r["kind"] == kind:
+                out.append(dict(r, fx=fx))
+    return out
+
+
 def main():
     args = sys.argv[1:]
     root = "docs/benchmarks/results/0010-budget"
     if args and os.path.isdir(args[0]):
         root = args.pop(0)
     sections = args or ["inputs", "rings", "ring-deferred", "tiers", "pool", "pf7", "ram", "storm",
-                        "levers", "deep"]
+                        "levers", "deep", "review"]
     recs = {fx: load(root, fx) for fx in FIXTURES}
     rows = ring_rows(recs)
     for s in sections:
@@ -522,6 +597,8 @@ def main():
             section_levers(recs, rows)
         elif s == "deep":
             section_deep()
+        elif s == "review":
+            section_review(recs, rows)
         else:
             sys.exit(f"unknown section {s}")
 

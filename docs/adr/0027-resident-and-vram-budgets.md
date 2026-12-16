@@ -581,7 +581,8 @@ shortfall at 01's figures (278.0 and 926.9 MB), so steps 2 or 4 are expected to 
    script asserts that each ring row's radius matches the presets, that each window row lies within
    61 × 61 chunk columns and that the pool split sums to the pool. A reviewer re-runs it and checks
    every number of E2, E3, E5, E6, E8, E9 and Decisions 5, 6, 8, 10, 11, 13 and 14 against its
-   output and B-0010's tables.
+   output and B-0010's tables. Section `review` prints the independent review's figures for
+   options and costs outside this ADR's decisions (revision 2); no number of this ADR uses it.
 2. **Independent review** (AGENTS.md rule 8): every [MEAS] number against B-0009, B-0010 and
    B-0011; every rule against ADR 0005, 0006, 0007, 0010, 0020 and 0021 as cited; that no ME-3 FAIL
    of B-0009 is re-judged.
@@ -614,4 +615,5 @@ rule, L55 W-LIT lower bounds), B-0009, B-0010, B-0011.
   Decision 8 compared on the ring rows (`occ_aligned_8` also exceeds b0 on LOW, by 0.0002 B);
   Decision 12 states which passes hold by construction, the whole fixture's threshold and that
   no fixture holds vegetation (AR-16, Decision 15); E3's per-column values tagged as derived. The
-  script prints the new figures (sections `rings`, `pf7`, `levers`). No decision changes.
+  script prints the new figures (sections `rings`, `pf7`, `levers`) and the review's own figures
+  (section `review`). No decision changes.
