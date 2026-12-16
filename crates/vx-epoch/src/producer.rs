@@ -1,24 +1,41 @@
-//! ADR 0021 §5: production at T9 (stage A: no log).
+//! ADR 0021 §5 and §6 rule 2: production at T9 and publication.
 //!
 //! The simulation owns the [`EpochProducer`] (tests and benchmarks in M1). It never sees a
 //! camera, a time, a thread id or a consumer cursor. Per apply, [`EpochProducer::add_apply`]
 //! turns the `PresentationDelta` into per-key fragments (§8.4) and composes them into the tick's
 //! accumulator with §8.2's rule, reading no content. At T9, [`EpochProducer::finish_tick`] reads
 //! ids, generations, content and entries once through the view, adds `REPRESENTATION`, encodes
-//! E(tick) and validates it in debug builds.
+//! E(tick), validates it in debug builds, publishes it to the log and serves an image request.
 //!
-//! **Stage B** (the log of §6) adds, without changing any type or signature here:
-//! `EpochProducer::new(&view, tick0, log)` (builds I(tick0) into the log's image slot), a private
-//! log field (the struct has no public fields), publication inside `finish_tick` when a log is
-//! attached, `flush(&view)` and `settle(&view)` with the same `apply_seq` guard as
-//! `finish_tick`, image requests served by §6 rule 5, and more [`ProducerStats`] fields (the
-//! struct is `#[non_exhaustive]`).
+//! **Publication** (§6 rule 2; only for a producer created with [`EpochProducer::new`]):
+//!
+//! - `finish_tick` publishes with `try_lock`: if the lock is free it appends its stash and the new
+//!   epoch to the queue, evicts (rule 3), releases the lock and only then drops the evicted
+//!   epochs; if a consumer holds the lock, the epoch goes to the producer's private **stash**
+//!   (at most 64 epochs and 8 MiB, never fewer than its newest W for bytes; a drop leaves a gap
+//!   that the next successful publish finds: it clears the queue, and consumers see `Lagged`).
+//! - [`EpochProducer::flush`] (`try_lock`, never waits) and [`EpochProducer::settle`] (blocking
+//!   `lock`) publish the stash between ticks; the driver calls `flush` once per platform-loop
+//!   iteration, also when no tick ran, and `settle` after the last tick and, in offline runs,
+//!   after every tick.
+//! - After it publishes, each of the three serves a pending image request (§6 rule 5): only if
+//!   the stash is empty and no image waits; by the slot if the queue still continues it; else it
+//!   builds I(t) for the last finished tick t and puts it in the slot (`try_lock`; `settle`:
+//!   `lock`), or, if a consumer took the lock meanwhile, keeps it as the **waiting image**, which
+//!   the next publish moves to the slot.
+//!
+//! Nothing here reads or changes simulation state: the stash, the image flag, `flush` and
+//! `settle` change the producer's work and the log, never any E(N) or the work meter (§10.1);
+//! they are counted in [`ProducerStats`].
 
+use std::collections::VecDeque;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use vx_voxel::epoch_view::{N2_IN_MORTON_ORDER, PresentationView};
 use vx_voxel::{ChunkKey, Extent, LogicalEntry, NodeBrick, PresentationDelta, PresentationDeltaParts};
 
+use crate::log::{EpochLog, LogInner, Retention, lock, try_lock};
 use crate::merge::{Frag, FragContent, compose_lists, encode};
 use crate::record::{BrickContent, Changed, EXPOSURE, Epoch, REPRESENTATION, VoxelPart};
 
@@ -34,14 +51,205 @@ pub struct TickMeter {
     pub applies: u64,
 }
 
-/// Presentation counters of the producer (§5 item 4): they depend on consumer timing and are
-/// never part of a work meter, a hash lane, a replay or an overload input. Stage B adds the
-/// log's counters (`stash_publishes`, `flush_publishes`, ...).
+/// Presentation counters of the producer (§5 item 4, §6): plain `u64` fields that depend on
+/// consumer timing. They are never part of a work meter, a hash lane, a replay or an overload
+/// input (ADR 0002 §2, ADR 0004 §3, PH-4); their owner records them under `epoch.*`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
 pub struct ProducerStats {
-    /// Images built.
+    /// Images built: to serve requests (§6 rule 5) and by [`EpochProducer::image`]. I(tick0),
+    /// which [`EpochProducer::new`] builds into the slot, is not counted.
     pub images_built: u64,
+    /// Bytes of the largest image built (I(tick0) included).
+    pub image_peak_bytes: u64,
+    /// Requests served by the slot's image, which the queue still continued (nothing built).
+    pub image_requests_served_by_slot: u64,
+    /// Serving attempts that found the stash holding epochs or an image waiting: nothing built,
+    /// the flag stays set.
+    pub image_requests_deferred: u64,
+    /// Built images that found the lock held at their put and waited in the stash.
+    pub images_waited: u64,
+    /// Waiting images dropped because the stash dropped the epoch that continued them (the flag
+    /// is set again).
+    pub waiting_images_dropped: u64,
+    /// Tick epochs that found the lock held at T9 and went to the stash.
+    pub stash_publishes: u64,
+    /// Epochs dropped from the stash (count or bytes).
+    pub stash_drops: u64,
+    /// Of `stash_drops`, those dropped for bytes (the stash held more than its budget and more
+    /// than W epochs).
+    pub stash_drops_by_bytes: u64,
+    /// `flush` calls that published stashed epochs or a waiting image.
+    pub flush_publishes: u64,
+    /// `flush` calls that found the lock held (they did nothing).
+    pub flush_lock_misses: u64,
+    /// `settle` calls that published stashed epochs or a waiting image.
+    pub settle_publishes: u64,
+    /// Publishes that found a gap after a stash drop and cleared the queue.
+    pub gap_clears: u64,
+    /// Epochs in the stash now.
+    pub stash_epochs: u64,
+    /// Bytes in the stash now.
+    pub stash_bytes: u64,
+    /// Most epochs the stash held.
+    pub stash_peak_epochs: u64,
+    /// Most bytes the stash held.
+    pub stash_peak_bytes: u64,
+    /// Most bytes the queue and the stash held together, after each producer step.
+    pub log_peak_bytes: u64,
+    /// Bytes of the largest tick epoch built.
+    pub largest_epoch_bytes: u64,
+}
+
+/// The producer's side of the log (§6 rule 2): the log, the private stash and the waiting
+/// image. Every buffer is reserved at construction, so publishing allocates nothing.
+struct Publisher {
+    log: Arc<EpochLog>,
+    retention: Retention,
+    /// Tick epochs that found the lock held, in order; capacity `max_epochs + 1`.
+    stash: VecDeque<Arc<Epoch>>,
+    stash_bytes: u64,
+    /// An image that found the lock held at its put (at most one, §6 rule 5).
+    waiting_image: Option<Arc<Epoch>>,
+    /// Epochs removed under the lock, dropped after it is released; capacity
+    /// `2 · max_epochs + 4`.
+    drops: Vec<Arc<Epoch>>,
+    /// Whether the queue continues the slot's image, as of the last locked step. Only the
+    /// producer changes the queue and the slot, so it stays true until its next locked step.
+    slot_continued: bool,
+    /// The queue's bytes, as of the last locked step (same reason).
+    queue_bytes: u64,
+    /// Test hook: the next `n` image puts behave as if a consumer held the lock.
+    #[cfg(test)]
+    fail_puts: u32,
+}
+
+impl Publisher {
+    /// With the lock: the stash (and a waiting image) reach the queue; a gap after a stash drop
+    /// clears the queue first; then eviction (§6 rule 3) and the slot rules (rule 5). Removed
+    /// epochs go to `drops`, which the caller clears after it releases the lock.
+    fn drain(&mut self, g: &mut LogInner, stats: &mut ProducerStats) {
+        let r = self.retention;
+        if let Some(first) = self.stash.front() {
+            let first_from = first.from.expect("the stash holds tick epochs");
+            if let Some(back) = g.queue.back()
+                && back.to != first_from
+            {
+                // A stash drop left a gap: every consumer sees `Lagged` (rule 3).
+                g.stats.cleared_by_gap += g.queue.len() as u64;
+                self.drops.extend(g.queue.drain(..));
+                g.queue_bytes = 0;
+                stats.gap_clears += 1;
+            }
+            while let Some(e) = self.stash.pop_front() {
+                g.queue_bytes += e.byte_size();
+                g.queue.push_back(e);
+                g.stats.epochs_appended += 1;
+            }
+            self.stash_bytes = 0;
+            while g.queue.len() > r.max_epochs
+                || (g.queue.len() > r.min_window && g.queue_bytes > r.queue_bytes)
+            {
+                if g.queue.len() > r.max_epochs {
+                    g.stats.evicted_by_count += 1;
+                } else {
+                    g.stats.evicted_by_bytes += 1;
+                }
+                let old = g.queue.pop_front().expect("non-empty");
+                g.queue_bytes -= old.byte_size();
+                self.drops.push(old);
+            }
+        }
+        if let Some(img) = self.waiting_image.take() {
+            debug_assert!(
+                g.queue.front().is_none_or(|f| f.from.expect("tick epoch") <= img.to),
+                "a waiting image arrived without its continuation"
+            );
+            if let Some(old) = g.slot.replace(img) {
+                self.drops.push(old);
+            }
+            g.stats.slot_puts += 1;
+        }
+        if g.slot.is_some() && !g.slot_continued() {
+            self.drops.push(g.slot.take().expect("some"));
+            g.stats.slot_drops += 1;
+        }
+        self.slot_continued = g.slot_continued();
+        self.queue_bytes = g.queue_bytes;
+        g.stats.queue_peak_epochs = g.stats.queue_peak_epochs.max(g.queue.len() as u64);
+        g.stats.queue_peak_bytes = g.stats.queue_peak_bytes.max(g.queue_bytes);
+        // §6 rule 4: the queue holds at most its budget, or only its newest W epochs.
+        assert!(
+            g.queue.len() <= r.max_epochs
+                && (g.queue_bytes <= r.queue_bytes || g.queue.len() <= r.min_window),
+            "the queue exceeds its bound"
+        );
+        self.note(stats);
+    }
+
+    /// Without the lock (a consumer holds it): the stash keeps at most `max_epochs` epochs and,
+    /// beyond its newest W, at most `stash_bytes`; it drops its oldest. A waiting image whose
+    /// continuation is dropped is dropped too, and the request flag is set again (rule 5).
+    fn trim_stash(&mut self, stats: &mut ProducerStats) {
+        let r = self.retention;
+        while self.stash.len() > r.max_epochs
+            || (self.stash.len() > r.min_window && self.stash_bytes > r.stash_bytes)
+        {
+            if self.stash.len() <= r.max_epochs {
+                stats.stash_drops_by_bytes += 1;
+            }
+            let old = self.stash.pop_front().expect("non-empty");
+            self.stash_bytes -= old.byte_size();
+            stats.stash_drops += 1;
+            drop(old); // no lock is held here
+        }
+        if let (Some(img), Some(first)) = (&self.waiting_image, self.stash.front())
+            && first.from.expect("tick epoch") > img.to
+        {
+            self.waiting_image = None;
+            self.log.image_requested.store(true, Ordering::SeqCst);
+            stats.waiting_images_dropped += 1;
+        }
+        assert!(
+            self.stash.len() <= r.max_epochs
+                && (self.stash_bytes <= r.stash_bytes || self.stash.len() <= r.min_window),
+            "the stash exceeds its bound"
+        );
+        self.note(stats);
+    }
+
+    /// Gauges and peaks after a producer step.
+    fn note(&self, stats: &mut ProducerStats) {
+        stats.stash_epochs = self.stash.len() as u64;
+        stats.stash_bytes = self.stash_bytes;
+        stats.stash_peak_epochs = stats.stash_peak_epochs.max(self.stash.len() as u64);
+        stats.stash_peak_bytes = stats.stash_peak_bytes.max(self.stash_bytes);
+        stats.log_peak_bytes = stats.log_peak_bytes.max(self.queue_bytes + self.stash_bytes);
+    }
+
+    /// §6 rule 2 at T9: the new epoch joins the stash; with the lock, the stash reaches the
+    /// queue; without it, the stash is trimmed. Never waits; allocates nothing.
+    fn publish(&mut self, e: Arc<Epoch>, stats: &mut ProducerStats) {
+        self.stash_bytes += e.byte_size();
+        self.stash.push_back(e);
+        let log = Arc::clone(&self.log);
+        match try_lock(&log.inner) {
+            Some(mut g) => {
+                self.drain(&mut g, stats);
+                drop(g);
+                self.drops.clear(); // evicted epochs are dropped after the lock is released
+            }
+            None => {
+                stats.stash_publishes += 1;
+                self.trim_stash(stats);
+            }
+        }
+    }
+
+    /// Whether the stash holds epochs or an image.
+    fn holds_anything(&self) -> bool {
+        !self.stash.is_empty() || self.waiting_image.is_some()
+    }
 }
 
 /// The epoch producer (§5). See the module documentation.
@@ -65,6 +273,8 @@ pub struct EpochProducer {
     chunks: Vec<ChunkKey>,
     meter: TickMeter,
     stats: ProducerStats,
+    /// The log side (§6), absent for an unlogged producer.
+    publisher: Option<Publisher>,
 }
 
 impl core::fmt::Debug for EpochProducer {
@@ -75,14 +285,58 @@ impl core::fmt::Debug for EpochProducer {
             .field("applies_in_open_tick", &self.applies)
             .field("meter", &self.meter)
             .field("stats", &self.stats)
+            .field("logged", &self.publisher.is_some())
             .finish()
     }
 }
 
 impl EpochProducer {
+    /// The producer of `log` (§5 item 1), for a world whose last finished tick is `tick0` (0 in
+    /// M1). It keeps `view.extent()` and the view's apply counter, builds I(tick0) and puts it in
+    /// the log's image slot, where it serves consumers that start before the first tick epoch
+    /// reaches the queue (an empty queue continues the slot, §6 rule 5). I(tick0) is not counted
+    /// in [`ProducerStats::images_built`].
+    ///
+    /// Panics if `log` already has a producer (the producer is the log's only writer).
+    pub fn new<V: PresentationView + ?Sized>(view: &V, tick0: u64, log: Arc<EpochLog>) -> EpochProducer {
+        assert!(
+            !log.has_producer.swap(true, Ordering::SeqCst),
+            "EpochProducer::new: the log already has a producer"
+        );
+        let mut p = EpochProducer::unlogged(view, tick0);
+        let r = log.retention();
+        let img = Arc::new(build_image(view, tick0));
+        if cfg!(debug_assertions)
+            && let Err(err) = img.validate(&p.extent)
+        {
+            panic!("I(tick0) is invalid: {err}");
+        }
+        p.stats.image_peak_bytes = img.byte_size();
+        {
+            let mut g = lock(&log.inner);
+            assert!(g.queue.is_empty() && g.slot.is_none(), "EpochProducer::new: the log is not new");
+            g.slot = Some(img);
+            g.stats.slot_puts += 1;
+        }
+        p.publisher = Some(Publisher {
+            log,
+            retention: r,
+            stash: VecDeque::with_capacity(r.max_epochs + 1),
+            stash_bytes: 0,
+            waiting_image: None,
+            drops: Vec::with_capacity(2 * r.max_epochs + 4),
+            slot_continued: true,
+            queue_bytes: 0,
+            #[cfg(test)]
+            fail_puts: 0,
+        });
+        p
+    }
+
     /// A producer without a log (stage A), for a world whose last finished tick is `tick0`
     /// (0 in M1). It keeps `view.extent()` and the view's apply counter. It builds no image:
-    /// [`EpochProducer::image`] builds I(t) on request.
+    /// [`EpochProducer::image`] builds I(t) on request. `finish_tick` publishes nothing, and
+    /// `flush` and `settle` only check their guard.
     pub fn unlogged<V: PresentationView + ?Sized>(view: &V, tick0: u64) -> EpochProducer {
         EpochProducer {
             extent: view.extent(),
@@ -96,7 +350,13 @@ impl EpochProducer {
             chunks: Vec::new(),
             meter: TickMeter::default(),
             stats: ProducerStats::default(),
+            publisher: None,
         }
+    }
+
+    /// The log, for a producer created with [`EpochProducer::new`].
+    pub fn log(&self) -> Option<&Arc<EpochLog>> {
+        self.publisher.as_ref().map(|p| &p.log)
     }
 
     /// The world's extent.
@@ -194,7 +454,9 @@ impl EpochProducer {
 
     /// T9 (§5 item 3): reads ids, generations, content and entries once through the view, adds
     /// `REPRESENTATION`, encodes E(tick) (empty if the tick had no apply) and validates it in
-    /// debug builds.
+    /// debug builds. A logged producer then publishes it without waiting (§6 rule 2) and serves a
+    /// pending image request (§6 rule 5). Returns E(tick), which an offline consumer may take
+    /// directly (§7.1).
     ///
     /// Panics unless `view.apply_seq()` equals the last reported apply (no unreported apply) and
     /// `tick` is the previous tick + 1, or if the view contradicts the deltas.
@@ -292,7 +554,160 @@ impl EpochProducer {
         self.chunks.clear();
         self.applies = 0;
         self.tick = tick;
-        Arc::new(e)
+        let e = Arc::new(e);
+        if let Some(p) = &mut self.publisher {
+            self.stats.largest_epoch_bytes = self.stats.largest_epoch_bytes.max(e.byte_size());
+            p.publish(Arc::clone(&e), &mut self.stats);
+            self.serve_image_request(view, false);
+        }
+        e
+    }
+
+    /// Panics unless the view is at the last finished tick: no apply since the last
+    /// `finish_tick` (reported or not) and the producer's extent.
+    fn check_between_ticks<V: PresentationView + ?Sized>(&self, view: &V, what: &str) {
+        assert!(
+            view.apply_seq() == self.last_seq && self.applies == 0,
+            "{what}: an apply since the last finish_tick (view apply_seq {}, last reported {}, {} \
+             applies in the open tick)",
+            view.apply_seq(),
+            self.last_seq,
+            self.applies
+        );
+        assert!(view.extent() == self.extent, "{what}: the view is not the producer's world");
+    }
+
+    /// Between ticks (§6 rule 2): takes the log's lock with `try_lock` and never waits. If it
+    /// gets the lock it publishes the stash (and a waiting image) and then serves a pending image
+    /// request (§6 rule 5); if not, it does nothing, and the next call tries again. The driver
+    /// calls it once per platform-loop iteration, after that iteration's ticks, also when no tick
+    /// ran (a paused simulation, the end of a run).
+    ///
+    /// Returns whether it published stashed epochs or a waiting image. An unlogged producer only
+    /// checks the guard and returns `false`.
+    ///
+    /// Panics if an apply ran since the last `finish_tick` (reported or not), or if `view` is not
+    /// the producer's world (another extent).
+    pub fn flush<V: PresentationView + ?Sized>(&mut self, view: &V) -> bool {
+        self.check_between_ticks(view, "flush");
+        let Some(p) = &mut self.publisher else { return false };
+        let log = Arc::clone(&p.log);
+        let Some(mut g) = try_lock(&log.inner) else {
+            self.stats.flush_lock_misses += 1;
+            return false;
+        };
+        let published = p.holds_anything();
+        if published {
+            p.drain(&mut g, &mut self.stats);
+            self.stats.flush_publishes += 1;
+        }
+        drop(g);
+        p.drops.clear();
+        self.serve_image_request(view, false);
+        published
+    }
+
+    /// After the last tick of a run and, in an offline run, after every tick (§6 rule 2, §7.1):
+    /// publishes the stash with a blocking `lock` (a holder only clones `Arc`s; no tick runs),
+    /// then serves a pending image request (§6 rule 5), putting a built image with a blocking
+    /// `lock` too. Returns whether it published stashed epochs or a waiting image.
+    ///
+    /// Panics as [`EpochProducer::flush`] does.
+    pub fn settle<V: PresentationView + ?Sized>(&mut self, view: &V) -> bool {
+        self.check_between_ticks(view, "settle");
+        let Some(p) = &mut self.publisher else { return false };
+        let log = Arc::clone(&p.log);
+        let mut g = lock(&log.inner);
+        let published = p.holds_anything();
+        if published {
+            p.drain(&mut g, &mut self.stats);
+            self.stats.settle_publishes += 1;
+        }
+        drop(g);
+        p.drops.clear();
+        self.serve_image_request(view, true);
+        published
+    }
+
+    /// §6 rule 5, after `finish_tick`, `flush` or `settle` published: if a request is pending,
+    /// serve it only when the stash is empty and no image waits; by the slot if the queue still
+    /// continues it (nothing built); else build I(t) for the last finished tick t and put it in
+    /// the slot (`blocking`: with `lock`; else `try_lock`, and on failure it waits in the stash).
+    fn serve_image_request<V: PresentationView + ?Sized>(&mut self, view: &V, blocking: bool) {
+        let Some(p) = &mut self.publisher else { return };
+        if !p.log.image_requested.load(Ordering::SeqCst) {
+            return;
+        }
+        if p.holds_anything() {
+            self.stats.image_requests_deferred += 1;
+            return;
+        }
+        if p.slot_continued {
+            p.log.image_requested.store(false, Ordering::SeqCst);
+            self.stats.image_requests_served_by_slot += 1;
+            return;
+        }
+        p.log.image_requested.store(false, Ordering::SeqCst);
+        let img = Arc::new(build_image(view, self.tick));
+        if cfg!(debug_assertions)
+            && let Err(err) = img.validate(&self.extent)
+        {
+            panic!("an image built for a request is invalid: {err}");
+        }
+        self.stats.images_built += 1;
+        self.stats.image_peak_bytes = self.stats.image_peak_bytes.max(img.byte_size());
+        let log = Arc::clone(&p.log);
+        #[cfg(test)]
+        let forced_miss = if p.fail_puts > 0 {
+            p.fail_puts -= 1;
+            true
+        } else {
+            false
+        };
+        #[cfg(not(test))]
+        let forced_miss = false;
+        let guard = if forced_miss {
+            None
+        } else if blocking {
+            Some(lock(&log.inner))
+        } else {
+            try_lock(&log.inner)
+        };
+        match guard {
+            Some(mut g) => {
+                // Stash empty: the queue ends at E(t) (or is empty, before the first epoch
+                // reached it), so it continues I(t).
+                let old = g.slot.replace(img);
+                g.stats.slot_puts += 1;
+                debug_assert!(g.slot_continued());
+                p.slot_continued = true;
+                drop(g);
+                drop(old);
+            }
+            None => {
+                p.waiting_image = Some(img);
+                self.stats.images_waited += 1;
+            }
+        }
+    }
+
+    /// Test hook: the next `n` image puts behave as if a consumer held the lock (the image waits
+    /// in the stash).
+    #[cfg(test)]
+    pub(crate) fn fail_next_puts(&mut self, n: u32) {
+        self.publisher.as_mut().expect("a logged producer").fail_puts = n;
+    }
+
+    /// Test hook: the image waiting in the stash.
+    #[cfg(test)]
+    pub(crate) fn waiting_image(&self) -> Option<&Arc<Epoch>> {
+        self.publisher.as_ref().expect("a logged producer").waiting_image.as_ref()
+    }
+
+    /// Test hook: the number of stashed epochs.
+    #[cfg(test)]
+    pub(crate) fn stash_len(&self) -> usize {
+        self.publisher.as_ref().expect("a logged producer").stash.len()
     }
 
     /// Builds the image I(t) of the last finished tick t from the view (§2 "Images"), validates
@@ -317,6 +732,7 @@ impl EpochProducer {
             panic!("image is invalid: {err}");
         }
         self.stats.images_built += 1;
+        self.stats.image_peak_bytes = self.stats.image_peak_bytes.max(e.byte_size());
         Arc::new(e)
     }
 }

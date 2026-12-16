@@ -443,3 +443,195 @@ pub fn partial_payload(voxels: &[usize], m: MaterialId) -> Vec<u8> {
 pub fn seq(w: &VoxelWorld) -> u64 {
     PresentationView::apply_seq(w)
 }
+
+// ------------------------------------------------------------------------------------------------
+// Stage B: state digests, a logged simulation driver, images of a world.
+
+fn hash_key13(h: &mut vx_core::StableHasher, lod: u8, x: i32, y: i32, z: i32) {
+    use std::hash::Hasher;
+    h.write(&[lod]);
+    h.write(&x.to_le_bytes());
+    h.write(&y.to_le_bytes());
+    h.write(&z.to_le_bytes());
+}
+
+/// A digest of a presented state written from the world through `PresentationView`: every
+/// chunk's logical entry in Morton order, then every non-empty brick (Uniform chunks' bricks
+/// included) in Morton order of `BrickKey` with id, generation and content. Equal for a
+/// `Mirror` that presents the same state ([`mirror_state_digest`]).
+pub fn world_state_digest(w: &VoxelWorld) -> u64 {
+    use std::hash::Hasher;
+    let mut h = vx_core::StableHasher::new();
+    let mut chunks = Vec::new();
+    PresentationView::for_each_chunk(w, &mut |c, e| {
+        hash_key13(&mut h, c.lod, c.x, c.y, c.z);
+        h.write(&entry_u64(e).to_le_bytes());
+        chunks.push(c);
+    });
+    for c in chunks {
+        PresentationView::for_each_brick(w, c, &mut |k, id, g, b| {
+            hash_key13(&mut h, k.lod, k.x, k.y, k.z);
+            h.write(&id.0.to_le_bytes());
+            h.write(&g.to_le_bytes());
+            match b {
+                vx_voxel::NodeBrick::Uniform(m) => {
+                    h.write(&[1]);
+                    h.write(&m.to_le_bytes());
+                }
+                vx_voxel::NodeBrick::Payload(p) => {
+                    h.write(&[2]);
+                    h.write(&(p.bytes().len() as u32).to_le_bytes());
+                    h.write(p.bytes());
+                }
+            }
+        });
+    }
+    h.finish()
+}
+
+/// [`world_state_digest`] of the state a `Mirror` presents.
+pub fn mirror_state_digest(m: &vx_epoch::epoch_reference::Mirror) -> u64 {
+    use std::hash::Hasher;
+    use vx_epoch::epoch_reference::MirrorContent;
+    let mut h = vx_core::StableHasher::new();
+    for (c, e) in m.entries() {
+        hash_key13(&mut h, c.lod, c.x, c.y, c.z);
+        h.write(&entry_u64(e).to_le_bytes());
+    }
+    for (k, b) in m.bricks() {
+        hash_key13(&mut h, k.lod, k.x, k.y, k.z);
+        h.write(&b.id.0.to_le_bytes());
+        h.write(&b.generation.to_le_bytes());
+        match &b.content {
+            MirrorContent::Uniform(m) => {
+                h.write(&[1]);
+                h.write(&m.to_le_bytes());
+            }
+            MirrorContent::Payload(p) => {
+                h.write(&[2]);
+                h.write(&(p.len() as u32).to_le_bytes());
+                h.write(p);
+            }
+        }
+    }
+    h.finish()
+}
+
+/// I(t) of a world at a finished tick t, built by a fresh unlogged producer (it changes no other
+/// producer's counters).
+pub fn image_of(w: &VoxelWorld, tick: u64) -> Arc<Epoch> {
+    EpochProducer::unlogged(w, tick).image(w)
+}
+
+/// The ops of tick `tick` of a [`random_ops`] stream with `seed`: 0–3 applies (as [`drive`]).
+pub fn tick_ops(seed: u64, tick: u64, extent: &Extent) -> Vec<Vec<EditOp>> {
+    let mut rng = Rng::new(seed, tick, 0);
+    let applies = rng.range_i32(0, 4);
+    (0..applies).map(|_| random_ops(&mut rng, extent)).collect()
+}
+
+/// A simulation driver: a world, its producer (logged or not) and a seeded random edit stream
+/// ([`tick_ops`]). Records E(N), its digest, the work meter and the world's state digest per
+/// tick (index N − 1), if asked.
+pub struct Sim {
+    pub world: VoxelWorld,
+    pub producer: EpochProducer,
+    pub seed: u64,
+    pub tick: u64,
+    pub digests: Vec<u64>,
+    pub meters: Vec<TickMeter>,
+    /// World state digests at 0, 1, …, N (only if `record_states`).
+    pub states: Vec<u64>,
+    pub record_states: bool,
+    /// E(1), …, E(N) (only if `keep_epochs`).
+    pub epochs: Vec<Arc<Epoch>>,
+    pub keep_epochs: bool,
+}
+
+impl Sim {
+    /// A logged simulation on `world` with `log`.
+    pub fn logged(world: VoxelWorld, log: Arc<vx_epoch::EpochLog>, seed: u64) -> Sim {
+        let producer = EpochProducer::new(&world, 0, log);
+        Sim::with(world, producer, seed)
+    }
+
+    /// An unlogged simulation (the reference: no log, no consumers).
+    pub fn unlogged(world: VoxelWorld, seed: u64) -> Sim {
+        let producer = EpochProducer::unlogged(&world, 0);
+        Sim::with(world, producer, seed)
+    }
+
+    fn with(world: VoxelWorld, producer: EpochProducer, seed: u64) -> Sim {
+        Sim {
+            world,
+            producer,
+            seed,
+            tick: 0,
+            digests: Vec::new(),
+            meters: Vec::new(),
+            states: Vec::new(),
+            record_states: false,
+            epochs: Vec::new(),
+            keep_epochs: false,
+        }
+    }
+
+    /// Records state digests from now on (S(current tick) first).
+    pub fn recording_states(mut self) -> Sim {
+        self.record_states = true;
+        self.states.push(world_state_digest(&self.world));
+        self
+    }
+
+    /// Keeps every E(N).
+    pub fn keeping_epochs(mut self) -> Sim {
+        self.keep_epochs = true;
+        self
+    }
+
+    /// The log (a logged simulation).
+    pub fn log(&self) -> &Arc<vx_epoch::EpochLog> {
+        self.producer.log().expect("a logged simulation")
+    }
+
+    /// One tick of the seeded stream: its applies, then T9.
+    pub fn step(&mut self) -> Arc<Epoch> {
+        let ops = tick_ops(self.seed, self.tick + 1, &self.world.extent());
+        self.step_ops(&ops)
+    }
+
+    /// One tick with the given applies, then T9.
+    pub fn step_ops(&mut self, applies: &[Vec<EditOp>]) -> Arc<Epoch> {
+        let t = self.tick + 1;
+        for ops in applies {
+            let r = self.world.apply(t, ops);
+            self.producer.add_apply(&r.delta, &self.world);
+        }
+        let e = self.producer.finish_tick(t, &self.world);
+        self.tick = t;
+        self.digests.push(e.digest());
+        self.meters.push(self.producer.work_meter());
+        if self.record_states {
+            self.states.push(world_state_digest(&self.world));
+        }
+        if self.keep_epochs {
+            self.epochs.push(e.clone());
+        }
+        e
+    }
+
+    /// `flush` (between ticks).
+    pub fn flush(&mut self) -> bool {
+        self.producer.flush(&self.world)
+    }
+
+    /// `settle` (after the last tick).
+    pub fn settle(&mut self) -> bool {
+        self.producer.settle(&self.world)
+    }
+
+    /// I(current tick).
+    pub fn image(&self) -> Arc<Epoch> {
+        image_of(&self.world, self.tick)
+    }
+}

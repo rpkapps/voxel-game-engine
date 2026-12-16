@@ -552,10 +552,10 @@ fn section_keys(manifest: &str, section: &str) -> Option<Vec<String>> {
     keys
 }
 
-/// §10.3, ARCHITECTURE §3: vx-epoch depends on vx-core and vx-voxel only; its tests also use
-/// the workspace's vx-fixtures and vx-jobs (`[dev-dependencies]`, the only other dependency table
-/// allowed: no build, target-specific or third-party dependency), and vx-voxel names no vx-epoch
-/// crate (acyclic, ADR 0003 §2 rule 1).
+/// §10.3, ARCHITECTURE §3: vx-epoch depends on vx-core and vx-voxel only; its tests, benchmark
+/// and example also use the workspace's vx-bench, vx-fixtures and vx-jobs (`[dev-dependencies]`,
+/// the only other dependency table allowed: no build, target-specific or third-party
+/// dependency), and vx-voxel names no vx-epoch crate (acyclic, ADR 0003 §2 rule 1).
 #[test]
 fn crate_graph_vx_core_and_vx_voxel_only() {
     let manifest = include_str!("../Cargo.toml");
@@ -565,7 +565,7 @@ fn crate_graph_vx_core_and_vx_voxel_only() {
     );
     assert_eq!(
         section_keys(manifest, "[dev-dependencies]"),
-        Some(vec!["vx-fixtures".to_string(), "vx-jobs".to_string()])
+        Some(vec!["vx-bench".to_string(), "vx-fixtures".to_string(), "vx-jobs".to_string()])
     );
     for line in manifest.lines().map(str::trim) {
         assert!(
@@ -579,7 +579,7 @@ fn crate_graph_vx_core_and_vx_voxel_only() {
     // Every dependency is a workspace path dependency.
     let deps: Vec<&str> =
         manifest.lines().map(str::trim).filter(|l| l.starts_with("vx-") && l.contains('=')).collect();
-    assert_eq!(deps.len(), 4, "{deps:?}");
+    assert_eq!(deps.len(), 5, "{deps:?}");
     assert!(deps.iter().all(|l| l.contains("path = \"../vx-")), "{deps:?}");
     let voxel = include_str!("../../vx-voxel/Cargo.toml");
     assert_eq!(section_keys(voxel, "[dependencies]"), Some(vec!["vx-core".to_string()]));

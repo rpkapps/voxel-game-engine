@@ -1,19 +1,29 @@
 # vx-epoch
 
 Presentation epochs: the record a tick of voxel edits hands to the renderer, the light and the
-audio. This crate implements **ADR 0021 revision 6, stage A**: the epoch record (§2), its
-validation (VR1–VR10), production at T9 without the log (§5), the fragment algebra, `merge`,
-`fold` and image normalization (§8.2–§8.4, §8.6), the reference consumer `Mirror` (§8.5), the
-canonical stream, digest and decoder (§10.2, §10.3) and the access control (§10.4). Stage B (the
-log of §6, `flush`/`settle`, consumers) is not implemented; see "Not implemented" below.
+audio. This crate implements **ADR 0021 revision 6** for M1, in two stages:
 
-* Layer L1. Dependencies: `vx-core` (XXH64 `StableHasher`) and `vx-voxel` only; the tests also
-  use the workspace's `vx-fixtures` and `vx-jobs` (`[dev-dependencies]`, added by the review for
-  V1 on the fixtures); no third-party crates. `#![forbid(unsafe_code)]`; every public item has a doc
-  comment.
+* **Stage A:** the epoch record (§2), its validation (VR1–VR10), production at T9 (§5), the
+  fragment algebra, `merge`, `fold` and image normalization (§8.2–§8.4, §8.6), the reference
+  consumer `Mirror` (§8.5), the canonical stream, digest and decoder (§10.2, §10.3) and the
+  access control (§10.4).
+* **Stage B:** the log without resets (§6): publication with `try_lock`, the producer's stash,
+  `flush` and `settle`, retention (64 epochs; 24 + 8 MiB; W = 8), `Lagged`, the image slot and
+  the waiting image (rule 5), overload, and the presentation counters of §5 item 4 and §10.1;
+  the M1 consumer helpers of §7 (atomic, stream and lossy; no audio-event part); V13–V15 and
+  V17–V18 as tests; and V19, B-EPOCH-1's M1 stage, as a `vx-bench` benchmark and an example
+  that prints §12's counters as JSON.
+
+* Layer L1. Dependencies: `vx-core` (XXH64 `StableHasher`) and `vx-voxel` only. Dev-dependencies
+  (tests, the benchmark and the example only): `vx-fixtures` and `vx-jobs` (fixture worlds and
+  the job system their builder takes) and `vx-bench` (the harness, its counting allocator for
+  V17, and its JSON and machine-description helpers for the example). All are workspace crates;
+  no third-party crate. `#![forbid(unsafe_code)]`; every public item has a doc comment.
 * Deterministic: every list is key-sorted (`Ord` of the key types = ADR 0020 §1's Morton order);
   the `Mirror` uses `BTreeMap`; no `HashMap`, clock, thread id or consumer state reaches an epoch,
-  a digest or a work meter (V11, V18).
+  a digest or a work meter (V11, V18). The log uses `std::sync::Mutex` and atomics only; its
+  counters and the producer's publication counters are presentation counters, never part of a
+  work meter or a digest (§10.1).
 * Ids stay out of reach: epoch fields are private; contents are read through the trait
   `vx_epoch::epoch_read::EpochRead`, which is re-exported nowhere, and only allow-listed crates
   may name it (V16).
@@ -28,11 +38,14 @@ log of §6, `flush`/`settle`, consumers) is not implemented; see "Not implemente
 | `epoch_read` | `trait EpochRead { from, to, voxel, canonical_bytes, digest }` (implemented by `Epoch`; **not re-exported**) |
 | `merge` | `merge(&x, &y) -> Result<Epoch, MergeError>`, `fold(&[Arc<Epoch>])` (left fold), `MergeError {NotContiguous, ImageOnRight, Lifetime {key}, Id, UniformMismatch {key}, MissingContent {key}}` |
 | `epoch_reference` | `Mirror::{new, extent, to, entries, bricks, brick, same_state, apply, effect, ack, content_hash_stream, content_hash}`, `MirrorBrick`, `MirrorContent`, `Effect`, `MirrorError` (**not re-exported**) |
-| `producer` | `EpochProducer::{unlogged, extent, tick, add_apply, finish_tick, image, work_meter, stats}`, `TickMeter {records, payload_bytes, applies}`, `ProducerStats {images_built}` (`#[non_exhaustive]`) |
+| `producer` | `EpochProducer::{new, unlogged, log, extent, tick, add_apply, finish_tick, flush, settle, image, work_meter, stats}`, `TickMeter {records, payload_bytes, applies}`, `ProducerStats` (`#[non_exhaustive]`: images built, requests served by the slot or deferred, images waited and dropped, stash publishes, drops and drops by bytes, flush and settle publishes, flush lock misses, gap clears, stash epochs and bytes now and at peak, log peak bytes, largest epoch) |
+| `log` | `EpochLog::{new, with_retention, retention, pull_since, get, image, request_image, image_requested, retained, slot_tick, stats, hold_lock}` (`new` returns `Arc<EpochLog>`), `Retention {max_epochs, queue_bytes, stash_bytes, min_window}` (`M1` = 64, 24 MiB, 8 MiB, 8; `check`), `Lagged {oldest_from}`, `LogStats` (`#[non_exhaustive]`), `LogLockHold`, `Epoch::byte_size()`, the record sizes `RETIRED_RECORD_BYTES` (20), `CHANGED_RECORD_BYTES` (36), `KEPT_RECORD_BYTES` (28), `ENTRY_RECORD_BYTES` (24) |
+| `consumer` | `AtomicConsumer::{new, poll, freeze, frozen, switch, cursor, shown_to, is_waiting, is_idle, held_bytes, pending_epochs, stats}` with `AtomicPoll`, `Frozen {transition, restart, epochs}`, `AtomicStats`; `StreamConsumer::{new, poll, next_item, cursor, is_waiting, held_items, held_bytes, stats}` with `StreamItem {Image {image, lost}, Epoch}`, `StreamPoll`, `StreamStats`; `LossyReader::{new, get, read_range}` with `RangeError {Empty, NotRetained, NotPublished}`; `BinaryCounterFold::{new, push, take, is_empty, epochs, runs, byte_size, merges, clear}`; `upload_skip_allowed(shown_to, image_to, a_max)` |
 
 The crate root re-exports `DecodeError`, `MergeError`, `fold`, `merge`, `EpochProducer`,
-`ProducerStats`, `TickMeter`, the record types, `Rule`, `ValidationError` and
-`vx_voxel::LogicalEntry`.
+`ProducerStats`, `TickMeter`, `EpochLog`, `Lagged`, `LogLockHold`, `LogStats`, `Retention`,
+`AtomicConsumer`, `BinaryCounterFold`, `LossyReader`, `StreamConsumer`, `StreamItem`, the record
+types, `Rule`, `ValidationError` and `vx_voxel::LogicalEntry`.
 
 `vx-voxel` gained ADR 0021 §5's additions for this crate: `PresentationDelta::apply_seq()`,
 `LogicalEntry` (`from_value`), the module `vx_voxel::epoch_view` with the trait
@@ -41,15 +54,35 @@ The crate root re-exports `DecodeError`, `MergeError`, `fold`, `merge`, `EpochPr
 `VoxelWorld` also has `VoxelQuery::brick` and `VoxelGridView::{entry, extent}`: with those traits
 in scope, call `PresentationView::brick(&world, key)` (UFCS).
 
-Usage (abridged; the full example is a doctest in `src/lib.rs`):
+Usage (abridged; the full stage-A example is a doctest in `src/lib.rs`):
 
 ```rust,ignore
+// Stage A: one tick, without a log.
 let mut producer = EpochProducer::unlogged(&world, 0);
 let i0 = producer.image(&world);                 // I(0)
 let r = world.apply(1, &ops);
 producer.add_apply(&r.delta, &world);           // every apply, in order
 let e1 = producer.finish_tick(1, &world);       // E(1), at T9
 assert_eq!(merge(&i0, &e1)?.canonical_bytes(), producer.image(&world).canonical_bytes());
+
+// Stage B: the log, a renderer-like consumer, the driver's flush.
+let log = EpochLog::new();
+let mut producer = EpochProducer::new(&world, 0, log.clone()); // puts I(0) in the slot
+let mut renderer = AtomicConsumer::new(log.clone());
+loop {
+    for tick in due_ticks() {                    // 0, 1 or more ticks per iteration
+        for ops in applies(tick) {
+            let r = world.apply(tick, &ops);
+            producer.add_apply(&r.delta, &world);
+        }
+        producer.finish_tick(tick, &world);      // publishes with try_lock, else stashes
+    }
+    producer.flush(&world);                      // once per iteration, also when no tick ran
+    renderer.poll();                             // C2 (C1/C6: takes or requests an image)
+    if let Some(f) = renderer.freeze() { upload(&f.transition); }       // C3
+    if uploads_resident() { if let Some(f) = renderer.switch() { show(&f) } } // C4
+}
+producer.settle(&world);                         // after the last tick
 ```
 
 ## Contract mapping (ADR 0021 → code)
@@ -59,7 +92,21 @@ assert_eq!(merge(&i0, &e1)?.canonical_bytes(), producer.image(&world).canonical_
 | §2 record, lists, flags | `record` |
 | §2 VR1–VR10, with and without the extent | `validate` (checks in rule order; the first failure is reported) |
 | §5 production: per-apply fragments (§8.4), T9 read of ids, generations, content and entries, `REPRESENTATION`, guards on `apply_seq` and `tick` | `producer::EpochProducer::{add_apply, finish_tick}` |
-| §5 work meter and presentation counters | `TickMeter` (E(tick) only), `ProducerStats` |
+| §5 item 1: the producer of a log, I(tick0) in the slot | `EpochProducer::new` (one producer per log; a second panics) |
+| §5 work meter and presentation counters (item 4) | `TickMeter` (E(tick) only), `ProducerStats`, `LogStats`, the consumers' `*Stats` |
+| §6 rule 1: one `Mutex`, the request flag an `AtomicBool` outside it, pulls reserve before they lock | `log::EpochLog` (`inner`, `image_requested`, `pull_since`) |
+| §6 rule 2: `publish` with `try_lock`, the stash, evicted epochs dropped after unlock, `flush` (`try_lock`), `settle` (`lock`), a poisoned lock used as is | `producer::Publisher::{publish, drain}` (crate-internal; `finish_tick` publishes), `EpochProducer::{flush, settle}`, `log::{lock, try_lock}` |
+| §6 rule 3: retention by count and bytes with W, stash drops, gap clears | `Publisher::{drain, trim_stash}`, `Retention`, `Epoch::byte_size` |
+| §6 rule 4: the memory bound | checked by V13's tests and B-EPOCH-1 (`ProducerStats::log_peak_bytes`) |
+| §6 rule 5: the slot, continuation, serving a request only with an empty stash and no waiting image, the waiting image, its drop with its continuation | `EpochProducer::serve_image_request` (crate-internal), `LogInner::slot_continued`, `Publisher::drain` |
+| §6 rule 6: `pull_since`, `get`, `image`, `request_image`, `stats` | `EpochLog` |
+| §6 rule 7: overload | stash and `Lagged` paths above; counted in `ProducerStats` and `LogStats` |
+| §6 rule 8: resets | not in M1 (no reset path, no line field) |
+| §7.2 C1–C6 for atomic consumers; C2's binary-counter fold; C6's upload skip | `consumer::{AtomicConsumer, BinaryCounterFold, upload_skip_allowed}` |
+| §7.2 C7 (lighting uses the renderer's switch) and C8 (no epoch on the real-time audio thread) | not code here: `vx-light` and `vx-audio` rules; no helper pulls for lighting or runs on a real-time thread |
+| §7.5 the audio worker's cursor (stream class), without events | `consumer::StreamConsumer` |
+| §7.6 VXP (lossy reader) | `consumer::LossyReader` |
+| §7.1 offline consumers | no helper: `finish_tick`'s return value, or the log after `settle` |
 | §8.2 fragment, composition table, encoding | crate-internal `merge::Frag::{compose, retired, in_changed, in_kept}`, `merge::encode` |
 | §8.3 normalization of an image result | crate-internal `merge::normalize` |
 | §8.5 reference consumer (steps 1–7, `effect`, `ack`) | `epoch_reference::Mirror` |
@@ -67,6 +114,7 @@ assert_eq!(merge(&i0, &e1)?.canonical_bytes(), producer.image(&world).canonical_
 | §10.2 canonical stream, §10.3 digest and decoder | `canonical` (`EpochRead::{canonical_bytes, digest}`, `Epoch::from_canonical_bytes`) |
 | §10.4 access | `epoch_read` and `epoch_reference` re-exported nowhere; `tests/access_scan.rs`; compile-fail doctests in `src/lib.rs` |
 | §5 `vx-voxel` additions | `vx_voxel::{PresentationDelta::apply_seq, LogicalEntry, epoch_view}` |
+| §12 B-EPOCH-1, M1 stage (V19) | `benches/b_epoch_1.rs`, `examples/b_epoch_1.rs` |
 
 ## Tests (Verification item → test)
 
@@ -90,6 +138,16 @@ Every test names its Verification item in its doc comment.
 | V12 round trip and rejections | `v12_round_trip_of_every_epoch_image_and_fold`; `tests/errors.rs`: `v12_malformed_streams_are_rejected`, `v12_streams_breaking_each_rule_are_rejected`; `tests/review_directed.rs`: `decoder_fuzz_*` (review) |
 | V16 access | `tests/access_scan.rs` (6 tests; `v16_scans_see_through_include_path_and_symlinks` added by the review, finding F2), the compile-fail doctests of `src/lib.rs` |
 | V18 determinism (stage A: no consumers) | `v18_digests_and_meters_do_not_depend_on_images_or_consumers` |
+| V8 `flush`/`settle` guards (stage B) | `tests/log.rs`: `v8_flush_with_an_unreported_apply_panics`, `v8_settle_with_an_unreported_apply_panics`, `v8_flush_inside_an_open_tick_panics`, `v8_flush_on_another_world_panics`; also `a_second_producer_on_one_log_panics`, `unlogged_flush_and_settle_do_nothing` |
+| V13 log | `tests/log.rs`: `v13_100_publishes_under_a_held_lock_then_one_flush` (every publish returns under the held lock; 64 stashed, 36 dropped and counted; after one `flush` E(37)–E(100) in order and `Lagged {oldest_from: 36}` at tick 0), `v13_held_lock_without_overflow_publishes_everything_in_order`, `v13_stash_overflow_after_published_epochs_clears_the_queue` (gap clear of 10 epochs, `Lagged {oldest_from: 47}`), `v13_settle_publishes_under_contention` (a second thread holds the lock; `flush` returns at once, `settle` waits; no sleeps), `v13_stash_left_at_the_last_tick_is_published_by_the_next_flush`, `v13_pause_with_the_lock_held_for_three_frames` (E(20) visible at frame 4; 3 lock misses), `v13_retention_by_count` (70 ticks: 6 evicted by count), `v13_retention_by_bytes_scaled` (scaled budgets 6 KiB + 2 KiB, W = 8: after every tick the queue holds at most its budget or only its newest W, and so does the stash under a held lock; both byte limits bind; the peak stays within rule 4's bound), `v13_one_epoch_above_24_mib_keeps_the_minimum_window` (E(6) above 24 MiB: one voxel carved in each of 2,048 Uniform chunks, at least 2,047 × 511 `REPRESENTATION` records; a consumer 0–7 ticks behind never gets `Lagged`; while E(6) is among the newest W the queue keeps exactly W and a consumer W + 1 behind gets `Lagged` at 5 ticks; then the queue grows again), `v13_stashed_epoch_above_8_mib_and_one_more_are_kept`, `v13_consumer_before_the_first_tick_takes_i0_from_the_slot` (no image built), `v13_request_served_by_a_continued_slot_or_a_build_at_t9`, `settle_serves_a_pending_request`, `get_returns_retained_epochs`, `a_poisoned_lock_is_used_as_is`, `record_sizes_equal_the_adrs` (20, 36, 28, 24 B) |
+| V13 image rules (§6 rule 5; the model's `check_image_rules` (a)–(d)) | `src/tests/log_rules.rs`: `image_rules_a_to_c` (no build at a stashed tick or by a `flush` under a held lock; a built image that meets the lock waits alone; a request meanwhile builds nothing; the slot then serves it), `image_rules_d` (a waiting image dropped with its continuation, the flag set again, nothing built while the stash holds epochs, the next image built by the `flush` that empties it), `a_waiting_image_reaches_the_slot_at_the_next_publish`, `settle_puts_with_a_blocking_lock` |
+| V13 / Q13 requests while no tick runs | `tests/log.rs`: `q13_lagged_after_the_last_tick_is_served_by_the_next_flush` (a consumer stalled through a 300-tick run; `settle`; the first `flush` serves I(300)), `q13_request_deferred_at_the_last_tick_before_a_pause` (E(101) stashed; the first paused `flush` serves I(101)), `q13_request_during_a_pause_first_flush_meets_a_held_lock` (the second `flush` serves I(100)) |
+| §7 consumer helpers | `tests/consumers.rs`: `binary_counter_fold_equals_the_left_fold` (byte-identical to `fold`; runs = popcount, merges = n − popcount), `binary_counter_fold_of_an_image_and_epochs_is_an_image`, `binary_counter_fold_reports_a_merge_error`, `atomic_consumer_c1_to_c4` (C3: nothing added to a frozen transition; each switch shows S(t)), `atomic_consumer_c6_restart_after_lagged`, `atomic_consumer_c6_restarts_from_a_continued_slot`, `stream_consumer_delivers_in_order_and_reports_lost_ranges`, `lossy_reader_ranges`, `upload_skip_bound` (C6's bound at 65,535 and 65,536 applies with A_max 1 and 3; unset A_max, an image older than the shown state and an overflowing product never skip), `consumers_change_no_epoch_or_meter` |
+| V14 stress (M1 form: no audio events) | `tests/stress.rs`: `v14_v18_stress_seed_1`, `v14_v18_stress_seed_2` (400 ticks, 5 variants each), `v14_v18_stress_many_schedules` (8 seeds × 5 variants × 600 ticks; not ignored: 26 s in the test profile). One producer thread and three consumer threads (atomic, stream, lossy), seeded `yield_now` delays (no sleeps), stalls beyond retention and through the last tick, a lock held across 3 ticks, image requests. After the producer stops: `settle`, then a `flush` per round until every consumer drained. Asserted: the atomic mirror equals S(n) and the state of I(n); the stream consumer saw every tick once, in order, delivered or in a reported lost range; every lossy read equals the reference fold; with stalls exactly 2 resyncs and 2 lost ranges, without stalls none; no stash drop and no gap clear (the test driver's pacing, see the file); holds as scheduled; requests served |
+| V15 simulated renderer (M1's B-ATOM-1) | `tests/renderer.rs`: `v15_simulated_renderer_a_max_unset_and_3`. W-TG sub-extent, DS1-like blasts (radius 8–80 voxels), at most 3 applies per tick, 48 KiB of uploads per frame, two stalls of 70 ticks. In every frame from the first switch on, the shown mirror equals S(t) for its own t (I1); 2 resyncs and 2 restarts per run; A_max unset: every resync uploads the whole image (0 bricks skipped); A_max = 3: the resyncs skip bricks (163 in the run), each checked to hold the image's content, and upload less |
+| V17 allocation | `tests/alloc.rs` (`vx-bench`'s counting allocator as the global allocator): `v17_publish_and_flush_allocate_nothing_finish_tick_only_the_epoch` (steady state: `add_apply` 0 allocations; `finish_tick` with its publish exactly the epoch's blocks, at most 6, no reallocation and no free in release builds (net count in debug builds, deviation 22); `flush` 0 with the lock free or held, with or without a stash; 25 stashed publishes); `v17_consumer_calls_allocate_only_the_first_pull_buffer` (`pull_since` allocates once, on its first pull; `get`, `image`, `retained`, `stats` 0) |
+| V18 determinism (stage B) | `tests/stress.rs` (each variant's per-tick digests and work meters equal an unlogged reference run of the same seed: no consumers, V14's consumers, a lock held across ticks, image requests); `tests/consumers.rs`: `consumers_change_no_epoch_or_meter` |
+| V19 B-EPOCH-1 (M1 stage) | `benches/b_epoch_1.rs` (vx-bench), `examples/b_epoch_1.rs` (scenario runner, JSON); see "B-EPOCH-1" below. Not a test: run by hand |
 | §8.3 literal reading (deviation 2) | `tests/errors.rs`: `literal_normalization_keeps_a_brick_of_a_chunk_set_to_empty` |
 
 **Independent references.** `tests/common/mod.rs` has a §10.2 stream writer written from the ADR
@@ -136,14 +194,231 @@ The mutations are applied by a throwaway script (not in the repository) that rep
 source string, runs `CARGO_BUILD_JOBS=2 cargo test -p vx-epoch --no-fail-fast` and restores the
 file with `git checkout`; every mutation made the run fail (exit 101), none failed to compile.
 
-**Test record of the implementation (2026-12-16, before the review; this machine: 4-core Xeon,
-AVX-512; the review's record is in "Independent review" below).** `CARGO_BUILD_JOBS=2 cargo test
--p vx-epoch` (debug and `--release`): 54 tests pass (13 unit, 5 `access_scan`, 11 `coherence`,
+**Stage A: test record of the implementation (2026-12-16, before the review; this machine: 4-core
+Xeon, AVX-512; the review's record is in "Independent review" below).** `CARGO_BUILD_JOBS=2 cargo
+test -p vx-epoch` (debug and `--release`): 54 tests pass (13 unit, 5 `access_scan`, 11 `coherence`,
 17 `errors`, 1 `exhaustive`, 2 `golden`, 3 compiling doctests and 2 compile-fail doctests), 1
-ignored (the V1 fixture STUB, since replaced by the review's `tests/fixture_coherence.rs`). `cargo +nightly-2026-12-01 test -p vx-epoch --doc`: 5 pass, with the compile-fail error
-codes checked. No test is slow enough to be `#[ignore]`d (all run in every `cargo test`).
+ignored (the V1 fixture STUB, since replaced by the review's `tests/fixture_coherence.rs`). `cargo
++nightly-2026-12-01 test -p vx-epoch --doc`: 5 pass, with the compile-fail error codes checked. No
+test is slow enough to be `#[ignore]`d (all run in every `cargo test`).
+
+**Stage B: test record (2026-12-16, this machine: 4-core Xeon, AVX-512; all on the final tree,
+commands with `CARGO_BUILD_JOBS=2`).** The 1-minute load average was 2.0–7.6 during these runs
+(other sessions on the machine), so the durations below are load-affected and are not results.
+
+* `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings`: pass
+  (clippy run again after touching every `vx-epoch` source: all 17 targets linted).
+* `cargo test --workspace` (debug): 907 passed, 0 failed, 23 ignored (260 s). `vx-epoch`'s
+  share: 113 tests (18 unit, 6 `access_scan`, 2 `alloc`, 11 `coherence`, 10 `consumers`, 17
+  `errors`, 1 `exhaustive`, 1 `fixture_coherence`, 2 `golden`, 25 `log`, 1 `renderer`, 11
+  `review_directed`, 5 `review_independent`, 3 `stress`) and 5 doctests (3 compiling, 2
+  compile-fail), none ignored.
+* `cargo test -p vx-epoch --release -- --include-ignored`: the same 113 tests and 5 doctests
+  pass (211 s with the build).
+* `cargo +nightly-2026-12-01 test -p vx-epoch --doc`: 5 pass (2 compile-fail, E0599 checked).
+* `cargo check --workspace --all-targets --target x86_64-pc-windows-gnu`: pass.
+* No Miri run: the crate is `#![forbid(unsafe_code)]` and has no `unsafe`.
+* No `vx-epoch` test is `#[ignore]`d. The slowest binaries: in debug `review_directed` (34 s),
+  `coherence` (24 s), `stress` (19 s), `renderer` (19 s); in release `review_directed` (21 s),
+  `stress` (15 s), `renderer` (10 s).
+* V17's `tests/alloc.rs` passes in both profiles (its debug-build reading is deviation 22).
+
+**A race in V14's test driver, found and fixed.** An earlier `tests/stress.rs` failed in 1 of 10
+runs of its release binary, and in 1 of 45 runs in 3 parallel loops of that binary (1-minute load up
+to about 14); 10 further runs passed. In the failure whose output was kept, variant {seed 1, sched
+101, 400 ticks, consumers, stalls, holds, requests} counted 2 stalls but 1 gap and 1 lost range for
+the stream consumer instead of 2. The cause, read from the code and confirmed by forcing it (below):
+the stream consumer's thread was not scheduled between the end of its stall beyond retention and
+marking itself active. The driver paced only on consumers marked active, so the producer ran on
+while the atomic consumer sat in its last-tick stall, the stream consumer resynced to a late image,
+and its second stall no longer outlasted retention. The engine was right (one gap: one `Lagged` and
+one reported lost range); the driver let the schedule change an asserted count. The fix is the stall
+states of deviation 25. The evidence:
+
+* **Forced descheduling** (throwaway copies of `tests/stress.rs`, deleted after the run: the
+  stream consumer's thread waits, after its stall beyond retention ends, until the producer has
+  run all its ticks or 5 s pass). With the old pacing, `v14_v18_stress_seed_1` and
+  `v14_v18_stress_seed_2` failed in 5 of 5 runs each (the stream consumer counted 1 stall, not 2:
+  the producer had finished first). With the fixed pacing they passed in 5 of 5 runs each; the
+  producer waited for the descheduled consumer, so each such stall took the full 5 s.
+* **Random schedules.** The fixed release binary passed 60 of 60 runs in 3 parallel loops
+  (1-minute load up to about 35). At the old failure rate (2 in 65) 60 clean runs alone would not
+  be strong evidence; the forced runs above are.
+
+The many-schedules test, `#[ignore]`d while this was open, took 26 s in debug and is no longer
+ignored (the task's 60-s rule).
+
+**Stage-B mutation proofs** (2026-12-16; each mutation applied alone to the final source, then the
+file's original text restored; a throwaway script, not in the repository, ran `cargo test -p
+vx-epoch --lib --test log --test consumers --test stress --test alloc --test renderer
+--no-fail-fast`; none failed to compile; a stress run that a mutation stops ends at the test's
+600-s failure bound):
+
+| # | mutation (file) | failing tests |
+|---|---|---|
+| S1 | queue eviction for bytes keeps only the newest epoch, W = 1 (`producer.rs`) | `v13_one_epoch_above_24_mib_keeps_the_minimum_window`, `v13_retention_by_bytes_scaled` |
+| S2 | stash drops for bytes keep only the newest epoch, W = 1 (`producer.rs`) | `v13_retention_by_bytes_scaled`, `v13_stashed_epoch_above_8_mib_and_one_more_are_kept` |
+| S3 | no gap clear after a stash drop (`producer.rs`) | `image_rules_d`, `v13_stash_overflow_after_published_epochs_clears_the_queue` |
+| S4 | a request served while the stash holds epochs or an image waits (`producer.rs`) | `image_rules_a_to_c`, `image_rules_d`, `settle_puts_with_a_blocking_lock`, `q13_request_deferred_at_the_last_tick_before_a_pause` |
+| S5 | a dropped waiting image does not set the request flag again (`producer.rs`) | `image_rules_d` |
+| S6 | `flush` does not serve requests (`producer.rs`) | `image_rules_a_to_c`, `image_rules_d`, the three `q13_*`, `atomic_consumer_c6_restarts_from_a_continued_slot`, the three V14 tests |
+| S7 | an empty queue does not continue the slot (`log.rs`) | `v13_consumer_before_the_first_tick_takes_i0_from_the_slot`, `q13_lagged_after_the_last_tick_is_served_by_the_next_flush`, `atomic_consumer_c1_to_c4`, both `atomic_consumer_c6_*`, `stream_consumer_delivers_in_order_and_reports_lost_ranges`, the three V14 tests |
+| S8 | `pull_since` reports `Lagged` one tick late (`log.rs`) | `v13_one_epoch_above_24_mib_keeps_the_minimum_window`, the three V14 tests |
+| S9 | the binary-counter fold merges runs of unequal length (`consumer.rs`) | `binary_counter_fold_equals_the_left_fold` |
+| S10 | C6's upload skip allowed at 65,536 applies (`consumer.rs`) | `upload_skip_bound` |
+| S11 | the stream consumer's lost range starts one tick late (`consumer.rs`) | `stream_consumer_delivers_in_order_and_reports_lost_ranges`, the three V14 tests |
+| S12 | the stream consumer keeps its held epochs at `Lagged` (deviation 16's literal §7.5 undone) (`consumer.rs`) | `stream_consumer_delivers_in_order_and_reports_lost_ranges`, the three V14 tests |
+| S13 | evicted epochs dropped before the lock is released (`producer.rs`) | **none**: no test observes when a free happens relative to the lock (a known gap; rule 2's "drop after unlock" is checked by reading the code only) |
+
+Stage B has not been reviewed independently yet (AGENTS.md rule 8).
+
+## B-EPOCH-1, M1 stage (V19)
+
+ADR 0021 §12 defines B-EPOCH-1. Its M1 stage is two programs in this crate. Neither is a test:
+both are run by hand. Every record carries its command, date, git commit, machine description
+and load averages.
+
+* **`benches/b_epoch_1.rs`** is a `vx-bench` harness (`harness = false`). Run it with
+  `cargo bench -p vx-epoch --bench b_epoch_1 -- --out <file>`; add `--mode icount` for
+  instruction counts or `--mode alloc` for allocation counts. Always pass `--out`: without it
+  vx-bench writes under `docs/benchmarks/results/`. The benchmarks run on a synthetic
+  4 × 4 × 4-chunk world (Uniform ground, a layered surface, towers) with a cyclic 3-tick edit
+  workload:
+  * `cycle_apply_vs_apply_add_apply_finish_tick`: an A/B pair over one cycle of 3 ticks. A runs
+    the applies alone; B runs the applies with `add_apply` and `finish_tick`, including
+    publication into a log.
+  * `merge_pair`: a merge of two consecutive epochs.
+  * `binary_counter_fold_16`: a binary-counter fold of 16 epochs.
+  * `image_build`: an image build of the world.
+  * `pull_since_16_of_64`: `pull_since` of 16 of 64 retained epochs.
+  * `flush_idle`: an idle `flush`.
+
+  Each record's params carry the deterministic work: records, payload bytes, epoch and image
+  bytes, and merges.
+* **`examples/b_epoch_1.rs`** is the scenario runner. It prints one JSON document; the run is
+  single-threaded in simulated time, with 60 Hz ticks and 120 Hz platform-loop iterations. Run
+  it with:
+
+  ```text
+  cargo run --release -p vx-epoch --example b_epoch_1 -- [--world synthetic|w-tg|w-rub-m1|w-city]
+      [--region X,Y,Z,SX,SY,SZ] [--ticks N] [--seed S]
+      [--script all|keepup|backlog|stall|random|large2t|slowtick]
+      [--budget BYTES] [--hold-permille P] [--no-check] [--pretty]
+  ```
+
+  * **Consumer scripts** (§12): keeping up; a 6–16-frame upload backlog; a stall of 10 s
+    (600 ticks) or half the run if that is shorter (450 ticks in a 900-tick run); random poll
+    and upload schedules; a large epoch followed by a 2T frame; a large epoch whose tick takes
+    3T, followed by catch-up ticks.
+  * **Workload.** DS1-like blasts and small edits, carved or filled. Every 60 ticks a scripted
+    bulk edit: a tunnel through Uniform ground, a box in open air, then refilling the tunnel and
+    removing the box. Slab epochs across the region for the large-epoch scripts.
+  * **Lock holds.** A seeded 3% of ticks hold the log's lock at T9, sometimes through the
+    iteration's `flush`.
+  * **Consumers.** A renderer (`AtomicConsumer` with a per-frame upload byte budget), a stream
+    consumer and a lossy read every 30 iterations.
+  * **Output.** §12's counters per script: per-list records and bytes (total, mean and largest
+    per tick); the largest epoch and its tick; image bytes and builds; queue and log peaks;
+    evictions by count and by bytes and which limit binds; stash publishes, drops and lock
+    misses; gap clears; renderer switches, merges, resyncs, held bytes and shown lag; stream
+    gaps and lost ticks. Wall times go in a separate `wall` object, which says whether they are
+    a result (ADR 0004).
+  * **Checks.** I1 at every renderer switch: the shown `Mirror` equals a truth `Mirror` fed
+    every E(t) one by one. Per-tick entries against the world. The final content hash. No
+    consumer fewer than W ticks behind gets `Lagged`. The log within §6 rule 4's bound. The
+    stream receives every tick once, in order, apart from its reported lost ranges. A failed
+    check gives exit status 1.
+  * **Worlds.** `--world` takes the synthetic world (default region 8 × 4 × 8 chunks) or a
+    fixture world. A fixture world defaults to `vx-fixtures`' default-test sub-box; set the
+    region in chunks with `--region`. W-TG-L is not offered.
+  * **Hook for later stages.** `WorldKind` and `build_world` in the example take a world;
+    M2's stage (through `vx-world` on DS1, DS3, DS5 and DS6) adds a variant there. Not
+    implemented: M2–M4 stages, LOW-cap upload emulation, DS4 and B-FRAME-1.
+
+### Recorded counters
+
+Run on 2026-12-16 on this machine (4-core Xeon @ 2.10 GHz, AVX-512, 15.7 GB; Docker; rustc
+1.97.0, release profile, x86-64-v3). The tree was the stage-B tree before its commit (base
+commit `cf79b4f`, `git.dirty: true`); the source of the example and of the library was final.
+The JSON files were written to the session scratchpad and are not in the repository. Each run
+used `./target/release/examples/b_epoch_1 --pretty` plus the arguments listed, with 900 ticks,
+seed 1, an 8 MiB budget and a 30‰ hold rate unless stated.
+
+Every counter below is deterministic: it depends only on the arguments. The wall times in the
+same files are **load-affected, not a result**: the 1-minute load was 3.6–7.4 at the starts and
+ends of the runs, above ADR 0004's 1.5. They are not quoted here.
+
+**Every script on every world.** All checks passed and the `failures` arrays are empty:
+* I1 failures 0, with 901 switches checked in `keepup`;
+* entry mismatches 0;
+* `lagged_within_w` 0;
+* the log stayed within its bound;
+* the stream was once and in order.
+
+The count limit bound in every 900-tick run, with 836 evicted by count and 0 by bytes. The `epochs`
+objects of keepup, backlog, stall and random are identical, and so are those of large2t and
+slowtick: the producer's workload does not depend on the consumer script.
+
+**Workload and log counters** (the keepup script, except where marked):
+
+| world (args) | E(t) bytes: mean per tick / largest (tick) | per-list mean bytes per tick: retired / changed / kept / entries / payloads | I(0) / I(900) bytes | queue peak | stash |
+|---|---|---|---|---|---|
+| synthetic (none) | 32,131 / 393,568 (775) | 2,534 / 13,282 / 1,130 / 31 / 15,154 | 1,295,020 / 4,756,664 | 64 epochs, 3,227,620 B | 27 publishes, 0 drops, 18 flush lock misses, 0 gap clears |
+| synthetic, large2t and slowtick | 36,255 / 671,644 (825) | 2,814 / 14,784 / 1,579 / 31 / 17,048 | 1,295,020 / 5,000,500 | 64, 3,878,188 B | same |
+| W-TG (`--world w-tg`; [16,0,16] 2×8×2) | 21,443 / 249,960 (314) | 2,046 / 9,080 / 187 / 9 / 10,121 | 683,532 / 700,996 | 64, 2,095,196 B | same |
+| W-RUB-M1 (`--world w-rub-m1`; [45,0,45] 2×8×2) | 20,957 / 251,516 (314) | 1,963 / 8,892 / 189 / 9 / 9,904 | 894,992 / 720,428 | 64, 2,091,344 B | same |
+| W-CITY (`--world w-city`; [2,0,6] 5×8×1) | 18,706 / 172,520 (314) | 1,775 / 8,114 / 158 / 13 / 8,646 | 292,912 / 560,016 | 64, 1,747,524 B | same |
+| synthetic 24×4×24 (`--region -12,0,-12,24,4,24 --ticks 300 --script large2t --no-check`) | 89,404 / 9,289,964 (75) | 6,121 / 28,131 / 25,306 / 238 / 29,609 | 11,714,648 / 23,068,088 | 64, 13,074,412 B (count binds: 236 by count, 0 by bytes) | 9 publishes, 0 drops, 4 misses |
+
+`--no-check` skips the checks, so the last row's checks were not run.
+
+**Consumer counters.** These are the same on every world, because the schedules depend only on
+the seed and the script:
+
+| script | renderer switches | merges | resyncs | max shown lag (ticks) | stream gaps / lost ticks | images built for requests |
+|---|---|---|---|---|---|---|
+| keepup | 901 | 0 | 0 | 1 | 0 / 0 | 0 |
+| backlog | 868 | 33 | 0 | 8 | 0 / 0 | 0 |
+| stall | 451 | 0 | 1 | 451 | 1 / 451 | 1 |
+| random | 637 | 264 | 0 | 7 | 0 / 0 | 0 |
+| large2t | 895 | 6 | 0 | 1 | 0 / 0 | 0 |
+| slowtick | 889 | 12 | 0 | 1 | 0 / 0 | 0 |
+
+The image peak, with I(0) included, was 4,093,780 B on the synthetic world and 693,884 B on
+W-CITY. Both are the stall script's built image. On W-TG and W-RUB-M1 the peak stayed at I(0),
+so the built image was not larger than I(0); its own size is not reported.
+
+The renderer's peak held bytes, frozen and pending together, were 1,297,892 B (synthetic),
+685,144 B (W-TG), 896,956 B (W-RUB-M1) and 295,040 B (W-CITY): I(0)'s size plus a few KB. The
+stream consumer's peaks were the same. The 24 × 4 × 24 run peaked at 11,717,580 B.
+
+**Instruction counts** (`cargo bench -p vx-epoch --bench b_epoch_1 -- --mode icount --out
+<file>`, valgrind cachegrind, 2026-12-16, same tree; the cycle pair was counted in a second run
+filtered to it, after it replaced a one-tick-per-iteration benchmark whose count was not
+periodic; the other benchmarks' code did not change; deterministic for a given binary, so not
+affected by load). vx-bench computes per-iteration counts as (C(2N) − C(N)) / N and checks them
+against (C(3N) − C(2N)) / N. The counts are exact (equal) for every benchmark except the cycle
+pair, whose two estimates differ by less than 0.003%: the world's own state is not exactly
+periodic. B − A, the producer's share of a cycle, is about 1.23 M instructions, 1.6% of the
+applies':
+
+| benchmark | Ir per iteration | work per iteration (params) |
+|---|---|---|
+| `merge_pair` | 313,304 | 661 records and 31,948 payload bytes in; 349 records and 11,088 payload bytes out |
+| `binary_counter_fold_16` | 5,198,932 | 16 epochs, 15 merges, 5,362 records in, 526 records and 20,860 payload bytes out |
+| `image_build` | 4,950,814 | 415,136 B: 5,260 `changed` records, 64 entries, 224,240 payload bytes |
+| `pull_since_16_of_64` | 383 | 16 `Arc`s cloned under the lock |
+| `flush_idle` | 124 | nothing stashed, no request |
+| `cycle_apply_vs_apply_add_apply_finish_tick`, A (applies only) | 75,201,124 (check: 75,200,233) | one 3-tick cycle: 9 applies |
+| same, B (applies, `add_apply`, `finish_tick` with publication) | 76,431,439 (check: 76,433,868) | the same applies; 1,010 records, 51,704 payload bytes, 84,472 epoch bytes |
+
+The wall-time run (`cargo bench -p vx-epoch --bench b_epoch_1 -- --out <file>`, the same day)
+started at a 1-minute load of 3.1–3.4. vx-bench flagged every record: ADR 0004 discards
+wall-time runs that start above 1.5. Its times are not results and are not quoted.
 
 ## Deviations and interpretations
+
+**Stage A:**
 
 1. **`gen` → `generation`.** ADR 0021 names the field `gen`; `gen` is a reserved keyword in
    Rust 2024, so the field and accessor are `generation`.
@@ -158,8 +433,8 @@ codes checked. No test is slow enough to be `#[ignore]`d (all run in every `carg
    `u32::MAX` (base > `MAX_UNIFORM_BASE`) fails VR7 ("no id is `u32::MAX`"). A stream cannot
    carry one (ADR 0020 §4's `from_bits` rejects it: `DecodeError::InvalidEntry`).
 4. **Stage-A producer API.** `EpochProducer::unlogged(&view, tick0)` and
-   `EpochProducer::image(&view)` (builds I(tick) directly; panics inside an open tick) stand in
-   for stage B's `new(&view, tick0, log)` and the log's image slot and requests.
+   `EpochProducer::image(&view)` (builds I(tick) directly; panics inside an open tick) stood in
+   for stage B's `new(&view, tick0, log)` and the log's image slot and requests; both remain.
 5. **`Mirror::apply`** validates its input against its extent in every build
    (`MirrorError::Invalid`); after any error the mirror's state is unspecified (apply a clone to
    keep it).
@@ -172,26 +447,140 @@ codes checked. No test is slow enough to be `#[ignore]`d (all run in every `carg
 9. **`EpochRead`** also carries `from()` and `to()` (the ADR lists the lists, `canonical_bytes`
    and `digest`).
 
-## Not implemented (stage B and later)
+**Stage B** (deviation 4's stage-A API stays: `unlogged` and `image` serve tests and offline
+consumers; `new(&view, tick0, log)` now exists):
 
-* **STUB / NOT IMPLEMENTED:** the log of §6 (publication, stash, retention, `Lagged`, image
-  slot and requests), `flush` and `settle`, consumers. Hence V8's `flush`/`settle` cases, V13,
-  V14, V15, V17 (allocation counting), V18 with consumers and held locks, and V19 (B-EPOCH-1)
-  are not implemented. `EpochProducer` has no log field yet; stage B adds it without changing a
-  stage-A signature (see `src/producer.rs`).
-* M4 parts (bodies, despawns, audio events) are absent: the record has the voxel part only.
+10. **`publish` is crate-internal.** §6 rule 2 names `publish` (T9). Here `finish_tick`
+    publishes the epoch it returns (crate-internal `Publisher::publish`) and then serves a
+    pending image request, so no caller can publish an epoch twice, out of order or from
+    another producer.
+11. **`EpochProducer::new`** builds I(tick0) and puts it in the slot, where an empty queue
+    continues it (rule 5). I(tick0) is not counted in `ProducerStats::images_built`, which
+    counts images built for requests and by `image`; it is counted in `image_peak_bytes` and
+    `LogStats::slot_puts`. A log takes one producer: `new` panics on a log that already has
+    one or that holds epochs or an image.
+12. **`flush` and `settle` return `bool`** (whether they published stashed epochs or a waiting
+    image) and panic, like `image`, if an apply ran since the last `finish_tick` (reported or
+    not) or if the view's extent is not the producer's (V8's stage-B cases). On an unlogged
+    producer they only check that guard.
+13. **`Retention` is configurable** through `EpochLog::with_retention`, for tests and scaled
+    runs; `EpochLog::new` uses `Retention::M1`, the ADR's values. `Retention::check` requires
+    `1 ≤ min_window ≤ max_epochs` and `stash_bytes ≤ queue_bytes`. With the latter, a stash
+    that reaches the queue is never evicted with it, so a waiting image always arrives with
+    its continuation.
+14. **`EpochLog::hold_lock`** is a public hook for tests, benchmarks and stall scripts. It takes
+    the lock and holds it until the returned guard drops; the guard exposes nothing. The ADR has
+    no such call. The crate-internal, `cfg(test)`-only `fail_next_puts` makes the next image put
+    behave as if a consumer had taken the lock between the publish and the put (the model's
+    `hold_at_put`).
+15. **Counters.** §5 item 4's counters are split three ways: the log's are in `LogStats`, the
+    producer's in `ProducerStats` and each helper's in its own `*Stats`. `LogStats::lagged`
+    counts `Lagged` returns over all consumers, while the helpers count their own resyncs and
+    gaps. No counter is recorded under `epoch.*` here: that is the owner's job (M4).
+16. **The stream consumer at `Lagged`** follows the literal reading of §7.5: "the events of
+    ticks up to t that it had not handed on are lost". It therefore drops the epochs it pulled
+    but has not delivered (`StreamStats::dropped_on_lag`), although it still holds them. Its
+    restart image carries the lost range, from the first tick not handed on through the image's
+    tick. Another reading would hand the held epochs on before restarting and lose fewer ticks;
+    it is not implemented. Pinned by `stream_consumer_delivers_in_order_and_reports_lost_ranges`
+    (range (33, 136); 3 epochs dropped).
+17. **`AtomicConsumer`** keeps its start or restart image as a `Frozen` transition with
+    `restart: true`. The caller uploads it, switches with `switch` and replaces its shown state.
+    C6's upload skip is a separate function, `upload_skip_allowed`, which the caller applies
+    brick by brick: the helper keeps no shown state to compare. On `Lagged` it drops a frozen
+    transition even when its uploads are partly done (C6).
+18. **Consumers take images only from the slot** (`EpochLog::image`, which returns the slot's
+    image only while the queue continues it) and never build one. A waiting consumer calls
+    `request_image` on every poll; the flag is idempotent.
+19. **`LossyReader::read_range(from, to)`** returns the fold of E(from + 1), …, E(to), the
+    transition from S(from) to S(to). It returns `RangeError::Empty` if `to ≤ from`,
+    `NotRetained` if E(from + 1) is evicted and `NotPublished` if E(to) is not published yet.
+    §7.6 names no signature.
+20. **`Epoch::byte_size` is public.** It is rule 3's count and reveals list lengths only, as
+    `Debug` does. The `*_RECORD_BYTES` constants are the `size_of` of the record types (20, 36,
+    28 and 24 B, equal to the ADR's Context; pinned by `record_sizes_equal_the_adrs`).
+21. **`pull_since` reserves `max_epochs` more slots** in the caller's vector before it locks
+    (rule 1). A caller that never clears the vector therefore grows it by up to 64 slots per
+    pull. The helpers clear their vectors.
+22. **V17 in debug builds.** `finish_tick` validates its epoch when `debug_assertions` are on,
+    and validation allocates, grows and frees temporaries. The debug run of V17 checks the net
+    count (allocations − frees = the epoch's blocks); the release run checks the gross count
+    (exactly the blocks, no reallocation, no free). In V17 the test keeps every epoch alive, so
+    eviction frees nothing inside a call. In a real run the last `Arc` of an evicted epoch is
+    dropped by `finish_tick` or `flush` after the lock is released (rule 2). That is a free,
+    which V17 does not forbid.
+23. **The bound of rule 4 is asserted in every build.** After every locked publish the queue
+    must hold at most `max_epochs` and at most `queue_bytes` or only its newest W, and after
+    every stash trim the stash likewise. A violation panics.
+24. **V15's "in every frame"** is checked from the renderer's first switch on. Before it, I(0)'s
+    uploads are in flight (9 frames at 48 KiB per frame in the test), the renderer shows
+    nothing, and nothing is compared. V15's "GPU" is a `Mirror`, and its upload bytes are a
+    model, not a GPU measurement: payload bytes plus 8 per `changed` record and per entry, plus
+    4 per `retired` and `kept` record.
+25. **V14's pacing.** The threaded test's producer waits, calling `flush` and yielding, while
+    an active consumer lags by more than 3 ticks or its stash holds 6 epochs, outside a
+    scheduled lock hold. A consumer stalled beyond retention counts as active again as soon as
+    `Lagged` is certain for it (the oldest retained epoch starts after its cursor), before its
+    thread has seen that, so a descheduled consumer thread cannot let the producer run into the
+    consumer's next stall (the race found and fixed in "Stage B: test record" above). Resync
+    counts, stash drops (0) and gap clears (0) are therefore exact on every schedule. Stash
+    overflow under contention, stash drops and gap clears are tested single-threaded (V13). The
+    ADR asks for "random delays and stalls"; the delays are seeded `yield_now` counts. No test
+    sleeps.
+
+## Not implemented (later milestones)
+
+* §6 rule 8, **resets** (M2's snapshot load, M7's replay rewind): there is no line field and no
+  `Reset` (M1 has no reset path).
+* M4 parts (bodies, despawns, audio events) are absent: the record has the voxel part only. The
+  stream consumer therefore has no event part: no ring, no horizon H and no
+  `audio_events_lost` (§7.5, M6).
+* §7.2 C7 (`vx-light` uses `vx-render`'s switch) and C8 (the real-time audio thread holds no
+  epoch) are rules for crates that do not exist yet. No helper here pulls for lighting or runs
+  on a real-time thread.
+* B-EPOCH-1's M2–M4 stages: `vx-world` on DS1, DS3, DS5 and DS6; LOW-cap upload emulation;
+  DS4 and B-FRAME-1. The example's world hook (`WorldKind`, `build_world`) is where M2 adds its
+  worlds. B-EPOCH-1's results are not yet recorded under `docs/benchmarks/`, which this change
+  does not touch; the counters are in "B-EPOCH-1" above.
 * The JSON form (`vx-ctl`, M7) is not written here.
-* Stable rustdoc does not check `compile_fail` error codes; `tests/access_scan.rs` pairs each
+* Stable rustdoc does not check `compile_fail` error codes. `tests/access_scan.rs` pairs each
   compile-fail doctest with a compiling twin, and `cargo +nightly-2026-12-01 test -p vx-epoch
   --doc` checks the code E0599.
 
-**Not measured:** any timing of the producer, `merge`, `fold`, the decoder or the `Mirror`
-(B-EPOCH-1, V19); allocations per tick (V17); epoch sizes against ME-5. Test durations are
-recorded only as test-run facts, not as performance results.
+## Limitations
 
-## Independent review (AGENTS.md rule 8, 2026-12-16)
+* **Allocation in debug builds.** The producer allocates validation temporaries in debug builds
+  (deviation 22).
+* **Byte limits in B-EPOCH-1.** No B-EPOCH-1 run here made the queue's or the stash's byte
+  limit bind, so the count bound in every run. Even a 9.3 MB slab epoch on a 24 × 4 × 24-chunk
+  region left the queue at 13.1 MB. Both byte limits bind only in tests, at the ADR's sizes for
+  one epoch (`v13_one_epoch_above_24_mib_keeps_the_minimum_window`,
+  `v13_stashed_epoch_above_8_mib_and_one_more_are_kept`) and with scaled budgets
+  (`v13_retention_by_bytes_scaled`).
+* **B-EPOCH-1 is single-threaded in simulated time.** Lock contention there is simulated with
+  `hold_lock`. Real contention runs only in V13's `settle` test and in V14.
+* **The fixture worlds have no Uniform chunks** (vx-fixtures README), so tunnels through Uniform
+  ground and `REPRESENTATION`-heavy epochs come from the synthetic world.
+* **Memory is not bounded per consumer.** A consumer's held bytes are bounded only by its own
+  transitions (§6 rule 4). The helpers report their peaks; a budget is the renderer's (M3).
+* **Image building is O(world)** on the thread that serves the request (§6 rule 5): 4.95 M
+  instructions for a 4 × 4 × 4-chunk world. No region images (§12 item 1, M2).
 
-A second agent reviewed the implementation (commit `ba10b64`) merged into the base `e02129e`
+**Not measured:**
+* any wall time of the producer, `merge`, `fold`, image building, `pull_since` or `flush`. The
+  runs here were load-affected (ADR 0004), and the instruction counts above are not times;
+* lock hold times under contention (§6 rule 1's figures come from the ADR's Context, not from
+  this crate);
+* PF-3 (main-thread time of `finish_tick` and `flush`) and ME-5 (main-thread allocations). V17
+  reports the counts, but their budgets are not fixed until M3;
+* any GPU upload;
+* B-EPOCH-1 on the owner's machine.
+
+Test durations below are test-run facts, not performance results.
+
+## Independent review of stage A (AGENTS.md rule 8, 2026-12-16)
+
+A second agent reviewed the stage-A implementation (commit `ba10b64`) merged into the base `e02129e`
 (merge commit `f3e5305`, no conflict). It read ADR 0021 revision 6 and the code, wrote its own
 reference from the ADR alone **before** reading the implementer's tests, compared the two on
 random and adversarial inputs, and then attacked the items below.

@@ -1,23 +1,27 @@
-//! # vx-epoch — presentation epochs (ADR 0021, stage A)
+//! # vx-epoch — presentation epochs (ADR 0021)
 //!
 //! The simulation publishes what it changed as **epochs**: immutable transitions from the state
 //! at `from` to the state at `to` that consumers (renderer, lighting, audio) turn into their own
-//! state. This crate is ADR 0021's M1 subset without the log of §6 (stage B):
+//! state. This crate is ADR 0021's M1 subset: the record, merge and reference consumer (stage
+//! A), and the log without resets, publication, images and the consumer helpers (stage B):
 //!
 //! | ADR 0021 | module | main items |
 //! |---|---|---|
 //! | §2 the record | [`record`] | [`Epoch`], [`VoxelPart`], [`Changed`], [`Kept`], [`BrickContent`], [`LogicalEntry`] |
 //! | §2 validation | [`validate`] | [`Epoch::validate`], [`Rule`], [`ValidationError`] |
-//! | §5 production at T9 | [`producer`] | [`EpochProducer`], [`TickMeter`], [`ProducerStats`] |
+//! | §5 production at T9, §6 rules 2 and 5 publication and images | [`producer`] | [`EpochProducer`] (`new`, `finish_tick`, `flush`, `settle`), [`TickMeter`], [`ProducerStats`] |
+//! | §6 the log (no resets in M1) | [`log`] | [`EpochLog`], [`Retention`], [`Lagged`], [`LogStats`], [`Epoch::byte_size`] |
+//! | §7 consumers (M1: no audio events) | [`consumer`] | [`AtomicConsumer`], [`StreamConsumer`], [`LossyReader`], [`BinaryCounterFold`], [`consumer::upload_skip_allowed`] |
 //! | §8 merge, fold, normalization | [`merge`] (function) | [`merge()`], [`fold`], [`MergeError`] |
 //! | §8.5 reference consumer | `epoch_reference` | `Mirror` (re-exported nowhere) |
 //! | §10.2–§10.3 stream, digest, decoder | [`canonical`] | [`Epoch::from_canonical_bytes`], [`DecodeError`] |
 //! | §10.3–§10.4 read API | `epoch_read` | `EpochRead` (re-exported nowhere) |
 //!
 //! `vx-epoch` depends on `vx-core` and `vx-voxel` only, contains no `unsafe` code and no floats,
-//! and iterates only sorted lists. It reads ids, generations and content through
-//! `vx_voxel::epoch_view::PresentationView`, which its API names by path; it does not re-export
-//! that trait or its module.
+//! and iterates only sorted lists. The log uses `std::sync::Mutex` and atomics only; nothing in
+//! it reaches the simulation's state, digests or work meters (§10.1). The crate reads ids,
+//! generations and content through `vx_voxel::epoch_view::PresentationView`, which its API names
+//! by path; it does not re-export that trait or its module.
 //!
 //! ## Who may read contents (§10.4)
 //!
@@ -96,8 +100,10 @@
 #![warn(missing_docs)]
 
 pub mod canonical;
+pub mod consumer;
 pub mod epoch_read;
 pub mod epoch_reference;
+pub mod log;
 pub mod merge;
 pub mod producer;
 pub mod record;
@@ -107,6 +113,8 @@ pub mod validate;
 mod tests;
 
 pub use canonical::DecodeError;
+pub use consumer::{AtomicConsumer, BinaryCounterFold, LossyReader, StreamConsumer, StreamItem};
+pub use log::{EpochLog, Lagged, LogLockHold, LogStats, Retention};
 pub use merge::{MergeError, fold, merge};
 pub use producer::{EpochProducer, ProducerStats, TickMeter};
 pub use record::{BrickContent, Changed, EXPOSURE, Epoch, Kept, REPRESENTATION, VoxelPart};
