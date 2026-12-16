@@ -31,15 +31,20 @@
 //! Each kernel is registered with `bench_ab` and the same function for both arms (an A/A pair),
 //! so wall mode interleaves invocations ABAB and every record set carries an in-session noise
 //! check (the A/A ratio). The f32 kernels fix the evaluation order (16 lanes, then a fixed
-//! tree), and Rust never contracts `a * b + c` into FMA, so their checksums are bit-identical in
-//! scalar, AVX2 and AVX-512 code (ADR 0002 §3, §4).
+//! tree), and Rust never contracts `a * b + c` into FMA, so their checksums do not depend on the
+//! vector width (ADR 0002 §3, §4). Checked: the scalar test reference, the x86-64-v3 build (8-wide
+//! `ymm`) and two AVX-512 builds (one with 16-wide `zmm` f32 code) give the goldens
+//! (docs/benchmarks/0006-cal1-vm-half.md, "Build variants").
 //!
 //! Extra flags, handled before the harness parses the arguments (the harness never passes them
 //! to its child processes):
 //!
 //! - `--goldens`: prints one JSON line per kernel with the computed and golden input
-//!   fingerprint and first checksum and the result of the post-checks; exit status 1 on any
-//!   mismatch.
+//!   fingerprint and first checksum and the result of the post-checks, which run after
+//!   [`GOLDEN_CALLS`] calls (so a kernel whose later calls go wrong is caught here too, not only
+//!   by the post-checks of the measured modes); exit status 1 on any mismatch.
+//!   `tools/m0/gate5-cal1.sh reference` compares this output with an independent Python
+//!   re-implementation of every kernel's input and first checksum.
 //! - `--cpuid [PATH]`: prints (and writes to PATH) a JSON description of the CPU read with the
 //!   CPUID instruction, including the hybrid core type of the logical CPU it runs on. It works
 //!   on any x86-64 OS, so it also describes Windows machines, where vx-bench's machine record
@@ -1035,11 +1040,25 @@ impl Kernel for VoxelEdit {
 // --goldens and --cpuid
 // ------------------------------------------------------------------------------------------
 
-fn golden_line<K: Kernel>() -> bool {
+/// Calls of `run` before the post-checks of `--goldens` (the first call gives the checksum).
+/// More than one, so a kernel that is right on its first call and wrong afterwards fails here
+/// (found in review: with one call, a stream kernel that stopped writing after its first call
+/// passed `--goldens`; the measured modes rejected it).
+const GOLDEN_CALLS: u32 = 3;
+
+/// Input fingerprint, first checksum, and the post-check result after [`GOLDEN_CALLS`] calls.
+fn golden_eval<K: Kernel>() -> (u64, u64, Result<(), String>) {
     let mut k = K::setup();
     let fp = k.input_fingerprint();
     let first = k.run();
-    let verified = k.verify();
+    for _ in 1..GOLDEN_CALLS {
+        black_box(k.run());
+    }
+    (fp, first, k.verify())
+}
+
+fn golden_line<K: Kernel>() -> bool {
+    let (fp, first, verified) = golden_eval::<K>();
     let g = golden(K::ID);
     let ok = fp == g.input && first == g.first && verified.is_ok();
     let line = ObjBuilder::new()
@@ -1308,8 +1327,9 @@ mod tests {
     }
 
     /// The expected sizes come from an independent Python re-implementation of SplitMix64,
-    /// Lemire's bounded draw and `rle_stream` (run once while writing this test, 2026-12-16): 94,664
-    /// stream bytes, 61,795 tokens, 15,734 air-to-solid events.
+    /// Lemire's bounded draw and `rle_stream`: 94,664 stream bytes, 61,795 tokens, 15,734
+    /// air-to-solid events. `tools/m0/gate5-cal1.sh reference` contains that generator (written
+    /// again in review) and prints these sizes.
     #[test]
     fn rle_input_matches_independent_python_generator() {
         let k = Rle::setup();
@@ -1487,11 +1507,53 @@ mod tests {
     }
 
     fn golden_check<K: Kernel>() {
-        let mut k = K::setup();
+        let (fp, first, verified) = golden_eval::<K>();
         let g = golden(K::ID);
-        assert_eq!(hex(k.input_fingerprint()), hex(g.input), "{} input", K::ID);
-        assert_eq!(hex(k.run()), hex(g.first), "{} first checksum", K::ID);
-        assert_eq!(k.verify(), Ok(()), "{}", K::ID);
+        assert_eq!(hex(fp), hex(g.input), "{} input", K::ID);
+        assert_eq!(hex(first), hex(g.first), "{} first checksum", K::ID);
+        assert_eq!(verified, Ok(()), "{}", K::ID);
+    }
+
+    /// Right on its first call, wrong afterwards: it stops walking but still counts its calls.
+    #[derive(Debug)]
+    struct LateBug(Chase4m);
+
+    impl Kernel for LateBug {
+        const ID: &'static str = Chase4m::ID;
+        fn setup() -> Self {
+            LateBug(Chase4m::setup())
+        }
+        fn params() -> Params {
+            Chase4m::params()
+        }
+        fn input_fingerprint(&self) -> u64 {
+            self.0.input_fingerprint()
+        }
+        fn run(&mut self) -> u64 {
+            if self.0.calls == 0 {
+                self.0.run()
+            } else {
+                self.0.calls += 1;
+                u64::from(self.0.pos)
+            }
+        }
+        fn verify(&mut self) -> Result<(), String> {
+            self.0.verify()
+        }
+    }
+
+    /// `--goldens` runs more than one call before its post-checks, so a kernel that only goes
+    /// wrong after its first call is rejected there (with one call, `LateBug` passed).
+    #[test]
+    fn goldens_check_more_than_the_first_call() {
+        let (fp, first, verified) = golden_eval::<LateBug>();
+        let g = golden(Chase4m::ID);
+        assert_eq!((fp, first), (g.input, g.first));
+        assert!(verified.is_err(), "{verified:?}");
+        let mut one_call = LateBug::setup();
+        one_call.run();
+        assert_eq!(one_call.verify(), Ok(()), "a single call cannot see the bug");
+        assert_eq!(golden_eval::<Chase4m>().2, Ok(()));
     }
 
     /// The goldens were produced by the release build (`cal1 --goldens`, opt-level 3); run in
