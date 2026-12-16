@@ -641,12 +641,13 @@ and ME-6 in §4.2.
 
 Notes:
 
-- **Eye-level depth of field** (owner ruling after ADR 0023 revision 3, 2026-12-16; AGENTS.md
-  §1): "eye-level blur is fine, keep it subtle". AD-1 (iii) and AD-12 above still read as
-  revision 3 wrote them; where they forbid a subtle untilted blur in a third- or first-person
-  preset, the ruling overrides them until ADR 0023 revision 4 revises them and sets the strength
-  cap. The character stays in focus (AD-1 (iii)). AD-1 (iv) (focal-plane tilt 0 outside the
-  builder view) is unchanged. Tilt-shift stays in the builder view only.
+- **Eye-level depth of field** (owner ruling after ADR 0023 revision 3, 2026-12-16; AGENTS.md §1):
+  "eye-level blur is fine, keep it subtle". AD-1 (iii) and AD-12 above still read as revision 3
+  wrote them; where they forbid a subtle untilted blur in a first-person preset (AD-1 (iii) at
+  depths ≥ 2 m; AD-12's first-person CoC), the ruling overrides them until ADR 0023 revision 4
+  revises them and sets the strength cap. The character stays in focus (AD-1 (iii)). AD-1 (iv)
+  (focal-plane tilt 0 outside the builder view) is unchanged. AD-12's clause on photo poses below
+  θ_min is unchanged. Tilt-shift stays in the builder view only.
 - AD-1 (ii)'s 0.01% is an allocation twenty times R-VA's rounding limit [DERIVED ADR 0023:
   0.01 ÷ 0.0005]: specular glints on wet or metal voxels may clip legitimately. AD-1 (iii)'s
   0.5 px is an allocation, not a measured threshold, and the single no-DoF threshold: AD-12 and

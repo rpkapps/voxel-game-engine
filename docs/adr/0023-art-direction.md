@@ -35,8 +35,8 @@
 - **Repository path:** `docs/adr/0023-art-direction.md`.
 - **Amendments:** the exact texts for the living documents were applied in revision 3's integration
   commit (`f734640`), before ADR 0024's (§20), except A2 and A3's `docs/art/` row (§20.2); the
-  working file is not kept. The amendment requests
-  to ADR 0021 and ADR 0025 are in `docs/adr/README.md`, "Amendment requests to ADRs in preparation".
+  working file is not kept. The amendment requests to ADR 0021 and ADR 0025 are in
+  `docs/adr/README.md`, "Amendment requests to ADRs in preparation".
 
 ## Context
 
@@ -472,11 +472,12 @@ Notes:
 
 - AD-1 (ii)'s 0.01% is an allocation twenty times R-VA's rounding limit [DERIVED ADR 0023:
   0.01 ÷ 0.0005]: specular glints on wet or metal voxels may clip legitimately.
-- AD-1 (iii)'s 0.5 px is an allocation, not a measured threshold, and the single no-DoF
-  threshold: AD-12 and photo mode use it too. The third-person rule keeps DoF off the player's
-  subject; until characters exist (ADR 0024: M4b), third-person presets focus on a static proxy
-  body of character size. AD-1 (iv) enforces owner item 5; photo presets count as presets of the
-  view they are entered from (§5).
+- AD-1 (iii)'s 0.5 px is an allocation, not a measured threshold, and the single no-DoF threshold:
+  AD-12 and photo mode use it too. The third-person rule keeps DoF off the player's subject; until
+  characters exist (ADR 0024: M4b), third-person presets focus on a static proxy body of character
+  size. AD-1 (iv) enforces owner item 5; photo presets count as presets of the view they are entered
+  from (§5). Eye-level presets: see §5's owner-ruling note, which overrides AD-1 (iii)'s and AD-12's
+  first-person limits until revision 4.
 - AD-6's P3 flags replace the draft's AD-1 (iii) and (iv): they encode P3's sign and P3's
   single-hue night, which are taste, so they flag and never fail; the owner's AD-8 verdict
   decides. They say nothing about which hues.
@@ -633,11 +634,11 @@ depth of field.
 
 **Owner ruling after revision 3** (2026-12-16; AGENTS.md §1): "eye-level blur is fine, keep it
 subtle". Eye-level presets (third person, first person) may use a subtle depth of field with an
-untilted focal plane; this overrides the first-person row's deep focus, the third-person row's
-"off by default", and AD-1 (iii)'s and AD-12's (§3.3) first-person limits. The character stays in
-focus (AD-1 (iii)), the vista and free-camera rows stay as written, and AD-1 (iv) (tilt 0 outside
-the builder view) is unchanged; tilt-shift stays in the builder view only. Revision 4 decides
-these rows with the strength cap (Open items 11).
+untilted focal plane; this overrides the first-person row's deep focus, the third-person row's "off
+by default", and AD-1 (iii)'s and AD-12's (§3.3) first-person limits. The character stays in focus
+(AD-1 (iii)), the vista, free-camera and photo rows and AD-12's photo clause stay as written, and
+AD-1 (iv) (tilt 0 outside the builder view) is unchanged; tilt-shift stays in the builder view only.
+Revision 4 decides these rows with the strength cap (Open items 11).
 
 | View | DoF preset | Aerial perspective | Why |
 |---|---|---|---|
@@ -1627,15 +1628,15 @@ and the cold-start pipeline are first cuts on the M4b+ track (§21).
 
 The exact texts were applied in revision 3's integration commit (`f734640`), except A2 (AGENTS.md
 rule 10, which waits for the owner's confirmation, Open items 2) and A3's `docs/art/` row (added
-with the first owner look review); their texts are in §20.2. The working file is not kept. They were
-applied before ADR 0024's amendments, as ADR 0024's revision 2 plans (its §22, coordination point
-6), so every anchor is quoted from the repository as it stands. ADR 0024's amendments then merge
-into the places both ADRs change: ARCHITECTURE §3's vx-gen, vx-render and vx-test rows, the §4
-diagram, §5.4 (ADR 0024 changes its physics row), §10 and §11; ACCEPTANCE §2, §4.5, §6 and §7;
-STATUS's risks; the ADR README; and `milestones.json`. The G-G1 rows are this ADR's alone. Numbers
-at repository commits `0fb3317` and `e02129e`: ACCEPTANCE §4.11 and §7 items 20–22; ARCHITECTURE §11
-items 22–25; README open questions 26–31; ADR 0024 continues from ACCEPTANCE §4.12, §7 item 23,
-ARCHITECTURE §11 item 26 and README open question 32. Summary:
+with the first owner look review); their texts are in §20.2. The working file is not kept. The
+applied texts went in before ADR 0024's amendments, as ADR 0024's revision 2 plans (its §22,
+coordination point 6), so every anchor is quoted from the repository as it stands. ADR 0024's
+amendments then merge into the places both ADRs change: ARCHITECTURE §3's vx-gen, vx-render and
+vx-test rows, the §4 diagram, §5.4 (ADR 0024 changes its physics row), §10 and §11; ACCEPTANCE §2,
+§4.5, §6 and §7; STATUS's risks; the ADR README; and `milestones.json`. The G-G1 rows are this ADR's
+alone. Numbers at repository commits `0fb3317` and `e02129e`: ACCEPTANCE §4.11 and §7 items 20–22;
+ARCHITECTURE §11 items 22–25; README open questions 26–31; ADR 0024 continues from ACCEPTANCE §4.12,
+§7 item 23, ARCHITECTURE §11 item 26 and README open question 32. Summary:
 
 | # | Document and place | Change |
 |---|---|---|

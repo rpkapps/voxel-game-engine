@@ -31,7 +31,7 @@ and 5, and the follow-ups listed in B-0003 to B-0006. M1 stage A is done: vx-vox
 reviewed and merged (gate 1 passes on the merged tree); stage B (vx-raycast and vx-fixtures) is
 reviewed and merged; stage C (gate 2 on the fixtures, B-AADF-1, B-REP-1, B-FMT-1, B-ID-1) is
 running; vx-epoch (ADR 0021) is being implemented (not merged). Before the M1 freeze, ADR 0021 must
-answer requests AR-01 to AR-03 (the part ids) and AR-05 (AR-04 is due before the M4b+ track's item
+answer requests AR-01 to AR-03 (their ids) and AR-05 (AR-04 is due before the M4b+ track's item
 14) (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"), and ADR 0025 requests AR-06
 to AR-08 and AR-12. On the current tree, `cargo test --workspace` gives 778 passed, 0 failed, 23
 ignored, and the workspace also passes `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu`

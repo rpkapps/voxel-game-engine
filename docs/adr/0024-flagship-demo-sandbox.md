@@ -2022,11 +2022,13 @@ swoop data as style data (ADR 0023 §14); the identifiers of ACCEPTANCE §4.13 a
 8. ADR 0023: the look and the unit sizes of masonry; the coordination points of §22. Before M9,
    the owner names the game and a later ADR decides its UI and font (ADR 0023 Open items;
    planned ADR: UI and font).
-9. Done at integration (revision 3, 2026-12-16, commit `f734640`): the amendments were applied
-   after ADR 0023's. After the independent verification the header changes to "Accepted at revision
-   N", with the Date line, the "Proposed (lead decision)" cells of Options E and a Revision history
-   entry; the Proposed qualifiers in the status lines of ADRs 0010, 0012 and 0019, in their README
-   index rows and in ACCEPTANCE DE-3 are removed as their experiments pass.
+9. Done at integration (revision 3, 2026-12-16, commit `f734640`): the amendments were applied after
+   ADR 0023's, except the AGENTS.md "Game development" line (amendments §5.1), which the merge
+   `99acceb` returned to the owner's wording (integration review R-01). After the independent
+   verification the header changes to "Accepted at revision N", with the Date line, the "Proposed
+   (lead decision)" cells of Options E and a Revision history entry; the Proposed qualifiers in the
+   status lines of ADRs 0010, 0012 and 0019, in their README index rows and in ACCEPTANCE DE-3 are
+   removed as their experiments pass.
 10. DEPENDENCIES.md: winit becomes Accepted in the commit that adds vx-platform (ADR 0019 L23),
     which may come before any milestone needed it.
 11. AGENTS.md §4: add vx-build, vx-character, game-sandbox and `tools/owner/` when they exist.
@@ -2242,17 +2244,18 @@ kept; its §12 is now `docs/adr/README.md`, "Amendment requests to ADRs in prepa
      load is unknown (Context, Options D); one home for the riser cap (§7); O14 is ADR 0023's (§24);
      layouts after the M1 freeze need a superseding ADR (§22; amendments §12); AD-9 (ii) and AD-13
      (vi)–(viii) in §23.2 rows 2d, 3a, 3b and 4c; the vx-render and vx-test rows re-anchored on ADR
-     0023 revision 3's A13, keeping ADR 0021's GPU-pool clause (amendments §2.4). The file is
+     0023 revision 3's A13, keeping ADR 0021's GPU-pool clause (amendments §2.4). The file was
      203,363 B (`wc -c`) at integration (`f734640`), above the lead's aim of about 170 KB per ADR:
      the rest is decisions, the plan in force (§22), the source of `features.json` (§23.2) and the
      experiments.
 
   Revision 3's checks were re-run at `e02129e` (Verification). Still not independently verified.
-- **Revision 3, integration fixes (2026-12-16, after `f734640`).** The integration review's R-02,
-  R-03, R-06 and R-07 and an independent check of those fixes (F-05, F-07, F-09, F-11): the
-  amendments' timing (Supersedes intro, Follow-ups 1 and 9), the amendment requests moved to
-  `docs/adr/README.md`, the size label, "(Here N)" removed, the PF-12 row's DoF wording after the
-  owner's eye-level ruling (AGENTS.md §1). Still not independently verified as a whole.
+- **Revision 3, integration fixes (2026-12-16, after `f734640`).** The integration review's R-01
+  (amendments §5.1 withdrawn), R-02, R-03, R-06 and R-07 and an independent check of those fixes
+  (that check's F-05, F-07, F-09 and F-11, not the F-n of item 3 above): the amendments' timing
+  (Supersedes intro, Follow-ups 1 and 9), the amendment requests moved to `docs/adr/README.md`, the
+  size label, "(Here N)" removed, the PF-12 row's DoF wording after the owner's eye-level ruling
+  (AGENTS.md §1). Still not independently verified as a whole.
 
 ## Appendix A. Sound classes: principles, synthesis and gates
 
