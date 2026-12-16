@@ -323,6 +323,11 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
   [DERIVED ADR 0027]. The content is a function of simulation state, so it is deterministic.
 - **Deadline.** Before the M1 freeze (a revision of ADR 0021) or, after it, by M3 through a
   superseding ADR (ADR 0021 §3 rule 2). Without it W1 cannot ship and the pool holds R.
+- **ADR 0021's earlier rejection.** ADR 0021 chose "EXPOSURE carries no content" because content
+  on `kept` entries broke P5 for an exposure-kept brick inside a still-Uniform chunk merged onto
+  an image (its Q1 options table). AR-17 carries content only for multi-material bricks, which a
+  Uniform chunk cannot hold, so that case does not arise; ADR 0021's owner confirms P5 with the
+  model of its Verification.
 
 ### 6. Exposure budget under destruction
 
@@ -628,6 +633,7 @@ rule, L55 W-LIT lower bounds), B-0009, B-0010, B-0011.
   Decision 8 compared on the ring rows (`occ_aligned_8` also exceeds b0 on LOW, by 0.0002 B);
   Decision 12 states which passes hold by construction, the whole fixture's threshold and that
   no fixture holds vegetation (AR-16, Decision 15); Decision 3 states marker B's gap for exposed
-  deferred inline bricks and Decision 4 the gap at a neighbour's eviction; E3's per-column values
-  tagged as derived. The script prints the new figures (sections `rings`, `pf7`, `levers`) and
-  the review's own figures (section `review`). No decision changes.
+  deferred inline bricks, Decision 4 the gap at a neighbour's eviction and Decision 5 why AR-17
+  avoids ADR 0021's P5 case; E3's per-column values tagged as derived. The script prints the new
+  figures (sections `rings`, `pf7`, `levers`) and the review's own figures (section `review`). No
+  decision changes.
