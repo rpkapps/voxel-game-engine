@@ -33,8 +33,8 @@ the first filing's; above 1.5), so every wall time below is context.
   1.614 B). The per-column rule is **context**, not a verdict, on W-LIT scenes: R per extent /
   domain / occupied column is 1.68 / 1.97 / 3.33 B on the bathroom and 12.44 / 12.41 / **18.01** B
   on the Bistro region, 0.690 of whose columns are occupied (0.914 in the first filing): above
-  the 16 B limit per occupied column; finding F3 asks the lead whether such a region counts as a
-  filled world under L54.
+  the 16 B limit per occupied column; finding F3 asked the lead whether such a region counts as a
+  filled world under L54 (ruled: it does not, ADR 0030 L62).
 - **L55:** both values are **lower bounds** for the same geometry (one fixture material per pbrt
   named material, one interior material per scene, alpha-textured triangles voxelised whole, the
   region's cut buildings left hollow, the Bistro's unit inferred; "Biases"). They may not be used
@@ -42,12 +42,13 @@ the first filing's; above 1.5), so every wall time below is context.
 - **L53, interior:** W-LIT-BATH is an interior scene, voxelised at 2.5 cm, with its licence
   recorded **as the repository states it**: "CC Zero (Public Domain)", linking the Public Domain
   Mark 1.0, with no licence file in the folder and no check against Blend Swap's page (not
-  fetched). Whether this closes the interior part of gate 3 with that caveat is the lead's ruling
-  (finding F1). **Published numbers:** no published SVDAG, SSVDAG, HashDAG, NAADF or Aokana size
-  for either scene was fetched in the author's run; the review fetched one paper with Bistro
-  Exterior numbers (CGF 42(2), Table 1), but they are colour-array sizes of another voxelisation,
-  and none of the fetched numbers can be compared like with like ("Literature"): c-skep M2's
-  comparison stays open.
+  fetched). Whether this closes the interior part of gate 3 with that caveat was left to the lead
+  (finding F1; ruled: it does, ADR 0030 L61). **Published numbers:** no published SVDAG, SSVDAG,
+  HashDAG, NAADF or Aokana size for either scene was fetched in the author's run; the review
+  fetched one paper with Bistro Exterior numbers (CGF 42(2), Table 1), but they are colour-array
+  sizes of another voxelisation; the independent check of the fix stage found NAADF and two DAG
+  editing papers with no Bistro or bathroom; none of the fetched numbers can be compared like
+  with like ("Literature"): c-skep M2's comparison stays open (ADR 0030 L64).
 - **Independent checks** (AGENTS.md rule 8; fix stage, from `54e535b`): the voxel-space
   triangle lists hash bit for bit the same in Rust and in the independent Python reader on both
   scenes (the reader converts to metres on its own); 21 sub-boxes decided by exact rational
@@ -57,7 +58,10 @@ the first filing's; above 1.5), so every wall time below is context.
   after two tests added then; 5 of 5 for the fix stage's unit and licence rules). A second
   agent's review of the first filing ("Independent review") repeated the hash match with its
   own reader and the exact rule on 15 new boxes (0 mismatches), and found the Bistro's unit not
-  established (RV1, fixed in the fix stage) and two published Bistro numbers (RV3).
+  established (RV1, fixed in the fix stage) and two published Bistro numbers (RV3). A third
+  agent's check of the fix stage ("Independent check of the fix stage") repeated the pins, the
+  hashes with three readers, 11 boxes with two exact checkers and the goldens (0 mismatches);
+  its seven nits are fixed at integration ("Integration fixes").
 - **B-FMT-1 (M1 form):** every walk and layout check passes (0 hit mismatches); keep-or-drop is
   not decided (needs B-ISA, M3).
 
@@ -100,6 +104,12 @@ it adds the results and this record's edits ("Filing"). The tables come from
   was fetched), and does not settle the bathroom's licence beyond what its repository states.
 - **ADR 0028** (`docs/adr/0028-lead-rulings-round-4.md`) is on the integration branch
   (`8eeb0e0`), not in this record's base `ec489c1`; its text was read from that commit.
+- **Rulings on this record:** ADR 0030 (`docs/adr/0030-lead-rulings-round-6.md`, written at
+  integration) rules on the findings left to the lead: W-LIT-BATH meets the interior part of
+  gate 3 (L61, F1); W-LIT-BISTRO's region is not a filled-world fixture under L54 (L62, F3); the
+  Bistro is read at 0.625 m per scene unit, its declared scale, with the first filing as context
+  (L63, RV1); c-skep M2's comparison with published numbers stays open (L64, F2). The findings
+  below are kept as filed.
 
 ## Scenes and licences
 
@@ -181,9 +191,11 @@ multiplied by the scene's metres per scene unit after reading (`PbrtLitScene::me
 Bistro** (25 voxels per scene unit). The Bistro's factor was fixed in
 `decisions-unit-correction.txt` (17:29:38 UTC) before any voxelisation at it ran.
 
-- **The bathroom** reads as metres: its floor lies at y −0.011 to −0.001 and its walls reach
-  2.792 m, its bathtub is 1.65 m long; from the camera eye the floor is 1.251 m below, the
-  ceiling 1.542 m above and the walls along ±x 2.5 m away each (review, `units-rays.json`).
+- **The bathroom** reads as metres: its floor lies at y −0.011 to −0.001, its walls reach
+  2.792 m and its bathtub (materials `bathtube`, `bathtube.001` and `bathtube.002`) spans
+  1.634 m along x (measured at integration, "Integration fixes" C4; the first decision log's
+  "1.65 m" has no recorded command); from the camera eye the floor is 1.251 m below, the ceiling
+  1.542 m above and the walls along ±x 2.5 m away each (review, `units-rays.jsonl`, line 2).
 - **The Bistro is read at 0.625 m per scene unit** (fix stage, finding RV1; the first filing read
   it as metres and said "the Bistro's camera eyes are 2.5 to 3.9 m above the street"). Evidence:
   - **Transforms.** 1,545 of its 1,591 shapes (all 741 `trianglemesh` and 804 of 850 `plymesh`
@@ -193,10 +205,14 @@ Bistro** (25 voxels per scene unit). The Bistro's factor was fixed in
     `units-xf.json`).
   - **Mesh sizes.** Read as centimetres, the meshes have everyday sizes: a `Paris_Table_Terrace`
     mesh is 84.34 units tall, a `Paris_Chair_01` mesh 102.59 and the `Vespa` mesh 128.74
-    (`unit-correction/localext.txt`). In scene units (× 0.016) the same objects are 1.349, 1.641
+    (`unit-correction/localext.txt`: each mesh's local z extent, which the transforms map to
+    world height, `world_dy` = z × 0.016; the file counts identical output lines of
+    `localext.py`, "Commands"). In scene units (× 0.016) the same objects are 1.349, 1.641
     and 2.06 tall (`units-sizes.txt`): as metres, the table would stand far above the most
     common table heights, "18–30 inches (46–76 cm)" (Wikipedia, "Table (furniture)", fetched in
-    review).
+    review). `unitsurvey.json`'s `local_dy_*` fields are the meshes' local y extent, which is
+    horizontal for these meshes (the tables' 116.37–124.96 beside their height 84.34); they
+    are not used.
   - **Metadata.** The header of `bistro_cafe.pbrt` carries the FBX metadata that assimp's pbrt
     exporter writes (its `WriteMetaData` prints the same "# Scene metadata:" lines and
     "Vector3D (unable to print)"): `UnitScaleFactor : 100` and `OriginalUnitScaleFactor : 1`.
@@ -206,12 +222,12 @@ Bistro** (25 voxels per scene unit). The Bistro's factor was fixed in
   - **Reading.** Centimetre meshes under a 0.016 scale make a scene unit 1 / 0.016 = 62.5 cm.
     Then the table is 0.84 m tall, the chair 1.03 m, the Vespa 1.29 m, and the `bistro_cafe`
     camera eye (y = 2.5 units) is 2.203 units = 1.38 m above the cobblestones below it, which
-    lie at y ≈ 0.297 units (`units-rays.json`). The table and the chair are still somewhat
+    lie at y ≈ 0.297 units (`units-rays.jsonl`, line 1). The table and the chair are somewhat
     taller than the common sizes above; that is not resolved here.
   - **Not proven.** The file's declared unit is the metre; where the factor 1.6 between 0.01 and
     0.016 entered (the FBX node hierarchy or its conversion) is not known, and ORCA's FBX was not
-    fetched. The first filing's numbers (Table 9) are those of the declared unit; the lead may
-    still choose it (RV1).
+    fetched. The first filing's numbers (Table 9) are those of the declared unit. The lead
+    ruled 0.625 m per scene unit, with the first filing as context (ADR 0030 L63, RV1).
 - Elsewhere in this record, metres given for the Bistro are scene units × 0.625 (the first
   filing's tables in `first-filing-40-per-unit/` label scene units as metres).
 
@@ -272,7 +288,7 @@ Surface voxel, accountings T and R, hidden bricks and columns are B-0009's defin
 "Measurement").
 
 **Judged scene: buildings (1.11 B) for both.** Report 01's buildings scene is houses with walls,
-windows, slabs, partitions, furniture boxes and roofs (01 §4.2). The bathroom is a building's
+windows, slabs, partitions, furniture boxes and roofs (01 §4.1). The bathroom is a building's
 interior (walls, floor, ceiling, fittings, furniture); the Bistro region is a street of buildings
 (facades, roofs, shop fronts, cafe furniture) over a paved street. The other three Table A scenes
 are context (Table 3). The choice is fixed in `worlds.rs` (`table_a_scene`), before the run.
@@ -285,7 +301,8 @@ directory, `$L` the big-fixture lock, `$O` the oracle, `$A` `$W/assets/pbrt-v4-s
 ```text
 S=/tmp/claude-0/s/285910156668/scratchpad; W=$S/wlitpbrt; L=$S/locks/big-fixture.lock
 python3 -I R/unit-correction/bin/unitsurvey.py $C/bistro unitsurvey.json
-python3 -I R/unit-correction/bin/localext.py $C/bistro Vespa,Paris_Table_Terrace,Paris_Chair_01
+python3 -I R/unit-correction/bin/localext.py $C/bistro Vespa,Paris_Table_Terrace,Paris_Chair_01 \
+    | python3 -I R/unit-correction/bin/localext-count.py > localext.txt   # count: integration
 VX_W_LIT_DIR=$W/assets STAGE_C_LOCK=$L CARGO_BUILD_JOBS=2 tools/m1/stage-c.sh \
     $W/run0013b/stage-c --fixtures "W-LIT-BATH W-LIT-BISTRO" -- --only rep,fmt   # run0013b.sh
 tools/m1/stage-c-fill.py <scene dir> stage-c.log 0 "<note>"   # one call per scene
@@ -491,8 +508,9 @@ Fix stage (the first filing's rows, from `bd161eb`, are in `first-filing-40-per-
 | W-LIT-BATH | false | 0 | 250,302,464 | `bc227f53ba733f4e` | 8 x 5 x 9 | 2 |
 | W-LIT-BISTRO | false | 0 | 1,937,285,120 | `3644c6a336c0413b` | 32 x 18 x 32 | 2 |
 
-The Bistro waited for the big-fixture lock from 17:43:23 to 17:51:02 (another process held
-it; `stage-c.log`).
+The Bistro waited for the big-fixture lock (another process held it): `stage-c.log` line 14
+shows the wait, without times. The times that bound it, 17:43:23 and 17:51:02, are Table 8's end
+of the bathroom's `b_fmt_1` record and start of the Bistro's `world` record.
 
 `complete` is false because `--only rep,fmt` runs B-REP-1 and B-FMT-1 only, as B-0011.
 
@@ -515,9 +533,11 @@ it; `stage-c.log`).
 - **Aokana** (Fang, Wang, Wang, "Aokana: A GPU-Driven Voxel Rendering Framework for Open World
   Games", Proc. ACM Comput. Graph. Interact. Tech. 8(1), Article 10, May 2025; arXiv 2505.02017v1),
   Table 1, page 10:13: storage of San Miguel (16K–64K) and Sponza (16K–32K) for Aokana, HashDAG
-  and SVDAG, e.g. San Miguel at 64K: SVDAG 2,483.90 MB geometry; HashDAG 639.86 MB geometry and
-  2,835.19 MB colour. **No Bistro.** The table gives megabytes per scene and resolution, not
-  surface-voxel counts, so bytes per surface voxel cannot be derived from it.
+  and SVDAG, and of Greenfield (8K) for Aokana and SVDAG only (Aokana 58.85 MB geometry and
+  779.54 MB colour, SVDAG 46.14 MB; added at integration, C1), e.g. San Miguel at 64K: SVDAG
+  2,483.90 MB geometry; HashDAG 639.86 MB geometry and 2,835.19 MB colour. **No Bistro.** The
+  table gives megabytes per scene and resolution, not surface-voxel counts, so bytes per surface
+  voxel cannot be derived from it.
 - **Hybrid Voxel Formats for Efficient Ray Tracing** (Arbore, Liu, Wefel, Gao, Shaffer; arXiv
   2410.14128v1, 18 Oct 2024): evaluates San Miguel, Hairball, Buddha and Sponza; **no Bistro**.
 - **Editing Compressed High-resolution Voxel Scenes with Attributes** (Molenaar, Eisemann;
@@ -526,12 +546,12 @@ it; `stage-c.log`).
   `d6329f15c45fd4307622fe7fe01048a080f9799790668538152e5b30e110f543`; the author's run got HTTP
   503). Table 1, page 243, gives "the size of the uncompressed colour array (24 bit per colour)"
   of "voxelized versions of the ... Lumberyard Bistro Exterior ... scenes using diffuse textures
-  as voxel colours" (page 240): "Bistro Exterior (8K) 649MB" and "Bistro Exterior (16K) 2643MB",
-  with compression ratios, e.g. at 8K / 16K: HashDAG (lossless) 249.21% / 245.24%, Dado
-  (lossless) 74.95% / 69.91%, their lossy method 18.44% / 17.31%. These are **attribute**
-  (colour) sizes, not geometry; the paper gives no DAG size and no voxel count for the Bistro
-  in the text read, and the text read does not define the grid that "8K" and "16K" name; so no
-  bytes per surface voxel follow from it.
+  as voxel colours" (page 239; first filed as 240, C1): "Bistro Exterior (8K) 649MB" and
+  "Bistro Exterior (16K) 2643MB", with compression ratios, e.g. at 8K / 16K: HashDAG (lossless)
+  249.21% / 245.24%, Dado (lossless) 74.95% / 69.91%, their lossy method 18.44% / 17.31%. These
+  are **attribute** (colour) sizes, not geometry; the paper gives no DAG size and no voxel count
+  for the Bistro in the text read, and the text read does not define the grid that "8K" and
+  "16K" name; so no bytes per surface voxel follow from it.
 - **A guide to fast voxel ray tracing using sparse 64-trees** (dubiousconst282, 2024-10-03;
   report 01 §3.4 and reference 3 already cite it; fetched in review as the post's markdown source,
   `raw.githubusercontent.com/dubiousconst282/dubiousconst282.github.io/master/_posts/`
@@ -543,14 +563,32 @@ it; `stage-c.log`).
   bytes per voxel." A geometry-only size of a Bistro voxelisation, but the post does not say
   which Bistro (exterior, interior or both), the extent its "8k-ish" spans, or whether its voxels
   are surface or solid voxels; B8P's T here includes materials. **Not compared** (RV3).
+- **Checked, no Bistro or bathroom** (found by the independent check of the fix stage through
+  `diglib.eg.org`'s REST API, `/server/api/discover/search/objects?query=...`, whose search page
+  answered HTTP 403; re-fetched at integration, C2, with the same SHA-256 of each paper's
+  extracted-text bitstream, `/server/api/core/bitstreams/<uuid>/content`):
+  - **NAADF** (Ulschmid et al., "NAADF: Globally Illuminated Voxel Worlds Accelerated with Nested
+    Axis-Aligned Distance Fields", CGF 45(2), Eurographics 2026, DOI 10.1111/cgf.70413; text
+    SHA-256 `04a62994dc9fc904bf11c87c7a60ba72a2ddf177b7b29d7f31956611c6ae5594`): its scenes are
+    San Miguel, Oasis and OasisX240; no "bistro" in any of the item's five text bitstreams.
+  - **Interactively Modifying Compressed Sparse Voxel Representations** (Careil, Billeter,
+    Eisemann; CGF 39(2), 2020, DOI 10.1111/cgf.13916, the HashDAG paper; text SHA-256
+    `ea7f08b31637695fa5fd1038448a330fb511ee9f25a2cf02305c42c5316e0a1d`): Epic Citadel and San
+    Miguel; no "bistro" (nor in its supplementary text).
+  - **Editing Compact Voxel Representations on the GPU** (Molenaar, Eisemann; Pacific Graphics
+    2024, DOI 10.2312/pg.20241310; text SHA-256
+    `8850b5c9648d5ffcb253e4c3942c71eddb3a50d4adfd888ffd7357e6ece62768`): San Miguel and Citadel;
+    no "bistro" (nor in its supplementary text).
 - **Not fetched:** the ACM digital library (HTTP 403 earlier in the author's run), the TU Delft
-  and Chalmers repositories (not in the session's allowed hosts). A search snippet that quotes
-  Bistro sizes was not used: its source was not fetched.
+  and Chalmers repositories (not in the session's allowed hosts). Transform-Aware Sparse Voxel
+  DAGs (Molenaar, Eisemann, 2025): not among the first five results of `diglib.eg.org`'s search
+  for its title, `repository.tudelft.nl` was refused by the session's proxy (HTTP 403 at
+  CONNECT, at integration), and the independent check found no arXiv copy. A search snippet that
+  quotes Bistro sizes was not used: its source was not fetched.
 - **Like with like:** none of the fetched numbers is for this region of the Bistro or for the
   bathroom, this resolution (2.5 cm over a 51.2 m region or an 11 m room; the Bistro's metre
-  inferred, RV1),
-  a voxel rule comparable to the conservative one here, or bytes per surface voxel. **No
-  comparison is made**; c-skep M2's items 1–2 stay open.
+  inferred, RV1), a voxel rule comparable to the conservative one here, or bytes per surface
+  voxel. **No comparison is made**; c-skep M2's items 1–2 stay open (ADR 0030 L64).
 
 ## Biases of these numbers (L55: lower bounds)
 
@@ -584,8 +622,10 @@ it; `stage-c.log`).
 - The Bistro's unit beyond the inference ("Units and scale": ORCA's FBX not fetched; where the
   factor 1.6 entered is not known); the same Bistro region at both units (the two filings'
   regions differ in scene units).
-- The fix stage's re-run is not reviewed by a second agent yet (the independent review below is
-  of the first filing).
+- Not repeated by the independent check of the fix stage (its section below): the fix stage's
+  whole-domain BFS (its totals were checked for consistency only), mutation runs, fetch
+  fail-closed runs, oracle self-test and stage C (its counters were re-derived from the committed
+  raw JSON, not re-measured).
 
 ## What this decides and what it does not
 
@@ -596,9 +636,11 @@ it; `stage-c.log`).
 - **Does not decide:** any VRAM budget (L55; ADR 0027 is in preparation), the per-column rule on
   W-LIT scenes (L54, finding F3), whether the bathroom's stated licence suffices (F1), the
   Bistro's unit beyond the inference (RV1), or the comparison with published numbers (none
-  fetched).
+  fetched). The lead has since ruled on F1, F3, RV1 and F2 (ADR 0030 L61–L64; "Read first").
 
 ## Findings for the lead
+
+As filed; ADR 0030 rules on F1 (L61), F3 (L62), RV1 (L63) and F2 (L64).
 
 - **F1 (L53, licence):** the interior is filed with the licence its repository states ("CC
   Zero" text, Public Domain Mark 1.0 link, no licence file, Blend Swap not fetched). Does this
@@ -778,6 +820,137 @@ Both runs pass L52's band (1.186× and 1.280×) and ME-3 per surface voxel; neit
 the unit changes a verdict. Sources: `stage-c-tables.py` sections `lit-pbrt` and `rep` on
 `first-filing-40-per-unit/` and on this directory.
 
+## Independent check of the fix stage
+
+A third agent checked commit `001587d` (the fix stage as filed) on 2026-12-16, 18:19–19:05 UTC,
+on the same container (cpu_id 6 / 207 / 2, 4 logical CPUs, 16,868,511,744 B RAM; 1-minute load
+1.9–5.7: times are context only). It changed and committed nothing; its scripts and outputs are
+scratch files, not committed. Its results:
+
+- **Pins:** the 1,731 pinned files (338,262,222 B) match their pins in the clone and in the
+  assets directory: 0 mismatches in each.
+- **Three readers:** the voxel-space triangle hashes are equal in Rust (`w_lit_pbrt_review`,
+  rebuilt), in the committed oracle and in the first review's reader (`myreader.py`, with only
+  the conversion to metres added): bathroom `35ae32a3…975e` (601,642 triangles), Bistro whole
+  `064a7559…8900` (2,832,120) and region `01db047b…a33a` (1,782,243 kept; anchor [1271, 2363],
+  shift [−1318, −9, −863], domain 2,050 × 1,099 × 2,050).
+- **Unit evidence:** `unitsurvey.py` reproduces `unitsurvey.json` byte for byte (1,545 of 1,591
+  shapes at 0.016000); `localext.py` gives `localext.txt`'s numbers (84.34, 102.59, 128.74);
+  the header of `bistro_cafe.pbrt` carries `UnitScaleFactor 100` and `OriginalUnitScaleFactor 1`.
+- **Sub-boxes,** chosen by a rule written down before any run (each scene's first and last box of
+  this record, three new boxes from a seeded RNG, and for the Bistro one box under the camera
+  eye), each checked with the committed oracle's rational clipping and with the first review's
+  integer separating-axis test: bathroom 5 boxes, 7,550 shell voxels, 99,004 exact tests; Bistro
+  6 boxes, 10,402 shell voxels, 92,645 exact tests; 0 mismatches with both checkers, 0
+  differences in the tie zone, no solid or closure violation.
+- **Goldens** with the assets, under the big-fixture lock: pbrt 2 passed (`bc227f53ba733f4e`,
+  `3644c6a336c0413b`; Bistro VmHWM 1,938,333,696 B); glTF 4 passed, with B-0011's hashes.
+- **Numbers:** `stage-c-tables.py` regenerates every row of Tables 3, 4, 6 (first part) and 8
+  verbatim; the other tables and the prose numbers (Table 9, peak RSS, loads, hashes, votes,
+  BFS totals, mutation counts) match by hand. The table tool's changes leave B-0009's and
+  B-0011's tables byte-identical.
+- **Licence and literature:** the RV6 string is in `lit_pbrt.rs`, `world.json` and the README,
+  and the summary of CC BY 4.0 §3(a)(1) matches the licence text; the four sources of
+  "Literature" were re-fetched with the SHA-256 values given there, and the quotes and numbers
+  match.
+- **Gates** on `001587d`: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
+  -- -D warnings`, the `x86_64-pc-windows-gnu` check, `cargo test --workspace` (1,028 passed,
+  0 failed, 29 ignored) and `git diff --check` pass.
+- **Findings:** RV1 and RV6 are resolved. Seven new findings, low and nit, none changing a number
+  or a verdict: C1–C7, fixed at integration (next section). Not repeated: "Not measured".
+
+## Integration fixes (C1–C7)
+
+Applied when this record was merged into the integration branch (2026-12-16, 19:13–19:25 UTC,
+same container, cpu_id 6 / 207 / 2; the commit that adds this section). No number of Tables 1–9
+and no verdict changes. `A` is `$VX_W_LIT_DIR/pbrt-v4-scenes`, `R` this record's results
+directory. The pinned files were checked again, in the clone and in the assets copy, by
+
+```text
+python3 -I - tools/m1/w-lit-pbrt.pins A <<'EOF'
+import hashlib, os, sys
+pins = [w for w in map(str.split, open(sys.argv[1])) if w[:1] == ["file"]]
+bad = [w[1] for w in pins if hashlib.sha256(open(os.path.join(sys.argv[2], w[1]), "rb").read())
+       .hexdigest() != w[3] or os.path.getsize(os.path.join(sys.argv[2], w[1])) != int(w[2])]
+print(len(pins), sum(int(w[2]) for w in pins), len(bad))
+EOF
+```
+
+which prints `1731 338262222 0` for each (files, bytes, mismatches).
+
+- **C1 (low):** CGF 42(2)'s sentence on the Bistro's voxelisation is on the page headed 239
+  (first filed as 240), and Aokana's Table 1 also has Greenfield 8K rows; both are corrected in
+  "Literature". With the PDFs of "Literature" (SHA-256 `d6329f15…0f543` and `ba4bef5f…f04631`):
+  `pdftotext -layout -f 5 -l 5 cgf42.pdf - | head -1` ends in "239", and `pdftotext -f 5 -l 5
+  cgf42.pdf - | grep -n "voxelized versions"` prints the sentence; `pdftotext -layout -f 13 -l
+  13 aokana.pdf - | grep Greenfield` prints "Greenfield Ours 8K 58.85 779.54 838.38 140.8 17%"
+  and "Greenfield SVDAG 8K 46.14 / 46.14 46.14 100%" (runs of spaces shown as one).
+- **C2 (low):** NAADF and two DAG editing papers were reachable and hold no Bistro or bathroom
+  number; added to "Literature". Commands (`D=https://diglib.eg.org/server/api`):
+
+  ```text
+  curl -sS "$D/discover/search/objects?query=NAADF"           # the item's uuid (below)
+  curl -sS "$D/core/items/<item>/bundles"                     # the bundle named TEXT
+  curl -sS "$D/core/bundles/<TEXT bundle>/bitstreams"         # its text bitstreams
+  curl -sS -o t.txt "$D/core/bitstreams/<bitstream>/content"; sha256sum t.txt; grep -ci bistro t.txt
+  ```
+
+  Items and main-text bitstreams: NAADF `967893f8-7626-4242-b6d3-32b6b313e91e`,
+  `7a7ab19e-5d5d-451f-8955-9aa54e1cbe4b`; Careil et al. `d34c8b98-8291-4b7b-84cc-2bad7e162587`,
+  `90bf8b42-f9ff-4709-95fc-cf3a1dc7c13e`; PG 2024 `ffd7acf6-01f7-4e53-87f8-4cded382c944`,
+  `d02520b0-c0c5-4d02-8e0f-6eedbe9d1a73`. Output: the SHA-256 values in "Literature" (equal to
+  the independent check's) and a `bistro` count of 0 in every text bitstream of the three items
+  (5, 2 and 2 files).
+- **C3 (nit):** report 01's buildings scene is described in §4.1 ("Method", its Scenes list), not
+  §4.2 (Table A): `grep -n "^### 4" docs/research/01-voxel-representation.md` gives `312:### 4.1
+  Method` and `358:### 4.2 Table A: ...`, and the Scenes list ("16 houses with 20 cm walls")
+  lies between them. Corrected under "Measurement".
+- **C4 (nit):** the bathtub's "1.65 m" had no recorded command. Measured with the committed
+  oracle's reader (from the repository root):
+
+  ```text
+  python3 -I - "$VX_W_LIT_DIR/pbrt-v4-scenes" <<'EOF'
+  import importlib.util, sys
+  spec = importlib.util.spec_from_file_location("o", "tools/m1/w-lit-pbrt-oracle.py")
+  o = importlib.util.module_from_spec(spec); spec.loader.exec_module(o)
+  top, _, _, mpu = o.SCENES["W-LIT-BATH"]
+  sc = o.Scene(o.Files(sys.argv[1]), top); o.to_metres(sc, mpu); P = (sc.px, sc.py, sc.pz)
+  for names in [("bathtube", "bathtube.001", "bathtube.002"), ("floor",), ("wall_grey",)]:
+      v = [i for t, m in enumerate(sc.tri_mat_name) if m in names for i in sc.tri[3 * t:3 * t + 3]]
+      lo, hi = ([f(P[k][i] for i in v) for k in range(3)] for f in (min, max))
+      print(names[0], [round(x, 4) for x in lo], [round(x, 4) for x in hi],
+            [round(b - a, 4) for a, b in zip(lo, hi)])
+  EOF
+  ```
+
+  Output: `bathtube [-2.4153, 0.127, -0.9521] [-0.7812, 0.5997, -0.187] [1.634, 0.4727,
+  0.7651]`, `floor [-2.5, -0.0106, -2.5] [2.5, -0.0006, -0.0496] [5.0, 0.01, 2.4504]`,
+  `wall_grey [-2.5, 0.0, -2.5] [2.4994, 2.7918, -0.1865] [4.9994, 2.7918, 2.3135]`: the bathtub
+  spans 1.634 m along x (the independent check measured 1.634 m with its own reader); the floor
+  and wall numbers of "Units and scale" hold. `decisions-before-voxelisation.txt` keeps its
+  words ("1.65 m" included).
+- **C5 (nit):** `unit-correction/localext.txt` counts identical output lines of `localext.py`;
+  the fix stage did not record that step. `unit-correction/bin/localext-count.py` (added at
+  integration) does it: `python3 -I R/unit-correction/bin/localext.py A/bistro
+  Vespa,Paris_Table_Terrace,Paris_Chair_01 | python3 -I R/unit-correction/bin/localext-count.py
+  | cmp - R/unit-correction/localext.txt` exits 0 (34 lines of `localext.py` output), on the
+  clone and on the assets copy. `unitsurvey.json`'s `local_dy_*` fields are the y extent of the
+  meshes' local coordinates (`unitsurvey.py` line 96, `e[0][1]`), horizontal for these meshes;
+  the record now says so ("Units and scale") and leaves the JSON as run.
+- **C6 (nit):** 16 prose lines of two raw files were over 100 characters. Rewrapped to at most
+  100 characters with every word kept: `decisions-before-voxelisation.txt` (as filed: git blob
+  `e0742990383a51d8b79b4b232d10a4bb1793ee88` at `001587d`; its time stamp and words are
+  unchanged) and `first-filing-40-per-unit/review/oracle-selftest.txt` (blob
+  `2335bd35606cb0c8f8201d7668ea3d7696bff4ee`). Check: for each file, Python's `str.split()` of
+  `git show 001587d:<path>` equals that of the rewrapped file (True for both; longest lines 117
+  and 143 before, 100 and 92 after).
+- **C7 (nit):** `stage-c.log` shows the Bistro's wait for the big-fixture lock (line 14) but no
+  times; the note under Table 8 now names the records whose times bound it.
+- **Also (JSON check):** `independent-review/units-rays.json` held two JSON objects, one per
+  line (the outputs of two `rays.py` runs: the Bistro, then the bathroom), so it did not load as
+  one JSON document. It is renamed `units-rays.jsonl`, bytes unchanged (git blob
+  `f357fff68f5f33fb2fb63537bee856b299535c1c`); the record cites its lines.
+
 ## Filing
 
 Fix stage: the stage C records were written under `$W/run0013b/stage-c` and copied here
@@ -806,10 +979,12 @@ s, VmHWM 4,157,448 KiB, load 1.13 before and 3.03 after: context, not results;
 `summary.json`); `verdicts.tsv`; `stage-c.log`; `run-start-end.txt` (commit, `git status` count,
 `date -u`, `uname`, CPU, `free -b`, load averages, rustc); `decisions-before-voxelisation.txt`;
 `decisions-unit-correction.txt`; `unit-correction/` (`bin/unitsurvey.py`, `bin/localext.py`,
-`unitsurvey.json`, `localext.txt`, `assimp-sources.txt`); `fetch/` (`fetch-from.log`,
-`fetch-clone.log`, `fail-closed-checks.log`); `goldens.log`; `mutations.json`,
-`mutations-rerun.json`, `mutations-rv.json`; `review/` (`reader-*`, `boxes-*`, `*.boxes`,
-`review-*` with boxes and with BFS, `oracle-*`, `*.rss.json` peak RSS and wall seconds as
-context, `oracle-selftest.txt`, `driver-log.txt`); `first-filing-40-per-unit/` (the first
-filing's records, logs, goldens and `review/`, with a `README.txt`); `independent-review/` (the
-review of the first filing).
+`bin/localext-count.py` (added at integration, C5), `unitsurvey.json`, `localext.txt`,
+`assimp-sources.txt`); `fetch/` (`fetch-from.log`, `fetch-clone.log`,
+`fail-closed-checks.log`); `goldens.log`; `mutations.json`, `mutations-rerun.json`,
+`mutations-rv.json`; `review/` (`reader-*`, `boxes-*`, `*.boxes`, `review-*` with boxes and with
+BFS, `oracle-*`, `*.rss.json` peak RSS and wall seconds as context, `oracle-selftest.txt`,
+`driver-log.txt`); `first-filing-40-per-unit/` (the first filing's records, logs, goldens and
+`review/`, with a `README.txt`); `independent-review/` (the review of the first filing;
+`units-rays.jsonl` renamed at integration). The independent check of the fix stage committed no
+files.

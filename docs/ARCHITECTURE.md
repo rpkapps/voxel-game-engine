@@ -10,16 +10,17 @@
   the cross-subsystem interfaces are in §6.
 - **Acceptance criteria** are in [ACCEPTANCE.md](ACCEPTANCE.md). Criterion ids (PF-1, DE-5, …) refer to it.
 - **Evidence tags** are as in ACCEPTANCE.md. All budgets in §8 are allocations [ALLOC] or estimates
-  [EST]/[ESTIMATE]. Measurements are the records in `docs/benchmarks/` (B-0001 to B-0009, B-0011
-  and B-0012), cited by ACCEPTANCE's Status cells. B-0001 is not a workspace measurement, and
+  [EST]/[ESTIMATE]. Measurements are the records in `docs/benchmarks/` (B-0001 to B-0009 and
+  B-0011 to B-0013), cited by ACCEPTANCE's Status cells. B-0001 is not a workspace measurement, and
   B-0002 calibrates the VM's noise; the engine's own measurements start with B-0003.
 - **TODO** marks anything the sources do not yet specify. Each TODO names the ADR or benchmark
   that must close it.
 - **Lead rulings on the open items** (L1–L30) are in
   [ADR 0019](adr/0019-lead-rulings-on-open-items.md), L31–L41 in
   [ADR 0022](adr/0022-lead-rulings-round-2.md), L42–L51 in
-  [ADR 0026](adr/0026-lead-rulings-round-3.md) and L52–L55 in
-  [ADR 0028](adr/0028-lead-rulings-round-4.md); the statements below follow them.
+  [ADR 0026](adr/0026-lead-rulings-round-3.md), L52–L55 in
+  [ADR 0028](adr/0028-lead-rulings-round-4.md) and L61–L64 in
+  [ADR 0030](adr/0030-lead-rulings-round-6.md); the statements below follow them.
 
 **Lead-architect rulings** (ADR 0001), binding on everything below:
 
@@ -201,7 +202,7 @@ Legend:
 | L3 | vx-test | Golden images (FLIP port), hash goldens, scenario runner, replay verification, `art_stats`, SC-ART captures and the unflagged pop detector (ADR 0023); the `HeroPath` record, the HM-2 runner and the hero suite (ADR 0024 §17.1) | vx-core, vx-json, vx-image, vx-wav, vx-trace | — | 5 | M2 (source scans, ADR 0020 §8); M3 (FLIP port, goldens, `HeroPath`, HM-2 runner); M3b (session files replayed through vxe, replay verification); M4 (offline digest recorder, ADR 0021 §10.3); M7 (scenario runner, VXP sessions, the hero suite) (ADR 0024 §4) | not started |
 | L3 | vx-audio-qa | AR(32) click detector, loudness, mode fit (std only) | vx-core, vx-wav | — | 4 | M6 | not started |
 | L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | — (SYN §4.2: vx-core, vx-json, vx-trace) | — | F / 5 | M0 | done |
-| L3 | vx-fixtures | M1 fixture worlds (W-TG, W-RUB-M1, W-CITY, W-TG-L) and their views; the W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE: CC0 glTF models voxelised at 2.5 cm; assets fetched by `tools/m1/fetch-w-lit.sh`, not committed; B-0011); test support: only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) | vx-core, vx-voxel, vx-jobs, vx-json | — | C | M1 | partial |
+| L3 | vx-fixtures | M1 fixture worlds (W-TG, W-RUB-M1, W-CITY, W-TG-L) and their views; the W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE: CC0 glTF models voxelised at 2.5 cm; assets fetched by `tools/m1/fetch-w-lit.sh`, not committed; B-0011); W-LIT-BATH and W-LIT-BISTRO from `mmp/pbrt-v4-scenes` (binary PLY and pbrt-v4 subset reader, Loop subdivision; assets fetched by `tools/m1/fetch-w-lit-pbrt.sh`, not committed; B-0013); test support: only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) | vx-core, vx-voxel, vx-jobs, vx-json | — | C | M1 | partial |
 | L4 | vxe | Engine runner: headless, VXP, replay; the interactive loop (platform thread, fixed 60 Hz ticks, interpolation, main thread ≤ 4 ms per PF-3) as a library target for game crates (ADR 0024 §4) | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | 3 / 6 | M3 (`--headless`); M3b (interactive loop) | not started |
 | L4 | vxctl | VXP CLI client | vx-json, vx-ctl | — | 5 | M7 | not started |
 | L4 | vx-mcp | Optional MCP shim | vx-json, vx-ctl | — | 5 | M7 | not started |
@@ -888,7 +889,7 @@ B-VEG; the M5 ADR may allocate it from the reserve, and HIGH-120 has none.
 
 | VRAM pool | LOW | MID | HIGH | Evidence |
 |---|---|---|---|---|
-| World geometry and materials | 0.60 | 1.60 | 5.0 GB | vs 0.37 / 1.31 / 4.5 [EST r05] and 0.235 / 0.82 / 2.8 [EST r01]; B-REP-LIT (B-0011, exterior scenes only) gives bytes per surface voxel (T 1.066–1.347 B), not bytes per column of a filled window, and as lower bounds they cannot alone show these pools sufficient (ADR 0028 L55), so it does not reconcile them; ADR 0027 re-derives them from B-0009, with B-0011 as an input (ADR 0028 L52) |
+| World geometry and materials | 0.60 | 1.60 | 5.0 GB | vs 0.37 / 1.31 / 4.5 [EST r05] and 0.235 / 0.82 / 2.8 [EST r01]; B-REP-LIT (B-0011, three exterior scenes; B-0013, an interior and a Bistro region) gives bytes per surface voxel (T 1.066–1.421 B), not bytes per column of a filled window, and as lower bounds they cannot alone show these pools sufficient (ADR 0028 L55), so it does not reconcile them; ADR 0027 re-derives them from B-0009, with B-0011 as an input (ADR 0028 L52) |
 | Lighting | 0.10 | 0.20 | 0.65 GB | [EST r04: 95 / 200 / 640 MB] |
 | Render targets | 0.15 | 0.35 | 0.90 GB | [ALLOC] |
 | Dynamic bodies | 0.15 | 0.30 | 0.80 GB | [ALLOC] |
@@ -980,6 +981,7 @@ in each file.
 | 0024 | Flagship demo: a cozy building-and-destruction sandbox (scope Accepted as an owner instruction; statuses by part in its header) | The demo's scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place`; the verification queue (amends ADR 0012 §2 in part); milestones M3b and M4b, M9 redefined, the M4b+ track and RV-1, track 6; the feature-list traceability (§23.2); milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform and P5–P7 | [0024](adr/0024-flagship-demo-sandbox.md) |
 | 0026 | Lead rulings, round 3: M1 stage C and the M0/M1 errata | L42–L51: ME-3's accounting (FAILs stand; budgets re-derived in ADR 0027, reserved), B-REP-1's LOD 0 window, ADR 0008's M1 evidence, ADR 0005's aids at M1, B-ID-1's CPU half, `BenchResult` scope, M0 gate 3's wording, `vx-fixtures` and `vx-raycast` layering, gate 2's reference (mode V) | [0026](adr/0026-lead-rulings-round-3.md) |
 | 0028 | Lead rulings, round 4: W-LIT and M1 gate 3 | L52–L55: the 1.5× rule against 01 Table A is two-sided (B-0009's verdicts unchanged); gate 3's B-REP-LIT is recorded on three exterior scenes and judged but not met as specified (interior scene and published comparison open); ME-3's per-column rule on filled-world fixtures only; W-LIT bytes per surface voxel are lower bounds | [0028](adr/0028-lead-rulings-round-4.md) |
+| 0030 | Lead rulings, round 6: B-0013 (W-LIT interior and Bistro) | L61–L64: the interior part of M1 gate 3 is met by W-LIT-BATH (licence as the repository states it); W-LIT-BISTRO's region is not a filled-world fixture under L54 (per-column values context); the Bistro is read at 0.625 m per scene unit; c-skep M2's comparison with published numbers stays open | [0030](adr/0030-lead-rulings-round-6.md) |
 
 ---
 

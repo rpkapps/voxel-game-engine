@@ -1,18 +1,22 @@
-Decision log (W-LIT pbrt build stage), written 2026-12-16T14:38:18Z, before any Bistro or bathroom voxelisation ran.
-Inputs looked at: scene bounds, triangle counts, triangle area near the cafe eye (survey scripts), no voxel result.
-1. Units: both scenes in metres (bathroom: floor y -0.011..-0.001, ceiling/walls up to 2.792, bathtub 1.65 m long;
-   Bistro: FBX metadata UnitScaleFactor 100 / OriginalUnitScaleFactor 1 in the top files, camera eyes 2.5/2.5/3.9 m;
-   2,832,120 triangles = ORCA README "Exterior: 2,832,120 total"). Scale factor 40 voxels per scene unit (2.5 cm).
-2. Whole Bistro at 2.5 cm: domain ~6,953 x 2,046 x 7,379 voxels: static build bytes ~26 GB > 4 GiB budget -> refused.
-   Rule: W-LIT-BISTRO = sub-region at 2.5 cm: square of 2,048 x 2,048 voxel columns (51.2 m, 32 x 32 chunks,
-   2 x 2 report 01 Table A footprints of 25.6 m) centred on the bistro_cafe.pbrt camera eye column
-   (LookAt eye x=-11.7, z=6.5; eye column = floor(40*eye - shift) in the full-scene placement; columns
-   eye-1024 .. eye+1023), all heights (y trimmed to the voxel layers that triangles meeting the x-z box can touch).
-   Size: the largest power-of-two chunk count per side whose static build bytes fit half of the 4 GiB budget
-   (64 chunks: ~4x the static bytes of 32 chunks, ~7.6 GB > 4 GiB). No fallback size.
-3. Solidification for the pbrt scenes: outside = empty voxels 6-connected to the domain boundary or to the scene
-   camera eye voxel (bathroom: the room is closed, its air is reached from the camera); everything else enclosed
-   gets one interior material per scene = the fixture material most frequent among shell voxels with a cavity
-   6-neighbour (ties: smallest id).
-4. Area lights / emissive shapes: voxelised like any shape with their NamedMaterial. Alpha textures ignored
-   (whole triangles voxelised); counted and recorded as a deviation.
+Decision log (W-LIT pbrt build stage), written 2026-12-16T14:38:18Z, before any Bistro or bathroom
+voxelisation ran.
+Inputs looked at: scene bounds, triangle counts, triangle area near the cafe eye (survey scripts),
+no voxel result.
+1. Units: both scenes in metres (bathroom: floor y -0.011..-0.001, ceiling/walls up to 2.792,
+   bathtub 1.65 m long; Bistro: FBX metadata UnitScaleFactor 100 / OriginalUnitScaleFactor 1 in the
+   top files, camera eyes 2.5/2.5/3.9 m; 2,832,120 triangles = ORCA README "Exterior: 2,832,120
+   total"). Scale factor 40 voxels per scene unit (2.5 cm).
+2. Whole Bistro at 2.5 cm: domain ~6,953 x 2,046 x 7,379 voxels: static build bytes ~26 GB > 4 GiB
+   budget -> refused. Rule: W-LIT-BISTRO = sub-region at 2.5 cm: square of 2,048 x 2,048 voxel
+   columns (51.2 m, 32 x 32 chunks, 2 x 2 report 01 Table A footprints of 25.6 m) centred on the
+   bistro_cafe.pbrt camera eye column (LookAt eye x=-11.7, z=6.5; eye column = floor(40*eye - shift)
+   in the full-scene placement; columns eye-1024 .. eye+1023), all heights (y trimmed to the voxel
+   layers that triangles meeting the x-z box can touch). Size: the largest power-of-two chunk count
+   per side whose static build bytes fit half of the 4 GiB budget (64 chunks: ~4x the static bytes
+   of 32 chunks, ~7.6 GB > 4 GiB). No fallback size.
+3. Solidification for the pbrt scenes: outside = empty voxels 6-connected to the domain boundary or
+   to the scene camera eye voxel (bathroom: the room is closed, its air is reached from the camera);
+   everything else enclosed gets one interior material per scene = the fixture material most
+   frequent among shell voxels with a cavity 6-neighbour (ties: smallest id).
+4. Area lights / emissive shapes: voxelised like any shape with their NamedMaterial. Alpha textures
+   ignored (whole triangles voxelised); counted and recorded as a deviation.
