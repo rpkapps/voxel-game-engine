@@ -4,7 +4,7 @@
   gate 5) it may be revised in place, and every revision is listed under "Revision history". At
   the freeze it becomes Accepted, and later changes need a superseding ADR (AGENTS.md rule 5).
   §12's window shape is in force now: it corrects ADR 0019 L5 (see "Supersedes / Related").
-- **Date:** 2026-12-15 (revision 3)
+- **Date:** 2026-12-16 (revision 4)
 - **Decides:** the open details of the M1 contract crates `vx-voxel` and `vx-raycast`, and of
   `vx-lod`'s types (§12):
   - the TODOs left by ADRs 0005, 0006, 0007, 0008 and 0010 and by ARCHITECTURE §5.1, §5.2, §6.2
@@ -13,7 +13,10 @@
   - It does **not** decide the `vx-epoch` record and its retention. ADR 0021 does that before
     `vx-epoch` is implemented, and M1 gate 5 waits for both.
   - It leaves open: ARCHITECTURE §5.1's acoustic LOD rule (ADR 0005, ADR 0016), `GpuDelta` (M3,
-    ADR 0011) and §6.2's nav-repair due-tick rule.
+    ADR 0011), `FragmentSelection` (M4, ADR 0015; §7) and c-gpu L3's mask interleaving and
+    hot/cold split (B-FMT-1; §3); §5.2's tier presets (M8 ADR; §12); §6.2's nav-repair due-tick
+    rule and the unmeasured `Fill`, `ExtractFragment` and N3 costs (B-EDIT-2); and §6.3's
+    visibility-buffer bit packing (ADR 0011, M3).
 
 ## Context
 
@@ -48,6 +51,7 @@ Three of the claims it measured matter here:
 Revision 2 resolves all 18 problems. A second independent review of revision 2, in two lenses,
 found 19 further problems (8 medium, 11 low, none high), each with replacement text, and
 confirmed revision 2's traversal rule and AADF upkeep by experiment. Revision 3 resolves them.
+Its verification found 14 more (4 medium, 10 low); revision 4 resolves those.
 
 ## Options considered
 
@@ -134,8 +138,8 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     last index;
   - `palette_len = 0` with a code other than 5;
   - code 5 with a non-zero `palette_len`, or with at most 255 distinct non-zero materials;
-  - a code other than the smallest width that addresses `palette_len` entries (narrower or
-    wider);
+  - in codes 0–4, a code other than the smallest of {0, 1, 2, 4, 8} bits that addresses
+    `palette_len` entries (narrower or wider);
   - a palette that is not strictly ascending, contains 0, or has an entry no index uses;
   - an index past the palette; in code 5, index 0 for an occupied voxel;
   - `full = 0` with `occ` all zero or all ones;
@@ -167,7 +171,8 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
 - **Chunk blob** (serialised node, the GPU and disk form; little-endian; 16-byte granules):
   1. Header, 16 bytes:
      - u32 `word0`: bits 0–3 `lod`, bits 4–31 reserved 0;
-     - u32 `brick_ref_base`: 0 in a standalone blob; in a pool, the blob's granule offset;
+     - u32 `brick_ref_base`: 0 in a serialised blob (standalone or on disk); in a pool, the
+       blob's granule offset;
      - u32 `edit_version`;
      - u32 reserved 0.
   2. `nonempty_brick_mask: [u64; 8]`, then `full_brick_mask: [u64; 8]`.
@@ -182,9 +187,10 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     pool, payloads written by per-brick copy-on-write (ADR 0006 §2) may lie outside the blob until
     repack; `brick_ref` is then the payload's absolute granule offset. Readers, including the
     `vx-raycast` view trait, resolve payloads through `brick_ref`, never by slicing the blob.
-  - `edit_version` is 0 in a node written by the world builder and increments once per apply
-    whose net diff touches the chunk, wrapping. A node created by an apply (from Empty or
-    Uniform) has `edit_version` 1 after that apply. (ChunkKey, `edit_version`) is not unique
+  - `edit_version` is 0 in a node written by the world builder. A chunk that is a Node at the
+    start and at the end of an apply whose net diff touches it gets +1, wrapping, even if it was
+    emptied and refilled within the apply. A Node that an apply creates (from Empty or Uniform)
+    has `edit_version` 1. (ChunkKey, `edit_version`) is not unique
     across a Node → Empty → Node sequence, and consumers must not assume it is. It is not part of
     `content_hash`.
   - A blob decoder also rejects:
@@ -195,25 +201,33 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     - payload offsets that are not the contiguous, N2-ordered, 16-byte-aligned sequence above
       (serialised blobs);
     - non-zero header reserved bits or padding;
-    - a `brick_id` equal to `u32::MAX`, or repeated.
+    - a `brick_id` equal to `u32::MAX`, or repeated;
+    - a `nonempty_brick_mask` that is all zero (such a chunk is Empty);
+    - in a serialised blob, a non-zero `brick_ref_base`, or any byte after the end of the last
+      payload's granule (or of the `brick_id` array's padding when there is no payload).
   - ADR 0005's `uniform_mat` field in the node is dropped: uniform chunks are entries.
 - **Representation rules.** Representation is canonical *at build*; after edits it depends on
   history. `content_hash` (§8) is defined so that the two representations hash alike.
   - The world builder, which builds from content (generation, fixtures), makes an all-empty
     chunk Empty, a chunk that is all non-empty in one material Uniform, and anything else a Node.
-  - Edits convert Uniform to Node when anything in the chunk changes. Bricks keep ids B + i.
-  - A Node whose last non-empty brick empties becomes Empty, in the same apply.
-  - Edits never turn a Node into Uniform, and **edits never create a Uniform entry**. A chunk that
-    is Empty at the start of an apply and non-empty at its end becomes a Node whatever its
-    content, and its bricks get single ids from the commit pass (§6). Only the world builder
-    writes Uniform entries.
+  - **Representation changes are decided once per apply**, after all its ops, from its net diff
+    (§8's changed voxels) and the end content. A chunk that contains no changed voxel keeps its
+    kind, entry and `edit_version`, even if ops changed and restored it within the apply; an
+    implementation that edited a scratch Node for it discards that Node. Otherwise:
+    - a Uniform chunk becomes a Node, and its bricks keep ids B + i;
+    - a Node (including one just converted from Uniform) with no non-empty brick at the end
+      becomes Empty;
+    - an Empty chunk becomes a Node whatever its content, and its bricks get single ids from the
+      commit pass (§6).
+  - Edits never turn a Node into Uniform, and **edits never create a Uniform entry**. Only the
+    world builder writes Uniform entries.
 - **World extent (M1).**
   - The M1 `VoxelWorld` lives in `vx-voxel`. It covers a fixed, chunk-aligned LOD-0 extent given at
     creation, with a dense table of chunk entries.
   - The extent is at most 2¹⁵ voxels (512 chunks) per axis; creation rejects anything larger.
     §11's exactness precondition depends on this limit.
   - **In M1, `VoxelWorld` stores LOD 0 only.** Every key it creates, reports, gives an id to or
-    hashes has `lod = 0`, and `brick(key)` with `lod > 0` is rejected. §9 is a pure function over
+    hashes has `lod = 0`, and `brick(key)` with `lod > 0` panics (§10). §9 is a pure function over
     8 children. Storing LOD > 0 bricks, their ids and their updates (ADR 0010 §3 derived work)
     comes with `vx-world` (M2), by revising or superseding this ADR.
   - Voxels outside the extent read as empty, edits do not change them, and rays do not test them
@@ -288,7 +302,8 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     - else: `|u|²·|w|² − (u·w)² ≤ r²·|w|²`;
   - all of it computed in i128.
 - **Membership is evaluated only for voxels inside the op's clipped AABB.** Every voxel outside
-  it is outside the shape (the AABB formulas below guarantee this), and a reference
+  the unclipped AABB is outside the shape (the AABB formulas below guarantee this), and voxels
+  outside the extent are never changed (§4), so no other voxel can change. A reference
   implementation evaluates the same voxels.
 - **Validation**, done in i128 when an op is created:
   - `0 ≤ r ≤ 2²⁸` (2²⁰ voxels in Q8);
@@ -348,15 +363,20 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
   - `allocated`: (key, id) for every brick empty at the start and non-empty at the end. These are
     also in `changed`, with the generation set by the allocation;
   - `exposure_changed`: (key, id);
-  - `changed_entries`: every `ChunkKey` whose 8-byte entry differs between the start and the end
-    of the apply (kind changes and AADF nibbles rewritten by §5).
+  - `changed_entries`: every `ChunkKey` whose **logical** entry differs between the start and the
+    end of the apply: its kind changed, or it is Empty at both ends with different AADF nibbles
+    (§5). A Uniform entry never changes in place. The node reference of a Node is store-internal
+    and is not compared: a chunk that is a Node at both ends is never listed (its bricks are in
+    `changed`, `retired` and `allocated`).
   - Its parts are reachable only through an accessor documented "for `vx-epoch` only". Rust
     visibility cannot restrict a `pub fn` to one crate, and a crate-graph test cannot see calls,
-    so a **source-scan test** enforces it: it fails if any file under `crates/vx-sim`,
-    `vx-world`, `vx-struct`, `vx-rigid`, `vx-fields` or `vx-nav` names the accessor. The test
+    so a **source-scan test** enforces it with an allow-list: it fails if any `.rs` file under
+    `crates/` outside `crates/vx-voxel` and `crates/vx-epoch` names the accessor (the scanning
+    test excludes its own file), so new crates are covered without editing the test. The test
     lives in `vx-voxel` until `vx-test` exists (M2).
 - **`BrickView`** (§10) exposes no id, generation, offset or allocation data.
-- **`content_hash()`** is the XXH64 `StableHasher` of `vx_core` over a logical stream. Different
+- **`content_hash()`** is the XXH64 `StableHasher` of `vx_core`, seed 0 (`StableHasher::new()`),
+  over a logical stream. Different
   edit histories that reach the same content hash alike; a test checks this.
   - The stream visits every chunk that is not all-empty, in Morton order.
   - For each chunk it writes `lod` as one byte, then `x`, `y`, `z` as i32 LE (13 bytes), then
@@ -385,11 +405,13 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
 
 - `VoxelQuery` provides:
   - `material(p)`;
-  - `brick(key) -> BrickView` (Empty, Uniform or Mixed: occupancy and material access only);
+  - `brick(key) -> BrickView` (Empty, Uniform or Mixed: occupancy and material access only); in
+    M1 it panics, in every build profile, on a key with `lod > 0` (§4);
   - `overlap(aabb: IAabb { min: IVec3, max: IVec3 }, filter) -> OverlapSummary { counts:
     Vec<(MaterialId, u64)> }`: `min` inclusive and `max` exclusive, as `Box`; per-material counts
     of non-empty voxels in the box whose material passes `filter`, sorted by material, zero
-    entries omitted. Voxels outside the extent are empty.
+    entries omitted. Voxels outside the extent are empty. An `IAabb` with `min[a] ≥ max[a]` on
+    some axis is empty and gives empty `counts`; `overlap` never fails.
 - Ray casting is provided by `vx-raycast` (§11). It is not a `VoxelQuery` method (this amends
   ARCHITECTURE §5.1).
 
@@ -406,12 +428,16 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
 - `t` is the ray parameter: point = origin + t·dir, in voxels. With a unit `dir`, t is a
   distance in voxels.
 - A query is `cast(ray, t_max)`, where `t_max` is a non-negative f32 and may be +∞.
-- `cell` lies within 2²³ voxels of the extent on every axis. M1 extents are at most 2¹⁵ voxels
+- `cell[a]` lies in [lo[a] − 2²³, hi[a] + 2²³] on every axis, with [lo, hi] the extent's
+  inclusive voxel range. M1 extents are at most 2¹⁵ voxels
   per axis (§4), so every `n − cell` a query evaluates (with the clamp in Skips step 4) is at
   most 2²³ + 2¹⁵ + 1 < 2²⁴ in magnitude and converts to f32 exactly.
-- `cast` validates every field and returns an error, never a traced result, when `frac` is
-  outside [0, 1) or not finite, `dir` is not finite or has |d| > 1, `t_max` is NaN or negative,
-  or `cell` is more than 2²³ from the extent. `frac = 1.0` is not normalised.
+- `cast` validates the fields as given, by value (−0.0 counts as 0), before any flush. It
+  returns an error, never a traced result, when some `frac` component is not finite, < 0 (a
+  negative subnormal included) or ≥ 1; some `dir` component is not finite or has |d| > 1;
+  `t_max` is NaN or < 0 (−0.0 is accepted as 0); or some `cell[a]` lies outside
+  [lo[a] − 2²³, hi[a] + 2²³]. `frac = 1.0` is not normalised. Only after validation are
+  subnormal `frac` and `dir` components flushed to +0.0.
 
 **Arithmetic** (f32, normative, no `mul_add`, no other operation order):
 
@@ -487,12 +513,15 @@ every non-empty voxel stops them.
   - `g[a] = guard(dir[a])` widened to f64; step, start voxel, extent and Miss rules as in mode V;
   - crossings `((n − cell[a]) as f64 − frac[a] as f64) / g[a]`;
   - a decision is an oracle tie when the two smallest candidate crossings differ by at most
-    ε = 2⁻²⁰·max(|t|, 1). A ray is tied if any decision before its hit is tied.
-  - Mode V may differ from the oracle in voxel or face only on tied rays.
+    ε = 2⁻²⁰·max(|t|, 1), t the smaller of the two. Each `t_entry ≤ t_max` test with a finite
+    `t_max > 0` is also a decision, an oracle tie when |t_entry − t_max| ≤ 2⁻²⁰·max(|t_entry|, 1).
+    A ray is tied if any decision the oracle makes before it stops (hit or Miss) is tied.
+  - Mode V may differ from the oracle in voxel, face, or hit versus Miss only on tied rays.
   - The guard is part of the reference geometry: an axis with |d| < 1e-8 crosses a boundary
     every 1e8 units of t, so an axis-aligned ray whose `frac` lies within t·1e-8 of a boundary
-    crosses it in every mode and in the oracle. An unguarded oracle mismatched 35,368 of 200,000
-    such rays away from ties [review, revision 2].
+    crosses it in every mode and in the oracle. An unguarded oracle mismatched 35,378 of 200,000
+    such rays away from ties under this ε (35,368 under the review's 10⁻⁵ threshold) [reviews of
+    revisions 2 and 3].
 - **Scope:** a single LOD over the M1 extent. Clipmap-ring traversal (ADR 0007 §1) comes with M2
   and M3.
 
@@ -519,8 +548,12 @@ every non-empty voxel stops them.
   - `c_k` follows the presentation view position (the camera). It moves to the view's LOD-k
     chunk when the Chebyshev distance between them exceeds h. Every point within `d_{k+1}` of
     the view then lies in ring k. Centres update coarse to fine within one update.
-  - Rings nest (ring k + 1's region covers ring k's) iff `R ≥ 3h + 1`; `LodPolicy` validation
-    checks it. No chunk is requested before its parent.
+  - Rings nest (ring k + 1's region covers ring k's) **iff `R ≥ 2h`**. Between two moves of
+    c_{k+1}, c_k moves only to view chunks whose parent lies within h of c_{k+1}, so
+    c_k − 2c_{k+1} stays in [−2h, 2h + 1] on each axis, and both ends are reachable; nesting needs
+    −R ≤ c_k − 2c_{k+1} ≤ R + 1. With R as above, the condition is
+    h ≤ ceil(d_{k+1} / (1.6 m · 2ᵏ)) + 1, and `LodPolicy` validation checks it. No chunk is
+    requested before its parent.
   - Toroidal slot = `rem_euclid(chunk, 2R + 1)` per axis.
   - Entering and leaving sets are computed as O(Δ) slabs, and a test checks them against a naive
     set difference.
@@ -533,9 +566,13 @@ every non-empty voxel stops them.
     |Δz| ≤ hw; Circle iff Δx² + Δz² ≤ hw² (in i128).
   - The default profile uses **Square, half-width 1,920 voxels** around each focus point, so the
     side is 2 · 1,920 + 1 = 3,841 voxels = 96.025 m. 05 §4.6 uses 96 m as the side of a square:
-    96² m² × 1,600 columns/m² × 9.5–16.9 B/column gives its 140–250 MB.
-  - A chunk belongs to the union of windows iff its voxel AABB intersects some focus point's
-    window, tested exactly by clamping f into the AABB. The union is listed once per chunk,
+    96² m² × 1,600 columns/m² × 9.5–16.9 B/column gives its 140–250 MB. Where ADR 0007 §4,
+    ADR 0019, ADR 0022 L31, ARCHITECTURE and ACCEPTANCE say "a square of side 96 m (±48 m)",
+    they mean this window.
+  - A LOD-0 chunk c belongs to the union of windows iff one of its voxels lies in some focus
+    point's window. The exact test clamps f.x into [64·c.x, 64·c.x + 63] and f.z into
+    [64·c.z, 64·c.z + 63] (inclusive bounds, not a half-open `IAabb` max), then applies the
+    membership rule above to that column; y does not matter. The union is listed once per chunk,
     sorted by `ChunkKey` in Morton order (§1).
 
 ## Consequences
@@ -590,7 +627,18 @@ every non-empty voxel stops them.
     test on random payloads;
   - canonical bytes;
   - blob round trip;
-  - the `content_hash` golden digest of a fixed two-chunk world;
+  - the `content_hash` golden test: for a fixed two-chunk world (a Uniform chunk, and a Node with
+    a uniform and a mixed brick), the logical stream is compared against bytes written by hand
+    from §8, then its seed-0 XXH64 digest against the pinned value;
+  - `EditOp` validation at and one past each §7 limit (r, capsule |b_i − a_i|, box size, the AABB
+    in i32), with membership evaluated at the limits;
+  - representation transitions and `edit_version` (§4): Uniform → Node, Uniform → Empty,
+    Node → Empty, Empty → Node, a Node emptied and refilled in one apply, and a net-zero apply on
+    a Uniform chunk, against the dense reference's kinds and `changed_entries`;
+  - `VoxelWorld` creation rejecting an extent over 2¹⁵ voxels on an axis, and `brick(key)`
+    panicking with `lod > 0`;
+  - `overlap` against brute-force counts over random boxes and filters, including empty boxes
+    and boxes partly or wholly outside the extent;
   - the §9 LOD rule, exhaustively;
   - the `PresentationDelta` source-scan test (§8);
   - the AADF golden test against a port of `aadf_build`;
@@ -606,7 +654,8 @@ every non-empty voxel stops them.
     extent (up to 2²³ away), and `t_max` of 0, finite and +∞;
   - rejection of every invalid `cast` input listed in §11;
   - mode V against the guarded f64 oracle, with mismatches only on tied rays.
-- **`vx-lod`:** hand-off values; ring extents, the `R ≥ 3h + 1` nesting check and coverage of
+- **`vx-lod`:** hand-off values; ring extents, the `R ≥ 2h` nesting check (a walk over view paths
+  nests at R = 2h and fails at R = 2h − 1) and coverage of
   every point within `d_{k+1}` of the view; rejection of `Annular`; toroidal addressing; O(Δ)
   deltas against a naive difference; hysteresis; window membership (inclusive bounds, column
   window, chunk intersection) against brute force; i128 focus distances at extreme
@@ -626,7 +675,7 @@ in force now:
 | ADR 0006 §3 | generations move from `EditReport` to `PresentationDelta` |
 | ADR 0008 | the chunk-entry encoding and AADF definition are fixed; M1 adds mode V and the skip rule |
 | ADR 0010 §1 | M1's op set has no fragment variants; BCG nodes are derived in `vx-struct`; counts are net |
-| ADR 0007 §4, ADR 0019 L5 | the default window is a square of side 96 m (±48 m), not a 96 m radius; in force now |
+| ADR 0007 §4, ADR 0019 L5 | the default window is a square of half-width 1,920 voxels (±48 m, inclusive; side 3,841 voxels ≈ 96 m, 05 §4.6's 96 m square), not a 96 m radius; in force now |
 | ARCHITECTURE §5.1 | `raycast` leaves `VoxelQuery`; the M1 `VoxelWorld` lives in `vx-voxel` |
 | ADR 0007 §1 | `Annular` is rejected until an ADR defines it; ring extents, centre rule and nesting condition are fixed |
 | SYN §6 M1 gates 2 and 4, ADR 0008 Verification | M1 uses W-RUB-M1 (no DS4 debris) for W-RUB; B-AADF-1's B-ISA instructions per step move to M3 with B-FMT-1 |
@@ -669,3 +718,17 @@ Related: 0002, 0003, 0019 (L14, L15), 0021 (to come).
   - §12: `Annular` rejected in M1; ring extents, centre and nesting; column-window membership;
     i128 focus distances;
   - the "Decides" line, the amendments table and the Verification list.
+- **Revision 4 (2026-12-16).** Resolves the 14 findings of the verification of revision 3 (two
+  lenses; 4 medium, 10 low). It confirmed by experiment the §3 rejection list against "accepts
+  iff canonical" (202,615 fuzzed inputs), the §7 i128 bounds, the pinned hash stream, the count
+  clamp and the 2²³ + 2¹⁵ + 1 bound, the guarded oracle at t_max = +∞, and the §12 ring and window
+  rules:
+  - §4 and §8: representation changes and `edit_version` are decided once per apply from the net
+    diff; `changed_entries` compares logical entries and never lists a Node-to-Node chunk;
+  - §11: the `t_entry ≤ t_max` test counts as an oracle decision, and Miss rays are covered;
+    `cast` validates by value before flushing, and the cell bound is pinned;
+  - §12: rings nest iff R ≥ 2h (revision 3's 3h + 1 was sufficient, not necessary); the window's
+    chunk test uses inclusive bounds; the 96 m wording is tied to the 3,841-voxel window;
+  - §3 width rule limited to codes 0–4; three more blob rejections; §7's AABB sentence; an
+    allow-list source scan; hash seed 0 and a hand-written golden stream; `overlap` with empty
+    boxes and `brick` with `lod > 0`; the "leaves open" list; new Verification items.
