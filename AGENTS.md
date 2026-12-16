@@ -56,8 +56,42 @@ walls, paths and towers; the engine procedurally adds bricks, doors, roofs and s
 states), in our own visual identity. Everything built is fully destructible with physics-driven
 collapse and persistent rubble. The world is explorable in third person with an animated character,
 plus a top-down builder view, a free camera and first-person; the player can walk through what they
-build and explore a city at human scale (doors, paths and streets sized for the character). A playable building prototype milestone
-comes as early as practical, after the GPU renderer. Details: ADR 0024 (in preparation).
+build and explore a city at human scale (doors, paths and streets sized for the character). A
+playable building prototype milestone comes as early as practical, after the GPU renderer.
+Details: ADR 0024 (in preparation).
+
+**Flagship demo and art direction feature list (standing instruction from the project owner,
+2026-12-16; all items go into ADR 0024 and ADR 0023, phased into the milestone plan).** The builder
+should feel like Tiny Glade (study its public videos for principles, not assets).
+1. Lighting and atmosphere: golden-hour sun with soft bounce light; light shafts with dust motes;
+   cloud shadows; a time-of-day control.
+2. Vistas: aerial perspective and haze; castle silhouettes on cliffs; long view distance with no
+   visible LOD pop-in.
+3. Materials: per-voxel colour variation; soft worn edges; moss and wetness; soot after fire; rubble
+   that greens over time.
+4. Living world: wind in grass and trees; smoke, water, birds, pollen.
+5. Art direction as data: per-region palettes and grading; tilt-shift only in the overhead builder
+   view.
+6. Placement animations: walls rise brick by brick along the stroke; roofs cascade; trees grow with
+   elastic overshoot; fences pop up post by post.
+7. Removal: voxel disintegration into material-specific debris (dust, leaves, splinters); undo plays
+   it in reverse.
+8. Input: instant ghost preview; soft snapping and smart corners; gestures instead of menus;
+   unlimited undo; no failure states.
+9. Procedural detail: doors where paths meet walls; stairs on slopes; ivy; lanterns; paths that wear
+   in where the character walks.
+10. Restrained "juice": subtle camera nudges, small particle puffs and synced sound.
+11. Signature camera swoop from the builder view into third person.
+12. Grounded character: foot planting on rubble and slopes, leaning, hands brushing walls.
+13. Destruction toys: hammer, catapult, explosive barrels; collapse driven by structural integrity.
+14. Slow-motion replay of any collapse from any angle, using deterministic replay.
+15. Photo mode with the optional path tracer.
+16. Weather as a toy: rain that wets surfaces, fire that spreads.
+17. Steady frame pacing during big collapses.
+18. Physically synthesised sound: stone grinding, timber creaking, rubble settling.
+19. Near-instant start, with no loading screen.
+20. Hero moments: 5–10 scripted camera paths with automated screenshots and objective checks (frame
+    times, pop-in, flicker, clipping), plus the owner's review on the RTX 4080 as the final judge.
 
 **Engineering** — Rust first; deterministic, reproducible simulation; minimal third-party
 dependencies; memory safety; fast compilation and iteration; major subsystems built from scratch.
