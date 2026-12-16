@@ -22,8 +22,9 @@
 #
 # Exit status: 0 success; 1 a check failed; 2 usage error, wrong directory, uncommitted changes or
 # an existing output file; 3 the VM is not idle (wall: refused before anything is measured);
-# 4 the 1-minute load exceeded the limit during the wall run (the records are discarded and the
-# results file is not written).
+# 4 the 1-minute load exceeded the limit during the wall run (the session is discarded: the
+# results file is moved out of docs/benchmarks/results). After any failure or interruption of a
+# recorded run, its partial output files are moved to a scratch directory in the same way.
 #
 # Recorded runs build the binary from HEAD and require every record to carry that commit and
 # `dirty: false`. vx-bench stamps the git state of the working tree at run time, not the commit the
@@ -376,6 +377,12 @@ def factor_of(vm_recs, pc_recs, strict, passes=None, invocations=None):
     need(len(vm_cpus) == 1, f"the VM records come from more than one host CPU: {sorted(vm_cpus)}")
     commits = None
     if strict:
+        # The VM half is a Linux run: its host CPU and its load readings must be known (a missing
+        # reading is accepted only on the PC side, where vx-bench cannot read them on Windows).
+        need(all(c[1] not in (None, "unknown") for c in vm_cpus),
+             f"the VM records do not name their host CPU: {sorted(map(str, vm_cpus))}")
+        need(all(r["env"].get("load_start") is not None for r in vm_recs),
+             "a VM record has no load reading; the load rule (ADR 0004 §5) cannot be applied")
         commits = [strict_session(vm_recs, vm, "VM", passes, invocations),
                    strict_session(pc_recs, pc, "PC", passes, invocations)]
         tcs = {tuple((r.get("toolchain") or {}).get(f) for f in ("rustc", "profile", "opt_level"))
