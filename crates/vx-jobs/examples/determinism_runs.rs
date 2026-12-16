@@ -23,7 +23,8 @@
 //! digests (8 bytes little-endian each, in configuration order); `expected` is the same hash of
 //! 60 copies of the inline `reference` digest. Output: one JSON line. The `run`, `sched` and
 //! `diag` fields differ between runs by design (`diag` holds `JobStats` counters, which depend on
-//! thread timing); every other field must be identical in every run.
+//! thread timing, including `worker_chunks`, the chunks run by worker threads per configuration);
+//! every other field must be identical in every run.
 //!
 //! # Workload
 //!
@@ -47,7 +48,9 @@
 //! `--control` appends a deliberately unordered computation (the negative control): partial `f32`
 //! sums of 4096-value chunks are added to one shared `AtomicU32` (`f32` bits, compare-and-swap)
 //! in completion order. This breaks the determinism contract on purpose (the closure is not a
-//! pure function of its arguments), so the driver must observe more than one digest.
+//! pure function of its arguments). The driver repeats `--run 0 --control` with identical
+//! arguments, so the fuzz seeds are the same in every control process and only thread timing can
+//! differ; it must observe more than one digest.
 //!
 //! # Other modes
 //!
@@ -630,9 +633,20 @@ fn spin_for_run(run: u64) -> (Spin, &'static str) {
     }
 }
 
-/// Timing-dependent diagnostics summed over the configurations with workers (never compared).
+/// Timing-dependent diagnostics (never compared): sums over the configurations with workers, and
+/// the chunks run by worker threads per configuration.
+///
+/// `JobSystem::stats` is read when the workload returns, before the `JobSystem` is dropped. A
+/// worker adds its chunk count to the statistics only after it marked those chunks finished (which
+/// lets the call return), so a count that a worker has not added yet when `stats` is read (most
+/// likely from the workload's last parallel calls) is missing: `chunks_by_workers` and
+/// `worker_chunks` are lower bounds. `parallel_calls`, `inline_calls` and `chunks_by_callers` are
+/// counted by the calling thread before its call returns and are exact.
 #[derive(Default)]
 struct Diag {
+    /// Chunks of published calls run by worker threads, per configuration in `config_digests`
+    /// order (0 for the `workers = 0` configurations).
+    worker_chunks: Vec<u64>,
     parallel_configs: u64,
     parallel_configs_with_worker_chunks: u64,
     parallel_calls: u64,
@@ -644,6 +658,7 @@ struct Diag {
 
 impl Diag {
     fn add(&mut self, cfg: &Config, st: &JobStats) {
+        self.worker_chunks.push(st.chunks_by_workers);
         if cfg.workers == 0 {
             return;
         }
@@ -657,16 +672,19 @@ impl Diag {
     }
 
     fn json(&self) -> String {
+        let worker_chunks: Vec<String> = self.worker_chunks.iter().map(u64::to_string).collect();
         format!(
             "{{\"parallel_configs\":{},\"parallel_configs_with_worker_chunks\":{},\"parallel_calls\":{},\
-             \"inline_calls\":{},\"chunks_by_callers\":{},\"chunks_by_workers\":{},\"worker_parks\":{}}}",
+             \"inline_calls\":{},\"chunks_by_callers\":{},\"chunks_by_workers\":{},\"worker_parks\":{},\
+             \"worker_chunks\":[{}]}}",
             self.parallel_configs,
             self.parallel_configs_with_worker_chunks,
             self.parallel_calls,
             self.inline_calls,
             self.chunks_by_callers,
             self.chunks_by_workers,
-            self.worker_parks
+            self.worker_parks,
+            worker_chunks.join(",")
         )
     }
 }
