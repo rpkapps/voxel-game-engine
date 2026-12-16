@@ -109,6 +109,15 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
 - `.cargo/config.toml` builds the `x86_64-unknown-linux-gnu` target with
   `-C target-cpu=x86-64-v3`, the benchmark and CI baseline (ADR 0019 L20).
 - Network is restricted to package registries, GitHub and a few research hosts.
+- **The owner's test machine** (the only real hardware available; reported 2026-12-16): Windows 11;
+  NVIDIA GeForce RTX 4080 16 GB; Intel UHD Graphics (the i7-13700K's integrated GPU, 128 MB
+  dedicated plus shared memory); Intel Core i7-13700K (8 performance + 8 efficiency cores, 24
+  threads, AVX2 but no AVX-512). RAM not reported. It is not one of ACCEPTANCE §1.2's tier
+  reference machines: the RTX 4080 sits between the MID and HIGH reference cards, and the
+  integrated GPU is a "recent iGPU" in LOW's hardware list. Runs on it are owner runs: agents
+  prepare builds, scripts and checklists, and the owner runs them and reports results. Windows
+  builds use the same x86-64-v3 baseline (`.cargo/config.toml`); the workspace is checked with
+  `cargo check --workspace --all-targets --target x86_64-pc-windows-gnu`.
 
 ## 4. Repository layout (kept current — update when you add crates)
 

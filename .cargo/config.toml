@@ -5,3 +5,11 @@
 [target.x86_64-unknown-linux-gnu]
 linker = "clang"
 rustflags = ["-C", "link-arg=-fuse-ld=lld", "-C", "target-cpu=x86-64-v3"]
+
+# Windows builds (the owner's test machine, AGENTS.md §3) use the same x86-64-v3 baseline, so the
+# owner's binaries and the Linux CI build compile the same instruction-set level.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-cpu=x86-64-v3"]
+
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "target-cpu=x86-64-v3"]
