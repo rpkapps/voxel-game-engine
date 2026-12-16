@@ -1,0 +1,5 @@
+clip 1: max |consecutive shift| x=0.007 y=0.009 px; max |shift vs f0| x=0.039 y=0.033 px; frac |Y-Y0|<=3 at mid=0.567 last=0.481
+clip 2: max |consecutive shift| x=0.017 y=0.010 px; max |shift vs f0| x=0.104 y=0.025 px; frac |Y-Y0|<=3 at mid=0.611 last=0.595
+clip 3: max |consecutive shift| x=0.005 y=0.040 px; max |shift vs f0| x=0.018 y=0.017 px; frac |Y-Y0|<=3 at mid=0.565 last=0.506
+clip 4: max |consecutive shift| x=0.019 y=0.014 px; max |shift vs f0| x=0.034 y=0.017 px; frac |Y-Y0|<=3 at mid=0.640 last=0.601
+clip 5: max |consecutive shift| x=0.008 y=0.004 px; max |shift vs f0| x=0.006 y=0.008 px; frac |Y-Y0|<=3 at mid=0.557 last=0.521

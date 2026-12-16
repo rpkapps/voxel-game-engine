@@ -1,0 +1,5 @@
+# Research scripts and raw outputs are kept byte for byte (README.md, "Status"), so whitespace
+# checks (git diff --check) do not apply to the directories added with ADRs 0023 and 0024.
+art-video/** -whitespace
+art-stats/** -whitespace
+proto-sandbox/** -whitespace

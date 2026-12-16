@@ -8,7 +8,10 @@ in `docs/research/critiques/`, plus one new measurement made for this synthesis 
 listed in `docs/adr/README.md`, "Known corrections to SYNTHESIS". The lead's rulings on the open items
 it left (for example capacity, audio budgets, fire rate, LOW speed cap) are in
 `docs/adr/0019-lead-rulings-on-open-items.md` (L1–L30) and `docs/adr/0022-lead-rulings-round-2.md`
-(L31–L41). Where they differ from this file, the ADRs govern.
+(L31–L41). The §6 roadmap is amended by `docs/adr/0024-flagship-demo-sandbox.md`: milestones M3b
+and M4b are inserted, M9 is redefined as the flagship demo, and ADR 0024 §22 is the plan in force
+(listed in `docs/adr/README.md`, "Amendments to the SYN §6 roadmap"). Where they differ from this
+file, the ADRs govern.
 
 ## How to read the evidence tags
 

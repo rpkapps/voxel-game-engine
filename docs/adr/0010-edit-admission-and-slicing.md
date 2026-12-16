@@ -1,6 +1,9 @@
 # ADR 0010: Edit admission and slicing
 
-- **Status:** Accepted
+- **Status:** Accepted. §2's slice order and §3's budget order are amended in part by ADR 0024 §8
+  for `EditOp::Place` (slices apply in the order the op lists them and are never split;
+  destruction edits take the edit budget first and apply first in every chunk; K also counts
+  waits), Proposed until B-BUILD-4 (M4b).
 - **Date:** 2026-12-15
 - **Decides:** D13; the far-edit and PENDING rules; the fixed-latency due-tick rule for edits.
 - **Contract crate:** `vx-voxel` (`EditOp`, `EditReport`); implementation in `vx-world`.

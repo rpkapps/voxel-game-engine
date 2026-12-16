@@ -9,9 +9,9 @@
     },
     {
       "id": "M1",
-      "name": "Voxel contract + CPU twin",
+      "name": "Voxel contract and CPU twin",
       "state": "in_progress",
-      "note": "stage A done: vx-voxel and vx-lod reviewed and merged, gate 1 (0 mismatches over 10^6 ops) passes on the merged tree; stage B done: vx-raycast and vx-fixtures reviewed and merged; stage C (gate 2 on fixtures, B-AADF-1, B-REP-1, B-FMT-1, B-ID-1) running; ADR 0021 (epochs) verified and in force; vx-epoch being implemented"
+      "note": "stage A done: vx-voxel and vx-lod reviewed and merged, gate 1 (0 mismatches over 10^6 ops) passes on the merged tree; stage B done: vx-raycast and vx-fixtures reviewed and merged; stage C (gate 2 on fixtures, B-AADF-1, B-REP-1, B-FMT-1, B-ID-1) running; ADR 0021 (epochs) verified and in force; vx-epoch being implemented; vx-material gets phys_class and the reserved Masonry pattern value before the freeze (freeze items F1, F3; ADR 0024 §22)"
     },
     {
       "id": "M2",
@@ -23,19 +23,31 @@
       "id": "M3",
       "name": "GPU path on lavapipe",
       "state": "not_started",
-      "note": ""
+      "note": "adds ADR 0023's sculpture view, art_stats with oracle tests, B-LOD-MAT and the LOD transition event log"
+    },
+    {
+      "id": "M3b",
+      "name": "Playable building prototype",
+      "state": "not_started",
+      "note": "ADR 0024 §19; after M3 (gates 1, 3-6, B-ATOM-1); vx-platform can start now; owner playtest gate SB-16 (a silent feel review unless M6 A1 has delivered); feature core 6a, 6b, 7b, 8a-8c, 8e, 8f, 9a, 9b"
     },
     {
       "id": "M4",
       "name": "Destruction and physics",
       "state": "not_started",
-      "note": ""
+      "note": "adds ADR 0023's age and soot planes with the age sweep (ME-6) and fire smoke in the froxels"
+    },
+    {
+      "id": "M4b",
+      "name": "Explorable destructible sandbox",
+      "state": "not_started",
+      "note": "ADR 0024 §20; after M3b and M4; owner playtest gate SB-17 with HM-7 on HP-4; then the non-gating M4b+ feature track and the owner review point RV-1 (ADR 0024 §18)"
     },
     {
       "id": "M5",
       "name": "Lighting and atmosphere",
       "state": "not_started",
-      "note": ""
+      "note": "adds ADR 0023's look transform with region LUT blending, depth of field (tilt-shift in the builder view only), dithering, time of day, shafts, motes, cloud shadows, SC-ART captures (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16) and B-VEG; first full owner look review (AD-8) at exit; P5 TAAU and P7 post; gates (5)-(10) (ADR 0024 §22)"
     },
     {
       "id": "M6",
@@ -53,23 +65,23 @@
       "id": "M8",
       "name": "Real-GPU campaign",
       "state": "blocked",
-      "note": "needs real hardware (owner)"
+      "note": "needs one PC per tier (owner); the owner's machine is not a tier reference"
     },
     {
       "id": "M9",
-      "name": "Flagship demo: building-and-destruction sandbox",
+      "name": "Flagship demo: cozy building-and-destruction sandbox",
       "state": "not_started",
-      "note": "scope set by the owner 2026-12-16; ADR 0024 in preparation"
+      "note": "ADR 0024 §21; needs M4b, M5, M6, M7, M8; gate 6 collects the M4b+ track and the hero suite; final owner look review (ADR 0023, AD-8)"
     }
   ],
   "docs": [
     {
       "label": "Research reports",
-      "value": "10 + 5 critiques + synthesis"
+      "value": "12 + 5 critiques + synthesis"
     },
     {
       "label": "ADRs",
-      "value": "0001-0019 and 0022 verified; 0020 rev 5 and 0021 rev 6 (verified) in force for M1; 0023, 0024 in revision 3"
+      "value": "0001-0019 and 0022 verified; 0020 rev 5 and 0021 rev 6 (verified) in force for M1; 0023 and 0024 rev 3 (owner scope accepted; engineering decisions Proposed, awaiting verification)"
     },
     {
       "label": "Acceptance criteria",

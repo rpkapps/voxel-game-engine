@@ -1,0 +1,246 @@
+docs/ACCEPTANCE.md	46	milestone	M8	07 §2.1) | Reference card for M8 runs (SYN §3.3
+docs/ACCEPTANCE.md	54	milestone	M8	dopt the split.   Deferred to M8 by ADR 0019 L2
+docs/ACCEPTANCE.md	93	milestone	M8	* | Real GPU or PC (milestone M8) | | Where **h
+docs/ACCEPTANCE.md	109	milestone	M8	gate; the hardware half is in M8. - **Units (AD
+docs/ACCEPTANCE.md	225	milestone	M8	120 Hz | c | g | N | PF-1..5 (M8): PresentMon +
+docs/ACCEPTANCE.md	226	milestone	M8	≤ 1 ms | c | g | N | PF-1..5 (M8) | not yet mea
+docs/ACCEPTANCE.md	227	milestone	M8	) | Ir budget in CI; PF-1..5 (M8) | not yet mea
+docs/ACCEPTANCE.md	229	milestone	M8	GH-120 | c | g | N | PF-1..5 (M8), timestamp qu
+docs/ACCEPTANCE.md	233	milestone	M4	unvalidated (CAL-1) | B-TICK (M4 gate 6); `sim_
+docs/ACCEPTANCE.md	235	milestone	M8	0 ms, PF-5) | c | g | N | B1 (M8). On failure, 
+docs/ACCEPTANCE.md	236	milestone	M8	 ≤ 3.0 ms | c | g | N | B-L6 (M8) [ALLOC r07] |
+docs/ACCEPTANCE.md	266	milestone	M8	 (07); ME-1/ME-2 30 min soak (M8) | not yet mea
+docs/ACCEPTANCE.md	285	milestone	M8	| ≤ 3 s | ≤ 2 s | c | g | N | M8 | not yet meas
+docs/ACCEPTANCE.md	304	milestone	M8	-side proxy: DE-7) | PF-1..5 (M8), max and hitc
+docs/ACCEPTANCE.md	308	milestone	M4	ick counters; B-ST-5, B-ST-6 (M4 gate 2) | not 
+docs/ACCEPTANCE.md	311	milestone	M4	validated (CAL-1) | B-CONN-1 (M4 gate 1) | not 
+docs/ACCEPTANCE.md	312	milestone	M4	 c | Y | integer ledger diff (M4 gate 5); B-PER
+docs/ACCEPTANCE.md	316	milestone	M4	(CAL-1) | B-RB-1..3, B-CCD-1 (M4 gate 3) | not 
+docs/ACCEPTANCE.md	319	milestone	M4	l | a | c | Y | B-BAKE+ (O10, M4 gate 7) | not 
+docs/ACCEPTANCE.md	364	milestone	M5	ot ms) | Y | B-L-correctness (M5 gate 2) | not 
+docs/ACCEPTANCE.md	366	milestone	M8	| l (quality), g (time) | P | M8 | not yet meas
+docs/ACCEPTANCE.md	367	milestone	M5	 a | l | Y | B-L-correctness (M5 gate 1) | not 
+docs/ACCEPTANCE.md	370	milestone	M5	bsolute threshold | B-SMOOTH (M5 gate 4) | not 
+docs/ACCEPTANCE.md	381	milestone	M5	-tile cap stays with B-L14 in M5 (ADR 0019 L8).
+docs/ACCEPTANCE.md	386	milestone	M5	/s. It is not relaxed. B-L14 (M5) measures the 
+docs/ACCEPTANCE.md	398	milestone	M4	c | Y | B-DET-2 / B-SIMD-DET (M4 gate 4) | not 
+docs/ACCEPTANCE.md	422	milestone	M7	k and subsystem | a | c | Y | M7 gates 1, 2 | n
+docs/ACCEPTANCE.md	423	milestone	M7	asserted | 100% | a | c | Y | M7 gate 3 | not y
+docs/ACCEPTANCE.md	425	milestone	M7	 E6. AI-7 and AI-8 are SYN §6 M7 gates.  ### 4.
+docs/ACCEPTANCE.md	448	milestone	M6	 | c (Ir), g | P | B-AUD-OBJ (M6 gate 1); soak 
+docs/ACCEPTANCE.md	451	milestone	M6	same | a | c | Y | B-AUD-OBJ (M6 gate 1) | not 
+docs/ACCEPTANCE.md	452	milestone	M6	alidated (CAL-1) | B-AUD-CPU (M6 gate 2) | not 
+docs/ACCEPTANCE.md	455	milestone	M6	OW, ADR 0022 L36) | **TODO** (M6, B-AUD-CPU; AD
+docs/ACCEPTANCE.md	455	milestone	M6	PU; ADR 0022 L36) | **TODO** (M6, B-AUD-CPU; AD
+docs/ACCEPTANCE.md	456	milestone	M6	 | same | a | c | Y | G-ZERO; M6 gate 3 | not y
+docs/ACCEPTANCE.md	457	milestone	M9	r dependencies, R4) | B-2AFC (M9) | not yet mea
+docs/ACCEPTANCE.md	468	milestone	M6	not fit on one thread at all. M6 moves render s
+docs/ACCEPTANCE.md	470	milestone	M6	MID and HIGH caps; B-AUD-CPU (M6 gate 2) decide
+docs/ACCEPTANCE.md	472	milestone	M6	 latency contract [ALLOC]. If M6 renders stages
+docs/ACCEPTANCE.md	474	milestone	M6	 bound ≤ 3 audio buffers; the M6 ADR restates A
+docs/ACCEPTANCE.md	476	milestone	M6	and HIGH are **TODO**, set in M6   from B-AUD-C
+docs/ACCEPTANCE.md	562	milestone	M8	ns (§1.2) | Reference PCs for M8 are supplied b
+docs/ACCEPTANCE.md	563	milestone	M5	τ_f are **TODO**, assigned to M5 (ADR 0019 L26)
+docs/ACCEPTANCE.md	568	milestone	M5	eather or clouds; assigned to M5 (ADR 0019 L26)
+docs/ACCEPTANCE.md	573	milestone	M4	s or deformation; assigned to M4 (ADR 0019 L26)
+docs/ACCEPTANCE.md	577	milestone	M4	ion (c-dest F14); assigned to M4 (ADR 0019 L26)
+docs/ACCEPTANCE.md	634	milestone	M5	ew-tile cap stays with B-L14 (M5). ADR 0022 L34
+docs/ACCEPTANCE.md	638	milestone	M4	DR 0022 L35,* N_L2 to B-ST-5 (M4); it stays **T
+docs/ACCEPTANCE.md	663	milestone	M8	 *Deferred: ADR 0019 L27,* to M8; no integrated
+docs/ACCEPTANCE.md	667	milestone	M4	y **TODO**): G-D4 and G-D8 in M4;     G-G6 and 
+docs/ACCEPTANCE.md	668	milestone	M5	d the GX-3 / GX-6 τ values in M5. The verifier-
+docs/ACCEPTANCE.md	670	milestone	M8	lerance, and who supplies the M8 hardware.     
+docs/ACCEPTANCE.md	673	milestone	M8	cm stays, D11); PH-2 per L11; M8 hardware suppl
+docs/ARCHITECTURE.md	6	milestone	M9	out (SYN §4)   and roadmap M0–M9 (SYN §6) are a
+docs/ARCHITECTURE.md	168	milestone	M4	, vx-jobs, vx-trace | — | 2 | M4 | not started 
+docs/ARCHITECTURE.md	169	milestone	M4	, vx-jobs, vx-trace | — | 2 | M4 | not started 
+docs/ARCHITECTURE.md	170	milestone	M4	, vx-jobs, vx-trace | — | 2 | M4 | not started 
+docs/ARCHITECTURE.md	174	milestone	M4	 vx-raycast, vx-jobs | — | — (M4 scope) | M4 | 
+docs/ARCHITECTURE.md	174	milestone	M4	 vx-jobs | — | — (M4 scope) | M4 | not started 
+docs/ARCHITECTURE.md	176	milestone	M5	vx-lod, vx-material | — | 3 | M5 | not started 
+docs/ARCHITECTURE.md	178	milestone	M6	l, vx-epoch, vx-wav | — | 4 | M6 | not started 
+docs/ARCHITECTURE.md	179	milestone	M6	-epoch, vx-material | — | 4 | M6 | not started 
+docs/ARCHITECTURE.md	180	milestone	M6	ed backend (c-aud §8.7) | 4 | M6 | not started 
+docs/ARCHITECTURE.md	181	milestone	M6	, vx-epoch, vx-jobs | — | 4 | M6 | not started 
+docs/ARCHITECTURE.md	183	milestone	M7	x-reflect, vx-trace | — | 5 | M7 | not started 
+docs/ARCHITECTURE.md	184	milestone	M7	e, vx-wav, vx-trace | — | 5 | M7 | not started 
+docs/ARCHITECTURE.md	185	milestone	M6	) | vx-core, vx-wav | — | 4 | M6 | not started 
+docs/ARCHITECTURE.md	188	milestone	M7	t | vx-json, vx-ctl | — | 5 | M7 | not started 
+docs/ARCHITECTURE.md	189	milestone	M7	m | vx-json, vx-ctl | — | 5 | M7 | not started 
+docs/ARCHITECTURE.md	251	milestone	M6	DR 0019 L10); render-ahead in M6 would make it 
+docs/ARCHITECTURE.md	494	milestone	M4	 and coalescing TODO (B-ST-5, M4; ADR 0022 L35)
+docs/ARCHITECTURE.md	727	milestone	M6	d HIGH do not (known risk).   M6 moves render s
+docs/ARCHITECTURE.md	728	milestone	M6	MID and HIGH caps; B-AUD-CPU (M6 gate 2) decide
+docs/ARCHITECTURE.md	736	milestone	M5	ew-tile cap stays with B-L14 (M5). GX-9 at 40 m
+docs/ARCHITECTURE.md	782	milestone	M6	 ≈ 50 MB], MID and HIGH TODO (M6; ADR 0022 L36)
+docs/ARCHITECTURE.md	809	milestone	M8	.85× B (B-ISA, Polaris) | M1; M8 | | O2 | Far f
+docs/ARCHITECTURE.md	812	milestone	M4	actures vs full RBSM on DS4 | M4 | | O5 | Bodie
+docs/ARCHITECTURE.md	813	milestone	M4	 with baked contact shadows | M4; M8 | | O6 | H
+docs/ARCHITECTURE.md	813	milestone	M8	h baked contact shadows | M4; M8 | | O6 | Histo
+docs/ARCHITECTURE.md	814	milestone	M5	istory ≤ 2× the voxel level | M5 | | O7 | Smoot
+docs/ARCHITECTURE.md	815	milestone	M5	it "01 N4"; see ADR README) | M5 | | O8 | Low-s
+docs/ARCHITECTURE.md	816	milestone	M5	4.8× of 35° [MEAS c-gpu E2] | M5 (counts); M8 (
+docs/ARCHITECTURE.md	816	milestone	M8	MEAS c-gpu E2] | M5 (counts); M8 (ms) | | O9 | 
+docs/ARCHITECTURE.md	817	milestone	M5	.6× visible [MEAS c-gpu E6] | M5 | | O10 | Debr
+docs/ARCHITECTURE.md	818	milestone	M4	s as bodies within 10 ticks | M4 | | O11 | HIGH
+docs/ARCHITECTURE.md	819	milestone	M8	mproves ≥ 20% at equal time | M8 | | O12 | Movi
+docs/ARCHITECTURE.md	820	milestone	M4	ters under cap and PH-1 = 0 | M4 | | O13 | Bind
+docs/ARCHITECTURE.md	821	milestone	M8	 of P3 on all three vendors | M8 |  ---  ## 10.
+docs/ARCHITECTURE.md	895	milestone	M4	m and vxe appear only through M4 and M3 scope. 
+docs/ARCHITECTURE.md	913	milestone	M8	 *Deferred: ADR 0019 L27,* to M8. 20. **Cachegr
+docs/ARCHITECTURE.md	924	milestone	M8	ce), a path CI tests; B-BIND (M8) can revise th
+docs/STATUS.md	45	milestone	M6	e | ADR 0022 L32 | B-AUD-CPU (M6 gate 2) | | GX
+docs/STATUS.md	46	milestone	M5	0 m/s | ADR 0022 L37 | B-L14 (M5) | 
+docs/adr/0001-adopt-research-synthesis-and-adr-process.md	17	milestone	M9	ure (SYN §5) and a roadmap M0–M9 (SYN §6). - `d
+docs/adr/0001-adopt-research-synthesis-and-adr-process.md	43	milestone	M9	 of SYN §4 and the roadmap M0–M9 of SYN §6 are 
+docs/adr/0001-adopt-research-synthesis-and-adr-process.md	72	milestone	M8	 be revisited after CAL-1 and M8. - Where SYNTH
+docs/adr/0002-determinism-contract.md	166	milestone	M4	 schedule fuzzing   (SYN §6). M4 exit gate (4):
+docs/adr/0004-benchmark-discipline.md	72	milestone	M8	, PresentMon | tier hardware (M8, 07 §6.5) |  N
+docs/adr/0004-benchmark-discipline.md	178	milestone	M8	 Until CAL-1's hardware half (M8), every CPU bu
+docs/adr/0004-benchmark-discipline.md	206	milestone	M7	 on Polaris for `vx_trace`. - M7 exit gate (3):
+docs/adr/0004-benchmark-discipline.md	207	milestone	M8	 with work meters asserted. - M8: hardware half
+docs/adr/0005-voxel-format-b8p.md	163	milestone	M8	*B-SMOOTH** (O7), **B-ROOF** (M8).  ## Supersed
+docs/adr/0008-traversal-acceleration.md	4	milestone	M8	PU, M1) and B2-INS (real GPU, M8) decide by the
+docs/adr/0008-traversal-acceleration.md	106	milestone	M8	e 1). - **B2-INS** (SYN §3.3, M8) finalises O1.
+docs/adr/0010-edit-admission-and-slicing.md	17	milestone	M4	h gave a 25–28 ms frame on an M4;   a field cut
+docs/adr/0011-gpu-api-kernel-and-upload-rules.md	5	milestone	M8	ze`, in force until B-BIND** (M8). ADR 0022 L33
+docs/adr/0011-gpu-api-kernel-and-upload-rules.md	151	milestone	M8	backs in order), **B-ROOF** — M8. - `cargo test
+docs/adr/0012-structural-solver-staging.md	4	milestone	M4	6 decide by the rule below** (M4 exit gate 2). 
+docs/adr/0012-structural-solver-staging.md	71	milestone	M4	22 L35 defers   it to B-ST-5 (M4). - Priority a
+docs/adr/0012-structural-solver-staging.md	122	milestone	M4	dentical   to a full rebuild (M4 gate 1). - **B
+docs/adr/0012-structural-solver-staging.md	123	milestone	M4	ADR is amended or superseded (M4 gate 2). - **B
+docs/adr/0012-structural-solver-staging.md	124	milestone	M4	0 with 1, 2, 3 and 7 workers (M4 gate 4); **PH-
+docs/adr/0012-structural-solver-staging.md	125	milestone	M4	*PH-1 = 0** over 10⁵ ticks   (M4 gate 5); **B-T
+docs/adr/0012-structural-solver-staging.md	125	milestone	M4	ks   (M4 gate 5); **B-TICK** (M4 gate 6).  ## S
+docs/adr/0013-moving-matter.md	4	milestone	M4	 and   B-FL-1 on DS7 and DS9 (M4 exit gate 8)**
+docs/adr/0013-moving-matter.md	78	milestone	M4	e invisible in the game until M4's decision and
+docs/adr/0013-moving-matter.md	91	milestone	M4	  ≤ cap every tick, PH-1 = 0 (M4 exit gate 8). 
+docs/adr/0013-moving-matter.md	92	milestone	M8	GPU ms for the chosen path in M8 (PF-1..5 with 
+docs/adr/0014-lighting-architecture.md	5	milestone	M5	` generation, until B-HIST-1 (M5);   - O8 low-s
+docs/adr/0014-lighting-architecture.md	7	milestone	M5	until B-L5 / B-L8     (counts M5, ms M8);   - O
+docs/adr/0014-lighting-architecture.md	7	milestone	M8	-L5 / B-L8     (counts M5, ms M8);   - O9 VSRC 
+docs/adr/0014-lighting-architecture.md	8	milestone	M5	th size classes, until B-L14 (M5);   - O11 HIGH
+docs/adr/0014-lighting-architecture.md	9	milestone	M8	ne (VSRC only), until B-L15+ (M8).    SYNTHESIS
+docs/adr/0014-lighting-architecture.md	92	milestone	M5	 ADR 0019 L28 to the start of M5: the B-L suite
+docs/adr/0014-lighting-architecture.md	93	milestone	M5	 restates it: at the start of M5 the choice use
+docs/adr/0014-lighting-architecture.md	95	milestone	M8	ate; B-L6's real-GPU timings (M8) can revise it
+docs/adr/0014-lighting-architecture.md	146	milestone	M5	 code paths provisional until M5/M8.  **Follow-
+docs/adr/0014-lighting-architecture.md	146	milestone	M8	de paths provisional until M5/M8.  **Follow-ups
+docs/adr/0014-lighting-architecture.md	153	milestone	M5	 ADR 0019 L28 to the start of M5; B-L4+ first r
+docs/adr/0014-lighting-architecture.md	153	milestone	M5	rt of M5; B-L4+ first runs in M5 (ADR 0019 L4).
+docs/adr/0014-lighting-architecture.md	162	milestone	M5	X-5 frame counts on lavapipe (M5 gates 1–2). - 
+docs/adr/0014-lighting-architecture.md	163	milestone	M5	cide O8 and O9 provisionally (M5 gate 3); **B-H
+docs/adr/0014-lighting-architecture.md	164	milestone	M5	*B-SMOOTH** decide O6 and O7 (M5 gate 4). - **B
+docs/adr/0014-lighting-architecture.md	165	milestone	M8	 and **B-L15+** on real GPUs (M8). - **B-L15** 
+docs/adr/0014-lighting-architecture.md	167	milestone	M5	raced reference, on lavapipe (M5; ADR 0022   L3
+docs/adr/0015-physics-and-destruction-architecture.md	5	milestone	M4	 BVH), until B-BODY-1 (counts M4; ms M8);   - O
+docs/adr/0015-physics-and-destruction-architecture.md	5	milestone	M8	until B-BODY-1 (counts M4; ms M8);   - O10 debr
+docs/adr/0015-physics-and-destruction-architecture.md	7	milestone	M4	e budget),     until B-BAKE+ (M4 exit gate 7). 
+docs/adr/0015-physics-and-destruction-architecture.md	158	milestone	M4	nits; 0 tunnelling at 40 m/s (M4 gate   3). - *
+docs/adr/0015-physics-and-destruction-architecture.md	161	milestone	M4	0. - **B-BAKE+** decides O10 (M4 gate 7); **B-B
+docs/adr/0015-physics-and-destruction-architecture.md	161	milestone	M8	DY-1** counts here, GPU ms in M8 (O5). - **B-DE
+docs/adr/0015-physics-and-destruction-architecture.md	162	milestone	M4	 - **B-DET-2** over DS1–DS10 (M4 gate 4); PH-1 
+docs/adr/0015-physics-and-destruction-architecture.md	162	milestone	M4	 4); PH-1 = 0 over 10⁵ ticks (M4 gate 5).  ## S
+docs/adr/0016-audio-architecture.md	86	milestone	M6	thing (c-aud §8.4 step 1; SYN M6 gate 4). This 
+docs/adr/0016-audio-architecture.md	95	milestone	M6	C, keeping   their timing. If M6 renders stages
+docs/adr/0016-audio-architecture.md	129	milestone	M6	es A0–A6 run inside milestone M6 (parallel from
+docs/adr/0016-audio-architecture.md	149	milestone	M6	rt the recording programme in M6; arrange couns
+docs/adr/0016-audio-architecture.md	156	milestone	M6	k exceeds one core; decide in M6 how the work b
+docs/adr/0016-audio-architecture.md	159	milestone	M6	and HIGH estimates exceed, so M6 moves render s
+docs/adr/0016-audio-architecture.md	165	milestone	M6	derruns over   30 min of DS5 (M6 gate 1). - **B
+docs/adr/0016-audio-architecture.md	166	milestone	M6	ms per 16.67 ms in LOW units (M6 gate 2). - WAV
+docs/adr/0016-audio-architecture.md	167	milestone	M6	ommitted under `docs/audio/` (M6 gate 3); paten
+docs/adr/0016-audio-architecture.md	167	milestone	M6	` (M6 gate 3); patent review (M6 gate 4);   rec
+docs/adr/0016-audio-architecture.md	168	milestone	M6	 recording programme started (M6 gate 5). - **B
+docs/adr/0016-audio-architecture.md	169	milestone	M9	recordings exist; required at M9.  ## Supersede
+docs/adr/0017-persistence-seed-journal-checkpoints.md	124	milestone	M7	gives identical state hashes (M7 exit gate 1). 
+docs/adr/0018-engine-runtime-jobs-tick-entities-vxp.md	152	milestone	M7	02); **B-TICK** (ADR 0004). - M7 exit gates: (1
+docs/adr/0019-lead-rulings-on-open-items.md	51	milestone	M5	M2 |   | B-L4+ | c-dest F10 | M5 |    ADR 0022 
+docs/adr/0019-lead-rulings-on-open-items.md	53	milestone	M5	B-L7 (r04 §7.2), first run in M5.  ### Simulati
+docs/adr/0019-lead-rulings-on-open-items.md	94	milestone	M5	-tile cap stays with B-L14 in M5 [MEAS c-gpu E4
+docs/adr/0019-lead-rulings-on-open-items.md	114	milestone	M6	eal-time thread is decided in M6 (ADR 0016 foll
+docs/adr/0019-lead-rulings-on-open-items.md	218	milestone	M4	and construction throughput): M4.   - G-G6 (wea
+docs/adr/0019-lead-rulings-on-open-items.md	219	milestone	M5	and the GX-3 / GX-6 τ values: M5.   - Until the
+docs/adr/0019-lead-rulings-on-open-items.md	221	milestone	M8	CE §7 item 11). *Deferred* to M8. No integrated
+docs/adr/0019-lead-rulings-on-open-items.md	227	milestone	M5	 *Deferred* to the   start of M5. The B-L suite
+docs/adr/0019-lead-rulings-on-open-items.md	228	milestone	M5	ADR 0022 L38 restates how the M5 choice is made
+docs/adr/0019-lead-rulings-on-open-items.md	238	milestone	M8	ace plane.   - PH-2: L11.   - M8 hardware: supp
+docs/adr/0019-lead-rulings-on-open-items.md	271	milestone	M6	en B-PAR-1, B-DEST-1+ and the M6 audio CPU benc
+docs/adr/0020-m1-voxel-contract-details.md	16	milestone	M4	R 0011), `FragmentSelection` (M4, ADR 0015; §7)
+docs/adr/0020-m1-voxel-contract-details.md	17	milestone	M8	-1; §3); §5.2's tier presets (M8 ADR; §12); §6.
+docs/adr/0020-m1-voxel-contract-details.md	332	milestone	M4	ent representation (ADR 0015, M4), by revising 
+docs/adr/0020-m1-voxel-contract-details.md	358	milestone	M4	rom `changed` by `vx-struct` (M4). - **`Present
+docs/adr/0020-m1-voxel-contract-details.md	546	milestone	M8	ets are provisional until the M8 ADR. - **Rings
+docs/adr/0020-m1-voxel-contract-details.md	607	milestone	M4	e     DS4 debris, which needs M4.   - **W-CITY:
+docs/adr/0022-lead-rulings-round-2.md	56	milestone	M6	not fit on one thread at all. M6 must move rend
+docs/adr/0022-lead-rulings-round-2.md	60	milestone	M6	 ms [READ in 10]). B-AUD-CPU (M6 gate 2) decide
+docs/adr/0022-lead-rulings-round-2.md	62	milestone	M6	s then count inside C.   - If M6 adopts render-
+docs/adr/0022-lead-rulings-round-2.md	64	milestone	M6	s" bound     becomes ≤ 3. The M6 ADR restates A
+docs/adr/0022-lead-rulings-round-2.md	78	milestone	M8	rs that   allow more. B-BIND (M8) can revise th
+docs/adr/0022-lead-rulings-round-2.md	84	milestone	M4	tem 4). *Deferred* to B-ST-5 (M4); it stays TOD
+docs/adr/0022-lead-rulings-round-2.md	88	milestone	M6	 budgets are **TODO**, set in M6 from B-AUD-CPU
+docs/adr/0022-lead-rulings-round-2.md	96	milestone	M5	**. It is not relaxed. B-L14 (M5) measures   th
+docs/adr/0022-lead-rulings-round-2.md	101	milestone	M5	) is chosen at the start of   M5 from evidence 
+docs/adr/0022-lead-rulings-round-2.md	106	milestone	M5	ndidate. B-L7 is added to the M5 benchmark set 
+docs/adr/0022-lead-rulings-round-2.md	110	milestone	M8	   - B-L6's real-GPU timings (M8) can revise th
+docs/adr/0022-lead-rulings-round-2.md	112	milestone	M5	e-registered in an ADR before M5 starts.  - **L
+docs/adr/0022-lead-rulings-round-2.md	124	milestone	M8	ill test on a real GPU later. M8 depends on tha
+docs/adr/0022-lead-rulings-round-2.md	152	milestone	M6	e edit budget   (L39) goes. - M6 carries a know
+docs/adr/0022-lead-rulings-round-2.md	163	milestone	M5	 LOW as known risks. - Before M5: an ADR pre-re
+docs/adr/README.md	21	milestone	M8	cepted | O1, D15 | M1 gate 4; M8 (B2-INS) | | [
+docs/adr/README.md	24	milestone	M8	D21–D23, R3, O13 | M3 gate 5; M8 | | [0012](001
+docs/adr/README.md	25	milestone	M4	ST-1 / 5 / 6 | D27, D28, O4 | M4 gates 1, 2 | |
+docs/adr/README.md	26	milestone	M4	until B-MM-1 / B-FL-1 | O12 | M4 gate 8 | | [00
+docs/adr/README.md	27	milestone	M5	(lighting), O6, O8, O9, O11 | M5 gates 1–4; M8 
+docs/adr/README.md	27	milestone	M8	, O8, O9, O11 | M5 gates 1–4; M8 | | [0015](001
+docs/adr/README.md	28	milestone	M4	roposed | D29, D30, O5, O10 | M4 gates 3, 5, 7;
+docs/adr/README.md	28	milestone	M8	, O5, O10 | M4 gates 3, 5, 7; M8 | | [0016](001
+docs/adr/README.md	29	milestone	M6	 dependencies | D31–D33, R4 | M6 gates 1–5; M9 
+docs/adr/README.md	29	milestone	M9	| D31–D33, R4 | M6 gates 1–5; M9 (B-2AFC) | | [
+docs/adr/README.md	30	milestone	M7	, D14 (disk) | M2 gates 1, 3; M7 gate 1 | | [00
+docs/adr/README.md	31	milestone	M7	chanics), D6, D9 | M0 gate 3; M7 gates 1–3 | | 
+docs/adr/README.md	34	milestone	M4	13, L25, L28, L29 (L31–L41) | M4 (B-ST-5); M5 (
+docs/adr/README.md	34	milestone	M5	 L29 (L31–L41) | M4 (B-ST-5); M5 (L38, B-L14); 
+docs/adr/README.md	34	milestone	M6	M4 (B-ST-5); M5 (L38, B-L14); M6 gate 2 (B-AUD-
+docs/adr/README.md	34	milestone	M8	-L14); M6 gate 2 (B-AUD-CPU); M8 (B-BIND) |  ##
+docs/adr/README.md	168	milestone	M5	sion recorded by a new ADR at M5 | | O8 low-sun
+docs/adr/README.md	223	milestone	M5	DR 0019 L28,* to the start of M5; the B-L suite
+docs/adr/README.md	224	milestone	M5	feature.    ADR 0022 L38: the M5 choice uses B-
+docs/adr/README.md	225	milestone	M8	-L4+ as a leak    gate; B-L6 (M8) can revise it
+docs/adr/README.md	228	milestone	M5	DR 0019 L28,* to the start of M5 (B-L4+ first r
+docs/adr/README.md	228	milestone	M5	rt of M5 (B-L4+ first runs in M5, L4). 11. **`B
+docs/adr/README.md	252	milestone	M6	beyond one core is decided in M6. ADR 0022     
+docs/adr/README.md	262	milestone	M5	2), B-ATOM-1 (M3),     B-L4+ (M5). ADR 0022 L38
+docs/adr/README.md	262	milestone	M5	2 L38 adds B-L7 (r04 §7.2) to M5. 19. **PH-2 to
+docs/adr/README.md	285	milestone	M6	wn risk; B-AUD-CPU decides in M6). 23. **Defaul
+docs/research/SYNTHESIS.md	933	milestone	M4	s points (D20, D2). | M2, M3, M4, M6 | | **M2 W
+docs/research/SYNTHESIS.md	933	milestone	M6	ints (D20, D2). | M2, M3, M4, M6 | | **M2 World
+docs/research/SYNTHESIS.md	934	milestone	M4	S6 for geometry-only edits. | M4, M7 | | **M3 G
+docs/research/SYNTHESIS.md	934	milestone	M7	or geometry-only edits. | M4, M7 | | **M3 GPU p
+docs/research/SYNTHESIS.md	935	milestone	M5	D19, D21–D23, O13 default). | M5, M8 | | **M4 D
+docs/research/SYNTHESIS.md	935	milestone	M8	 D21–D23, O13 default). | M5, M8 | | **M4 Destr
+docs/research/SYNTHESIS.md	936	milestone	M4	 O13 default). | M5, M8 | | **M4 Destruction** 
+docs/research/SYNTHESIS.md	936	milestone	M7	-FL-1 decide O12; ADR 0013. | M7, M9 | | **M5 L
+docs/research/SYNTHESIS.md	936	milestone	M9	1 decide O12; ADR 0013. | M7, M9 | | **M5 Light
+docs/research/SYNTHESIS.md	937	milestone	M5	O12; ADR 0013. | M7, M9 | | **M5 Lighting** | `
+docs/research/SYNTHESIS.md	937	milestone	M8	 B-SMOOTH decide O6 and O7. | M8, M9 | | **M6 A
+docs/research/SYNTHESIS.md	937	milestone	M9	MOOTH decide O6 and O7. | M8, M9 | | **M6 Audio
+docs/research/SYNTHESIS.md	938	milestone	M6	ide O6 and O7. | M8, M9 | | **M6 Audio** (paral
+docs/research/SYNTHESIS.md	938	milestone	M9	until the recordings exist. | M9 | | **M7 Tooli
+docs/research/SYNTHESIS.md	939	milestone	M7	 recordings exist. | M9 | | **M7 Tooling and ag
+docs/research/SYNTHESIS.md	939	milestone	M9	 with work meters asserted. | M9 | | **M8 Real-
+docs/research/SYNTHESIS.md	940	milestone	M8	k meters asserted. | M9 | | **M8 Real-GPU campa
+docs/research/SYNTHESIS.md	940	milestone	M9	ADR fixes the tier presets. | M9 | | **M9 Integ
+docs/research/SYNTHESIS.md	941	milestone	M9	 the tier presets. | M9 | | **M9 Integration an
+docs/research/SYNTHESIS.md	943	milestone	M4	Critical path: M0 → M1 → M2 → M4 → M9, with M3 
+docs/research/SYNTHESIS.md	943	milestone	M9	cal path: M0 → M1 → M2 → M4 → M9, with M3 → M5 
+docs/research/SYNTHESIS.md	943	milestone	M5	 M1 → M2 → M4 → M9, with M3 → M5 → M8 alongside
+docs/research/SYNTHESIS.md	943	milestone	M8	 M2 → M4 → M9, with M3 → M5 → M8 alongside.  O3
+docs/research/SYNTHESIS.md	955	milestone	M8	unters here;    - B1 first in M8;    - the B1 f
+docs/research/SYNTHESIS.md	961	milestone	M6	me.** Mitigation: start it in M6, and keep the 
+tools/progress/milestones.json	29	milestone	M4	 ""     },     {       "id": "M4",       "name"
+tools/progress/milestones.json	35	milestone	M5	 ""     },     {       "id": "M5",       "name"
+tools/progress/milestones.json	41	milestone	M6	 ""     },     {       "id": "M6",       "name"
+tools/progress/milestones.json	47	milestone	M7	te"     },     {       "id": "M7",       "name"
+tools/progress/milestones.json	53	milestone	M8	 ""     },     {       "id": "M8",       "name"
+tools/progress/milestones.json	59	milestone	M9	r)"     },     {       "id": "M9",       "name"

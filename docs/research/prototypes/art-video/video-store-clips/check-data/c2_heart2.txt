@@ -1,0 +1,52 @@
+f 20 none
+f 21 none
+f 22 none
+f 23 none
+f 24 none
+f 25 none
+f 26 none
+f 27 area= 763 w= 40 h= 36 cx= 133.6 cy=  74.9
+f 28 area=1550 w= 56 h= 52 cx= 132.4 cy=  65.8
+f 29 area=1490 w= 56 h= 50 cx= 132.3 cy=  66.5
+f 30 area= 868 w= 42 h= 38 cx= 133.3 cy=  73.7
+f 31 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 32 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 33 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 34 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 35 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 36 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 37 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 38 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 39 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 40 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 41 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 42 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 43 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
+f 44 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
+f 45 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
+f 46 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
+f 47 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 48 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 49 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
+f 50 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
+f 51 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
+f 52 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
+f 53 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
+f 54 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
+f 55 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
+f 56 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
+f 57 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 58 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 59 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 60 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 61 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
+f 62 area=1459 w= 54 h= 50 cx= 132.2 cy=  66.8
+f 63 area=1583 w= 56 h= 52 cx= 132.4 cy=  65.5
+f 64 area= 808 w= 42 h= 36 cx= 133.3 cy=  74.6
+f 65 none
+f 66 none
+f 67 none
+f 68 none
+f 69 none
+f 70 none
+f 71 none

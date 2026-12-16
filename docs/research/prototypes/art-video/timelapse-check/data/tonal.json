@@ -1,0 +1,2111 @@
+{
+ "n_samples": 38306544,
+ "duration_s": 798.053,
+ "sample_peak_dbfs": -1.7356140613555908,
+ "rms_dbfs_mid_A": -39.04195661337218,
+ "rms_dbfs_mid_B": -39.3214111688191,
+ "windows": [
+  {
+   "t0": 0.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.1777864357373294,
+   "pc_entropy_bits": 0.03282622893898424
+  },
+  {
+   "t0": 2.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.09466998315716363,
+   "pc_entropy_bits": 3.4344127673590594e-05
+  },
+  {
+   "t0": 5.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.10804057877782935,
+   "pc_entropy_bits": 0.07276503921453756
+  },
+  {
+   "t0": 7.5,
+   "persist_med": 0.3828040820733597,
+   "persist_mean": 0.41494078367380716,
+   "pc_entropy_bits": 0.07239484641569977
+  },
+  {
+   "t0": 10.0,
+   "persist_med": 0.2400630763575206,
+   "persist_mean": 0.37650433222502183,
+   "pc_entropy_bits": 1.0561016987039462
+  },
+  {
+   "t0": 12.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.06634109391581881,
+   "pc_entropy_bits": 0.5402475906703703
+  },
+  {
+   "t0": 15.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.002267202382030163,
+   "pc_entropy_bits": 0.4051378110086211
+  },
+  {
+   "t0": 17.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0013410394472159236,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 20.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0013410394472159236,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 22.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 25.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0035554565042568774,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 27.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0035706507628220775,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 30.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 32.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0021396161466816603,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 35.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0021396161466816603,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 37.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 40.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.01552020186924692,
+   "pc_entropy_bits": 0.9666246977732886
+  },
+  {
+   "t0": 42.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.04518808217705205,
+   "pc_entropy_bits": 0.009641088884042847
+  },
+  {
+   "t0": 45.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.031045918830895552,
+   "pc_entropy_bits": 0.0008164121332162589
+  },
+  {
+   "t0": 47.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.001444364172104299,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 50.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.010642522474241143,
+   "pc_entropy_bits": 1.1748247462002173
+  },
+  {
+   "t0": 52.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.010642522474241144,
+   "pc_entropy_bits": 1.1748247462002173
+  },
+  {
+   "t0": 55.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.004682976011760457,
+   "pc_entropy_bits": 0.20250630268484449
+  },
+  {
+   "t0": 57.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0051543598936338265,
+   "pc_entropy_bits": 0.15084766085453943
+  },
+  {
+   "t0": 60.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.00047138388187336917,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 62.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 65.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 67.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 70.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 72.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0025576927899095348,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 75.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.03293178680069121,
+   "pc_entropy_bits": 1.0926055660302398
+  },
+  {
+   "t0": 77.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.030244842546906014,
+   "pc_entropy_bits": 1.086044051543358
+  },
+  {
+   "t0": 80.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 82.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.004446853429436824,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 85.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.009885505743670808,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 87.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.005438652314233986,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 90.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.05198429107709841,
+   "pc_entropy_bits": 0.5677792356259298
+  },
+  {
+   "t0": 92.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.24488444563390752,
+   "pc_entropy_bits": 0.7670323807928979
+  },
+  {
+   "t0": 95.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.19417941867163874,
+   "pc_entropy_bits": 0.415202625113428
+  },
+  {
+   "t0": 97.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.07834394402216392,
+   "pc_entropy_bits": 0.6421434150625556
+  },
+  {
+   "t0": 100.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.07788903954219248,
+   "pc_entropy_bits": 0.6371682362118021
+  },
+  {
+   "t0": 102.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0024760266139084927,
+   "pc_entropy_bits": 1.9703754769278643e-05
+  },
+  {
+   "t0": 105.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0024760266139084927,
+   "pc_entropy_bits": 1.9703754769278643e-05
+  },
+  {
+   "t0": 107.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 110.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 112.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 115.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 117.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 120.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 122.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0039492377662097055,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 125.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.1147388800950376,
+   "pc_entropy_bits": 0.3410814326029843
+  },
+  {
+   "t0": 127.5,
+   "persist_med": 0.07310536496235932,
+   "persist_mean": 0.38652396713132015,
+   "pc_entropy_bits": 0.9512389327276216
+  },
+  {
+   "t0": 130.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.32880050805762917,
+   "pc_entropy_bits": 0.9059096319722653
+  },
+  {
+   "t0": 132.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.05461694175146144,
+   "pc_entropy_bits": 1.504695042103326
+  },
+  {
+   "t0": 135.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.17524634753862622,
+   "pc_entropy_bits": 1.520975346804414
+  },
+  {
+   "t0": 137.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.2908380715450909,
+   "pc_entropy_bits": 1.7118475606767447
+  },
+  {
+   "t0": 140.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.11597075786045499,
+   "pc_entropy_bits": 0.027796625591226434
+  },
+  {
+   "t0": 142.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 145.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 147.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 150.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 152.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 155.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.005749850478468559,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 157.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.005725383029624012,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 160.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.002377254486506548,
+   "pc_entropy_bits": 0.21524351932728325
+  },
+  {
+   "t0": 162.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0023874136937138404,
+   "pc_entropy_bits": 0.21524351932728325
+  },
+  {
+   "t0": 165.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 167.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.03318574936460233,
+   "pc_entropy_bits": 1.05251332701322
+  },
+  {
+   "t0": 170.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.03329093089438268,
+   "pc_entropy_bits": 1.0527885943738056
+  },
+  {
+   "t0": 172.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0002463974845233433,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 175.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 177.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 180.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 182.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 185.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 187.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 190.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 192.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.005605733759303831,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 195.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.1125741348306565,
+   "pc_entropy_bits": 1.048546372813215
+  },
+  {
+   "t0": 197.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.10651321638594266,
+   "pc_entropy_bits": 0.9851222769309945
+  },
+  {
+   "t0": 200.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 202.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 205.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 207.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 210.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.07994181299638496,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 212.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.07994181299638496,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 215.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.003297361740028932,
+   "pc_entropy_bits": 0.014904263695565235
+  },
+  {
+   "t0": 217.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.003297361740028932,
+   "pc_entropy_bits": 0.014904263695565235
+  },
+  {
+   "t0": 220.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.06299300192633576,
+   "pc_entropy_bits": 0.614448971357042
+  },
+  {
+   "t0": 222.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.06272494659898965,
+   "pc_entropy_bits": 0.614448971357042
+  },
+  {
+   "t0": 225.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 227.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 230.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 232.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 235.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 237.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0008696601603665382,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 240.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0008696601603665382,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 242.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.011872470051217839,
+   "pc_entropy_bits": 0.9979840634654988
+  },
+  {
+   "t0": 245.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.011872470051217839,
+   "pc_entropy_bits": 0.9979840634654988
+  },
+  {
+   "t0": 247.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 250.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.22769242051778155,
+   "pc_entropy_bits": 0.012112637973462558
+  },
+  {
+   "t0": 252.5,
+   "persist_med": 0.5798516445845636,
+   "persist_mean": 0.4977742314993084,
+   "pc_entropy_bits": 0.3322069560795905
+  },
+  {
+   "t0": 255.0,
+   "persist_med": 0.2399620824567248,
+   "persist_mean": 0.39280873414209055,
+   "pc_entropy_bits": 0.34518817155902737
+  },
+  {
+   "t0": 257.5,
+   "persist_med": 0.01100349592177018,
+   "persist_mean": 0.25978992189480105,
+   "pc_entropy_bits": 1.1526593627705841
+  },
+  {
+   "t0": 260.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.13821719450766273,
+   "pc_entropy_bits": 1.102431159278475
+  },
+  {
+   "t0": 262.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 265.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.027399786712669516,
+   "pc_entropy_bits": 1.0091399001594958
+  },
+  {
+   "t0": 267.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.027516879818279213,
+   "pc_entropy_bits": 1.0091399001594958
+  },
+  {
+   "t0": 270.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 272.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.005843408657189494,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 275.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.005843408657189493,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 277.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 280.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0004723974261393821,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 282.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0024838178515678554,
+   "pc_entropy_bits": 0.0937245327532487
+  },
+  {
+   "t0": 285.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0020094016330090745,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 287.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 290.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 292.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.07371525723308783,
+   "pc_entropy_bits": 0.5422559043031243
+  },
+  {
+   "t0": 295.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0740302796998959,
+   "pc_entropy_bits": 0.5422559043031243
+  },
+  {
+   "t0": 297.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0018644067596195958,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 300.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0018644067596195958,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 302.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 305.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 307.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.012613936512708866,
+   "pc_entropy_bits": -0.0
+  },
+  {
+   "t0": 310.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.018299310867790984,
+   "pc_entropy_bits": 0.9711879005884385
+  },
+  {
+   "t0": 312.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.005685374355082115,
+   "pc_entropy_bits": 0.18613855414834357
+  },
+  {
+   "t0": 315.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 317.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 320.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 322.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.07055462121787578,
+   "pc_entropy_bits": 0.7823252623402139
+  },
+  {
+   "t0": 325.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.1739065046876632,
+   "pc_entropy_bits": 1.5226292991394192
+  },
+  {
+   "t0": 327.5,
+   "persist_med": 0.24711169965496382,
+   "persist_mean": 0.3557080542712622,
+   "pc_entropy_bits": 1.3176412513789617
+  },
+  {
+   "t0": 330.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2848248789635632,
+   "pc_entropy_bits": 1.082509160847815
+  },
+  {
+   "t0": 332.5,
+   "persist_med": 0.2491722466720156,
+   "persist_mean": 0.4043095246585845,
+   "pc_entropy_bits": 2.013678024394874
+  },
+  {
+   "t0": 335.0,
+   "persist_med": 0.8304606992836419,
+   "persist_mean": 0.6974505640184041,
+   "pc_entropy_bits": 2.061385897598155
+  },
+  {
+   "t0": 337.5,
+   "persist_med": 0.6061790948569047,
+   "persist_mean": 0.45309272619112645,
+   "pc_entropy_bits": 2.002521074362074
+  },
+  {
+   "t0": 340.0,
+   "persist_med": 0.5487609146439559,
+   "persist_mean": 0.4396572019456275,
+   "pc_entropy_bits": 1.9544642324748631
+  },
+  {
+   "t0": 342.5,
+   "persist_med": 0.7720045752406707,
+   "persist_mean": 0.6282589882065337,
+   "pc_entropy_bits": 1.675771311543831
+  },
+  {
+   "t0": 345.0,
+   "persist_med": 0.17170939428339915,
+   "persist_mean": 0.35098445420173285,
+   "pc_entropy_bits": 1.2576137741385065
+  },
+  {
+   "t0": 347.5,
+   "persist_med": 0.21554425960151954,
+   "persist_mean": 0.40943488814481865,
+   "pc_entropy_bits": 1.9762240472224597
+  },
+  {
+   "t0": 350.0,
+   "persist_med": 0.9076763343953664,
+   "persist_mean": 0.7752462935828387,
+   "pc_entropy_bits": 2.409922230812345
+  },
+  {
+   "t0": 352.5,
+   "persist_med": 0.831955405795906,
+   "persist_mean": 0.5919306668795651,
+   "pc_entropy_bits": 2.5591259886042668
+  },
+  {
+   "t0": 355.0,
+   "persist_med": 0.6020153309272913,
+   "persist_mean": 0.4995230310602212,
+   "pc_entropy_bits": 2.130927997552539
+  },
+  {
+   "t0": 357.5,
+   "persist_med": 0.7433518145052073,
+   "persist_mean": 0.6418930338043298,
+   "pc_entropy_bits": 1.789593177801938
+  },
+  {
+   "t0": 360.0,
+   "persist_med": 0.5172642673305191,
+   "persist_mean": 0.44286278024674053,
+   "pc_entropy_bits": 1.99629502794384
+  },
+  {
+   "t0": 362.5,
+   "persist_med": 0.2608856287459286,
+   "persist_mean": 0.39336375829712605,
+   "pc_entropy_bits": 2.2739667695899373
+  },
+  {
+   "t0": 365.0,
+   "persist_med": 0.7733490652313424,
+   "persist_mean": 0.5580420932803655,
+   "pc_entropy_bits": 2.5324182213863784
+  },
+  {
+   "t0": 367.5,
+   "persist_med": 0.0070741101208258075,
+   "persist_mean": 0.3911714748405159,
+   "pc_entropy_bits": 2.4593193554817723
+  },
+  {
+   "t0": 370.0,
+   "persist_med": 0.7474948127783083,
+   "persist_mean": 0.549479402879425,
+   "pc_entropy_bits": 1.1455371372154028
+  },
+  {
+   "t0": 372.5,
+   "persist_med": 0.866233113038342,
+   "persist_mean": 0.7087519213055266,
+   "pc_entropy_bits": 1.039729099276561
+  },
+  {
+   "t0": 375.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.35189429155019414,
+   "pc_entropy_bits": 1.6012246202462401
+  },
+  {
+   "t0": 377.5,
+   "persist_med": 0.7784647746614706,
+   "persist_mean": 0.5054536130561588,
+   "pc_entropy_bits": 2.2992740507384486
+  },
+  {
+   "t0": 380.0,
+   "persist_med": 0.944317076223077,
+   "persist_mean": 0.8490671919771194,
+   "pc_entropy_bits": 2.53568320111217
+  },
+  {
+   "t0": 382.5,
+   "persist_med": 0.8247228169344242,
+   "persist_mean": 0.62886192974541,
+   "pc_entropy_bits": 2.282760487587967
+  },
+  {
+   "t0": 385.0,
+   "persist_med": 0.6165912330129897,
+   "persist_mean": 0.502644970220212,
+   "pc_entropy_bits": 1.6929713001216613
+  },
+  {
+   "t0": 387.5,
+   "persist_med": 0.6920365573823244,
+   "persist_mean": 0.5515500080245489,
+   "pc_entropy_bits": 1.5055337765714487
+  },
+  {
+   "t0": 390.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.294711537402824,
+   "pc_entropy_bits": 1.6665823774014592
+  },
+  {
+   "t0": 392.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.32873079825502455,
+   "pc_entropy_bits": 2.341312887080734
+  },
+  {
+   "t0": 395.0,
+   "persist_med": 0.8101433145222211,
+   "persist_mean": 0.6257546950177065,
+   "pc_entropy_bits": 2.2486096016826966
+  },
+  {
+   "t0": 397.5,
+   "persist_med": 0.5669114420754169,
+   "persist_mean": 0.44169603393534645,
+   "pc_entropy_bits": 1.9626254470976217
+  },
+  {
+   "t0": 400.0,
+   "persist_med": 0.06254328927973614,
+   "persist_mean": 0.3304421674390017,
+   "pc_entropy_bits": 1.908634267486111
+  },
+  {
+   "t0": 402.5,
+   "persist_med": 0.2600563714838397,
+   "persist_mean": 0.34411522893666535,
+   "pc_entropy_bits": 1.559020764003349
+  },
+  {
+   "t0": 405.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.12662680436389456,
+   "pc_entropy_bits": 1.5903337833414077
+  },
+  {
+   "t0": 407.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 410.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.023692786467527323,
+   "pc_entropy_bits": 0.081367307112869
+  },
+  {
+   "t0": 412.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.3386452056375051,
+   "pc_entropy_bits": 2.2451177581229365
+  },
+  {
+   "t0": 415.0,
+   "persist_med": 0.7334865984087982,
+   "persist_mean": 0.572838541640809,
+   "pc_entropy_bits": 2.257954066944141
+  },
+  {
+   "t0": 417.5,
+   "persist_med": 0.15142001121745596,
+   "persist_mean": 0.3815040106778635,
+   "pc_entropy_bits": 1.6872601728668433
+  },
+  {
+   "t0": 420.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.29224781628588503,
+   "pc_entropy_bits": 1.6028316092514237
+  },
+  {
+   "t0": 422.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.1665721308565173,
+   "pc_entropy_bits": 1.3458452280444004
+  },
+  {
+   "t0": 425.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2412842746783166,
+   "pc_entropy_bits": 1.7981535053734634
+  },
+  {
+   "t0": 427.5,
+   "persist_med": 0.046876200181742614,
+   "persist_mean": 0.37586133979665354,
+   "pc_entropy_bits": 1.7790213088765767
+  },
+  {
+   "t0": 430.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.13861465253958763,
+   "pc_entropy_bits": 1.1688840335245225
+  },
+  {
+   "t0": 432.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.31425589819087946,
+   "pc_entropy_bits": 1.968788077066324
+  },
+  {
+   "t0": 435.0,
+   "persist_med": 0.02581242840851527,
+   "persist_mean": 0.3431224941878448,
+   "pc_entropy_bits": 1.9134612143903023
+  },
+  {
+   "t0": 437.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.20680748087422093,
+   "pc_entropy_bits": 0.8288986485326111
+  },
+  {
+   "t0": 440.0,
+   "persist_med": 0.13387323219324102,
+   "persist_mean": 0.3282401321106523,
+   "pc_entropy_bits": 1.8149326874579592
+  },
+  {
+   "t0": 442.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.1558869069876164,
+   "pc_entropy_bits": 1.0610243313808088
+  },
+  {
+   "t0": 445.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.17269876833544306,
+   "pc_entropy_bits": 1.5717837178522416
+  },
+  {
+   "t0": 447.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.23840004431405576,
+   "pc_entropy_bits": 1.567520521997915
+  },
+  {
+   "t0": 450.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.1388324521443425,
+   "pc_entropy_bits": 0.9102453718542338
+  },
+  {
+   "t0": 452.5,
+   "persist_med": 0.5292217288718328,
+   "persist_mean": 0.46103413472253985,
+   "pc_entropy_bits": 1.4630646903410922
+  },
+  {
+   "t0": 455.0,
+   "persist_med": 0.7449993333022276,
+   "persist_mean": 0.5073328728359375,
+   "pc_entropy_bits": 1.2397547327831524
+  },
+  {
+   "t0": 457.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.2293094242002208,
+   "pc_entropy_bits": 1.5463040884366457
+  },
+  {
+   "t0": 460.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.20714140017440413,
+   "pc_entropy_bits": 1.5803308738312887
+  },
+  {
+   "t0": 462.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.09547693887955985,
+   "pc_entropy_bits": 0.8674369960823191
+  },
+  {
+   "t0": 465.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2280980262494934,
+   "pc_entropy_bits": 1.9276506592612472
+  },
+  {
+   "t0": 467.5,
+   "persist_med": 0.45765678544495725,
+   "persist_mean": 0.45853310490908616,
+   "pc_entropy_bits": 2.2463199977933948
+  },
+  {
+   "t0": 470.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.26171574309807444,
+   "pc_entropy_bits": 1.5655030324109636
+  },
+  {
+   "t0": 472.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.20408128222856534,
+   "pc_entropy_bits": 1.6688964313911807
+  },
+  {
+   "t0": 475.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.17182583990012854,
+   "pc_entropy_bits": 1.4121486925412345
+  },
+  {
+   "t0": 477.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.087015167881404,
+   "pc_entropy_bits": 0.20796694290106432
+  },
+  {
+   "t0": 480.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.1592433224152914,
+   "pc_entropy_bits": 1.4622779807235435
+  },
+  {
+   "t0": 482.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.07253682186095532,
+   "pc_entropy_bits": 0.9316955131440621
+  },
+  {
+   "t0": 485.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.0,
+   "pc_entropy_bits": null
+  },
+  {
+   "t0": 487.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.10071213871012731,
+   "pc_entropy_bits": 0.9993796985579313
+  },
+  {
+   "t0": 490.0,
+   "persist_med": 0.4942560506114157,
+   "persist_mean": 0.43425531658115474,
+   "pc_entropy_bits": 1.5093192686475043
+  },
+  {
+   "t0": 492.5,
+   "persist_med": 0.5499586654729522,
+   "persist_mean": 0.47113131059662927,
+   "pc_entropy_bits": 1.8245236317196905
+  },
+  {
+   "t0": 495.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.18540465656211777,
+   "pc_entropy_bits": 1.247085241066335
+  },
+  {
+   "t0": 497.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.31616441437953585,
+   "pc_entropy_bits": 1.5543529459237422
+  },
+  {
+   "t0": 500.0,
+   "persist_med": 0.0040709610204964185,
+   "persist_mean": 0.3664724013005158,
+   "pc_entropy_bits": 1.56330900319491
+  },
+  {
+   "t0": 502.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.10971852462682599,
+   "pc_entropy_bits": 0.42691316446883837
+  },
+  {
+   "t0": 505.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.23868191594451335,
+   "pc_entropy_bits": 1.7273168545224478
+  },
+  {
+   "t0": 507.5,
+   "persist_med": 0.7356344538149764,
+   "persist_mean": 0.5270500371277085,
+   "pc_entropy_bits": 0.9911208707359914
+  },
+  {
+   "t0": 510.0,
+   "persist_med": 0.7526071540628461,
+   "persist_mean": 0.5347887430074875,
+   "pc_entropy_bits": 0.9102426110332094
+  },
+  {
+   "t0": 512.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.36602654184327793,
+   "pc_entropy_bits": 1.412675076396686
+  },
+  {
+   "t0": 515.0,
+   "persist_med": 0.035995432678256396,
+   "persist_mean": 0.3223564181719471,
+   "pc_entropy_bits": 2.1395325645529653
+  },
+  {
+   "t0": 517.5,
+   "persist_med": 0.3745702713857013,
+   "persist_mean": 0.44690595257567445,
+   "pc_entropy_bits": 1.9230839907242745
+  },
+  {
+   "t0": 520.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2650297060095611,
+   "pc_entropy_bits": 0.5185871737212242
+  },
+  {
+   "t0": 522.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.3652547884141213,
+   "pc_entropy_bits": 1.5414438304343139
+  },
+  {
+   "t0": 525.0,
+   "persist_med": 0.642815443150837,
+   "persist_mean": 0.48930448838580276,
+   "pc_entropy_bits": 1.7927869167317272
+  },
+  {
+   "t0": 527.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.18556574981764395,
+   "pc_entropy_bits": 1.5892658112843403
+  },
+  {
+   "t0": 530.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2536904234540418,
+   "pc_entropy_bits": 1.067432548789079
+  },
+  {
+   "t0": 532.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.29114975628318845,
+   "pc_entropy_bits": 1.270154571711973
+  },
+  {
+   "t0": 535.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.28360106780410943,
+   "pc_entropy_bits": 1.3866971205327998
+  },
+  {
+   "t0": 537.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.32865485016933926,
+   "pc_entropy_bits": 0.6936745624438065
+  },
+  {
+   "t0": 540.0,
+   "persist_med": 0.16105581259460366,
+   "persist_mean": 0.40002804404677844,
+   "pc_entropy_bits": 1.4713775304235988
+  },
+  {
+   "t0": 542.5,
+   "persist_med": 0.5348633101605944,
+   "persist_mean": 0.47848386654100394,
+   "pc_entropy_bits": 2.0138953186679562
+  },
+  {
+   "t0": 545.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2724905238048074,
+   "pc_entropy_bits": 0.7525472667031136
+  },
+  {
+   "t0": 547.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.31891150677202795,
+   "pc_entropy_bits": 2.035518569129329
+  },
+  {
+   "t0": 550.0,
+   "persist_med": 0.19397713513786902,
+   "persist_mean": 0.4188121555555587,
+   "pc_entropy_bits": 1.8308334601590894
+  },
+  {
+   "t0": 552.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.2562940447706773,
+   "pc_entropy_bits": 0.9893985811054367
+  },
+  {
+   "t0": 555.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.23897524203027884,
+   "pc_entropy_bits": 1.1778134796020336
+  },
+  {
+   "t0": 557.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.38097230797878284,
+   "pc_entropy_bits": 1.600416925016607
+  },
+  {
+   "t0": 560.0,
+   "persist_med": 0.2941439740062538,
+   "persist_mean": 0.40620451660517026,
+   "pc_entropy_bits": 1.6648517606172122
+  },
+  {
+   "t0": 562.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.23892109639824574,
+   "pc_entropy_bits": 1.2356404614392271
+  },
+  {
+   "t0": 565.0,
+   "persist_med": 0.11142693555551517,
+   "persist_mean": 0.3956351725305379,
+   "pc_entropy_bits": 1.5954074190456096
+  },
+  {
+   "t0": 567.5,
+   "persist_med": 0.47061295319515606,
+   "persist_mean": 0.4553546878934472,
+   "pc_entropy_bits": 1.8643398617065752
+  },
+  {
+   "t0": 570.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.13606783789470742,
+   "pc_entropy_bits": 1.1157349584737748
+  },
+  {
+   "t0": 572.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.3133185901088299,
+   "pc_entropy_bits": 1.1683585001624475
+  },
+  {
+   "t0": 575.0,
+   "persist_med": 0.8092187471621235,
+   "persist_mean": 0.5655666855601452,
+   "pc_entropy_bits": 1.2108352402413
+  },
+  {
+   "t0": 577.5,
+   "persist_med": 0.0025566910119800947,
+   "persist_mean": 0.38540334534366927,
+   "pc_entropy_bits": 1.3916380331390428
+  },
+  {
+   "t0": 580.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.28924740883682365,
+   "pc_entropy_bits": 1.326721016809089
+  },
+  {
+   "t0": 582.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.30780635879872237,
+   "pc_entropy_bits": 2.1638339211292723
+  },
+  {
+   "t0": 585.0,
+   "persist_med": 0.1707601611144106,
+   "persist_mean": 0.3719111303315856,
+   "pc_entropy_bits": 2.158387954866742
+  },
+  {
+   "t0": 587.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.2797838794006723,
+   "pc_entropy_bits": 0.3069214279277907
+  },
+  {
+   "t0": 590.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.1607572790221817,
+   "pc_entropy_bits": 0.34641988741948937
+  },
+  {
+   "t0": 592.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.10438379652802543,
+   "pc_entropy_bits": 0.9725413839178397
+  },
+  {
+   "t0": 595.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.08451072735232532,
+   "pc_entropy_bits": 0.47963401078147905
+  },
+  {
+   "t0": 597.5,
+   "persist_med": 0.28867061067804145,
+   "persist_mean": 0.400787163056617,
+   "pc_entropy_bits": 2.34865021564232
+  },
+  {
+   "t0": 600.0,
+   "persist_med": 0.7486228395481312,
+   "persist_mean": 0.5697286503736632,
+   "pc_entropy_bits": 2.259082209303795
+  },
+  {
+   "t0": 602.5,
+   "persist_med": 0.47380326231950043,
+   "persist_mean": 0.4420068199114451,
+   "pc_entropy_bits": 2.1946568236254698
+  },
+  {
+   "t0": 605.0,
+   "persist_med": 0.017283888449593512,
+   "persist_mean": 0.3179523392666048,
+   "pc_entropy_bits": 1.9747437685351663
+  },
+  {
+   "t0": 607.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.12963348559315951,
+   "pc_entropy_bits": 0.8752441638080798
+  },
+  {
+   "t0": 610.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.28656360557824484,
+   "pc_entropy_bits": 1.5540502138596373
+  },
+  {
+   "t0": 612.5,
+   "persist_med": 0.6126701699490075,
+   "persist_mean": 0.48403857755303636,
+   "pc_entropy_bits": 2.495388003922441
+  },
+  {
+   "t0": 615.0,
+   "persist_med": 0.5304285335593423,
+   "persist_mean": 0.4658841512404258,
+   "pc_entropy_bits": 2.112466036496948
+  },
+  {
+   "t0": 617.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.2675652691289899,
+   "pc_entropy_bits": 2.171253741977289
+  },
+  {
+   "t0": 620.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2508901971593977,
+   "pc_entropy_bits": 2.6617083120467173
+  },
+  {
+   "t0": 622.5,
+   "persist_med": 0.5607948523430172,
+   "persist_mean": 0.48749700124541456,
+   "pc_entropy_bits": 2.5743334839387684
+  },
+  {
+   "t0": 625.0,
+   "persist_med": 0.22621092328414258,
+   "persist_mean": 0.3514887699203555,
+   "pc_entropy_bits": 2.255322221569846
+  },
+  {
+   "t0": 627.5,
+   "persist_med": 0.03536865036110518,
+   "persist_mean": 0.32198726448320686,
+   "pc_entropy_bits": 2.3730908428385056
+  },
+  {
+   "t0": 630.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.24752164022180212,
+   "pc_entropy_bits": 2.2989419647383427
+  },
+  {
+   "t0": 632.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.161989407820411,
+   "pc_entropy_bits": 2.2114339062575046
+  },
+  {
+   "t0": 635.0,
+   "persist_med": 0.37752021483861065,
+   "persist_mean": 0.42117041185482923,
+   "pc_entropy_bits": 2.632282341574486
+  },
+  {
+   "t0": 637.5,
+   "persist_med": 0.10694193784853558,
+   "persist_mean": 0.33184434348464864,
+   "pc_entropy_bits": 2.1169831775812815
+  },
+  {
+   "t0": 640.0,
+   "persist_med": 0.08765100593710486,
+   "persist_mean": 0.3226349615346907,
+   "pc_entropy_bits": 1.2789748046483016
+  },
+  {
+   "t0": 642.5,
+   "persist_med": 0.46853183184707037,
+   "persist_mean": 0.47271611868887453,
+   "pc_entropy_bits": 1.636716997299047
+  },
+  {
+   "t0": 645.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2548818708907499,
+   "pc_entropy_bits": 2.217651971626711
+  },
+  {
+   "t0": 647.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.32515962664043746,
+   "pc_entropy_bits": 2.4369465938976456
+  },
+  {
+   "t0": 650.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.3298326417187396,
+   "pc_entropy_bits": 2.2093527671408477
+  },
+  {
+   "t0": 652.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.25055601592096427,
+   "pc_entropy_bits": 1.382309410618363
+  },
+  {
+   "t0": 655.0,
+   "persist_med": 0.1491186037718618,
+   "persist_mean": 0.3724840269339524,
+   "pc_entropy_bits": 2.113229635426359
+  },
+  {
+   "t0": 657.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.3148534929826911,
+   "pc_entropy_bits": 1.593341209101446
+  },
+  {
+   "t0": 660.0,
+   "persist_med": 0.07542739228624053,
+   "persist_mean": 0.3804139475590597,
+   "pc_entropy_bits": 1.7745188436623496
+  },
+  {
+   "t0": 662.5,
+   "persist_med": 0.5923247069761007,
+   "persist_mean": 0.47675649787826324,
+   "pc_entropy_bits": 1.844773746728385
+  },
+  {
+   "t0": 665.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.3128668740064579,
+   "pc_entropy_bits": 1.5211048048331464
+  },
+  {
+   "t0": 667.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.30539866492271633,
+   "pc_entropy_bits": 1.8877964752557044
+  },
+  {
+   "t0": 670.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2610806828909506,
+   "pc_entropy_bits": 1.7359193645564994
+  },
+  {
+   "t0": 672.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.2047631937608043,
+   "pc_entropy_bits": 1.5115971889064048
+  },
+  {
+   "t0": 675.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.24234026991595797,
+   "pc_entropy_bits": 1.9380943814710574
+  },
+  {
+   "t0": 677.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.18637776993502927,
+   "pc_entropy_bits": 1.30711715658738
+  },
+  {
+   "t0": 680.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.20410982756787546,
+   "pc_entropy_bits": 1.8011715390493206
+  },
+  {
+   "t0": 682.5,
+   "persist_med": 0.09113759356772994,
+   "persist_mean": 0.31924365554716483,
+   "pc_entropy_bits": 1.3042754071955789
+  },
+  {
+   "t0": 685.0,
+   "persist_med": 0.6955299010466471,
+   "persist_mean": 0.5664331237570428,
+   "pc_entropy_bits": 2.039292796776025
+  },
+  {
+   "t0": 687.5,
+   "persist_med": 0.6829462717218785,
+   "persist_mean": 0.529723882469131,
+   "pc_entropy_bits": 1.8084555685402768
+  },
+  {
+   "t0": 690.0,
+   "persist_med": 0.05669849843172967,
+   "persist_mean": 0.34016798721096125,
+   "pc_entropy_bits": 1.8997596035035709
+  },
+  {
+   "t0": 692.5,
+   "persist_med": 0.622157866691222,
+   "persist_mean": 0.5060324981937401,
+   "pc_entropy_bits": 1.889951436044042
+  },
+  {
+   "t0": 695.0,
+   "persist_med": 0.6615995558369456,
+   "persist_mean": 0.5251174136252029,
+   "pc_entropy_bits": 1.9585687834764374
+  },
+  {
+   "t0": 697.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.19414228028789368,
+   "pc_entropy_bits": 1.4519467332018352
+  },
+  {
+   "t0": 700.0,
+   "persist_med": 0.004954250320143839,
+   "persist_mean": 0.24204879623725178,
+   "pc_entropy_bits": 1.9488279954592316
+  },
+  {
+   "t0": 702.5,
+   "persist_med": 0.2923511020073559,
+   "persist_mean": 0.38726911983789936,
+   "pc_entropy_bits": 1.7656065112830026
+  },
+  {
+   "t0": 705.0,
+   "persist_med": 0.07416717488700718,
+   "persist_mean": 0.26305044095790353,
+   "pc_entropy_bits": 1.7231205162873489
+  },
+  {
+   "t0": 707.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.25071851247947285,
+   "pc_entropy_bits": 1.7071434596488477
+  },
+  {
+   "t0": 710.0,
+   "persist_med": 0.40969548067545725,
+   "persist_mean": 0.38281794381943973,
+   "pc_entropy_bits": 2.197128774182117
+  },
+  {
+   "t0": 712.5,
+   "persist_med": 0.4526066986981243,
+   "persist_mean": 0.43160447449353395,
+   "pc_entropy_bits": 2.335665253863255
+  },
+  {
+   "t0": 715.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.24916930343726912,
+   "pc_entropy_bits": 1.8042086704541398
+  },
+  {
+   "t0": 717.5,
+   "persist_med": 0.3495015831812196,
+   "persist_mean": 0.3760140379783915,
+   "pc_entropy_bits": 1.9086478652059446
+  },
+  {
+   "t0": 720.0,
+   "persist_med": 0.6096526107309949,
+   "persist_mean": 0.5816555535429343,
+   "pc_entropy_bits": 1.784528450415206
+  },
+  {
+   "t0": 722.5,
+   "persist_med": 0.05676570324891512,
+   "persist_mean": 0.29276550956112934,
+   "pc_entropy_bits": 1.815957254411056
+  },
+  {
+   "t0": 725.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.2826352441590201,
+   "pc_entropy_bits": 2.687673939314092
+  },
+  {
+   "t0": 727.5,
+   "persist_med": 0.6883527880588731,
+   "persist_mean": 0.5964161696809162,
+   "pc_entropy_bits": 2.6534638600428258
+  },
+  {
+   "t0": 730.0,
+   "persist_med": 0.6579637929332034,
+   "persist_mean": 0.5649439212735294,
+   "pc_entropy_bits": 1.7213290883168584
+  },
+  {
+   "t0": 732.5,
+   "persist_med": 0.47266304376790186,
+   "persist_mean": 0.4219058348664869,
+   "pc_entropy_bits": 1.557255606962889
+  },
+  {
+   "t0": 735.0,
+   "persist_med": 0.6682842544074246,
+   "persist_mean": 0.5094962287272946,
+   "pc_entropy_bits": 1.9836947892150996
+  },
+  {
+   "t0": 737.5,
+   "persist_med": 0.6358255497527441,
+   "persist_mean": 0.553138420850109,
+   "pc_entropy_bits": 2.335511150445356
+  },
+  {
+   "t0": 740.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.28265940132708517,
+   "pc_entropy_bits": 1.8356524407138082
+  },
+  {
+   "t0": 742.5,
+   "persist_med": 0.4427608537112418,
+   "persist_mean": 0.400198094746802,
+   "pc_entropy_bits": 2.0231306168493663
+  },
+  {
+   "t0": 745.0,
+   "persist_med": 0.7098632114671742,
+   "persist_mean": 0.6242515730082452,
+   "pc_entropy_bits": 2.461189884789405
+  },
+  {
+   "t0": 747.5,
+   "persist_med": 0.17280800968850657,
+   "persist_mean": 0.33525000716344217,
+   "pc_entropy_bits": 0.567749842090394
+  },
+  {
+   "t0": 750.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.3413858983951765,
+   "pc_entropy_bits": 2.092104459408662
+  },
+  {
+   "t0": 752.5,
+   "persist_med": 0.7600273723628688,
+   "persist_mean": 0.6488660903629357,
+   "pc_entropy_bits": 2.0554120634132786
+  },
+  {
+   "t0": 755.0,
+   "persist_med": 0.7486415901997228,
+   "persist_mean": 0.5789196485362783,
+   "pc_entropy_bits": 1.6088748157999166
+  },
+  {
+   "t0": 757.5,
+   "persist_med": 0.12068102376497422,
+   "persist_mean": 0.3450571132806818,
+   "pc_entropy_bits": 1.6295584659182443
+  },
+  {
+   "t0": 760.0,
+   "persist_med": 0.5675172593014134,
+   "persist_mean": 0.4862019958307903,
+   "pc_entropy_bits": 2.3088740242427552
+  },
+  {
+   "t0": 762.5,
+   "persist_med": 0.8148500922365797,
+   "persist_mean": 0.6525513400942139,
+   "pc_entropy_bits": 2.0739989939066397
+  },
+  {
+   "t0": 765.0,
+   "persist_med": 0.6784330457879395,
+   "persist_mean": 0.5220316280816077,
+   "pc_entropy_bits": 2.0252367335351575
+  },
+  {
+   "t0": 767.5,
+   "persist_med": 0.7421080925788391,
+   "persist_mean": 0.5940065282594379,
+   "pc_entropy_bits": 1.9987930974760282
+  },
+  {
+   "t0": 770.0,
+   "persist_med": 0.7435021414480999,
+   "persist_mean": 0.6942736609088641,
+   "pc_entropy_bits": 1.9366577257513844
+  },
+  {
+   "t0": 772.5,
+   "persist_med": 0.3458284736905109,
+   "persist_mean": 0.39373636129403533,
+   "pc_entropy_bits": 1.5424416321434795
+  },
+  {
+   "t0": 775.0,
+   "persist_med": 0.10417267596258498,
+   "persist_mean": 0.2864597939861072,
+   "pc_entropy_bits": 2.2374040136479465
+  },
+  {
+   "t0": 777.5,
+   "persist_med": 0.3243092217043403,
+   "persist_mean": 0.36522128289715855,
+   "pc_entropy_bits": 2.391018559259598
+  },
+  {
+   "t0": 780.0,
+   "persist_med": 0.13803445856753674,
+   "persist_mean": 0.27407190755399224,
+   "pc_entropy_bits": 1.5135585559902232
+  },
+  {
+   "t0": 782.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.14760666621116023,
+   "pc_entropy_bits": 1.2601769226780803
+  },
+  {
+   "t0": 785.0,
+   "persist_med": 0.06983879699055776,
+   "persist_mean": 0.27145515729979197,
+   "pc_entropy_bits": 1.2819409825627264
+  },
+  {
+   "t0": 787.5,
+   "persist_med": 0.060438770366554345,
+   "persist_mean": 0.2768831877090591,
+   "pc_entropy_bits": 1.2676715479130622
+  },
+  {
+   "t0": 790.0,
+   "persist_med": 0.0,
+   "persist_mean": 0.035219494452969624,
+   "pc_entropy_bits": 0.28285450472632157
+  },
+  {
+   "t0": 792.5,
+   "persist_med": 0.0,
+   "persist_mean": 0.0006500714629593619,
+   "pc_entropy_bits": 0.3073000254074653
+  }
+ ],
+ "part_A": {
+  "n_windows": 131,
+  "persist_mean_p10_p50_p90": [
+   0.0,
+   0.0024838178515678554,
+   0.1739065046876632
+  ],
+  "pc_entropy_p10_p50_p90": [
+   0.0,
+   0.1684931075014415,
+   1.0906371116841753
+  ],
+  "windows_persist_mean_gt_0.3": 6,
+  "tuning_mean_cents": 11.788791437591101,
+  "tuning_resultant": 0.36322681162153697
+ },
+ "part_B": {
+  "n_windows": 185,
+  "persist_mean_p10_p50_p90": [
+   0.1572294731586864,
+   0.3386452056375051,
+   0.568410439727015
+  ],
+  "pc_entropy_p10_p50_p90": [
+   0.9759128233553591,
+   1.7656065112830026,
+   2.330183725204836
+  ],
+  "windows_persist_mean_gt_0.3": 114,
+  "tuning_mean_cents": 17.56293147909011,
+  "tuning_resultant": 0.5940588295898733
+ },
+ "boundary_320_340": [
+  [
+   320.0,
+   0.0
+  ],
+  [
+   320.5,
+   0.0
+  ],
+  [
+   321.0,
+   0.0
+  ],
+  [
+   321.5,
+   0.0
+  ],
+  [
+   322.0,
+   0.0
+  ],
+  [
+   322.5,
+   0.0
+  ],
+  [
+   323.0,
+   0.0
+  ],
+  [
+   323.5,
+   0.0
+  ],
+  [
+   324.0,
+   0.0
+  ],
+  [
+   324.5,
+   0.0
+  ],
+  [
+   325.0,
+   0.0
+  ],
+  [
+   325.5,
+   0.15135210405040442
+  ],
+  [
+   326.0,
+   0.004136679111410873
+  ],
+  [
+   326.5,
+   0.0
+  ],
+  [
+   327.0,
+   0.5557472716613382
+  ],
+  [
+   327.5,
+   0.5035383479265007
+  ],
+  [
+   328.0,
+   0.1726930837932565
+  ],
+  [
+   328.5,
+   0.0809441035452672
+  ],
+  [
+   329.0,
+   0.0
+  ],
+  [
+   329.5,
+   0.28680914508875804
+  ],
+  [
+   330.0,
+   0.79215254129939
+  ],
+  [
+   330.5,
+   0.9236105925653099
+  ],
+  [
+   331.0,
+   0.6268845332753369
+  ],
+  [
+   331.5,
+   0.13613705973413112
+  ],
+  [
+   332.0,
+   0.02696774673323911
+  ],
+  [
+   332.5,
+   0.0
+  ],
+  [
+   333.0,
+   0.0
+  ],
+  [
+   333.5,
+   0.0
+  ],
+  [
+   334.0,
+   0.0
+  ],
+  [
+   334.5,
+   0.3284376078705105
+  ],
+  [
+   335.0,
+   0.972334015866647
+  ],
+  [
+   335.5,
+   0.8043417507069388
+  ],
+  [
+   336.0,
+   0.5243808521441197
+  ],
+  [
+   336.5,
+   0.6551664307600212
+  ],
+  [
+   337.0,
+   0.7755301964893029
+  ],
+  [
+   337.5,
+   0.647900892031372
+  ],
+  [
+   338.0,
+   0.880607149471499
+  ],
+  [
+   338.5,
+   0.674078512887976
+  ],
+  [
+   339.0,
+   0.8618690920405631
+  ],
+  [
+   339.5,
+   0.16731478978247744
+  ]
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "nfft": 2048,
+ "hop": 512,
+ "kernel_time_frames": 31,
+ "kernel_freq_bins": 31,
+ "mask": "soft, power 2",
+ "chunk_s": 30,
+ "margin_s": 2,
+ "max_chunk_recon_err_rel": 4.834412050259713e-32,
+ "perc_energy_frac": 0.3473630003105494
+}

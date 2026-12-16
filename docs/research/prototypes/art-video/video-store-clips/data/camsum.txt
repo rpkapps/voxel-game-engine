@@ -1,0 +1,10 @@
+clip 1: pairs=145, moving pairs=2, sum dx=0.0 dy=-0.1, max |shift|=0.03 px/f, max |zoom|=2.105 %/f
+   moving: 134(0.0,0.0,z2.10) 136(-0.0,0.0,z1.02)
+clip 2: pairs=82, moving pairs=4, sum dx=-0.3 dy=0.2, max |shift|=0.14 px/f, max |zoom|=3.168 %/f
+   moving: 16(-0.0,0.0,z-1.09) 17(0.0,0.0,z-2.71) 18(-0.0,0.0,z-0.99) 19(-0.0,0.0,z-3.17)
+clip 3: pairs=104, moving pairs=0, sum dx=0.0 dy=0.3, max |shift|=0.11 px/f, max |zoom|=0.041 %/f
+   moving: 
+clip 4: pairs=109, moving pairs=0, sum dx=-0.1 dy=0.0, max |shift|=0.01 px/f, max |zoom|=0.033 %/f
+   moving: 
+clip 5: pairs=159, moving pairs=0, sum dx=-0.1 dy=0.1, max |shift|=0.03 px/f, max |zoom|=0.024 %/f
+   moving: 

@@ -1,0 +1,21 @@
+f  2 to_ref= 19.1 to_prev=  0.5 ###################
+f  3 to_ref= 19.2 to_prev=  1.7 ###################
+f  4 to_ref= 19.1 to_prev=  2.8 ###################
+f  5 to_ref= 19.3 to_prev=  2.8 ###################
+f  6 to_ref= 19.2 to_prev=  2.6 ###################
+f  7 to_ref= 22.1 to_prev=  6.0 ######################
+f  8 to_ref= 18.7 to_prev=  9.2 ###################
+f  9 to_ref= 11.5 to_prev= 14.3 ############
+f 10 to_ref=  7.1 to_prev=  8.0 #######
+f 11 to_ref=  4.5 to_prev=  5.3 #####
+f 12 to_ref=  3.8 to_prev=  3.1 ####
+f 13 to_ref=  2.9 to_prev=  1.6 ###
+f 14 to_ref=  2.5 to_prev=  1.1 ##
+f 15 to_ref=  2.5 to_prev=  0.9 ##
+f 16 to_ref=  2.7 to_prev=  1.0 ###
+f 17 to_ref=  2.1 to_prev=  0.9 ##
+f 18 to_ref=  1.8 to_prev=  0.8 ##
+f 19 to_ref=  1.2 to_prev=  0.8 #
+f 20 to_ref=  0.0 to_prev=  1.2 
+f 21 to_ref=  1.2 to_prev=  1.2 #
+f 22 to_ref=  4.8 to_prev=  3.9 #####

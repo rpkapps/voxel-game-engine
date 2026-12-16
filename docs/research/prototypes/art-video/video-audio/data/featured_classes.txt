@@ -1,0 +1,99 @@
+wall: stroke drawn, wall extends                           onsets   8 sfx   4 music   4
+    rate 2.8/s  IOI med 0.279 s  CV 0.56
+    centroid 1016 [855-1162] n4 | bw 1188 [1075-1274] n4 | 90% band 94 [88-100] n4 .. 2883 [2637-3018] n4 | peak 328 [205-1025] n4 | flat 0.03 [0.02-0.04] n4
+    dur20 0.143 [0.081-0.204] n2 | EDT 0.87 [0.48-1.18] n3 | T60(T20) 0.19 [0.19-0.19] n1 | level -41.9 [-43.9--39.5] n4 | PHR -9.0 [-10.6--8.7] n4 | bark max 8.0 [5.6-10.6] n4 | S/M -11.6 [-11.8--11.4] n4 | bal 2.8 [2.6-2.9] n4
+UI: toolbar sub-menu opens                                 onsets   5 sfx   3 music   2
+    rate 4.3/s  IOI med 0.090 s  CV -
+    centroid 1146 [997-2100] n3 | bw 1889 [1687-1943] n3 | 90% band 164 [141-352] n3 .. 4500 [3223-5473] n3 | peak 188 [164-1570] n3 | flat 0.11 [0.07-0.13] n3
+    dur20 0.050 [0.050-0.050] n1 | EDT 0.14 [0.13-0.52] n3 | T60(T20) 0.26 [0.26-0.26] n1 | level -47.0 [-47.9--43.6] n3 | PHR -4.0 [-5.3-4.2] n3 | bark max 14.1 [12.8-16.5] n3 | S/M -8.1 [-8.3--7.6] n3 | bal 1.2 [0.9-1.3] n3
+fence: drawn along stroke, posts appear                    onsets  16 sfx  11 music   5
+    rate 7.9/s  IOI med 0.115 s  CV 0.60
+    centroid 1446 [1039-1707] n11 | bw 1496 [1297-2025] n11 | 90% band 188 [164-211] n11 .. 3000 [2555-5109] n11 | peak 445 [258-586] n11 | flat 0.05 [0.04-0.11] n11
+    dur20 0.028 [0.024-0.039] n8 | EDT 0.15 [0.06-0.21] n10 | T60(T20) 0.11 [0.07-0.11] n6 | level -44.2 [-49.1--39.5] n11 | PHR -12.9 [-16.5--4.7] n11 | bark max 13.3 [10.0-17.1] n11 | S/M -14.9 [-17.5--11.4] n11 | bal 1.5 [-0.5-1.8] n11
+UI: toolbar                                                onsets   3 sfx   2 music   1
+    rate 2.5/s  IOI med - s  CV -
+    centroid 1891 [1683-2099] n2 | bw 3765 [3505-4025] n2 | 90% band 105 [88-123] n2 .. 11789 [10910-12668] n2 | peak 258 [164-352] n2 | flat 0.17 [0.16-0.18] n2
+    dur20 0.090 [0.090-0.090] n1 | EDT 0.31 [0.31-0.31] n1 | T60(T20) 2.77 [2.77-2.77] n1 | level -54.9 [-60.3--49.6] n2 | PHR -11.7 [-13.5--9.9] n2 | bark max 16.6 [13.9-19.4] n2 | S/M -7.9 [-9.4--6.5] n2 | bal 3.0 [2.5-3.6] n2
+arch: opening carved into wall                             onsets   6 sfx   6 music   0
+    rate 6.0/s  IOI med 0.104 s  CV 0.58
+    centroid 1286 [1130-1888] n6 | bw 1556 [1304-1725] n6 | 90% band 199 [170-299] n6 .. 3445 [2449-4828] n6 | peak 1066 [486-1154] n6 | flat 0.08 [0.04-0.09] n6
+    dur20 0.045 [0.025-0.080] n6 | EDT 0.21 [0.09-0.33] n6 | T60(T20) 0.19 [0.19-0.32] n3 | level -39.8 [-42.5--36.7] n6 | PHR 7.0 [3.5-9.1] n6 | bark max 13.9 [10.3-17.7] n6 | S/M -16.5 [-17.2--14.9] n6 | bal 2.0 [1.8-2.5] n6
+wall: height dragged                                       onsets   3 sfx   2 music   1
+    rate 1.5/s  IOI med 0.417 s  CV -
+    centroid 956 [920-992] n2 | bw 1612 [1550-1674] n2 | 90% band 82 [64-100] n2 .. 3152 [3006-3299] n2 | peak 246 [205-287] n2 | flat 0.06 [0.05-0.07] n2
+    dur20 - | EDT 4.75 [3.20-6.30] n2 | T60(T20) 1.18 [1.18-1.18] n1 | level -48.8 [-49.8--47.8] n2 | PHR -13.3 [-14.4--12.2] n2 | bark max 4.5 [4.5-4.6] n2 | S/M -9.8 [-10.1--9.6] n2 | bal 2.3 [2.1-2.5] n2
+building: ghost outline appears, dragged                   onsets   8 sfx   2 music   6
+    rate 1.4/s  IOI med 0.098 s  CV -
+    centroid 2179 [2058-2301] n2 | bw 2207 [1763-2652] n2 | 90% band 574 [439-709] n2 .. 6480 [4939-8021] n2 | peak 973 [650-1295] n2 | flat 0.18 [0.12-0.23] n2
+    dur20 0.025 [0.025-0.025] n1 | EDT 0.05 [0.05-0.05] n1 | T60(T20) - | level -57.4 [-60.8--54.1] n2 | PHR -8.9 [-17.7--0.1] n2 | bark max 13.7 [9.9-17.5] n2 | S/M -14.3 [-15.1--13.4] n2 | bal 2.0 [1.9-2.0] n2
+building: placed (outline -> solid), resized, roof forms   onsets   6 sfx   3 music   3
+    rate 2.1/s  IOI med 0.172 s  CV -
+    centroid 868 [743-956] n3 | bw 619 [603-637] n3 | 90% band 141 [105-211] n3 .. 1875 [1781-1875] n3 | peak 703 [398-703] n3 | flat 0.00 [0.00-0.00] n3
+    dur20 0.035 [0.035-0.055] n3 | EDT 0.12 [0.10-0.27] n3 | T60(T20) 0.10 [0.08-0.11] n2 | level -43.9 [-45.8--42.2] n3 | PHR -3.9 [-6.3-2.6] n3 | bark max 14.5 [12.9-17.6] n3 | S/M -10.9 [-11.3--10.4] n3 | bal 3.6 [3.5-3.8] n3
+roof: dormers form while dragging                          onsets   9 sfx   3 music   6
+    rate 3.3/s  IOI med 0.114 s  CV -
+    centroid 1101 [1091-2878] n3 | bw 1065 [935-2580] n3 | 90% band 164 [117-164] n3 .. 3023 [2859-7312] n3 | peak 1031 [609-1125] n3 | flat 0.02 [0.01-0.07] n3
+    dur20 0.040 [0.028-0.050] n3 | EDT 0.37 [0.21-0.49] n3 | T60(T20) - | level -45.8 [-46.9--44.8] n3 | PHR -13.6 [-13.7--11.8] n3 | bark max 13.0 [12.5-17.9] n3 | S/M -16.2 [-16.6--16.1] n3 | bal 2.1 [2.0-2.1] n3
+house close-up, small changes not identified               onsets  15 sfx  11 music   4
+    rate 4.6/s  IOI med 0.106 s  CV 1.02
+    centroid 2098 [1948-4419] n11 | bw 2977 [2097-3382] n11 | 90% band 234 [164-340] n11 .. 8273 [7430-11672] n11 | peak 398 [270-961] n11 | flat 0.14 [0.07-0.45] n11
+    dur20 0.075 [0.060-0.087] n7 | EDT 0.34 [0.24-0.47] n10 | T60(T20) 0.30 [0.14-0.55] n8 | level -45.2 [-46.0--43.4] n11 | PHR -1.0 [-9.0-5.9] n11 | bark max 11.7 [9.6-15.7] n11 | S/M -11.0 [-11.8--9.0] n11 | bal 2.2 [1.6-2.6] n11
+window: placed on facade                                   onsets   6 sfx   4 music   2
+    rate 3.6/s  IOI med 0.123 s  CV 0.85
+    centroid 4632 [3134-6367] n4 | bw 4193 [3403-4947] n4 | 90% band 223 [164-457] n4 .. 14227 [12000-15896] n4 | peak 3352 [404-7137] n4 | flat 0.12 [0.10-0.22] n4
+    dur20 0.090 [0.073-0.098] n4 | EDT 0.35 [0.33-0.42] n4 | T60(T20) 0.21 [0.18-0.23] n4 | level -41.5 [-46.8--36.7] n4 | PHR 8.6 [2.1-12.2] n4 | bark max 15.5 [12.9-18.6] n4 | S/M -14.9 [-15.7--12.3] n4 | bal 2.1 [1.3-2.2] n4
+chimney: drawn upward                                      onsets   6 sfx   2 music   4
+    rate 1.3/s  IOI med 0.090 s  CV -
+    centroid 1126 [1041-1211] n2 | bw 1156 [915-1396] n2 | 90% band 129 [123-135] n2 .. 3633 [2789-4477] n2 | peak 246 [205-287] n2 | flat 0.02 [0.01-0.02] n2
+    dur20 0.043 [0.031-0.054] n2 | EDT 0.34 [0.33-0.35] n2 | T60(T20) 0.16 [0.16-0.16] n1 | level -38.9 [-39.1--38.8] n2 | PHR -6.3 [-6.4--6.1] n2 | bark max 18.4 [17.1-19.7] n2 | S/M -13.6 [-14.6--12.5] n2 | bal 1.5 [1.1-1.9] n2
+after cut 22.08 s: wide shot, no visible action            onsets   8 sfx   7 music   1
+    rate 6.7/s  IOI med 0.106 s  CV 0.84
+    centroid 973 [914-1364] n7 | bw 1894 [1729-2131] n7 | 90% band 47 [47-47] n7 .. 3703 [2848-5461] n7 | peak 47 [47-70] n7 | flat 0.08 [0.06-0.09] n7
+    dur20 0.080 [0.069-0.104] n4 | EDT 0.48 [0.40-0.58] n6 | T60(T20) 0.29 [0.21-0.37] n2 | level -46.8 [-48.3--46.3] n7 | PHR -4.5 [-6.1--3.7] n7 | bark max 8.4 [5.7-11.8] n7 | S/M -12.2 [-13.0--11.1] n7 | bal 2.1 [2.0-2.1] n7
+wide shot, no visible action                               onsets   8 sfx   0 music   8
+UI: colour wheel (and idle)                                onsets  15 sfx   6 music   9
+    rate 1.8/s  IOI med 0.132 s  CV 1.12
+    centroid 3371 [2116-3790] n6 | bw 2985 [2298-3432] n6 | 90% band 199 [146-234] n6 .. 8766 [6691-9768] n6 | peak 246 [217-416] n6 | flat 0.15 [0.09-0.21] n6
+    dur20 0.068 [0.029-0.117] n6 | EDT 1.05 [0.21-1.11] n5 | T60(T20) 2.41 [2.41-2.41] n1 | level -45.5 [-49.4--42.6] n6 | PHR -9.5 [-12.2-1.2] n6 | bark max 15.2 [12.0-17.4] n6 | S/M -7.7 [-14.1--6.1] n6 | bal 2.1 [1.8-2.1] n6
+UI: colour wheel                                           onsets   5 sfx   4 music   1
+    rate 2.4/s  IOI med 0.112 s  CV 1.08
+    centroid 1585 [1054-2837] n4 | bw 1896 [1705-2392] n4 | 90% band 152 [64-240] n4 .. 5871 [4465-7705] n4 | peak 387 [82-961] n4 | flat 0.08 [0.06-0.20] n4
+    dur20 0.035 [0.030-0.075] n3 | EDT 0.12 [0.09-0.15] n3 | T60(T20) 0.28 [0.27-0.29] n2 | level -43.0 [-49.2--38.2] n4 | PHR 2.3 [-1.6-5.8] n4 | bark max 17.3 [11.5-22.3] n4 | S/M -9.8 [-11.2--8.8] n4 | bal 1.9 [1.8-2.0] n4
+UI: toolbar expands, item selected                         onsets   9 sfx   6 music   3
+    rate 3.0/s  IOI med 0.224 s  CV 0.89
+    centroid 1899 [1754-2735] n6 | bw 2720 [1823-3014] n6 | 90% band 211 [152-234] n6 .. 7289 [4283-7869] n6 | peak 680 [176-1377] n6 | flat 0.17 [0.10-0.17] n6
+    dur20 0.070 [0.045-0.078] n3 | EDT 0.12 [0.09-0.24] n5 | T60(T20) 0.14 [0.11-0.18] n2 | level -47.3 [-50.3--45.5] n6 | PHR -8.4 [-13.5--3.5] n6 | bark max 15.1 [12.3-16.1] n6 | S/M -11.6 [-12.9--9.6] n6 | bal 1.2 [0.7-1.9] n6
+water: pond brush                                          onsets   7 sfx   2 music   5
+    rate 0.4/s  IOI med 3.180 s  CV -
+    centroid 1893 [1836-1949] n2 | bw 2912 [2661-3163] n2 | 90% band 105 [100-111] n2 .. 9855 [9006-10705] n2 | peak 656 [398-914] n2 | flat 0.16 [0.16-0.16] n2
+    dur20 1.215 [1.215-1.215] n1 | EDT 2.00 [1.46-2.54] n2 | T60(T20) 2.64 [2.64-2.64] n1 | level -45.7 [-46.3--45.2] n2 | PHR -11.0 [-14.6--7.4] n2 | bark max 7.5 [5.9-9.0] n2 | S/M -11.6 [-12.9--10.4] n2 | bal 0.7 [0.4-1.0] n2
+tree: grows                                                onsets   4 sfx   3 music   1
+    rate 10.0/s  IOI med 0.093 s  CV -
+    centroid 4005 [3422-4965] n3 | bw 4066 [3981-4261] n3 | 90% band 234 [188-258] n3 .. 13172 [13113-13359] n3 | peak 398 [340-398] n3 | flat 0.43 [0.40-0.56] n3
+    dur20 0.550 [0.550-0.550] n1 | EDT 1.06 [0.75-1.36] n2 | T60(T20) 1.14 [1.14-1.14] n1 | level -39.6 [-40.6--39.5] n3 | PHR 0.2 [-2.2-0.5] n3 | bark max 7.6 [7.2-9.7] n3 | S/M -11.7 [-12.7--8.2] n3 | bal 0.7 [0.4-0.8] n3
+after tree grows, cursor idle                              onsets   4 sfx   0 music   4
+after cut 41.62 s: night garden, cursor                    onsets   4 sfx   3 music   1
+    rate 2.5/s  IOI med 0.285 s  CV -
+    centroid 2817 [2571-3686] n3 | bw 3143 [2736-3396] n3 | 90% band 70 [70-105] n3 .. 9258 [7898-9750] n3 | peak 70 [70-281] n3 | flat 0.33 [0.26-0.39] n3
+    dur20 - | EDT 2.08 [1.12-2.18] n3 | T60(T20) - | level -54.4 [-56.5--53.0] n3 | PHR -0.3 [-4.2--0.3] n3 | bark max 5.4 [5.2-5.7] n3 | S/M -11.1 [-11.4--11.0] n3 | bal 2.2 [1.6-2.4] n3
+flowers: placed one at a time                              onsets  10 sfx   5 music   5
+    rate 2.3/s  IOI med 0.118 s  CV 1.34
+    centroid 1411 [1366-1824] n5 | bw 1187 [604-2706] n5 | 90% band 211 [117-352] n5 .. 2227 [1992-8367] n5 | peak 1383 [398-1781] n5 | flat 0.03 [0.00-0.18] n5
+    dur20 0.098 [0.091-0.104] n2 | EDT 0.29 [0.20-0.35] n3 | T60(T20) 0.33 [0.33-0.33] n1 | level -49.8 [-54.4--30.6] n5 | PHR -4.9 [-6.9--4.3] n5 | bark max 11.7 [9.4-16.1] n5 | S/M -9.2 [-9.4--8.9] n5 | bal 2.9 [1.0-3.0] n5
+lantern: placed on arch                                    onsets   6 sfx   6 music   0
+    rate 8.6/s  IOI med 0.136 s  CV 0.38
+    centroid 1466 [1348-1516] n6 | bw 1087 [903-1788] n6 | 90% band 340 [176-451] n6 .. 2848 [2367-3363] n6 | peak 1629 [861-2045] n6 | flat 0.03 [0.02-0.08] n6
+    dur20 0.020 [0.016-0.028] n6 | EDT 0.08 [0.04-0.42] n4 | T60(T20) 0.73 [0.73-0.73] n1 | level -50.0 [-50.4--48.0] n6 | PHR 2.3 [0.6-4.4] n6 | bark max 7.7 [6.3-10.6] n6 | S/M -13.3 [-14.1--13.0] n6 | bal 3.6 [2.5-3.6] n6
+lantern glow, cursor idle                                  onsets   5 sfx   2 music   3
+    rate 1.2/s  IOI med 0.056 s  CV -
+    centroid 1759 [1202-2316] n2 | bw 1689 [1482-1896] n2 | 90% band 328 [223-434] n2 .. 4617 [3211-6023] n2 | peak 1195 [680-1711] n2 | flat 0.07 [0.05-0.10] n2
+    dur20 0.150 [0.150-0.150] n1 | EDT 0.53 [0.45-0.62] n2 | T60(T20) 0.26 [0.26-0.26] n1 | level -48.1 [-49.0--47.2] n2 | PHR 4.3 [3.0-5.6] n2 | bark max 9.5 [9.2-9.9] n2 | S/M -12.4 [-12.7--12.1] n2 | bal 2.4 [2.3-2.4] n2
+lantern: placed on wall, one at a time                     onsets  13 sfx   6 music   7
+    rate 2.1/s  IOI med 0.281 s  CV 0.80
+    centroid 3252 [2311-4728] n6 | bw 2089 [1906-2815] n6 | 90% band 141 [123-756] n6 .. 7102 [6674-7740] n6 | peak 1336 [234-5742] n6 | flat 0.12 [0.09-0.19] n6
+    dur20 0.053 [0.039-0.126] n4 | EDT 0.17 [0.07-0.35] n6 | T60(T20) 0.32 [0.18-0.57] n3 | level -46.9 [-57.5--40.8] n6 | PHR 2.5 [-6.5-7.5] n6 | bark max 10.2 [5.4-16.7] n6 | S/M -12.1 [-14.4--11.8] n6 | bal 1.9 [1.1-2.6] n6
+no player action (snow castle, logo, title)                onsets  16 sfx   0 music  16
+unlabelled                                                 onsets   4 sfx   1 music   3
+    rate -/s  IOI med - s  CV -
+    centroid 2012 [2012-2012] n1 | bw 1734 [1734-1734] n1 | 90% band 305 [305-305] n1 .. 3469 [3469-3469] n1 | peak 2836 [2836-2836] n1 | flat 0.05 [0.05-0.05] n1
+    dur20 - | EDT 1.89 [1.89-1.89] n1 | T60(T20) 0.23 [0.23-0.23] n1 | level -51.0 [-51.0--51.0] n1 | PHR -5.8 [-5.8--5.8] n1 | bark max 8.6 [8.6-8.6] n1 | S/M -6.4 [-6.4--6.4] n1 | bal 6.6 [6.6-6.6] n1

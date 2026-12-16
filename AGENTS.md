@@ -40,7 +40,7 @@ or UVs; smooth (non-blocky) surfaces. The look comes from the art direction belo
   for principles only and never committed (ADR 0023).
 - **Originality:** we derive transferable principles from both references only: no copied assets,
   UI, buildings, locations, landmarks, characters or visual identity, and no reference screenshots
-  in the repository. Details: ADR 0023 (in preparation).
+  in the repository. Details: ADR 0023.
 
 **Physics & destruction** — everything destructible; physics-driven (not scripted) destruction;
 realistic structural integrity and progressive collapse; material-specific fracture and deformation;
@@ -63,7 +63,8 @@ physics-driven collapse and persistent rubble. The world is explorable in third 
 animated character, plus a top-down builder view, a free camera and first-person; the player can
 walk through what they build and explore a city at human scale (doors, paths and streets sized for
 the character). A playable building prototype milestone comes as early as practical, after the GPU
-renderer. Details: ADR 0024 (in preparation).
+renderer. Details: ADR 0024 (prototype milestone M3b after M3, sandbox milestone M4b after M4, the
+demo at M9).
 
 **Flagship demo and art direction feature list (standing instruction from the project owner,
 2026-12-16; all items go into ADR 0024 and ADR 0023, phased into the milestone plan).** The builder
@@ -98,6 +99,10 @@ should feel like Tiny Glade (study its public videos for principles, not assets)
 20. Hero moments: 5–10 scripted camera paths with automated screenshots and objective checks
     (frame times, pop-in, flicker, clipping), plus the owner's review on the RTX 4080 as the final
     judge.
+
+Traceability: ADR 0024 §23.2 maps every item and sub-feature to its home section, its
+first-cut and full milestones and its checks; `tools/progress/features.json` is generated
+from that table.
 
 **Engineering** — Rust first; deterministic, reproducible simulation; minimal third-party
 dependencies; memory safety; fast compilation and iteration; major subsystems built from scratch.
@@ -158,6 +163,8 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
 - `.cargo/config.toml` builds the `x86_64-unknown-linux-gnu` target with
   `-C target-cpu=x86-64-v3`, the benchmark and CI baseline (ADR 0019 L20).
 - Network is restricted to package registries, GitHub and a few research hosts.
+- Xvfb and xvfb-run are installed, so windowed lavapipe runs work headless (ADR 0024 B-WIN-1). The
+  Khronos validation layer is not installed (`apt-get install -y vulkan-validationlayers` adds it).
 - **The owner's test machine** (the only real hardware available; reported 2026-12-16): Windows 11;
   NVIDIA GeForce RTX 4080 16 GB; Intel UHD Graphics (the i7-13700K's integrated GPU, 128 MB
   dedicated plus shared memory); Intel Core i7-13700K (8 performance + 8 efficiency cores, 24
@@ -193,8 +200,10 @@ crates/              engine crates (each has a README with its contract, tests a
   vx-raycast         CPU twin of traversal (ADR 0020 §11): mode V, skips, modes T1/B/C/A, f64 oracle
   vx-fixtures        M1 fixture worlds W-TG, W-RUB-M1, W-CITY, W-TG-L (dev/test/bench use only)
 docs/
-  research/          domain research reports, cross-critiques (critiques/), SYNTHESIS.md, and
+  research/          domain research reports, cross-critiques (critiques/), SYNTHESIS.md,
                      prototypes/ (throwaway research code: not workspace members, not engine code)
+                     and art/ (ADR 0023's art-direction and video-study notes; no images, frames
+                     or audio)
   adr/               architecture decision records
   benchmarks/        benchmark methodology and recorded results
   audio/             rendered .wav examples for human listening review

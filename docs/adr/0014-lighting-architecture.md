@@ -10,7 +10,11 @@
 
   SYNTHESIS states explicit defaults for none of these four; the defaults above are read from SYN
   §0 item 4 (O8), D24 and the O11 rule (O11), and the reports' current designs (O6, O9). They need
-  the lead's confirmation. Confirmed as interim defaults by ADR 0019 L1.
+  the lead's confirmation. Confirmed as interim defaults by ADR 0019 L1. §8 is superseded in
+  part, by addition, by ADR 0023 (§5, §6, §6.1): a look transform after AgX with region LUT
+  blending, depth of field with per-camera presets and dithering, all presentation-only; one
+  cloud transmittance map for every consumer, the path tracer included (GX-14); local lights
+  in-scatter in the froxels.
 - **Date:** 2026-12-15
 - **Decides:** D24–D26; D18 for lighting; O6, O8, O9, O11 defaults and rules.
 - **Crate:** `vx-light`.

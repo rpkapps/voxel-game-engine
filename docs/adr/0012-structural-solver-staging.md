@@ -2,6 +2,8 @@
 
 - **Status:** Accepted (D27, D28 staging). The L2 solver (O4) is **Proposed — interim position
   (§3) in force until B-ST-1, B-ST-5 and B-ST-6 decide by the rule below** (M4 exit gate 2).
+  §2's single L2 queue and quota are amended in part by ADR 0024 §9: verify-then-place L2 jobs run
+  in a separate verification queue with quota Q_v (Proposed until B-BUILD-3, M4b).
   SYNTHESIS states no default for O4; the interim position needs the lead's confirmation.
   Confirmed as the interim default by ADR 0019 L1.
 - **Date:** 2026-12-15

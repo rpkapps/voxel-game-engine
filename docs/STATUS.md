@@ -8,10 +8,12 @@ Legend: **done** = implemented, tested, reviewed · **partial** = works with lis
 ## Phase
 
 Research and architecture are complete: research reports and critiques are in `docs/research/`, and
-ADRs 0001–0022 are in `docs/adr/`. ADR 0020 (the M1 voxel contract, revision 5) and ADR 0021
-(presentation epochs, revision 6; verified by two independent checks and two re-check rounds) are in
-force for M1 and may be revised in place until the M1 freeze. ADR 0023 (art direction) and ADR 0024
-(flagship demo) are in their third revision. M0 (foundations) has met its exit gates on this Linux
+ADRs 0001–0024 are in `docs/adr/`. ADR 0020 (the M1 voxel contract, revision 5) and ADR
+0021 (presentation epochs, revision 6; verified by two independent checks and two re-check rounds)
+are in force for M1 and may be revised in place until the M1 freeze. ADR 0023 (art direction) and
+ADR 0024 (flagship demo) are at revision 3: their owner scope is Accepted as owner instruction,
+and their engineering decisions are Proposed until the independent verification and their gates.
+M0 (foundations) has met its exit gates on this Linux
 VM, each gate independently reviewed: gate 1 (workspace tests and clippy) passes; gate 2, the dmath,
 RNG and hash goldens, is exact across the x86-64, x86-64-v3, x86-64-v4 (AVX-512) and native builds
 (B-0003); gate 3, vx-jobs, gives 1 bit pattern, equal to the sequential reference, over 1,000
@@ -26,6 +28,11 @@ being implemented (not merged). On the current tree, `cargo test --workspace` gi
 failed, 23 ignored, and the workspace also passes `cargo check` and `cargo clippy` for
 `x86_64-pc-windows-gnu` (the owner's machine runs Windows, AGENTS.md §3); no Windows test run has
 been done.
+ADR 0024 sets the flagship demo's scope (an owner instruction) and plan: milestone M3b, a playable
+building prototype, follows M3; M4b, an explorable destructible sandbox, follows M3b and M4; a
+non-gating M4b+ track and the owner review point RV-1 follow; M9 is the full demo. Its §23.2 maps
+the owner's 20 features (`tools/progress/features.json`). vx-platform (M3b) needs only vx-core
+and may start now.
 
 ## Crates
 
@@ -50,7 +57,10 @@ vx-epoch (M1, implementation in progress, not merged; ADR 0021: record, images, 
 and fold, `Mirror`, canonical stream, digest, decoder, access scan; its body, field-slice,
 audio-event and weather parts are M4–M6 by design, ADR 0021 §3). World storage beyond the M1
 contract (vx-world, M2), world generation, renderer, lighting, physics/destruction, streaming,
-audio, navigation, animation, control protocol (VXP), engine runner, flagship demo.
+audio, navigation, animation, control protocol (VXP), engine runner, and the flagship demo (ADR
+0024): window and input (vx-platform, M3b), building rules (vx-build, M3b), the demo game crate
+(game-sandbox, M3b), the character controller (vx-character, M4b), cosmetic effects (vx-fx, planned,
+the M4b+ track).
 
 ## Known risks
 
@@ -60,3 +70,23 @@ Risks recorded by ADRs. Each names the benchmark that decides it.
 |---|---|---|
 | AU-2 on MID and HIGH: the estimated audio real-time share (76.8% / 140.6% of a core [DERIVED ADR 0022]) exceeds AU-2's bound of half a core | ADR 0022 L32 | B-AUD-CPU (M6 gate 2) |
 | GX-9 on LOW: at 20 m/s, first-time-seen VSRC tiles already use 85–103% of 04's combined 4k cap for new or dirty tiles [MEAS c-gpu E4]; GX-9 is judged at 40 m/s | ADR 0022 L37 | B-L14 (M5) |
+| O7 smoothing may not show the look's 2–4 cm bevels (0.8–1.6 voxels) within its pre-registered rule | ADR 0023 §8 | B-SMOOTH with style scenes (M5); AD-8 |
+| Per-piece variation vs ME-3: a full masonry brick with 3–4 materials carries 2.2 B of payload per surface voxel before overhead, against 3.0 B [DERIVED ADR 0023] | ADR 0023 §7 | B-REP-MASONRY (M3b; complete by the M5 exit) |
+| Default-look content may widen O3's LOW gap (generation needs 35–39 core-ms against 8 [EST c-skep H2]); its cost is not measured | ADR 0023 §7 | B-STR-2 (M2) and its re-run with vx-build content (M3b) |
+| Vegetation stays chunky if B-VEG rejects both layers | ADR 0023 §9 (O14) | B-VEG (M5 counts, M8 ms) |
+| The golden-hour default makes the most expensive shadow case common: sun rays at 3° cost 1.6–4.8× the lane-steps of 35° [MEAS c-gpu E2]; if shadow cost scales with them, LOW's sun-shadow row grows to 0.96–3.36 ms [DERIVED ADR 0023] | ADR 0023 §6 item 13 | B-L8 (M5 counts); B-L6 (M8) |
+| PF-12: with r04's estimates, ADR 0023 §6.1's rows sum to 3.71–3.95 / 5.16–5.60 / 5.31–5.60 ms against 3.6 / 5.1 / 5.4 ms at noon [DERIVED ADR 0023]; the pre-registered degradation order (the low-sun fallbacks, then depth of field) may reduce LOW and MID | ADR 0023 §6.1 | B-L8 (M5 counts); B-L6 (M8) |
+| Vistas to 10 km: three extra rings put MID and HIGH over their world pools on 05's base [DERIVED ADR 0023]; the view distance is per tier | ADR 0023 §12 | B-RES, B-FAR (M2 counts); the M8 tier-preset ADR |
+| ME-6: the weathering planes take 0.375–0.500 B per surface voxel on dense one-face bricks [DERIVED ADR 0023] and may exceed ME-6's 0.5 B if their blocks are not sparse in practice | ADR 0023 §7.1 | ME-6 (M4) |
+| Tiny Glade's GPC talk, the main primary source on its rendering, has not been watched (a bot check here) | ADR 0023, Open items | a human, before M5 names a DoF or GI method |
+| Castles exceed DE-3's envelope: a castle of four towers and four walls touches 76,964 engine bricks, more than 64 k [DERIVED in ADR 0024 from DR §3e], so placement goes one element per `Place` op | ADR 0024 §6 | DE-3 meters on BS2 (M4b gate 7); B-BUILD-2 |
+| Building generation cost is not measured; if it resembled r05's terrain generator it would be about 10× the apply cost [DERIVED in ADR 0024 from DR §3e; an analogy, not an estimate] | ADR 0024 §6 | B-BUILD-2 (M3b gate 9) |
+| Morton-ordered slices can detach a half-built structure (ADR 0010 §2 with ADR 0012's per-slice L0) | ADR 0024 §8 | B-BUILD-4 (M4b gate 2) |
+| Verify-then-place latency: if L2 cost scales linearly with nodes, at a verification quota of 1.6 LOW core-ms per tick about 19 ticks for a 10 m wall, 94 for a tower and 452 (7.5 s) for a castle glued into one structure [DERIVED in ADR 0024 §9]; c-skep H3 finds the L2 input optimistic by 2.0–2.9× on LOW | ADR 0024 §9 | B-BUILD-3 (M4b gate 1); B-ST-5 (M4) |
+| No PF-4 headroom at the measured streaming demand (≈ 50–54 of 37.5 core-ms on LOW, ≈ 103–108 of 87.5 on MID, ARCHITECTURE §8.2): building's tick work then takes worker time from streaming | ADR 0024 §16 | O3 (B-STR-2, M2); ST-1 on BS2 and BS3 while building |
+| A tower collapsing along its joints could produce about 1.7 k units, about 3.8× the default 450-body cap [DERIVED in ADR 0024 §10] | ADR 0024 §10 | PH-4 and B-BUILD-7 on BS2 (M4b) |
+| LOD-0 overview views alias in M3b: a 2.5 cm voxel is sub-pixel beyond about 23 m at 1080p and a 60° vertical field of view [EST r06 §4.3] | ADR 0024 §16 | LOD > 0 (M2) and TAAU (M5); SB-5 on lavapipe |
+| M3b, M4b and M9 close only with the owner's playtests (SB-16, SB-17, SB-19), which depend on the owner's availability | ADR 0024 §19–§21 | the owner |
+| The M4b+ track holds about 25 feature items that gate only at M9 (gate 6), so M9 carries their risk | ADR 0024 §18 | the board's feature list (`tools/progress/features.json`); RV-1 |
+| Several feature checks are TODO(threshold) until their experiments run (B-LOD-POP, B-WEAR-1, B-TOY-1, B-REPLAY-1; S2′ needs the recording programme) | ADR 0024 §23.2 | the named experiments |
+| The feature list's new tick work (weather, wear, toys, replay) fits LOW only if O3 closes the streaming gap | ADR 0024 §16 | O3 (B-STR-2, M2); the PL-15 and PL-22 meters |
