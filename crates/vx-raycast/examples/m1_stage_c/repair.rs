@@ -34,7 +34,7 @@ use crate::views::top_voxel;
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use vx_bench::json::{Json, ObjBuilder};
-use vx_core::{I64Vec3, Rng};
+use vx_core::{I64Vec3, IVec3, Rng};
 use vx_raycast::SectorAccel;
 use vx_raycast::side::{BRICK_CAP, SECTOR_CAP, greedy_aadf};
 use vx_voxel::aadf::{Sat, box_contains};
@@ -511,6 +511,13 @@ pub fn blast_column(world: &VoxelWorld, seed: u64, i: u64) -> (i32, i32) {
     (rng.range_i32(x0, x1), rng.range_i32(z0, z1))
 }
 
+/// The carve of a blast whose centre is voxel `top` (the voxel's centre, radius
+/// [`DS5_RADIUS`], `MatFilter::Any`).
+pub fn blast_op(top: IVec3) -> EditOp {
+    let centre = I64Vec3::new(top.x as i64 * 256 + 128, top.y as i64 * 256 + 128, top.z as i64 * 256 + 128);
+    EditOp::carve(Shape::sphere(centre, DS5_RADIUS * 256).expect("valid sphere"), MatFilter::Any)
+}
+
 /// The tracked brick region of the storm: the blast square ± (radius + 16 bricks), all heights.
 pub fn region(world: &VoxelWorld) -> ([i64; 3], [i64; 3]) {
     let e = world.extent();
@@ -554,11 +561,7 @@ pub fn run(world: &mut VoxelWorld, seed: u64, blasts: u64, tick0: u64) -> Ds5 {
             out.skipped += 1;
             continue;
         };
-        let centre =
-            I64Vec3::new(top.x as i64 * 256 + 128, top.y as i64 * 256 + 128, top.z as i64 * 256 + 128);
-        let op =
-            EditOp::carve(Shape::sphere(centre, DS5_RADIUS * 256).expect("valid sphere"), MatFilter::Any);
-        let r = world.apply(tick0 + 6 * i, &[op]);
+        let r = world.apply(tick0 + 6 * i, &[blast_op(top)]);
         out.removed_voxels += r.report.removed.iter().map(|&(_, n)| n).sum::<u64>();
         let changed: Vec<[i64; 3]> =
             r.report.changed.iter().map(|c| [c.key.x as i64, c.key.y as i64, c.key.z as i64]).collect();
@@ -571,7 +574,8 @@ pub fn run(world: &mut VoxelWorld, seed: u64, blasts: u64, tick0: u64) -> Ds5 {
     out
 }
 
-fn dist_json(v: &[u64]) -> Json {
+/// Sum, mean, p99 (index ⌊(n − 1)·99/100⌋ of the sorted values) and max of `v`.
+pub fn dist_json(v: &[u64]) -> Json {
     let mut s = v.to_vec();
     s.sort_unstable();
     let n = s.len();
