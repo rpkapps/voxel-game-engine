@@ -394,8 +394,13 @@ fn main() {
             .put("foci", Json::Arr(rows))
             .build();
         let (counters, verdicts) = rep::rep_json(c, s, o.world.table_a_scene(), windows);
+        // The driver flags failures by "FAIL", as `pass` writes them.
         let ok = |k: &str| {
-            verdicts.get(k).and_then(|v| v.get("verdict")).and_then(Json::as_str).map(str::to_string)
+            verdicts
+                .get(k)
+                .and_then(|v| v.get("verdict"))
+                .and_then(Json::as_str)
+                .map(|v| if v == "fail" { "FAIL".to_string() } else { v.to_string() })
         };
         for k in ["table_a_1_5x", "me3_bytes_per_surface_voxel", "me3_bytes_per_column"] {
             gates.push((format!("B-REP-1 {k}"), ok(k).unwrap_or_default()));
