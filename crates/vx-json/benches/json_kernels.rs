@@ -12,7 +12,7 @@
 //! depends slightly on the allocator's free-list state left by earlier iterations, so icount can
 //! report `ir_exact: false` for them; the record named above measures this and its cause.
 //!
-//! Always pass `--out` (default output is `docs/benchmarks/results/<id>.jsonl`):
+//! Always pass `--out` (or set `VX_BENCH_OUT`; vx-bench has no default destination):
 //!
 //! ```text
 //! <binary> --mode icount --icount-iters 8 --ll 9m,16m,32m --out <file.jsonl>
@@ -144,10 +144,10 @@ fn register(r: &mut Runner) {
 
 fn main() {
     // `cargo test --benches` and `cargo test --all-targets` build bench targets in the test profile
-    // and run them without arguments; vx-bench would then run every benchmark in wall mode and append
-    // the results to docs/benchmarks/results/. A debug build run without arguments measures nothing.
-    // Release builds (`cargo bench`, docs/benchmarks/0005-m0-icount-ll-pins.md) do not contain this
-    // check: it is placed after every panic location of this file, so their code is unchanged.
+    // and run them without arguments. vx-bench then measures and writes nothing (erratum 14(c),
+    // 2026-12-16); until then it ran every benchmark in wall mode and appended the results to
+    // docs/benchmarks/results/, hence this guard (b1782da), which returns first in debug builds.
+    // Release builds lack it. It follows all panic locations of the file: their code is unchanged.
     #[cfg(debug_assertions)]
     if std::env::args_os().len() <= 1 {
         eprintln!("json_kernels: debug build run without arguments (as `cargo test` does): nothing measured");

@@ -4,9 +4,11 @@ The CPU twin of voxel traversal: **ADR 0020 revision 5, §11** (with ADR 0002 §
 ADR 0011 §3). It is the specification the GPU kernel `vx_trace` (M3) must reproduce, the
 reference for every accelerated traversal mode, and the harness that compares them.
 
-* Layer L1 (ADR 0003). Dependencies: `vx-core`, `vx-voxel` (the read-only `VoxelGridView`),
-  `vx-jobs` (parallel comparisons). Dev-dependency: `vx-bench`. No third-party crate of its own;
-  no dependency on fixtures or GPU crates.
+* Layer L1 (ADR 0003 as amended by ADR 0026 L50). Dependencies: `vx-core` (L0), `vx-voxel` (the
+  read-only `VoxelGridView`) and `vx-jobs` (parallel comparisons), intra-layer edges that ADR
+  0019 L3 allows when acyclic and listed in `docs/ARCHITECTURE.md`. Dev-dependencies, for the
+  benchmark and the stage C harness only: `vx-bench` and `vx-fixtures` (L3 test support) and
+  `vx-lod`. No third-party crate of its own; no dependency on GPU crates.
 * Class F kernel (ADR 0002 §5): normative f32 arithmetic, no `mul_add`, no reassociation, no
   epsilons, no step caps. Everything else is integer.
 * `#![forbid(unsafe_code)]`; every public item has a doc comment. Deterministic: results never
@@ -191,7 +193,11 @@ cargo bench -p vx-raycast --bench raycast -- --out <file.jsonl>              # w
 cargo bench -p vx-raycast --bench raycast -- --mode icount --out <file.jsonl> # instructions
 ```
 
-Without `--out`, vx-bench appends to `docs/benchmarks/results/`.
+vx-bench has no default destination: pass `--out` (or set `VX_BENCH_OUT`). Without either, the
+bench binary exits with status 2 ("no output destination"), so `cargo bench` fails; run without
+arguments, as `cargo test --benches` runs it, the binary measures and writes nothing. cargo runs a
+bench binary in its crate's directory, so a relative `--out` path resolves in
+`crates/vx-raycast/`.
 
 Reviewer's run, 2026-12-16T04:44Z, 4-core Xeon VM (x86-64-v3, Rust 1.97.0, valgrind 3.22.0),
 tree 69f4ff7 plus this review's uncommitted changes (the adversarial generator and tests, which
@@ -218,9 +224,14 @@ Instruction counts are not CPU times.
 * CPU time per ray of any mode (the benchmark exists; no wall-time result is recorded here).
 * Memory of the C and A side structures, and their build time.
 * GPU behaviour of any kind (the GPU kernel is M3).
-* The ADR 0020 gate 2 runs on the fixtures (W-TG, W-RUB-M1, W-CITY, W-TG-L), and B-AADF-1,
-  B-REP-1, B-FMT-1 and B-ID-1 records on them: the stage C harness below measures them; no
-  record is filed yet.
+* Any timing of the stage C measurements. Their records are filed, with counters only (run 1 at
+  `50225e6`, on a loaded VM): B-0007 (`docs/benchmarks/0007-m1-gate2-modes-vs-v.md`, ADR 0020
+  gate 2 and B-ORACLE-1's CPU half on W-TG, W-RUB-M1, W-CITY and W-TG-L: both pass), B-0008
+  (`docs/benchmarks/0008-b-aadf-1-cpu.md`, B-AADF-1 on the CPU: steps, eff lane-steps and DS5
+  repair work) and B-0009 (`docs/benchmarks/0009-b-rep-1-b-fmt-1-b-id-1.md`, the M1 forms of
+  B-REP-1, B-FMT-1 and B-ID-1). The core-ms of traversal per mode, of B's upkeep and of A's
+  repair move to M3 with B-ISA, as a dedicated benchmark on an idle machine (ADR 0026 L45);
+  B-ISA itself and the GPU halves of B-ORACLE-1 and B-ID-1 are M3.
 
 ## Stage C harness (example `m1_stage_c`)
 

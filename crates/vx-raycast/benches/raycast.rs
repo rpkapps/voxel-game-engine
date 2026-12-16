@@ -7,7 +7,7 @@
 //! instruction count.
 //!
 //! Run: `cargo bench -p vx-raycast --bench raycast -- --out <file>` (`--mode icount` for
-//! instruction counts). Without `--out` vx-bench writes under `docs/benchmarks/results/`.
+//! instruction counts). `--out` (or `VX_BENCH_OUT`) is required: vx-bench has no default.
 
 use vx_bench::{Bencher, Params, Runner, black_box};
 use vx_core::{IVec3, Vec3};
