@@ -1,0 +1,19 @@
+[package]
+name = "vx-fixtures"
+description = "Test and benchmark support: the M1 fixture worlds W-TG, W-RUB-M1, W-CITY and W-TG-L (ADR 0020 Follow-ups). Only dev-dependencies, examples, benches and tools may depend on it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# Layer L1 test support (ADR 0003): vx-core, vx-voxel and vx-jobs, plus vx-json for the JSON
+# reports. No third-party crate. Engine crates must not list vx-fixtures under [dependencies];
+# only [dev-dependencies], examples, benches and tools may (README, "Who may depend on it").
+[dependencies]
+vx-core = { path = "../vx-core" }
+vx-voxel = { path = "../vx-voxel" }
+vx-jobs = { path = "../vx-jobs" }
+vx-json = { path = "../vx-json" }

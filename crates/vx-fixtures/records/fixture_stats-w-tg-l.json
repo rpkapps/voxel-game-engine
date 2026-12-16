@@ -1,0 +1,180 @@
+{
+  "fixture": "W-TG-L",
+  "seed": 0,
+  "extent": {
+    "min_voxel": [
+      0,
+      0,
+      0
+    ],
+    "size_voxels": [
+      16384,
+      1024,
+      16384
+    ],
+    "size_chunks": [
+      256,
+      16,
+      256
+    ],
+    "chunks": 1048576
+  },
+  "chunks": {
+    "empty": 809273,
+    "uniform": 0,
+    "node": 239303
+  },
+  "bricks": {
+    "nonempty": 101220178,
+    "in_uniform_chunks": 0,
+    "node_uniform": 57987574,
+    "node_full_mixed": 32562626,
+    "node_partial": 10669978
+  },
+  "payload_bytes": 4230565976,
+  "node_blob_bytes": 5374524432,
+  "raw_mode_bricks": 0,
+  "distinct_materials_per_brick": [
+    [
+      1,
+      58877026
+    ],
+    [
+      2,
+      31329896
+    ],
+    [
+      3,
+      5887560
+    ],
+    [
+      4,
+      1941661
+    ],
+    [
+      5,
+      3002283
+    ],
+    [
+      6,
+      168372
+    ],
+    [
+      7,
+      13069
+    ],
+    [
+      8,
+      310
+    ],
+    [
+      9,
+      1
+    ]
+  ],
+  "distinct_materials_buckets": {
+    "1": 58877026,
+    "2": 31329896,
+    "3-4": 7829221,
+    "5-8": 3184034,
+    "9-16": 1,
+    "17-255": 0,
+    "256+": 0
+  },
+  "nonempty_voxels": 48365239774,
+  "voxels_per_material": {
+    "1:stone_a": 15175910792,
+    "2:stone_b": 15577115220,
+    "3:stone_c": 13341552974,
+    "4:dirt": 3509377806,
+    "5:turf": 217652392,
+    "6:pebble": 108419825,
+    "7:grass_a": 199925379,
+    "8:grass_b": 199871228,
+    "9:flower": 666172,
+    "10:brick": 7727448,
+    "11:mortar": 3853642,
+    "12:concrete": 11571310,
+    "13:wood": 3854544,
+    "14:glass": 3889121,
+    "20:steel": 3851921
+  },
+  "content_hash": "5abe9104b92b20cf",
+  "timing": {
+    "generation_s": 2478.695,
+    "counts_s": 299.869,
+    "content_hash_s": 3.627,
+    "workers": 3,
+    "threads": 4
+  },
+  "memory": {
+    "peak_rss_bytes_vmhwm": 6591967232,
+    "rss_after_build_bytes": 6558822400
+  },
+  "views": [
+    {
+      "name": "grazing_1.7m",
+      "eye": [
+        2048.5,
+        267.0,
+        600.5
+      ],
+      "yaw_deg": 0.0,
+      "pitch_deg": -4.0,
+      "vfov_deg": 59.077564519116194,
+      "hfov_deg": 90.0,
+      "width": 960,
+      "height": 544
+    },
+    {
+      "name": "down45_3m",
+      "eye": [
+        1500.5,
+        508.0,
+        1500.5
+      ],
+      "yaw_deg": 40.0,
+      "pitch_deg": -45.0,
+      "vfov_deg": 59.077564519116194,
+      "hfov_deg": 90.0,
+      "width": 960,
+      "height": 544
+    },
+    {
+      "name": "aerial_25m",
+      "eye": [
+        400.5,
+        1023.0,
+        400.5
+      ],
+      "yaw_deg": 45.0,
+      "pitch_deg": -20.0,
+      "vfov_deg": 59.077564519116194,
+      "hfov_deg": 90.0,
+      "width": 960,
+      "height": 544
+    },
+    {
+      "name": "rubble_1.7m",
+      "eye": [
+        1624.5,
+        238.0,
+        900.5
+      ],
+      "yaw_deg": 0.0,
+      "pitch_deg": -8.0,
+      "vfov_deg": 59.077564519116194,
+      "hfov_deg": 90.0,
+      "width": 960,
+      "height": 544
+    }
+  ],
+  "git_commit": "0a913b1f2b26d34399d6d25bd6e5237f4a1a046a-dirty",
+  "date_utc": "2026-12-16T04:02:33Z",
+  "machine": {
+    "os": "linux",
+    "logical_cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "loadavg_at_end": "5.79 10.89 14.16"
+  }
+}

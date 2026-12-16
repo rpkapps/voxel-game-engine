@@ -20,6 +20,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-fixtures"
+version = "0.1.0"
+dependencies = [
+ "vx-core",
+ "vx-jobs",
+ "vx-json",
+ "vx-voxel",
+]
+
+[[package]]
 name = "vx-image"
 version = "0.1.0"
 
