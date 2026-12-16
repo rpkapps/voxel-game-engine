@@ -26,9 +26,10 @@ aggregate numbers only, with no masks, boxes, traces or other reference-frame ge
 2026-12-16: the video and store-screenshot studies' committed outputs, scripts and notes keep only
 aggregate or relative frame data, and 26 scripts read their frame coordinates from a file outside
 the repository (`docs/research/prototypes/art-video/README.md`, `art-stats/README.md`). An
-independent review of that change found ten items: nine are fixed and the fixes were checked
-independently; the lead decided the tenth (RV-8): the cone and spire outlines keep only their
-angles, while the relative paths of dragged UI elements and the per-event audio features stay.
+independent review of that change found ten items: nine are fixed and the fixes (6f8c55f) were
+checked independently; the lead decided the tenth (RV-8): the cone and spire outlines keep only
+their angles, while the relative paths of the cursor and of dragged UI elements, and the audio
+feature lists (the 0.1 s envelope rows included), stay.
 Revision 4 is not yet independently verified. The owner's questions from that study (ADR 0023 Open
 items 12: eye-level blur strength and its ceiling, background softening behind the character, vista
 sharpness, the night and accent hues, day mid-tones, aerial perspective at eye level, leaf-scale

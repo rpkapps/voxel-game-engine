@@ -125,19 +125,25 @@ file's original size and SHA-256 (the blob at `8eeb0e0`; for the files under `ar
   of things the player drags or that follow the cursor: the cursor in `data/cursor3.txt` and
   `data/terrain.txt`, the brush ring in `data/flowers.txt` and `data/c4_ring.txt`, the stair knob
   in `data/c5_knob.txt` and `check-data/c5_knob_step.txt`, the ghost footprint in
-  `data/c1_ghost1.txt`, the hand series in `data/heart.txt` and the handles in
-  `data/c1_height_handle.txt`, `data/c1_len_handle.txt` and `data/c1_rot_handle.txt`. Each is
-  relative to its own first value. Over a stroke such a path traces the player's gesture, not the
-  layout, shape, outline or silhouette of anything in the frame, so the time-series rule keeps
-  it.
+  `data/c1_ghost1.txt`, the hand series in `data/heart.txt`, the handles in
+  `data/c1_height_handle.txt`, `data/c1_len_handle.txt` and `data/c1_rot_handle.txt`, the
+  extension ghost's dot and then the length handle in `data/c1_ext_outline.txt`, and the window
+  the player drags in clip 4 in `data/window4.txt` (the window and its outline),
+  `check-data/c4_win_ncc_t84.txt`, `check-data/c4_win_ncc_t99.txt` and
+  `check-data/c4_win_track.txt` (x only). Each is relative to its own first value. Over a stroke
+  such a path traces the player's gesture, not the layout, shape, outline or silhouette of
+  anything in the frame, so the time-series rule keeps it. The dragged window slides along its
+  wall, so its path also gives the wall's direction on screen: an angle, as the cone and spire
+  keep, which fixes no point of the frame (lead decision on the post-merge verification's finding
+  F1).
 
-### Audio outputs (kept; doubtful items)
+### Audio outputs (kept; RV-8 decided by the lead)
 
 No committed file holds waveform samples or a spectrogram or STFT array. A scan for dense
 numeric data (JSON arrays of 30 or more rows of 8 or more numbers, or of 2,000 or more numbers,
 and text files with 30 or more lines of 20 or more fields) found only a per-class summary
 (`video-audio/data/featured_classes.txt`). The longest per-event lists are kept as aggregate
-features and are listed here for review: `timelapse-check/data/chirps_list.json` (200,497 bytes;
+features and are listed here: `timelapse-check/data/chirps_list.json` (200,497 bytes;
 2,332 chirps, each with time, duration, lowest and highest frequency and rate),
 `video-audio/data/featured.json` and `gamescom.json` (209 and 215 onsets, each with level,
 spectral, decay and stereo features), `video-audio/data/featured_hf.json` and `gamescom_hf.json`
