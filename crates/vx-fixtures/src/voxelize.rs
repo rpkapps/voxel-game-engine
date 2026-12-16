@@ -70,6 +70,37 @@
 //! **interior material**. An open shell (a mesh with holes) is not filled: its inside is
 //! reachable from outside.
 //!
+//! # Regions (the pbrt scenes, `crate::lit_pbrt`)
+//!
+//! A scene too large for the budget can be voxelised over a **column region** ([`ColumnRegion`],
+//! [`place_region`]): the whole scene is placed as above (shift `s_k`, its voxel coordinates
+//! `q_k`), the anchor's voxel column is `a_k = ⌊40 · anchor_k − s_k⌋` (x and z), and the region
+//! keeps columns `a_k − half ..= a_k + half − 1` of x and z. Its domain is those columns plus one
+//! empty pad layer on each side, and in y the layers the kept triangles can touch plus one pad
+//! layer each side: with `lo_k` the first kept layer (`a_k − half` in x and z; in y the smallest
+//! `⌈min q_y⌉ − 1` over the kept triangles) the region's shift is `s'_k = s_k + (lo_k − 1)`
+//! (exact), its coordinates `q'_k = 40 · p_k − s'_k` (one rounding, as `q_k`), and its domain
+//! `D'_x = D'_z = 2 · half + 2`, `D'_y = (largest ⌊max q_y⌋) − lo_y + 3`. A triangle is kept iff
+//! in `q'` its voxel range `⌈min⌉ − 1 ..= ⌊max⌋`, clipped to `1 ..= D' − 2`, is not empty in both
+//! x and z (exactly the triangles that can mark a voxel of the region).
+//!
+//! Every build marks only voxels `1 ..= D_k − 2` of each axis ("the clip"). For a whole scene
+//! that changes nothing (no triangle touches layers 0 and `D_k − 1`, above); in a region it cuts
+//! the kept triangles at the region's sides, so the pad layers stay empty and seed the outside.
+//! A closed mesh crossing a region side is cut open there, and its inside joins the outside: the
+//! region's sides are not solidified.
+//!
+//! # Air seeds and the interior rule (the pbrt scenes)
+//!
+//! [`BuildOptions::air_seed_m`] adds the voxel `⌊40 · p_k − s_k⌋` (the build's own shift) as a
+//! second seed of [`fill_outside_seeded`]: the empty voxels 6-connected to it are outside too
+//! (the air of a closed room around the scene's camera). The seed must lie in `1 ..= D_k − 2`
+//! and must not be a shell voxel ([`VoxError::BadSeed`]).
+//! [`BuildOptions::interior_from_shell`] chooses the interior material from the scene instead of
+//! the caller: the fixture material with the most shell voxels that have a cavity 6-neighbour
+//! (an empty voxel that is not outside), ties to the smaller id; with no cavity it keeps the
+//! caller's.
+//!
 //! # Memory
 //!
 //! [`place`] caps the domain at [`MAX_DOMAIN_EDGE`] voxels per axis (the extent limit), which
@@ -119,6 +150,8 @@ const STACK_BYTES: u64 = 256 * 48;
 /// Why voxelising a scene failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VoxError {
+    /// The air seed is outside `1 ..= D_k − 2` or on a shell voxel (its voxel).
+    BadSeed([i64; 3]),
     /// The scene has no triangle.
     NoTriangles,
     /// The domain would exceed [`MAX_DOMAIN_EDGE`] voxels on an axis (the domain size).
@@ -141,6 +174,7 @@ impl core::fmt::Display for VoxError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             VoxError::NoTriangles => f.write_str("the scene has no triangle"),
+            VoxError::BadSeed(v) => write!(f, "air seed voxel {v:?} is outside the domain or on the shell"),
             VoxError::TooLarge(d) => write!(f, "domain {d:?} exceeds {MAX_DOMAIN_EDGE} voxels on an axis"),
             VoxError::UnmappedMaterial(m) => write!(f, "glTF material {m:?} has no fixture material"),
             VoxError::OverBudget { domain, needs_at_least, budget } => write!(
@@ -280,8 +314,35 @@ pub struct Placement {
     pub shift: [f64; 3],
     /// Domain size `D_k` in voxels.
     pub domain: [usize; 3],
-    /// Scene bounding box in metres (minimum and maximum over the triangle vertices).
+    /// Scene bounding box in metres (minimum and maximum over the triangle vertices; the whole
+    /// scene's for a region).
     pub bounds_m: [[f64; 3]; 2],
+    /// Set for a column region ([`place_region`]).
+    pub region: Option<RegionPlacement>,
+}
+
+/// A square of voxel columns of a scene's placement (module documentation, "Regions").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ColumnRegion {
+    /// The anchor point in metres (x and z are used).
+    pub anchor_m: [f64; 3],
+    /// Half the side in columns: columns `a − half ..= a + half − 1` of x and z (at least 1).
+    pub half: i64,
+}
+
+/// Where a region lies in its scene's whole placement.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RegionPlacement {
+    /// The whole scene's shift `s_k`.
+    pub full_shift: [f64; 3],
+    /// The whole scene's domain.
+    pub full_domain: [usize; 3],
+    /// The anchor's column `(a_x, a_z)` in the whole placement.
+    pub anchor: [i64; 2],
+    /// `lo_k`: the whole-placement voxel of the region's domain voxel 1, per axis.
+    pub lo: [i64; 3],
+    /// Triangles kept.
+    pub triangles: usize,
 }
 
 /// Places `mesh` in voxel space and converts its triangles with `material_of` (glTF material
@@ -300,6 +361,22 @@ pub fn place_offset(
     material_of: impl Fn(Option<u32>) -> Option<MaterialId>,
     offset: [f64; 3],
 ) -> Result<(Placement, Vec<VoxTri>), VoxError> {
+    let (shift, d, bounds_m) = whole_placement(mesh, offset)?;
+    let q = |p: &[f64; 3]| [0, 1, 2].map(|k| p[k] * VOXELS_PER_METRE - shift[k]);
+    let mut tris = Vec::with_capacity(mesh.triangles.len());
+    for t in &mesh.triangles {
+        let material = material_of(t.material).ok_or(VoxError::UnmappedMaterial(t.material))?;
+        tris.push(VoxTri { v: t.v.map(|i| q(&mesh.positions[i as usize])), material });
+    }
+    let placement = Placement { shift, domain: d.map(|x| x as usize), bounds_m, region: None };
+    Ok((placement, tris))
+}
+
+/// Shift, domain and bounds in metres.
+type WholePlacement = ([f64; 3], [i64; 3], [[f64; 3]; 2]);
+
+/// The whole scene's shift, domain and bounds in metres ([`place_offset`]).
+fn whole_placement(mesh: &TriangleMesh, offset: [f64; 3]) -> Result<WholePlacement, VoxError> {
     assert!(offset.iter().all(|&o| o == 0.0 || o == 0.5), "placement offset {offset:?}: 0 or 0.5 per axis");
     if mesh.triangles.is_empty() {
         return Err(VoxError::NoTriangles);
@@ -326,19 +403,90 @@ pub fn place_offset(
     }
     // Exact: |lo| < 2^50, so ⌊lo⌋ − 2 is an integer-valued f64 and ⌊lo⌋ − 2 − ½ is exact.
     let shift = [0, 1, 2].map(|k| (floor_i64(lo[k]) - PLACEMENT_OFFSET) as f64 - offset[k]);
-    let q = |p: &[f64; 3]| [0, 1, 2].map(|k| p[k] * VOXELS_PER_METRE - shift[k]);
     let qmax = [0, 1, 2].map(|k| hi[k] - shift[k]);
     let d = qmax.map(|m| floor_i64(m) + 2);
     if d.iter().any(|&x| x > MAX_DOMAIN_EDGE) {
         return Err(VoxError::TooLarge(d));
     }
-    let mut tris = Vec::with_capacity(mesh.triangles.len());
-    for t in &mesh.triangles {
-        let material = material_of(t.material).ok_or(VoxError::UnmappedMaterial(t.material))?;
-        tris.push(VoxTri { v: t.v.map(|i| q(&mesh.positions[i as usize])), material });
+    Ok((shift, d, [lo_m, hi_m]))
+}
+
+/// The voxel range `⌈mn⌉ − 1 ..= ⌊mx⌋` a closed interval `[mn, mx]` touches, clipped to
+/// `lo ..= hi` (`None` if empty).
+#[inline]
+fn touch_range(mn: f64, mx: f64, lo: i64, hi: i64) -> Option<(i64, i64)> {
+    let l = (ceil_i64(mn) - 1).max(lo);
+    let h = floor_i64(mx).min(hi);
+    (l <= h).then_some((l, h))
+}
+
+/// Places the column `region` of `mesh` (module documentation, "Regions"): the kept triangles in
+/// the region's coordinates and the region's placement.
+pub fn place_region(
+    mesh: &TriangleMesh,
+    material_of: impl Fn(Option<u32>) -> Option<MaterialId>,
+    offset: [f64; 3],
+    region: ColumnRegion,
+) -> Result<(Placement, Vec<VoxTri>), VoxError> {
+    let (shift, d_full, bounds_m) = whole_placement(mesh, offset)?;
+    let side = region.half.checked_mul(2).and_then(|s| s.checked_add(2));
+    let side = match side {
+        Some(s) if region.half >= 1 && s <= MAX_DOMAIN_EDGE => s,
+        _ => return Err(VoxError::TooLarge([region.half, 0, region.half])),
+    };
+    let a = [0, 2].map(|k| region.anchor_m[k] * VOXELS_PER_METRE - shift[k]);
+    if !a.iter().all(|x| x.abs() < COORD_LIMIT) {
+        return Err(VoxError::TooLarge([0; 3]));
     }
-    let placement = Placement { shift, domain: d.map(|x| x as usize), bounds_m: [lo_m, hi_m] };
-    Ok((placement, tris))
+    let anchor = a.map(floor_i64);
+    let (lo_x, lo_z) = (anchor[0] - region.half, anchor[1] - region.half);
+    let (sx, sz) = (shift[0] + (lo_x - 1) as f64, shift[2] + (lo_z - 1) as f64);
+    let p = |i: u32| &mesh.positions[i as usize];
+    let kept = |v: [u32; 3]| {
+        let xs = v.map(|i| p(i)[0] * VOXELS_PER_METRE - sx);
+        let zs = v.map(|i| p(i)[2] * VOXELS_PER_METRE - sz);
+        touch_range(min3(xs[0], xs[1], xs[2]), max3(xs[0], xs[1], xs[2]), 1, side - 2).is_some()
+            && touch_range(min3(zs[0], zs[1], zs[2]), max3(zs[0], zs[1], zs[2]), 1, side - 2).is_some()
+    };
+    // Pass 1: materials of every triangle, the kept count and their y layers (whole placement).
+    let (mut count, mut y_lo, mut y_hi) = (0usize, i64::MAX, i64::MIN);
+    for t in &mesh.triangles {
+        material_of(t.material).ok_or(VoxError::UnmappedMaterial(t.material))?;
+        if !kept(t.v) {
+            continue;
+        }
+        count += 1;
+        let ys = t.v.map(|i| p(i)[1] * VOXELS_PER_METRE - shift[1]);
+        y_lo = y_lo.min(ceil_i64(min3(ys[0], ys[1], ys[2])) - 1);
+        y_hi = y_hi.max(floor_i64(max3(ys[0], ys[1], ys[2])));
+    }
+    if count == 0 {
+        return Err(VoxError::NoTriangles);
+    }
+    let dy = y_hi - y_lo + 3;
+    if dy > MAX_DOMAIN_EDGE {
+        return Err(VoxError::TooLarge([side, dy, side]));
+    }
+    let s = [sx, shift[1] + (y_lo - 1) as f64, sz];
+    let mut tris = Vec::with_capacity(count);
+    for t in &mesh.triangles {
+        if kept(t.v) {
+            let material = material_of(t.material).expect("checked in pass 1");
+            tris.push(VoxTri {
+                v: t.v.map(|i| [0, 1, 2].map(|k| p(i)[k] * VOXELS_PER_METRE - s[k])),
+                material,
+            });
+        }
+    }
+    let info = RegionPlacement {
+        full_shift: shift,
+        full_domain: d_full.map(|x| x as usize),
+        anchor,
+        lo: [lo_x, y_lo, lo_z],
+        triangles: count,
+    };
+    let domain = [side as usize, dy as usize, side as usize];
+    Ok((Placement { shift: s, domain, bounds_m, region: Some(info) }, tris))
 }
 
 /// Brick edge of [`SurfaceGrid`] storage.
@@ -454,6 +602,17 @@ pub fn voxelize(tris: &[VoxTri], dims: [usize; 3]) -> SurfaceGrid {
 /// [`voxelize`], or `None` as soon as the shell voxels would touch more than `max_bricks` 8³
 /// bricks of the domain grid (the memory budget, module documentation).
 pub fn voxelize_within(tris: &[VoxTri], dims: [usize; 3], max_bricks: usize) -> Option<SurfaceGrid> {
+    voxelize_clipped(tris, dims, 0, max_bricks)
+}
+
+/// [`voxelize_within`] marking only voxels `pad ..= D_k − 1 − pad` of each axis ([`VoxelScene`]
+/// uses `pad` 1: module documentation, "Regions").
+pub fn voxelize_clipped(
+    tris: &[VoxTri],
+    dims: [usize; 3],
+    pad: usize,
+    max_bricks: usize,
+) -> Option<SurfaceGrid> {
     let mut g = SurfaceGrid::new(dims);
     let mut stack: Vec<([usize; 3], [usize; 3])> = Vec::new();
     for t in tris {
@@ -464,14 +623,16 @@ pub fn voxelize_within(tris: &[VoxTri], dims: [usize; 3], max_bricks: usize) -> 
             let mn = min3(t.v[0][k], t.v[1][k], t.v[2][k]);
             let mx = max3(t.v[0][k], t.v[1][k], t.v[2][k]);
             // Voxel i = [i, i + 1] meets [mn, mx] iff ceil(mn) − 1 <= i <= floor(mx).
-            let l = (ceil_i64(mn) - 1).max(0);
-            let h = floor_i64(mx).min(dims[k] as i64 - 1);
-            if h < l {
-                empty = true;
-                break;
+            match touch_range(mn, mx, pad as i64, dims[k] as i64 - 1 - pad as i64) {
+                None => {
+                    empty = true;
+                    break;
+                }
+                Some((l, h)) => {
+                    lo[k] = l as usize;
+                    hi[k] = h as usize;
+                }
             }
-            lo[k] = l as usize;
-            hi[k] = h as usize;
         }
         if empty {
             continue;
@@ -633,7 +794,18 @@ pub fn run_fill(f: &[u64], s: &[u64], out: &mut [u64]) {
 /// The empty voxels (not in `solid`) 6-connected to the box's boundary faces (module
 /// documentation): every empty voxel on a boundary face is a seed.
 pub fn fill_outside(solid: &RowBits) -> RowBits {
+    fill_outside_seeded(solid, &[])
+}
+
+/// [`fill_outside`] with extra seeds: the empty voxels 6-connected to the boundary faces or to
+/// an empty voxel of `seeds` (each inside the box; a solid seed seeds nothing).
+pub fn fill_outside_seeded(solid: &RowBits, seeds: &[[usize; 3]]) -> RowBits {
     let [nx, ny, nz] = solid.dims;
+    let mut seed_rows: std::collections::BTreeMap<usize, Vec<usize>> = std::collections::BTreeMap::new();
+    for p in seeds {
+        assert!((0..3).all(|k| p[k] < solid.dims[k]), "seed {p:?} outside {:?}", solid.dims);
+        seed_rows.entry(p[2] * ny + p[1]).or_default().push(p[0]);
+    }
     let w = solid.wpr;
     let mut out = RowBits::new(solid.dims);
     if nx == 0 || ny == 0 || nz == 0 {
@@ -667,6 +839,9 @@ pub fn fill_outside(solid: &RowBits) -> RowBits {
             s.iter_mut().for_each(|v| *v = 0);
             s[0] |= f[0] & 1;
             s[(nx - 1) / 64] |= f[(nx - 1) / 64] & (1 << ((nx - 1) % 64));
+        }
+        for &x in seed_rows.get(&r).into_iter().flatten() {
+            s[x / 64] |= f[x / 64] & (1 << (x % 64));
         }
         if s.iter().all(|&v| v == 0) {
             continue;
@@ -709,9 +884,24 @@ pub fn fill_outside(solid: &RowBits) -> RowBits {
 /// The reference: breadth-first search over voxels from every empty boundary voxel. For tests
 /// on small boxes.
 pub fn fill_outside_brute_force(dims: [usize; 3], solid: impl Fn([usize; 3]) -> bool) -> Vec<bool> {
+    fill_outside_brute_force_seeded(dims, solid, &[])
+}
+
+/// [`fill_outside_brute_force`] with extra seeds (as [`fill_outside_seeded`]).
+pub fn fill_outside_brute_force_seeded(
+    dims: [usize; 3],
+    solid: impl Fn([usize; 3]) -> bool,
+    seeds: &[[usize; 3]],
+) -> Vec<bool> {
     let idx = |p: [usize; 3]| p[0] + dims[0] * (p[1] + dims[1] * p[2]);
     let mut out = vec![false; dims[0] * dims[1] * dims[2]];
     let mut q = std::collections::VecDeque::new();
+    for &p in seeds {
+        if !solid(p) && !out[idx(p)] {
+            out[idx(p)] = true;
+            q.push_back(p);
+        }
+    }
     for z in 0..dims[2] {
         for y in 0..dims[1] {
             for x in 0..dims[0] {
@@ -751,11 +941,25 @@ pub struct BuildOptions {
     /// The memory budget in bytes (module documentation, "Memory"); default
     /// [`MAX_BUILD_BYTES`].
     pub budget: u64,
+    /// Voxelise only this column region ([`place_region`]); default `None` (the whole scene).
+    pub region: Option<ColumnRegion>,
+    /// A point in the air (metres) whose voxel seeds the outside too (module documentation, "Air
+    /// seeds"); default `None`.
+    pub air_seed_m: Option<[f64; 3]>,
+    /// Choose the interior material from the shell around the cavities (module documentation);
+    /// default `false` (the caller's).
+    pub interior_from_shell: bool,
 }
 
 impl Default for BuildOptions {
     fn default() -> Self {
-        BuildOptions { offset: [0.0; 3], budget: MAX_BUILD_BYTES }
+        BuildOptions {
+            offset: [0.0; 3],
+            budget: MAX_BUILD_BYTES,
+            region: None,
+            air_seed_m: None,
+            interior_from_shell: false,
+        }
     }
 }
 
@@ -770,6 +974,8 @@ pub struct VoxelScene {
     top: Vec<i32>,
     shell_voxels: u64,
     occupied_voxels: u64,
+    seed: Option<[usize; 3]>,
+    interior_votes: Vec<(MaterialId, u64)>,
 }
 
 impl VoxelScene {
@@ -796,14 +1002,18 @@ impl VoxelScene {
     ) -> Result<VoxelScene, VoxError> {
         assert!(interior != 0, "the interior material must be non-empty");
         let budget = options.budget;
-        let (placement, tris) = place_offset(mesh, material_of, options.offset)?;
+        let (placement, tris) = match options.region {
+            None => place_offset(mesh, material_of, options.offset)?,
+            Some(r) => place_region(mesh, material_of, options.offset, r)?,
+        };
         let dims = placement.domain;
         let fixed = build_bytes(dims, tris.len());
         if fixed > budget {
             return Err(VoxError::OverBudget { domain: dims, needs_at_least: fixed, budget });
         }
         let max_bricks = (budget - fixed) / BYTES_PER_TOUCHED_BRICK;
-        let Some(surface) = voxelize_within(&tris, dims, usize::try_from(max_bricks).unwrap_or(usize::MAX))
+        let Some(surface) =
+            voxelize_clipped(&tris, dims, 1, usize::try_from(max_bricks).unwrap_or(usize::MAX))
         else {
             let bricks = (max_bricks + 1).saturating_mul(BYTES_PER_TOUCHED_BRICK);
             let needs_at_least = fixed.saturating_add(bricks);
@@ -813,8 +1023,52 @@ impl VoxelScene {
         let mut solid = RowBits::new(dims);
         surface.for_each(|p, _| solid.set(p));
         let shell_voxels = solid.count_ones();
-        let outside = fill_outside(&solid);
+        let seed = match options.air_seed_m {
+            None => None,
+            Some(m) => {
+                let v = [0, 1, 2].map(|k| m[k] * VOXELS_PER_METRE - placement.shift[k]);
+                let v = v.map(|x| if x.abs() < COORD_LIMIT { floor_i64(x) } else { i64::MIN });
+                if (0..3).any(|k| v[k] < 1 || v[k] > dims[k] as i64 - 2) || solid.get(v.map(|x| x as usize)) {
+                    return Err(VoxError::BadSeed(v));
+                }
+                Some(v.map(|x| x as usize))
+            }
+        };
+        let outside = fill_outside_seeded(&solid, seed.as_slice());
         drop(solid);
+        let mut interior = interior;
+        let mut interior_votes = Vec::new();
+        if options.interior_from_shell {
+            let mut votes: std::collections::BTreeMap<MaterialId, u64> = std::collections::BTreeMap::new();
+            surface.for_each(|p, m| {
+                for k in 0..3 {
+                    for up in [false, true] {
+                        let mut n = p;
+                        if up && p[k] + 1 < dims[k] {
+                            n[k] += 1;
+                        } else if !up && p[k] > 0 {
+                            n[k] -= 1;
+                        } else {
+                            continue;
+                        }
+                        if surface.get(n) == 0 && !outside.get(n) {
+                            *votes.entry(m).or_insert(0) += 1;
+                            return;
+                        }
+                    }
+                }
+            });
+            // Most votes; ties to the smaller id (the map iterates ids in increasing order).
+            if let Some((&m, _)) =
+                votes.iter().fold(None, |best: Option<(&MaterialId, &u64)>, e| match best {
+                    Some(b) if b.1 >= e.1 => Some(b),
+                    _ => Some(e),
+                })
+            {
+                interior = m;
+            }
+            interior_votes = votes.into_iter().collect();
+        }
         let occupied_voxels = (dims[0] * dims[1] * dims[2]) as u64 - outside.count_ones();
         // Column tops: scan each z from the top row down.
         let (nx, ny, nz) = (dims[0], dims[1], dims[2]);
@@ -836,7 +1090,28 @@ impl VoxelScene {
                 }
             }
         }
-        Ok(VoxelScene { placement, surface, outside, interior, top, shell_voxels, occupied_voxels })
+        Ok(VoxelScene {
+            placement,
+            surface,
+            outside,
+            interior,
+            top,
+            shell_voxels,
+            occupied_voxels,
+            seed,
+            interior_votes,
+        })
+    }
+
+    /// The air seed's voxel, if one was given.
+    pub fn seed(&self) -> Option<[usize; 3]> {
+        self.seed
+    }
+
+    /// With [`BuildOptions::interior_from_shell`]: per fixture material, the shell voxels with a
+    /// cavity 6-neighbour (increasing ids); empty otherwise.
+    pub fn interior_votes(&self) -> &[(MaterialId, u64)] {
+        &self.interior_votes
     }
 
     /// The placement (shift, domain, bounds).
@@ -1258,6 +1533,273 @@ mod tests {
             };
             check_fill(dims, &solid);
         }
+    }
+
+    /// Extra seeds: the row-run fill equals the voxel BFS on random grids with random seeds
+    /// (solid seeds seed nothing).
+    #[test]
+    fn seeded_fill_equals_brute_force() {
+        let mut rng = Rng::new(0x7365_6564, 0, 0);
+        for case in 0..80 {
+            let dims = [
+                1 + rng.below_u32(130) as usize,
+                1 + rng.below_u32(9) as usize,
+                1 + rng.below_u32(9) as usize,
+            ];
+            let density = [0.3, 0.5, 0.6, 0.7][case % 4];
+            let seed = rng.next_u64();
+            let solid = move |p: [usize; 3]| {
+                let h = vx_core::rng64(seed, 0, 0, (p[0] + 1000 * (p[1] + 1000 * p[2])) as u64);
+                (h % 1000) as f64 / 1000.0 < density
+            };
+            let seeds: Vec<[usize; 3]> = (0..rng.below_u32(4))
+                .map(|_| [0, 1, 2].map(|k| rng.below_u32(dims[k] as u32) as usize))
+                .collect();
+            let mut bits = RowBits::new(dims);
+            for z in 0..dims[2] {
+                for y in 0..dims[1] {
+                    for x in 0..dims[0] {
+                        if solid([x, y, z]) {
+                            bits.set([x, y, z]);
+                        }
+                    }
+                }
+            }
+            let fast = fill_outside_seeded(&bits, &seeds);
+            let slow = fill_outside_brute_force_seeded(dims, solid, &seeds);
+            for z in 0..dims[2] {
+                for y in 0..dims[1] {
+                    for x in 0..dims[0] {
+                        let i = x + dims[0] * (y + dims[1] * z);
+                        assert_eq!(
+                            fast.get([x, y, z]),
+                            slow[i],
+                            "case {case} {dims:?} {seeds:?} at {x} {y} {z}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// Appends a closed axis-aligned box (12 triangles) of glTF material `m`.
+    fn push_box(mesh: &mut TriangleMesh, lo: [f64; 3], hi: [f64; 3], m: u32) {
+        let b = mesh.positions.len() as u32;
+        for i in 0..8 {
+            let pick = |k: usize| if i >> k & 1 == 1 { hi[k] } else { lo[k] };
+            mesh.positions.push([pick(0), pick(1), pick(2)]);
+        }
+        for f in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]] {
+            for t in [[f[0], f[1], f[2]], [f[0], f[2], f[3]]] {
+                mesh.triangles.push(crate::gltf::Triangle { v: t.map(|x| b + x), material: Some(m) });
+            }
+        }
+    }
+
+    /// The region test scene (metres, multiples of 1/8 so 40 · p is exact): box A crosses the
+    /// region's +x side, box B is closed inside it, a tall tower lies outside it, and a slanted
+    /// triangle above both crosses every side.
+    fn region_scene() -> TriangleMesh {
+        let mut m = TriangleMesh { positions: Vec::new(), triangles: Vec::new() };
+        push_box(&mut m, [0.125, 0.125, 0.125], [0.625, 0.375, 0.375], 0);
+        push_box(&mut m, [0.25, 0.5, 0.25], [0.375, 0.625, 0.375], 1);
+        push_box(&mut m, [1.5, 0.0, 1.5], [1.625, 4.0, 1.625], 2);
+        let b = m.positions.len() as u32;
+        m.positions.extend([[0.0, 0.75, 0.0], [0.875, 1.0, 0.125], [0.125, 0.875, 0.875]]);
+        m.triangles.push(crate::gltf::Triangle { v: [b, b + 1, b + 2], material: Some(3) });
+        m
+    }
+
+    const REGION_MATS: [MaterialId; 4] = [5, 3, 7, 4];
+
+    fn region_map(m: Option<u32>) -> Option<MaterialId> {
+        m.and_then(|i| REGION_MATS.get(i as usize).copied())
+    }
+
+    /// The expected scene by brute force: every triangle in the region's coordinates
+    /// `40 · p − shift` against every voxel of `1 ..= D − 2`, then the voxel BFS from the
+    /// boundary and `seeds`. Returns (shell materials, outside flags).
+    fn brute_scene(
+        mesh: &TriangleMesh,
+        shift: [f64; 3],
+        dims: [usize; 3],
+        seeds: &[[usize; 3]],
+    ) -> (Vec<MaterialId>, Vec<bool>) {
+        let tris: Vec<VoxTri> = mesh
+            .triangles
+            .iter()
+            .map(|t| {
+                let v = t.v.map(|i| [0, 1, 2].map(|k| mesh.positions[i as usize][k] * 40.0 - shift[k]));
+                tri(v, region_map(t.material).unwrap())
+            })
+            .collect();
+        let mut shell = voxelize_brute_force(&tris, dims);
+        let idx = |p: [usize; 3]| p[0] + dims[0] * (p[1] + dims[1] * p[2]);
+        for z in 0..dims[2] {
+            for y in 0..dims[1] {
+                for x in 0..dims[0] {
+                    let p = [x, y, z];
+                    if (0..3).any(|k| p[k] == 0 || p[k] + 1 == dims[k]) {
+                        shell[idx(p)] = 0;
+                    }
+                }
+            }
+        }
+        let outside = fill_outside_brute_force_seeded(dims, |p| shell[idx(p)] != 0, seeds);
+        (shell, outside)
+    }
+
+    fn assert_scene_equals(v: &VoxelScene, shell: &[MaterialId], outside: &[bool], interior: MaterialId) {
+        let d = v.dims();
+        let mut occupied = 0;
+        for z in 0..d[2] {
+            for y in 0..d[1] {
+                for x in 0..d[0] {
+                    let i = x + d[0] * (y + d[1] * z);
+                    let want = if shell[i] != 0 {
+                        shell[i]
+                    } else if outside[i] {
+                        0
+                    } else {
+                        interior
+                    };
+                    occupied += (want != 0) as u64;
+                    assert_eq!(v.material(x as i64, y as i64, z as i64), want, "at {x} {y} {z}");
+                }
+            }
+        }
+        assert_eq!(v.occupied_voxels(), occupied);
+        assert_eq!(v.shell_voxels(), shell.iter().filter(|&&m| m != 0).count() as u64);
+    }
+
+    /// The region rule (module documentation, "Regions"), hand-derived for `region_scene`:
+    /// whole placement `q = 40 p + 2` (minimum 0 on every axis), anchor (0.25, 0.25) m in column
+    /// 12, so columns 4 ..= 19 and `s'_x = s'_z = −2 + 3 = 1`; kept: box A but its +x face (at
+    /// `q'_x = 24`, beyond column 16), box B and the slanted triangle (10 + 12 + 1 = 23), not the
+    /// tower (x from 59 in `q'`); their y layers in `q` are 6 ..= 42, so
+    /// `s'_y = −2 + 5 = 3` and `D'_y = 39` (the tower would make it 164). Then every voxel equals
+    /// the brute-force reference: the clip keeps the pad layers empty (box A and the slanted
+    /// triangle cross the sides), box A is cut open by the +x side (not filled), box B is filled.
+    #[test]
+    fn a_region_is_the_documented_window_of_the_whole_placement() {
+        let mesh = region_scene();
+        let region = ColumnRegion { anchor_m: [0.25, 0.0, 0.25], half: 8 };
+        let (p, tris) = place_region(&mesh, region_map, [0.0; 3], region).unwrap();
+        assert_eq!(p.shift, [1.0, 3.0, 1.0]);
+        assert_eq!(p.domain, [18, 39, 18]);
+        let r = p.region.unwrap();
+        assert_eq!((r.anchor, r.lo, r.triangles, tris.len()), ([12, 12], [4, 6, 4], 23, 23));
+        assert_eq!((r.full_shift, r.full_domain), ([-2.0; 3], [69, 164, 69]));
+        assert!(tris.iter().all(|t| t.material != 7), "the tower is not kept");
+        let options = BuildOptions { region: Some(region), ..BuildOptions::default() };
+        let v = VoxelScene::build_with(&mesh, region_map, 9, options).unwrap();
+        let (shell, outside) = brute_scene(&mesh, p.shift, p.domain, &[]);
+        assert_scene_equals(&v, &shell, &outside, 9);
+        // The cut: shell voxels on the last region layer, none on the pad layer.
+        let d = p.domain;
+        let on_layer = |x: usize| {
+            (0..d[2])
+                .flat_map(|z| (0..d[1]).map(move |y| (y, z)))
+                .filter(|&(y, z)| shell[x + d[0] * (y + d[1] * z)] != 0)
+                .count()
+        };
+        assert!(on_layer(d[0] - 2) > 0 && on_layer(d[0] - 1) == 0 && on_layer(0) == 0);
+        // Box B's inside is filled; box A's inside (open at the side) is not.
+        assert!(v.interior_voxels() > 0);
+        assert_eq!(v.material(11, 10, 11), 0, "inside box A (q' = 12, 10, 12)");
+        assert_eq!(v.material(12, 19, 12), 9, "inside box B (q' = 13, 20, 13)");
+        // The same scene without a region keeps the whole placement and fills box A.
+        let whole = VoxelScene::build_with(&mesh, region_map, 9, BuildOptions::default()).unwrap();
+        assert_eq!((whole.placement().shift, whole.dims()), ([-2.0; 3], [69, 164, 69]));
+        assert_eq!(whole.material(14, 14, 14), 9, "inside box A in the whole placement");
+        // A region outside the scene has no triangle; a zero or huge half is refused.
+        let far = ColumnRegion { anchor_m: [10.0, 0.0, 10.0], half: 8 };
+        assert_eq!(place_region(&mesh, region_map, [0.0; 3], far).unwrap_err(), VoxError::NoTriangles);
+        for half in [0, MAX_DOMAIN_EDGE / 2, i64::MAX] {
+            let r = ColumnRegion { anchor_m: [0.25, 0.0, 0.25], half };
+            assert!(
+                matches!(place_region(&mesh, region_map, [0.0; 3], r), Err(VoxError::TooLarge(_))),
+                "{half}"
+            );
+        }
+    }
+
+    /// The air seed joins box B's inside to the outside; seeds on the shell or outside
+    /// `1 ..= D − 2` are refused.
+    #[test]
+    fn an_air_seed_empties_its_cavity() {
+        let mesh = region_scene();
+        // Box B's inside in the whole placement: q = 40 p + 2, so p = 0.3125 m is q = 14.5.
+        let inside_b = [0.3125, 0.5625, 0.3125];
+        let options = BuildOptions { air_seed_m: Some(inside_b), ..BuildOptions::default() };
+        let v = VoxelScene::build_with(&mesh, region_map, 9, options).unwrap();
+        assert_eq!(v.seed(), Some([14, 24, 14]));
+        let (shell, outside) = brute_scene(&mesh, v.placement().shift, v.dims(), &[[14, 24, 14]]);
+        assert_scene_equals(&v, &shell, &outside, 9);
+        assert_eq!(v.material(14, 24, 14), 0);
+        let plain = VoxelScene::build_with(&mesh, region_map, 9, BuildOptions::default()).unwrap();
+        assert_eq!(plain.material(14, 24, 14), 9);
+        assert!(plain.interior_voxels() > v.interior_voxels());
+        // On box B's face (q = 12 marks layers 11 and 12), and outside the domain.
+        for (m, want) in [([0.25, 0.5625, 0.3125], [12, 24, 14]), ([-1.0, 0.5, 0.5], [-38, 22, 22])] {
+            let options = BuildOptions { air_seed_m: Some(m), ..BuildOptions::default() };
+            assert_eq!(
+                VoxelScene::build_with(&mesh, region_map, 9, options).unwrap_err(),
+                VoxError::BadSeed(want)
+            );
+        }
+    }
+
+    /// The interior rule: most shell voxels next to a cavity wins, ties go to the smaller id.
+    #[test]
+    fn the_interior_comes_from_the_shell_around_the_cavities() {
+        let mut mesh = TriangleMesh { positions: Vec::new(), triangles: Vec::new() };
+        // Two equal closed boxes 1 m apart (an exact 40-voxel translation): a tie, 3 < 7.
+        push_box(&mut mesh, [0.125, 0.125, 0.125], [0.5, 0.5, 0.5], 2);
+        push_box(&mut mesh, [1.125, 0.125, 0.125], [1.5, 0.5, 0.5], 1);
+        let options = BuildOptions { interior_from_shell: true, ..BuildOptions::default() };
+        let v = VoxelScene::build_with(&mesh, region_map, 9, options).unwrap();
+        assert_eq!(v.interior_votes().len(), 2);
+        assert_eq!(v.interior_votes()[0].1, v.interior_votes()[1].1);
+        assert_eq!((v.interior_votes()[0].0, v.interior()), (3, 3));
+        // A larger box of the larger id wins.
+        push_box(&mut mesh, [2.125, 0.125, 0.125], [2.75, 0.75, 0.75], 0);
+        let v = VoxelScene::build_with(&mesh, region_map, 9, options).unwrap();
+        assert_eq!(v.interior(), 5);
+        // Votes count shell voxels with at least one cavity neighbour, by brute force.
+        let (shell, outside) = brute_scene(&mesh, v.placement().shift, v.dims(), &[]);
+        let d = v.dims();
+        let idx = |p: [usize; 3]| p[0] + d[0] * (p[1] + d[1] * p[2]);
+        let mut votes = std::collections::BTreeMap::new();
+        for z in 1..d[2] - 1 {
+            for y in 1..d[1] - 1 {
+                for x in 1..d[0] - 1 {
+                    let p = [x, y, z];
+                    if shell[idx(p)] == 0 {
+                        continue;
+                    }
+                    let n = [
+                        [x - 1, y, z],
+                        [x + 1, y, z],
+                        [x, y - 1, z],
+                        [x, y + 1, z],
+                        [x, y, z - 1],
+                        [x, y, z + 1],
+                    ];
+                    if n.iter().any(|&q| shell[idx(q)] == 0 && !outside[idx(q)]) {
+                        *votes.entry(shell[idx(p)]).or_insert(0u64) += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(v.interior_votes(), votes.into_iter().collect::<Vec<_>>().as_slice());
+        assert_scene_equals(&v, &shell, &outside, 5);
+        // Without cavities the caller's material stays.
+        let mut open = TriangleMesh { positions: Vec::new(), triangles: Vec::new() };
+        push_box(&mut open, [0.125, 0.125, 0.125], [0.5, 0.5, 0.5], 0);
+        open.triangles.truncate(10);
+        let v = VoxelScene::build_with(&open, region_map, 9, options).unwrap();
+        assert_eq!((v.interior(), v.interior_voxels(), v.interior_votes().len()), (9, 0, 0));
     }
 
     /// A closed cube mesh at an arbitrary offset is filled with the interior material inside,
