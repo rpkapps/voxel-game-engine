@@ -1,4 +1,4 @@
-region x310-350 y95-140, ref f22, tol 12
+region [removed], ref f22, tol 12
 f  3 done=0.365 lumaMAD_to_ref=16.73 step= 1.09
 f  4 done=0.354 lumaMAD_to_ref=17.16 step= 1.54
 f  5 done=0.352 lumaMAD_to_ref=17.20 step= 1.27

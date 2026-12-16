@@ -137,7 +137,7 @@ All run with `python3 -I`. Directory: `docs/research/prototypes/art-video/video-
 | `roof_cascade.py` | Per-pixel onset frame (the first frame after which the pixel stays within 25 luma of its final value) on a roof mask derived from the data. Reports medians per 15 px row band. |
 | `alpha_curve.py` | Opacity curve: per frame, the median of (L_n − L_before)/(L_after − L_before) over the footprint where abs(ΔL) > 40. Reports the 10, 50 and 90 % crossings. |
 | `swatch_size.py` | Equivalent diameter 2·sqrt(area/π) of colour-masked UI swatches. |
-| `tree_edges.py` | Canopy edge on fixed row bands, threshold 45, crop x 880-1640 and y 200-920. Output: `data/tree_edges_f.txt`. |
+| `tree_edges.py` | Canopy edge on fixed row bands, threshold 45, crop [removed]. Output: `data/tree_edges_f.txt`. |
 | `terrain_raise.py` | Height drag handle against the roof-top row. |
 | `camera_speed.py` | Phase correlation on thumbnails. Unreliable for crane, zoom and parallax moves; frame-difference profiles were used instead. |
 
@@ -225,7 +225,7 @@ Shot 3 in detail:
 | Time | n1-47 (0.02-0.78 s); continues to about n80 |
 | Player | Drags a pen-like cursor (neutral grey-white, about RGB 209,209,206) left to right across the hillside |
 | Game | The wall is realised **at full height** along the stroke, with a jagged brick end at the pen; there is no rise animation. An arch appears where the wall crosses the existing path (from n14). Merlons re-flow as the wall lengthens. |
-| Timing | Pen tip moves from x 786 (n1) to 1542 (n47), about 16 px per frame (960 px/s at 1080p) over about 46 frames. The wall end leads the pen by a constant offset and never trails it: mean abs(wall end − pen x) is 23.5 px at lag 0, 39.4 at lag 1 and 55.6 at lag 2. **Geometry refresh:** from n9 to n48 the wall-end x holds still on every frame with n ≡ 0 mod 3 (14 of 14). Mean frame difference by phase is 0.238 against 0.957 and 0.783. The cursor-free grass region has no period-3 pattern. Inference: the wall geometry changes on 2 of every 3 rendered frames (about 40 Hz) while the render runs at 60. |
+| Timing | Pen tip moves 756 px to the right from n1 to n47, about 16 px per frame (960 px/s at 1080p) over about 46 frames. The wall end leads the pen by a constant offset and never trails it: mean abs(wall end − pen x) is 23.5 px at lag 0, 39.4 at lag 1 and 55.6 at lag 2. **Geometry refresh:** from n9 to n48 the wall-end x holds still on every frame with n ≡ 0 mod 3 (14 of 14). Mean frame difference by phase is 0.238 against 0.957 and 0.783. The cursor-free grass region has no period-3 pattern. Inference: the wall geometry changes on 2 of every 3 rendered frames (about 40 Hz) while the render runs at 60. |
 | Camera, feedback | Near static. No particles or dust. |
 | Not visible | Why the geometry refreshes at about 40 Hz (generation time slicing, capture or edit); snapping |
 
@@ -269,7 +269,7 @@ Shot 3 in detail:
 | Time | n640-920 |
 | Player | Takes a house from a menu; a stick-frame timber outline ghost follows the cursor (n724-798) with dashed footprint guides and a placement dot; then confirms |
 | Game | **Walls:** changed fraction of the wall area is 0 (n798), 0.12 (n799), 0.16 (n800), 0.44 (n801), then a 0.46-0.47 plateau. **Roof:** gable edge pieces appear at n799; tiles settle **from eave to ridge**. |
-| Timing | Walls: about **3 frames** (50 ms). Roof row settle frames (y in px): 515 at n800, 500 at n801, 485-455 at n802, 440 at n803, 425 at n804, 410 at n806, 395 at n807, 380 at n806, 335 at n809. That is about 5-6 frames per 100 px. Whole-roof onset percentiles: p5 n799, p50 n802, p95 n813. The **cascade takes about 14 frames (233 ms)**. A resize handle appears at n803 while tiles are still landing, so input is not locked during the animation. |
+| Timing | Walls: about **3 frames** (50 ms). Roof row settle frames (height of the 15 px row band above the lowest one, in px): 0 at n800, 15 at n801, 30-60 at n802, 75 at n803, 90 at n804, 105 at n806, 120 at n807, 135 at n806, 180 at n809. That is about 5-6 frames per 100 px. Whole-roof onset percentiles: p5 n799, p50 n802, p95 n813. The **cascade takes about 14 frames (233 ms)**. A resize handle appears at n803 while tiles are still landing, so input is not locked during the animation. |
 | Camera, feedback | Static. No particles or flash at commit. |
 | Not visible | The confirm input |
 
@@ -334,8 +334,8 @@ Shot 3 in detail:
 |---|---|
 | Time | n2300-2440 |
 | Player | Places a tree with a sprout-shaped cursor |
-| Game | Canopy blobs appear in mid-air (from n2327-2330) and grow while rising; the trunk follows from about n2336. **The canopy overshoots once and settles.** Right edge (`data/tree_edges_f.txt`) on three bands: **y 450-500:** 1429 (n2342), peak 1465 (n2348), settled 1446 (n2356), and 1440 at n2440. **y 520-570:** peak 1457 (n2345-2346), settled 1436-1437. **y 590-640:** peak 1437 (n2345), settled 1418. |
-| Timing | Overshoot 19-21 px, about **11 %** of the canopy half-extent (trunk base at x about 1273, settled right edge 1446). One overshoot, no second oscillation. About 18 frames from first appearance to the peak, settled about 8 frames after the peak: about **26 frames (433 ms)** in total. |
+| Game | Canopy blobs appear in mid-air (from n2327-2330) and grow while rising; the trunk follows from about n2336. **The canopy overshoots once and settles.** Right edge (`data/tree_edges_f.txt`) on three 50 px row bands, relative to the settled edge of each band (+ = right): **upper band:** -17 (n2342), peak +19 (n2348), settled 0 (n2356), and -6 at n2440. **middle band:** peak +20 to +21 (n2345-2346), settled 0 (two settled values 1 px apart). **lower band:** peak +19 (n2345), settled 0. |
+| Timing | Overshoot 19-21 px, about **11 %** of the canopy half-extent (settled right edge about 173 px right of the trunk base). One overshoot, no second oscillation. About 18 frames from first appearance to the peak, settled about 8 frames after the peak: about **26 frames (433 ms)** in total. |
 | Camera, feedback | Static. No particles. |
 | Not visible | Tree type rules |
 
@@ -444,7 +444,7 @@ Shot 3 in detail:
 |---|---|
 | Time | n1536-1617 |
 | Player | Hovers the ground ring (cross cursor), then drags a vertical double-arrow handle |
-| Game | The ground under the castle rises on a rock plinth; rock cliff faces are generated live; the castle and wall ring ride on top. The roof-top row (`terrain_raise.py`, columns x 1000-1060) moves from y 220 (n1555) through 202, 190, 181, 170, 159 (n1560) … 121 (n1566) … 96 (n1572) … 85 (n1578) to 81 by n1586. It then drops back to 117 (n1590-1604, lowering). |
+| Game | The ground under the castle rises on a rock plinth; rock cliff faces are generated live; the castle and wall ring ride on top. The roof-top row (`terrain_raise.py`, a 60 px wide column band) rises from its n1555 position by 18, 30, 39, 50, 61 px (n1560) … 99 (n1566) … 124 (n1572) … 135 (n1578) to 139 px by n1586. It then drops back to 103 px above the start (n1590-1604, lowering). |
 | Timing | Rise of 139 px in about 30 frames. The remaining distance falls by about a factor of 0.64 every 4 frames over n1556-1568, consistent with an exponential approach with a time constant of about 9 frames. The player's own hand deceleration cannot be separated from this. **The handle stays nearly fixed on screen** (visual: at most about 25 px of movement) while the roof rises 139 px. The mask-based handle y is contaminated by bright rock and is not used. |
 | Camera, feedback | Static. No dust or rockfall particles. |
 | Not visible | Whether the drag is relative (hidden cursor) or the handle is anchored |
@@ -483,13 +483,13 @@ Shot 3 in detail:
 | Not visible | Whether the shot is sped up. The event durations below are of the same order as the real-time interactions in other shots, which argues against a large speed-up, but this cannot be determined. |
 
 **Event at n2505-2531 (raise, then lower).**
-- **Raise:** the top of the changed region moves from y 118 to 40 in 4 frames (n2505-2509) and
-  holds (40, 40, 40, 43). There is no overshoot.
+- **Raise:** the top of the changed region rises 78 px in 4 frames (n2505-2509) and holds
+  (78, 78, 78, 75 px above the start). There is no overshoot.
 - **Lower:** at n2513-2514 the upper walls vanish and the **roof tiles detach and fly**. They
   arc over and descend onto a new, lower roof.
-- The top of the tile cloud falls 90, 98, 119, 138, 156, 172, 186, 197, 206, 215, 226, 236, 246,
-  249, 251, 255, 256 (n2514-2530). Per-frame steps shrink from about 21 to 1 px: the pieces
-  **decelerate into place** rather than fall ballistically.
+- The top of the tile cloud falls 0, 8, 29, 48, 66, 82, 96, 107, 116, 125, 136, 146, 156, 159,
+  161, 165, 166 px below its n2514 row (n2514-2530). Per-frame steps shrink from about 21 to
+  1 px: the pieces **decelerate into place** rather than fall ballistically.
 - The final state is reached at n2531-2532 (changed pixels against the final frame: 3228 at
   n2531, 120 at n2532).
 - Total about **17 frames (283 ms)**.

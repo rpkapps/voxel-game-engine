@@ -1,20 +1,6 @@
-clip 1 (rows top->bottom, cols left->right):
-   15.81 17.76 12.44
-   13.81 18.33 11.23
-   13.75 12.02 12.82
-clip 2 (rows top->bottom, cols left->right):
-    8.85 16.02  7.68
-   14.66 10.44  8.00
-    9.24  9.66 10.59
-clip 3 (rows top->bottom, cols left->right):
-   10.28 17.48 10.57
-   10.64 16.08 12.42
-    8.79 12.80 12.68
-clip 4 (rows top->bottom, cols left->right):
-    8.87 14.77 11.46
-    8.81 13.98 14.65
-    8.90 12.90 11.57
-clip 5 (rows top->bottom, cols left->right):
-   23.24 21.38 26.17
-   23.63 19.99 31.48
-   21.74 23.27 22.28
+# ruling R-F12: the 3 x 3 tile grid of each clip (mean |Laplacian| per tile, in image order) is reduced to ratios: per row band (top, middle, bottom), the left and right tile over the centre tile; min, max and mean over the three bands
+clip 1: left/centre min 0.75 max 1.14 mean 0.93; right/centre min 0.61 max 1.07 mean 0.79
+clip 2: left/centre min 0.55 max 1.40 mean 0.97; right/centre min 0.48 max 1.10 mean 0.78
+clip 3: left/centre min 0.59 max 0.69 mean 0.65; right/centre min 0.60 max 0.99 mean 0.79
+clip 4: left/centre min 0.60 max 0.69 mean 0.64; right/centre min 0.78 max 1.05 mean 0.91
+clip 5: left/centre min 0.93 max 1.18 mean 1.07; right/centre min 0.96 max 1.57 mean 1.25

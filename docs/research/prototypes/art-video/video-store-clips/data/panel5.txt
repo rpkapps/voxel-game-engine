@@ -1,45 +1,46 @@
+# ruling R-F12: bbox positions removed; w, h = bbox size (px)
 f 80 green=    0
 f 81 green=    0
 f 82 green=    0
 f 83 green=    0
-f 84 green=   35 x276-321 y242-281
-f 85 green=   90 x256-327 y240-281
-f 86 green=  164 x252-331 y226-279
-f 87 green=  157 x252-331 y226-279
-f 88 green=  156 x252-331 y226-279
-f 89 green=  168 x252-331 y226-279
-f 90 green=  199 x252-337 y222-279
-f 91 green=  194 x250-337 y218-279
-f 92 green=  195 x248-337 y216-279
-f 93 green=  210 x248-337 y216-279
-f 94 green=  192 x248-337 y214-279
-f 95 green=  242 x248-337 y210-279
-f 96 green=  247 x250-337 y216-279
-f 97 green=  266 x254-337 y220-281
-f 98 green=  291 x252-337 y218-281
-f 99 green=  217 x254-337 y220-281
-f100 green=  231 x252-337 y218-281
-f101 green=  158 x254-337 y216-279
-f102 green=  165 x254-337 y216-279
-f103 green=  164 x254-337 y216-279
-f104 green=  156 x254-337 y216-279
-f105 green=  174 x252-337 y216-279
-f106 green=  136 x252-337 y218-279
-f107 green=  155 x252-337 y218-281
-f108 green=  153 x252-337 y216-281
-f109 green=  141 x252-337 y216-281
-f110 green=  164 x252-337 y214-281
-f111 green=  111 x254-337 y214-279
-f112 green=  118 x254-337 y216-279
-f113 green=  124 x254-337 y216-279
-f114 green=   98 x254-337 y216-279
-f115 green=  103 x254-337 y218-279
-f116 green=  132 x254-331 y244-279
-f117 green=  129 x252-337 y226-279
-f118 green=  129 x252-337 y226-279
-f119 green=  103 x254-337 y228-279
-f120 green=  103 x260-327 y252-281
-f121 green=   83 x276-335 y248-285
+f 84 green=   35 w= 46 h= 40
+f 85 green=   90 w= 72 h= 42
+f 86 green=  164 w= 80 h= 54
+f 87 green=  157 w= 80 h= 54
+f 88 green=  156 w= 80 h= 54
+f 89 green=  168 w= 80 h= 54
+f 90 green=  199 w= 86 h= 58
+f 91 green=  194 w= 88 h= 62
+f 92 green=  195 w= 90 h= 64
+f 93 green=  210 w= 90 h= 64
+f 94 green=  192 w= 90 h= 66
+f 95 green=  242 w= 90 h= 70
+f 96 green=  247 w= 88 h= 64
+f 97 green=  266 w= 84 h= 62
+f 98 green=  291 w= 86 h= 64
+f 99 green=  217 w= 84 h= 62
+f100 green=  231 w= 86 h= 64
+f101 green=  158 w= 84 h= 64
+f102 green=  165 w= 84 h= 64
+f103 green=  164 w= 84 h= 64
+f104 green=  156 w= 84 h= 64
+f105 green=  174 w= 86 h= 64
+f106 green=  136 w= 86 h= 62
+f107 green=  155 w= 86 h= 64
+f108 green=  153 w= 86 h= 66
+f109 green=  141 w= 86 h= 66
+f110 green=  164 w= 86 h= 68
+f111 green=  111 w= 84 h= 66
+f112 green=  118 w= 84 h= 64
+f113 green=  124 w= 84 h= 64
+f114 green=   98 w= 84 h= 64
+f115 green=  103 w= 84 h= 62
+f116 green=  132 w= 78 h= 36
+f117 green=  129 w= 86 h= 54
+f118 green=  129 w= 86 h= 54
+f119 green=  103 w= 84 h= 52
+f120 green=  103 w= 68 h= 30
+f121 green=   83 w= 60 h= 38
 f122 green=    0
 f123 green=    0
 f124 green=    0

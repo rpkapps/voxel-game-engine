@@ -7,6 +7,10 @@ Reproduce (from any directory; -I keeps the interpreter isolated from the screen
         /tmp/claude-0/s/285910156668/scratchpad/dl-steam/shots \
         /tmp/claude-0/s/285910156668/scratchpad/art/stats.json [--overlay OUTDIR]
 
+Ruling R-F12: the UI masks, S7 thumbnail boxes, patches and shadow-edge segments are read
+from the JSON file that $ART_VIDEO_COORDS names (section "art-stats/stats.py"); without it
+main() stops. Importing the module for its functions needs no such file.
+
 Environment used for the recorded numbers: Python 3.13.18, Pillow 13.0.0, numpy 2.5.5
 (venv created 2026-12-16 with `pip install pillow numpy`).
 
@@ -51,35 +55,45 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
+_SECTION = "art-stats/stats.py"
+
+
+def _coords(key):
+    """Ruling R-F12: frame coordinates are kept outside the repository, in the JSON file named by
+    $ART_VIDEO_COORDS, one section per script (see the READMEs of art-video and art-stats)."""
+    import json
+    import os
+    path = os.environ.get("ART_VIDEO_COORDS")
+    if not path:
+        sys.exit("ruling R-F12: ART_VIDEO_COORDS is not set; %s needs %s from it" % (_SECTION, key))
+    with open(path) as fh:
+        sec = json.load(fh).get(_SECTION, {})
+    if key not in sec:
+        sys.exit("ruling R-F12: %s has no %s in section %s" % (path, key, _SECTION))
+    return sec[key]
+
 # ----------------------------------------------------------------------------------------------
 # Screenshot catalogue, in Steam store page order. Masks are [x0, y0, x1, y1) boxes in 1920x1080
-# pixel coordinates, chosen by eye on gridded crops and padded by a few pixels.
+# pixel coordinates, chosen by eye on gridded crops and padded by a few pixels. Ruling R-F12: the
+# boxes are not in the repository; _load_coords() reads them (SHOT_MASKS, whose entries may name
+# TOOLBAR_BUILD, ROTATE_ARROWS or TOPRIGHT_ICONS) from the file that $ART_VIDEO_COORDS names.
+#   S1: brightness/contrast/saturation sliders, photo-mode toolbar, sun and compass dials, lock icon
+#   S2: TOOLBAR_BUILD (build-mode toolbar, 11 square buttons), ROTATE_ARROWS (camera rotate
+#       arrows), settings gear, heart + hand cursor
+#   S3: TOOLBAR_BUILD, ROTATE_ARROWS, TOPRIGHT_ICONS (feedback + settings icons and "v1.7.9" text),
+#       building gizmo (arrows, dashed box, handles), gizmo dashed vertical guide
+#   S4: TOPRIGHT_ICONS, colour wheel + window selection frame
+#   S8: photo-mode toolbar, photo-mode sub-toolbar, four viewfinder corners
 # ----------------------------------------------------------------------------------------------
-TOOLBAR_BUILD = [552, 985, 1368, 1066]      # build-mode toolbar (11 square buttons)
-ROTATE_ARROWS = [895, 5, 1020, 55]          # camera rotate arrows, top centre
-TOPRIGHT_ICONS = [1750, 10, 1888, 125]      # feedback + settings icons and "v1.7.9" text
-
 SHOTS = [
     dict(id='S1', file='ss_83248b45f1431127f94ab7bcfc246e5efb26848e.1920x1080.jpg',
-         label='winter castle on snowy rock, frozen lake, photo mode',
-         mask=[[860, 745, 1150, 953],      # brightness/contrast/saturation sliders
-               [492, 955, 1352, 1040],     # photo-mode toolbar
-               [1530, 330, 1716, 746],     # sun and compass dials
-               [1462, 402, 1514, 460]]),   # lock icon
+         label='winter castle on snowy rock, frozen lake, photo mode', mask=None),
     dict(id='S2', file='ss_1a98b0d5e8111f100b3ececda8f682333337e3cb.1920x1080.jpg',
-         label='daylight forest glade, ruined chapel on rock outcrop, sheep',
-         mask=[TOOLBAR_BUILD, ROTATE_ARROWS,
-               [1808, 8, 1886, 86],        # settings gear
-               [1008, 445, 1126, 556]]),   # heart + hand cursor
+         label='daylight forest glade, ruined chapel on rock outcrop, sheep', mask=None),
     dict(id='S3', file='ss_6a8c7a510715796a659bd9fd828cc02cf73e11de.1920x1080.jpg',
-         label='autumn, half-timbered house on stone platform, build gizmo',
-         mask=[TOOLBAR_BUILD, ROTATE_ARROWS, TOPRIGHT_ICONS,
-               [900, 0, 1472, 612],        # building gizmo (arrows, dashed box, handles)
-               [1122, 600, 1152, 845]]),   # gizmo dashed vertical guide
+         label='autumn, half-timbered house on stone platform, build gizmo', mask=None),
     dict(id='S4', file='ss_c9086858afd32f9c2bd49c164ddc2494af1e7f31.1920x1080.jpg',
-         label='night cottage, lantern, fireflies, colour picker',
-         mask=[TOPRIGHT_ICONS,
-               [578, 388, 842, 632]]),     # colour wheel + window selection frame
+         label='night cottage, lantern, fireflies, colour picker', mask=None),
     dict(id='S5', file='ss_ed5a338f98da1acd76d232e581e7ca0c2e088958.1920x1080.jpg',
          label='night town, canal, tilt-shift', mask=[]),
     dict(id='S6', file='ss_533b0699cd1d6692cfa332f234ce03a36c547480.1920x1080.jpg',
@@ -88,35 +102,23 @@ SHOTS = [
          label='photo-mode filter gallery (8 graded thumbnails of one scene)',
          mask='ALL_BUT_THUMBS'),
     dict(id='S8', file='ss_ed8d49e1bdc02b0c8caadb66e06b6d6ad6218c1f.1920x1080.jpg',
-         label='daylight town aerial, tilt-shift, chimney smoke, photo mode',
-         mask=[[492, 955, 1352, 1062],     # photo-mode toolbar
-               [500, 893, 742, 956],       # photo-mode sub-toolbar
-               [876, 346, 920, 390], [1030, 346, 1074, 390],   # viewfinder corners
-               [876, 500, 920, 544], [1030, 500, 1074, 544]]),
+         label='daylight town aerial, tilt-shift, chimney smoke, photo mode', mask=None),
     dict(id='S9', file='ss_2ec8d6fd1be5aa321e0b82ae33f8a766db94535b.1920x1080.jpg',
          label='night street level (first-person height), moonlit blue, lanterns', mask=[]),
 ]
 
-# S7 thumbnail boxes (inset 8 px from the visible thumbnail edges to drop borders/selection frame).
-THUMB_X = [(34, 478), (512, 956), (990, 1435), (1468, 1913)]
-THUMB_Y = [(95, 539), (574, 1018)]
-THUMBS = [[x0 + 8, y0 + 8, x1 - 8, y1 - 8] for (y0, y1) in THUMB_Y for (x0, x1) in THUMB_X]
+# S7 thumbnail boxes (inset 8 px from the visible thumbnail edges to drop borders/selection frame),
+# built by _load_coords() from THUMB_X and THUMB_Y.
+THUMBS = None
 
 # Same-material patch pairs, sunlit vs shadowed (or lamp-lit vs moon-lit), [x0, y0, x1, y1).
 # Picked by eye on gridded crops; each pair is the same surface type so the colour difference is
-# (mostly) illumination, not albedo.
-PATCHES = {
-    'S2': [('stone wall sunlit', [705, 655, 755, 690]), ('stone wall in shade', [600, 385, 640, 425]),
-           ('meadow grass sunlit', [960, 560, 1010, 595]), ('meadow grass in shade', [60, 420, 140, 460])],
-    'S3': [('paving sunlit', [760, 640, 830, 680]), ('paving in shade', [880, 600, 920, 630])],
-    'S8': [('paving sunlit', [560, 765, 620, 800]), ('paving in shade', [400, 705, 445, 735])],
-    'S1': [('ochre plaster sunlit', [705, 385, 740, 420]), ('ochre plaster in shade', [1115, 310, 1145, 350])],
-    'S9': [('stone lit by lantern', [640, 600, 665, 650]), ('stone moonlit', [560, 920, 620, 960])],
-    'S4': [('plaster lit by lantern', [835, 430, 865, 470]), ('plaster moonlit', [958, 296, 984, 330])],
-    # aerial perspective: distant hill vs sky (no same-material pair; colour convergence check)
-    'S6': [('distant hill', [80, 330, 200, 370]), ('sky near horizon', [1550, 330, 1650, 370]),
-           ('sky high', [200, 100, 300, 160])],
-}
+# (mostly) illumination, not albedo. _load_coords() reads the named boxes per shot: S2 stone wall
+# and meadow grass, sunlit and in shade; S3 and S8 paving sunlit and in shade; S1 ochre plaster
+# sunlit and in shade; S9 stone lit by lantern and moonlit; S4 plaster lit by lantern and moonlit;
+# S6 (aerial perspective: no same-material pair; colour convergence check) distant hill, sky near
+# horizon, sky high.
+PATCHES = None
 
 # Cast-shadow edges for penumbra width: vertical luminance profiles (x, y_start, y_end), 5-px-wide
 # column average of linear luminance Y. The segment must start on one plateau (shadow or lit) and end
@@ -127,12 +129,24 @@ PATCHES = {
 #   S3: shadow band (~20 px wide) cast on paving by a timber post (~38 px wide on screen); upper and
 #       lower edges at increasing distance from the post's base.
 # Segment starts were moved off paving-joint highlights/grooves after inspecting per-pixel profiles
-# (a joint crossing the 10 % threshold early would inflate the width).
-SHADOW_EDGES = {
-    'S8': [(540, 700, 780), (560, 716, 790), (580, 712, 800), (600, 716, 800)],
-    'S3': [(1020, 707, 727), (1020, 722, 750), (1040, 710, 734), (1040, 720, 752),
-           (1080, 709, 733), (1080, 722, 760)],
-}
+# (a joint crossing the 10 % threshold early would inflate the width). _load_coords() reads the
+# segments (4 in S8, 6 in S3).
+SHADOW_EDGES = None
+
+
+def _load_coords():
+    """Fill in the frame coordinates that ruling R-F12 keeps out of the repository."""
+    global THUMBS, PATCHES, SHADOW_EDGES
+    masks = _coords('SHOT_MASKS')
+    for shot in SHOTS:
+        if shot['mask'] is None:
+            shot['mask'] = [_coords(b) if isinstance(b, str) else b for b in masks[shot['id']]]
+    thumb_x = [tuple(v) for v in _coords('THUMB_X')]
+    thumb_y = [tuple(v) for v in _coords('THUMB_Y')]
+    THUMBS = [[x0 + 8, y0 + 8, x1 - 8, y1 - 8] for (y0, y1) in thumb_y for (x0, x1) in thumb_x]
+    PATCHES = {k: [(name, box) for name, box in v] for k, v in _coords('PATCHES').items()}
+    SHADOW_EDGES = {k: [tuple(e) for e in v] for k, v in _coords('SHADOW_EDGES').items()}
+
 
 # ----------------------------------------------------------------------------------------------
 M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
@@ -316,6 +330,7 @@ def patch_stats(enc, lab, box):
 
 def main():
     selftest()
+    _load_coords()
     shots_dir, out_json = sys.argv[1], sys.argv[2]
     overlay_dir = sys.argv[sys.argv.index('--overlay') + 1] if '--overlay' in sys.argv else None
     results = dict(script='stats.py', colour_space='OKLab (Ottosson 2020)', shots=[])

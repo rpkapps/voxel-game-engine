@@ -1,6 +1,6 @@
 """Featured n1474..1600: equivalent diameter of two colour swatches of the radial colour menu.
 
-Crop x 840..1160, y 440..740. Blue swatch: b - r > 25 and b > 110 (stone and banner are warm or purple
+Crop CROP ([removed]). Blue swatch: b - r > 25 and b > 110 (stone and banner are warm or purple
 with b - r < 25). Yellow swatch: r > 150 and b < 75 and g > 120 (the sandstone has b > 100).
 Equivalent diameter = 2 * sqrt(area / pi) in source pixels. Low alpha during fades shrinks the masked
 area, so the diameter is a lower bound while a swatch is translucent.
@@ -10,8 +10,25 @@ import numpy as np
 sys.path.insert(0, "/tmp/claude-0/s/285910156668/scratchpad/features/scripts")
 import vidlib
 
+_SECTION = "art-video/video-builder/scripts/swatch_size.py"
+
+
+def _coords(key):
+    """Ruling R-F12: frame coordinates are kept outside the repository, in the JSON file named by
+    $ART_VIDEO_COORDS, one section per script (see the READMEs of art-video and art-stats)."""
+    import json
+    import os
+    path = os.environ.get("ART_VIDEO_COORDS")
+    if not path:
+        sys.exit("ruling R-F12: ART_VIDEO_COORDS is not set; %s needs %s from it" % (_SECTION, key))
+    with open(path) as fh:
+        sec = json.load(fh).get(_SECTION, {})
+    if key not in sec:
+        sys.exit("ruling R-F12: %s has no %s in section %s" % (path, key, _SECTION))
+    return sec[key]
+
 N0, N1 = 1474, 1600
-a = vidlib.decode("featured", N0, N1, crop=(320, 300, 840, 440)).astype(np.int32)
+a = vidlib.decode("featured", N0, N1, crop=tuple(_coords("CROP"))).astype(np.int32)
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
 blue = (b - r > 25) & (b > 110)
 yel = (r > 150) & (b < 75) & (g > 120)

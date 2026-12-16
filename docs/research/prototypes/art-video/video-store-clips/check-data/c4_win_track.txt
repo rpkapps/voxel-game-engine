@@ -1,26 +1,27 @@
-f 80 left= 317.5 right= 351.0 width= 33.5 centroid= 334.8 darkpx=997
-f 81 left= 317.5 right= 351.0 width= 33.5 centroid= 334.8 darkpx=999  dleft= +0.0 dcent= -0.0
-f 82 left= 317.5 right= 351.0 width= 33.5 centroid= 334.7 darkpx=1001  dleft= +0.0 dcent= -0.0
-f 83 left= 317.5 right= 351.0 width= 33.5 centroid= 334.7 darkpx=1167  dleft= +0.0 dcent= +0.0
-f 84 left= 317.5 right= 351.0 width= 33.5 centroid= 334.7 darkpx=1168  dleft= +0.0 dcent= -0.0
-f 85 left= 313.2 right= 351.0 width= 37.8 centroid= 332.7 darkpx=1302  dleft= -4.3 dcent= -2.1
-f 86 left= 306.4 right= 351.0 width= 44.6 centroid= 329.4 darkpx=1447  dleft= -6.8 dcent= -3.3
-f 87 left= 302.3 right= 349.5 width= 47.2 centroid= 326.7 darkpx=1504  dleft= -4.1 dcent= -2.7
-f 88 left= 297.3 right= 345.3 width= 48.0 centroid= 323.2 darkpx=1543  dleft= -5.0 dcent= -3.6
-f 89 left= 290.9 right= 344.3 width= 53.4 centroid= 319.5 darkpx=1699  dleft= -6.5 dcent= -3.7
-f 90 left= 286.0 right= 342.4 width= 56.5 centroid= 316.8 darkpx=1797  dleft= -4.9 dcent= -2.7
-f 91 left= 281.6 right= 342.4 width= 60.8 centroid= 314.1 darkpx=1964  dleft= -4.4 dcent= -2.7
-f 92 left= 278.9 right= 342.3 width= 63.4 centroid= 312.8 darkpx=2027  dleft= -2.7 dcent= -1.3
-f 93 left= 276.5 right= 338.4 width= 61.9 centroid= 308.3 darkpx=1926  dleft= -2.4 dcent= -4.5
-f 94 left= 274.1 right= 328.4 width= 54.3 centroid= 303.5 darkpx=1797  dleft= -2.4 dcent= -4.8
-f 95 left= 273.1 right= 327.3 width= 54.2 centroid= 301.4 darkpx=1737  dleft= -1.0 dcent= -2.1
-f 96 left= 272.8 right= 326.5 width= 53.7 centroid= 300.8 darkpx=1724  dleft= -0.3 dcent= -0.5
-f 97 left= 272.7 right= 326.4 width= 53.7 centroid= 300.5 darkpx=1729  dleft= -0.2 dcent= -0.3
-f 98 left= 272.5 right= 325.7 width= 53.2 centroid= 300.0 darkpx=1725  dleft= -0.2 dcent= -0.5
-f 99 left= 271.7 right= 325.6 width= 53.8 centroid= 299.6 darkpx=1737  dleft= -0.8 dcent= -0.4
-f100 left= 270.7 right= 325.5 width= 54.8 centroid= 299.1 darkpx=1769  dleft= -1.1 dcent= -0.5
-f101 left= 270.7 right= 325.5 width= 54.9 centroid= 299.6 darkpx=1646  dleft= +0.0 dcent= +0.5
-f102 left= 270.4 right= 325.5 width= 55.2 centroid= 299.5 darkpx=1652  dleft= -0.3 dcent= -0.1
-f103 left= 270.3 right= 325.6 width= 55.3 centroid= 299.5 darkpx=1654  dleft= -0.1 dcent= +0.0
-f104 left= 270.2 right= 325.6 width= 55.3 centroid= 299.5 darkpx=1659  dleft= -0.1 dcent= -0.1
-f105 left= 270.2 right= 325.6 width= 55.3 centroid= 299.4 darkpx=1665  dleft= +0.0 dcent= -0.1
+# ruling R-F12: edge and centroid positions removed; dleft0, dright0, dcent0 = left edge, right edge and centroid minus their values at f80 (px; +x right); width, dleft and dcent (steps from the previous frame) kept
+f 80 dleft0=  +0.0 dright0=  +0.0 width= 33.5 dcent0=  +0.0 darkpx=997
+f 81 dleft0=  +0.0 dright0=  +0.0 width= 33.5 dcent0=  +0.0 darkpx=999  dleft= +0.0 dcent= -0.0
+f 82 dleft0=  +0.0 dright0=  +0.0 width= 33.5 dcent0=  -0.1 darkpx=1001  dleft= +0.0 dcent= -0.0
+f 83 dleft0=  +0.0 dright0=  +0.0 width= 33.5 dcent0=  -0.1 darkpx=1167  dleft= +0.0 dcent= +0.0
+f 84 dleft0=  +0.0 dright0=  +0.0 width= 33.5 dcent0=  -0.1 darkpx=1168  dleft= +0.0 dcent= -0.0
+f 85 dleft0=  -4.3 dright0=  +0.0 width= 37.8 dcent0=  -2.1 darkpx=1302  dleft= -4.3 dcent= -2.1
+f 86 dleft0= -11.1 dright0=  +0.0 width= 44.6 dcent0=  -5.4 darkpx=1447  dleft= -6.8 dcent= -3.3
+f 87 dleft0= -15.2 dright0=  -1.5 width= 47.2 dcent0=  -8.1 darkpx=1504  dleft= -4.1 dcent= -2.7
+f 88 dleft0= -20.2 dright0=  -5.7 width= 48.0 dcent0= -11.6 darkpx=1543  dleft= -5.0 dcent= -3.6
+f 89 dleft0= -26.6 dright0=  -6.7 width= 53.4 dcent0= -15.3 darkpx=1699  dleft= -6.5 dcent= -3.7
+f 90 dleft0= -31.5 dright0=  -8.6 width= 56.5 dcent0= -18.0 darkpx=1797  dleft= -4.9 dcent= -2.7
+f 91 dleft0= -35.9 dright0=  -8.6 width= 60.8 dcent0= -20.7 darkpx=1964  dleft= -4.4 dcent= -2.7
+f 92 dleft0= -38.6 dright0=  -8.7 width= 63.4 dcent0= -22.0 darkpx=2027  dleft= -2.7 dcent= -1.3
+f 93 dleft0= -41.0 dright0= -12.6 width= 61.9 dcent0= -26.5 darkpx=1926  dleft= -2.4 dcent= -4.5
+f 94 dleft0= -43.4 dright0= -22.6 width= 54.3 dcent0= -31.3 darkpx=1797  dleft= -2.4 dcent= -4.8
+f 95 dleft0= -44.4 dright0= -23.7 width= 54.2 dcent0= -33.4 darkpx=1737  dleft= -1.0 dcent= -2.1
+f 96 dleft0= -44.7 dright0= -24.5 width= 53.7 dcent0= -34.0 darkpx=1724  dleft= -0.3 dcent= -0.5
+f 97 dleft0= -44.8 dright0= -24.6 width= 53.7 dcent0= -34.3 darkpx=1729  dleft= -0.2 dcent= -0.3
+f 98 dleft0= -45.0 dright0= -25.3 width= 53.2 dcent0= -34.8 darkpx=1725  dleft= -0.2 dcent= -0.5
+f 99 dleft0= -45.8 dright0= -25.4 width= 53.8 dcent0= -35.2 darkpx=1737  dleft= -0.8 dcent= -0.4
+f100 dleft0= -46.8 dright0= -25.5 width= 54.8 dcent0= -35.7 darkpx=1769  dleft= -1.1 dcent= -0.5
+f101 dleft0= -46.8 dright0= -25.5 width= 54.9 dcent0= -35.2 darkpx=1646  dleft= +0.0 dcent= +0.5
+f102 dleft0= -47.1 dright0= -25.5 width= 55.2 dcent0= -35.3 darkpx=1652  dleft= -0.3 dcent= -0.1
+f103 dleft0= -47.2 dright0= -25.4 width= 55.3 dcent0= -35.3 darkpx=1654  dleft= -0.1 dcent= +0.0
+f104 dleft0= -47.3 dright0= -25.4 width= 55.3 dcent0= -35.3 darkpx=1659  dleft= -0.1 dcent= -0.1
+f105 dleft0= -47.3 dright0= -25.4 width= 55.3 dcent0= -35.4 darkpx=1665  dleft= +0.0 dcent= -0.1

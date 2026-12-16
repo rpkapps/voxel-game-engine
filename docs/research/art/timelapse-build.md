@@ -257,28 +257,28 @@ Not visible in this video: placement animations (item 6), because each 1 s sampl
 
 ### 5.1 Proportions measured at eye level (door heights)
 
-The method uses frames whose verticals are vertical, so the image centre row (y = 540) is the
+The method uses frames whose verticals are vertical, so the image centre row is the
 horizon. A point on the horizon is at the camera's height. For ground points at row y, street width
 divided by eye height is (x_right − x_left) / (y − y_horizon). One exception is `f_0078`, whose
 camera is pitched: its horizon is taken from the alley's vanishing point.
 
 | Quantity | Value | Frame and reading (full-resolution px) |
 |---|---|---|
-| Walk-camera eye height | **≈ 1.0 DH** (0.9–1.05) | `f_0067` (337.5 s): pointed-arch door apex y ≈ 540, sill 775; `f_0099` (497.5 s): door top 545, bottom 720; `f_0078` (392.5 s): vanishing point y ≈ 650–670, door top ≈ 640 |
-| Door width | ≈ 0.63 DH frontal | `f_0099` quay door on a near-frontal wall: 110 px wide (x ≈ 1610–1720) by 175 px tall (y ≈ 545–720). The pointed door in `f_0067` reads 90/235 = 0.38, but its wall is seen obliquely, so that is a foreshortened lower bound |
+| Walk-camera eye height | **≈ 1.0 DH** (0.9–1.05) | `f_0067` (337.5 s): pointed-arch door apex on the horizon row (≈), sill 235 px below it; `f_0099` (497.5 s): door 175 px tall, its bottom 180 px below the horizon (180/175); `f_0078` (392.5 s): door top ≈ 10–30 px above the vanishing point |
+| Door width | ≈ 0.63 DH frontal | `f_0099` quay door on a near-frontal wall: 110 px wide by 175 px tall (position removed under ruling R-F12). The pointed door in `f_0067` reads 90/235 = 0.38, but its wall is seen obliquely, so that is a foreshortened lower bound |
 | Storey height | **1.65–1.96 DH** | `f_0099`: ground 140 px and upper 130 px against a 75 px door (1.87, 1.73); `f_0103`: ground 225 px and upper 190 px against a 115 px door (1.96, 1.65) |
 | Ground floor to string course | 1.19 DH | `f_0067`: 280 px against 235 px |
 | Window height | 0.38–0.53 DH | `f_0067` 90/235; `f_0099` 40/75 |
 | Window spacing (timber upper storey) | ≈ 0.71–0.73 DH | `f_0099`: 6 windows over 320 px against a 75 px door; `f_0103`: 5 over 420 px against 115 |
 | House front width | 3.65–4.3 DH | same two facades |
-| Ground to ridge (2 storeys + roof) | ≈ 5.1 DH; roof rise ≈ 1.5 DH | `f_0103`: waterline 800 → ridge 215 px; eave 385 → ridge 215 |
-| Narrow alley | **2.2–2.4 DH** | `f_0078`: 560 px wide at row 900; 560/(900−665) = 2.4 eye heights; door at that depth 260 px → 2.15 DH |
-| Passage between houses | ≈ 1.2 DH | `f_0089` (447.5 s): 290 px at row 780 → 290/240 |
-| Bridge deck between parapets | ≈ 2.15 eye heights | `f_0103`: ≈ 775 px at row 900 → 775/360 |
-| Parapet merlon block | ≈ 0.36 eye heights | `f_0103`: 140 px block at row 930 → 140/390 |
+| Ground to ridge (2 storeys + roof) | ≈ 5.1 DH; roof rise ≈ 1.5 DH | `f_0103`: waterline to ridge 585 px; eave to ridge 170 px |
+| Narrow alley | **2.2–2.4 DH** | `f_0078`: 560 px wide where the eye height (row minus the vanishing-point row) is 235 px; 560/235 = 2.4 eye heights; door at that depth 260 px → 2.15 DH |
+| Passage between houses | ≈ 1.2 DH | `f_0089` (447.5 s): 290 px against an eye height of 240 px at that row → 290/240 |
+| Bridge deck between parapets | ≈ 2.15 eye heights | `f_0103`: ≈ 775 px against an eye height of 360 px at that row → 775/360 |
+| Parapet merlon block | ≈ 0.36 eye heights | `f_0103`: 140 px block against an eye height of 390 px at that row → 140/390 |
 | Gable roof pitch | 35°, 42°, 48°, 51°, 62° | `f_0117` (587.5 s): 5 near-frontal gables, from apex rise over half-span |
-| Conical tower cap | apparent ≈ 45–50° | One round tower in `f_0117` (`crops/cone_0117_x4.png`, 4x zoom with a 10 px grid): apex (478, 188), eave extremes (402, 247) and (550, 290). Slope from the apex to the mid-eave is 80.5 px over a 77 px half-span (46°); silhouette slopes near the apex are 43° (left) and 52° (right). The camera looks up from below, which flattens the apparent slope, so the true pitch is probably steeper (**not measured**) |
-| Spire | apparent ≈ 78° | `f_0117` (`crops/spire_0117_x4.png`): apex (871, 345); left silhouette at (848, 450) gives 105 over 23 (78°); right at (888, 430) gives 85 over 17 (79°) |
+| Conical tower cap | apparent ≈ 45–50° | One round tower in `f_0117` (`crops/cone_0117_x4.png`, 4x zoom with a 10 px grid): apex and eave extremes read by eye ([removed]). Slope from the apex to the mid-eave is 80.5 px over a 77 px half-span (46°); silhouette slopes near the apex are 43° (left) and 52° (right). The camera looks up from below, which flattens the apparent slope, so the true pitch is probably steeper (**not measured**) |
+| Spire | apparent ≈ 78° | `f_0117` (`crops/spire_0117_x4.png`): a left-silhouette point 105 px below and 23 px left of the apex gives 78°; a right one 85 px below and 17 px right of it gives 79° |
 
 At 2.0 m per DH, an assumed real door height and **not measured**: storeys 3.3–3.9 m, an alley
 4.4–4.8 m, a passage 2.4 m, house fronts 7.3–8.6 m and a two-storey ridge about 10 m. Doors are
@@ -476,8 +476,17 @@ derivations for us to choose from, not measurements of Tiny Glade's units.
   - `python3 -I scripts/warm_lights.py frames/full5s 134 158`
   - `python3 -I scripts/warm_lights_lo.py frames/full5s 136 158` (night)
   - `python3 -I scripts/warm_lights_lo.py frames/full5s 67 120` (day)
-- **C10 Material patches:** `python3 -I scripts/patches2.py frames/full5s/f_0043.jpg crops/f43_patches.png roofA=1080,280,1160,310 …`. The same for `f_0083`, `f_0085`, `f_0095`, `f_0099` and `f_0103`, with boxes as in the transcript; overlays are `crops/p_check.jpg` and `crops/p_check2.png`. Two misplaced boxes were discarded: `f_0083` roof in eave shadow and `f_0103` "green_infill" on a window.
-- **C11 Geometry:** `python3 -I scripts/grid.py frames/full5s/f_XXXX.jpg crops/g_XXXX.png x0 y0 x1 y1` for 0067, 0078, 0083, 0089, 0099, 0101, 0103, 0117 and 0138. Tower ellipses: inline PIL zoom of `f_0043` → `crops/f43_t1grid.png`, `crops/f43_t2grid.png`. Cone and spire: inline PIL 4x LANCZOS zoom with a 10 px grid of `f_0117` boxes (380, 160, 580, 320) → `crops/cone_0117_x4.png` and (820, 320, 920, 480) → `crops/spire_0117_x4.png`; points read by eye.
+- **C10 Material patches:**
+  `python3 -I scripts/patches2.py frames/full5s/f_0043.jpg crops/f43_patches.png roofA=[removed] …`.
+  The same for `f_0083`, `f_0085`, `f_0095`, `f_0099` and `f_0103`, with boxes as in the transcript;
+  overlays are `crops/p_check.jpg` and `crops/p_check2.png`. Two misplaced boxes were discarded:
+  `f_0083` roof in eave shadow and `f_0103` "green_infill" on a window.
+- **C11 Geometry:**
+  `python3 -I scripts/grid.py frames/full5s/f_XXXX.jpg crops/g_XXXX.png x0 y0 x1 y1` for 0067, 0078,
+  0083, 0089, 0099, 0101, 0103, 0117 and 0138. Tower ellipses: inline PIL zoom of `f_0043` →
+  `crops/f43_t1grid.png`, `crops/f43_t2grid.png`. Cone and spire: inline PIL 4x LANCZOS zoom with a
+  10 px grid of two `f_0117` boxes ([removed]) → `crops/cone_0117_x4.png` and
+  `crops/spire_0117_x4.png`; points read by eye.
 
 Machine: cloud container, 4 vCPU, 15 GB RAM. Tools: ffmpeg/ffprobe (libdav1d), Python 3 with numpy
 2.5.3 and Pillow 13.0.0. Date 2026-12-16. Repository HEAD at the time: 0a913b1 (unmodified).
@@ -501,8 +510,8 @@ Verdicts: **agree**, **partly agree** (the finding holds but a number or wording
 | K2 | Landscape first: water 2.5–5.5 s, terraces then removed, bridges, paths, first building at 26.5 s | Own 0.5 s frames, `v_sheet.py … 1 5 10 14 17 20 24 26 27 29 31 33 35 37 39 44` → `figs/sheet_build_0_40.png`: stream at 5 s, three ridges at 10 s gone by 14 s, bridge at 17 s, paths by 20–24 s, first (blue-green-roofed) building at 27 s, restyled piece by piece 31–39 s | **Agree** |
 | K3 | Place then restyle: every new building first appears blue-green, 10 cycles, restyle 2–10 s later | `v_teal.py` (HSV hue 165–200°, S ≥ 0.22, V ≥ 0.28; thresholds from pixels placed at 26→29 s and 72→75 s; rise or fall ≥ 0.0025 of the frame within 2 s) finds 6 of the 10 cycles (rises 26–34 s → fall 33.5–37.5; 72–76 → 80.5–83.5; 113.5–118 → 117–121; 183–186 → 185–188; 222.5–225.5 → 225–228.5; chapel fall 234.5–238) and the fall of a seventh (180.5–184). The other three are below its threshold but visible on own sheets: 46.5 → 52–53 s, 146.5–148 → 152.5–154 s, 292–296 → 299.5–301 s (`figs/sheet_cyc_45.png`, `sheet_cyc_145.png`, `sheet_cyc_291.png`). Every new building on these sheets appears blue-green first | **Agree** |
 | K4 | Activity: 95 of 298 steps (32 %) active; share falls from 0.64 (B1) to 0.05–0.18 (B10–B12) | `v_activity.py` (1 s steps on 320x180, pixel changed if summed abs RGB difference > 120 at k→k+1 s and k→k+2 s; active if share ≥ k × the median of the two quietest shots B7, B12). k = 3: B1 0.60, B2 0.29, B3 0.41, B4 0.36, B5 0, B6 0.56, B7 0.08, B8 0.64, B9 0.24, B10 0.15, B11 0.18, B12 0.11; total 112/296 = 0.38. k = 5: total 0.22; k = 2: 0.63 (noise dominates) | **Partly agree.** High early activity, a peak in B6 and B8, and a low tail in B10–B12 hold. The total (32 %) depends on the threshold (22–38 % for k = 3–5), so treat it as an order of magnitude |
-| K5 | Eye height ≈ 1.0 DH; door ≈ 0.63 DH wide | Own full-res frames, `v_grid.py … 14924 1300 380 1920 780 1.6` → `figs/grid_14924_door.png`: quay door x 1600–1720, top y 543, bottom 722 → width 0.67 DH; eye height (722 − 540)/(722 − 543) = 1.02 DH (verticals vertical). Frame 10124 (337.5 s): arch apex at y ≈ 537 against the centre row 540; building edges lean slightly (small upward pitch), so ±10 % | **Agree** |
-| K6 | Storeys 1.65–1.96 DH; windows 0.38–0.53 DH tall at 0.71–0.73 DH spacing; fronts 3.65–4.3 DH; ground to ridge ≈ 5.1 DH; bridge deck ≈ 2.15 eye heights | Frame 14924 (`figs/grid_14924_centre.png`, door 68–71 px): ground storey 141 px = 2.0 DH, upper 132 px = 1.9 DH; window spacing 49 px = 0.70 DH; window 41 px = 0.59 DH; front 291 px = 4.2 DH. Frame 15524 (`figs/grid_15524_full.png`, door ≈ 111 px): storeys 222 and 192 px = 2.0 and 1.73 DH; ground to ridge 580 px = 5.2 DH; deck ≈ 766 px at row 900 = 2.13 eye heights | **Agree** within ±10 % (storeys read 2–6 % taller here). The derived grammar (storeys 3.5–4.1 m for 2.1 m doors) stands |
+| K5 | Eye height ≈ 1.0 DH; door ≈ 0.63 DH wide | Own full-res frames, `v_grid.py … 14924 [removed] 1.6` → `figs/grid_14924_door.png`: quay door 120 px wide and 179 px tall → width 0.67 DH; eye height (door bottom to the centre row over the door height) 182/179 = 1.02 DH (verticals vertical). Frame 10124 (337.5 s): arch apex ≈ 3 px above the centre row; building edges lean slightly (small upward pitch), so ±10 % | **Agree** |
+| K6 | Storeys 1.65–1.96 DH; windows 0.38–0.53 DH tall at 0.71–0.73 DH spacing; fronts 3.65–4.3 DH; ground to ridge ≈ 5.1 DH; bridge deck ≈ 2.15 eye heights | Frame 14924 (`figs/grid_14924_centre.png`, door 68–71 px): ground storey 141 px = 2.0 DH, upper 132 px = 1.9 DH; window spacing 49 px = 0.70 DH; window 41 px = 0.59 DH; front 291 px = 4.2 DH. Frame 15524 (`figs/grid_15524_full.png`, door ≈ 111 px): storeys 222 and 192 px = 2.0 and 1.73 DH; ground to ridge 580 px = 5.2 DH; deck ≈ 766 px against an eye height of 360 px at that row = 2.13 eye heights | **Agree** within ±10 % (storeys read 2–6 % taller here). The derived grammar (storeys 3.5–4.1 m for 2.1 m doors) stands |
 | K7 | D2: "a lantern beside nearly every door", z from door mid to just above the door top | Doors close enough to judge in 8 own full-res frames (337.5, 395, 420, 445, 470, 497.5, 570, 595 s; `figs/eye_*.png`, `grid_14924_*.png`, `grid_10124_full.png`): 8 of 13 doors have a wall lantern within about one door width. 3 doors have none with both sides in view (497.5 s quay door and canal door; 570 s arched door); 2 are uncertain (one side out of frame or too far). Lantern heights run from door mid-height (570 s) to about 0.1–0.4 DH above the door top (337.5 s, 595 s). Frame 690 s also shows the large arched church door without a lantern (`figs/night_690_745.png`) | **Partly agree.** Lanterns cluster at doors, but at about 60–75 % of doors, not "nearly every". Rule change: `lantern_at(door)` with probability ≈ 0.6–0.75 (seeded hash), z ∈ [door mid, door top + 0.4 DH] |
 | K8 | D3: about one chimney per house unit, smoking | Own crop of B12 at 320 s (`figs/chim_320.png`): about 11–13 smoking stacks over about 12–15 house units, several stacks with 2 flues (count by eye) | **Agree** |
 | K9 | Night: warm pixels median 0.038 %, p90 0.53 % (L ≥ 0.55, C ≥ 0.05, hue 45–100°); day 17.1 % | `v_warm.py` on 22 own full-res frames at 680, 685 … 785 s: median 0.078 %, p90 0.79 %; strict (L ≥ 0.70, C ≥ 0.06) median 0.039 %, p90 0.31 %; 28 day frames 340 … 610 s: 15.2 %. Lanterns look unlit at 690 s while church windows are lit; lit at 745 s | **Agree** on the principle (sparse warm points, p90 below 1 % of the frame). Medians are 2–3x higher on this frame sample, so quote "≈ 0.04–0.08 %" |

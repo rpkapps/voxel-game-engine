@@ -1,3 +1,4 @@
+# ruling R-F12: positions removed; dcx, dcy = blob centroid minus its value at f27 (px; +x right, +y down); w, h = blob size (px)
 f 20 none
 f 21 none
 f 22 none
@@ -5,44 +6,44 @@ f 23 none
 f 24 none
 f 25 none
 f 26 none
-f 27 area= 763 w= 40 h= 36 cx= 133.6 cy=  74.9
-f 28 area=1550 w= 56 h= 52 cx= 132.4 cy=  65.8
-f 29 area=1490 w= 56 h= 50 cx= 132.3 cy=  66.5
-f 30 area= 868 w= 42 h= 38 cx= 133.3 cy=  73.7
-f 31 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 32 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 33 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 34 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 35 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 36 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 37 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 38 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 39 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 40 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 41 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 42 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 43 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
-f 44 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
-f 45 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
-f 46 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
-f 47 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 48 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 49 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
-f 50 area= 880 w= 42 h= 40 cx= 133.5 cy=  73.8
-f 51 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
-f 52 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
-f 53 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
-f 54 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
-f 55 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
-f 56 area= 884 w= 42 h= 40 cx= 133.4 cy=  73.8
-f 57 area= 876 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 58 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 59 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 60 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 61 area= 880 w= 42 h= 38 cx= 133.4 cy=  73.7
-f 62 area=1459 w= 54 h= 50 cx= 132.2 cy=  66.8
-f 63 area=1583 w= 56 h= 52 cx= 132.4 cy=  65.5
-f 64 area= 808 w= 42 h= 36 cx= 133.3 cy=  74.6
+f 27 area= 763 w= 40 h= 36 dcx=  +0.0 dcy=  +0.0
+f 28 area=1550 w= 56 h= 52 dcx=  -1.2 dcy=  -9.1
+f 29 area=1490 w= 56 h= 50 dcx=  -1.3 dcy=  -8.4
+f 30 area= 868 w= 42 h= 38 dcx=  -0.3 dcy=  -1.2
+f 31 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 32 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 33 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 34 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 35 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 36 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 37 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 38 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 39 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 40 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 41 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 42 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 43 area= 880 w= 42 h= 40 dcx=  -0.1 dcy=  -1.1
+f 44 area= 880 w= 42 h= 40 dcx=  -0.1 dcy=  -1.1
+f 45 area= 880 w= 42 h= 40 dcx=  -0.1 dcy=  -1.1
+f 46 area= 880 w= 42 h= 40 dcx=  -0.1 dcy=  -1.1
+f 47 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 48 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 49 area= 880 w= 42 h= 40 dcx=  -0.1 dcy=  -1.1
+f 50 area= 880 w= 42 h= 40 dcx=  -0.1 dcy=  -1.1
+f 51 area= 884 w= 42 h= 40 dcx=  -0.2 dcy=  -1.1
+f 52 area= 884 w= 42 h= 40 dcx=  -0.2 dcy=  -1.1
+f 53 area= 884 w= 42 h= 40 dcx=  -0.2 dcy=  -1.1
+f 54 area= 884 w= 42 h= 40 dcx=  -0.2 dcy=  -1.1
+f 55 area= 884 w= 42 h= 40 dcx=  -0.2 dcy=  -1.1
+f 56 area= 884 w= 42 h= 40 dcx=  -0.2 dcy=  -1.1
+f 57 area= 876 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 58 area= 880 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 59 area= 880 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 60 area= 880 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 61 area= 880 w= 42 h= 38 dcx=  -0.2 dcy=  -1.2
+f 62 area=1459 w= 54 h= 50 dcx=  -1.4 dcy=  -8.1
+f 63 area=1583 w= 56 h= 52 dcx=  -1.2 dcy=  -9.4
+f 64 area= 808 w= 42 h= 36 dcx=  -0.3 dcy=  -0.3
 f 65 none
 f 66 none
 f 67 none

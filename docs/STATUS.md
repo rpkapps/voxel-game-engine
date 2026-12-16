@@ -21,8 +21,12 @@ read as KiB). After revision 3 the owner ruled that a subtle eye-level depth of 
 reference images (shaders, colours, fidelity of trees and models), done as research note R-OI
 (`docs/research/art/owner-reference-images.md`); the images are never committed. Under the lead's
 ruling R-F12 the study's committed outputs keep aggregate numbers only, with no masks, boxes, traces
-or other reference-frame geometry (`docs/research/prototypes/art-refimg/README.md`). Revision 4 is
-not yet independently verified. The owner's questions from that study (ADR 0023 Open items 12:
+or other reference-frame geometry (`docs/research/prototypes/art-refimg/README.md`). The lead
+extended R-F12 to third-party frames on 2026-12-16: the video and store-screenshot studies'
+committed outputs, scripts and notes keep only aggregate or relative frame data, and 26 scripts
+read their frame coordinates from a file outside the repository, not yet independently reviewed
+(`docs/research/prototypes/art-video/README.md`, `art-stats/README.md`). Revision 4 is not yet
+independently verified. The owner's questions from that study (ADR 0023 Open items 12:
 eye-level blur strength and its ceiling, background softening behind the character, vista sharpness,
 the night and accent hues, day mid-tones, aerial perspective at eye level, leaf-scale foliage
 against memory, oversizing, roof-tile size, tower courses, tile jitter, water, the winter hero path)

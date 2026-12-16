@@ -1,4 +1,4 @@
-region x430-530 y80-135, ref f125, tol 12
+region [removed], ref f125, tol 12
 f113 done=0.509 lumaMAD_to_ref=18.12 step= 0.83
 f114 done=0.508 lumaMAD_to_ref=18.14 step= 0.11
 f115 done=0.509 lumaMAD_to_ref=18.12 step= 0.12
