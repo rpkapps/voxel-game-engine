@@ -1,0 +1,5731 @@
+{
+ "study": "R-OI form and fidelity of the owner's reference images (2026-12-16)",
+ "inputs": {
+  "files": "ref1-ref4.webp (SHA-256 verified against SHA256SUMS)",
+  "caveat": "YouTube-derived captures: re-encoded, chroma-subsampled, display-referred, unknown grading, possibly rescaled; widths under about 6 px are blur-limited upper bounds",
+  "ref2_source": "not stated"
+ },
+ "scale": {
+  "DH_px_ref1": 128.5,
+  "DH_px_err": 3.0,
+  "DH_m": 2.1,
+  "DH_m_sensitivity": [
+   2.0,
+   2.2
+  ],
+  "m_per_px_facade": 0.01634,
+  "m_per_px_ridge": 0.01847,
+  "merlon_m_assumed": 0.756,
+  "m_per_px_parapet_ref4": 0.02224,
+  "DH_m_source": "ADR 0023 rev 3 section 13 default door 2.1 m [ALLOC ADR 0023]; ADR 0024's clearance rules may raise it; ADR 0024 section 7 rule 11 gives no number (clear height comes from the character record, section 13, unset). Every metre value scales linearly with the door default.",
+  "theta_mrad": {
+   "LOW": 1.604,
+   "MID": 1.069,
+   "HIGH": 0.802
+  },
+  "lod_voxel_m": {
+   "LOD0": 0.025,
+   "LOD1": 0.05,
+   "LOD2": 0.1
+  },
+  "lod_extents_m": {
+   "01/05": {
+    "source": "ADR 0020 section 12; vx-lod PROVISIONAL presets (vfov 60 deg, res_y 1440, q = 2 / 1 / 0.5)",
+    "theta_px_mrad": 0.7272,
+    "d_k_m_k0_to_k3": {
+     "LOW": [
+      17.19,
+      34.38,
+      68.75,
+      137.51
+     ],
+     "MID": [
+      34.38,
+      68.75,
+      137.51,
+      275.02
+     ],
+     "HIGH": [
+      68.75,
+      137.51,
+      275.02,
+      550.04
+     ]
+    },
+    "rule": "LOD k is used from d_k out to d_{k+1}; LOD 0 also covers [0, d_0]: LOD 0 = [0, d_1], LOD 1 = [d_1, d_2]",
+    "lod0_end_m": {
+     "LOW": 34.38,
+     "MID": 68.75,
+     "HIGH": 137.51
+    }
+   },
+   "02": {
+    "source": "as quoted by ARCHITECTURE section 5.2 TODO (t_hand(0)); not re-derived; convention open (ARCHITECTURE section 11 item 7)",
+    "lod0_end_m": {
+     "LOW": 7.8,
+     "MID": 23.4,
+     "HIGH": 31.2
+    }
+   }
+  }
+ },
+ "elements": [
+  {
+   "id": "door_clear_height",
+   "img": "ref1",
+   "what": "door clear height to the arch apex = 1 DH",
+   "tag": "MEAS profile.py (x=[removed])",
+   "px": [
+    125.5,
+    131.5
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    2.051,
+    2.149
+   ],
+   "m_DH2.0_2.2": [
+    1.953,
+    2.251
+   ],
+   "m_incl_DH_px_error": [
+    2.004,
+    2.2
+   ],
+   "DH": [
+    0.977,
+    1.023
+   ],
+   "voxels": {
+    "LOD0": [
+     82.0,
+     86.0
+    ],
+    "LOD1": [
+     41.0,
+     43.0
+    ],
+    "LOD2": [
+     20.5,
+     21.5
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     159.9,
+     167.5
+    ],
+    "MID": [
+     239.8,
+     251.3
+    ],
+    "HIGH": [
+     319.7,
+     335.0
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "door_width",
+   "img": "ref1",
+   "what": "door width: leaf 86 px, outer frame 100 px",
+   "tag": "MEAS profile.py (y=[removed])",
+   "px": [
+    86,
+    100
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "0.67-0.78 DH; R-TB measured 0.63-0.67 DH on its doors (ADR 0023 section 13)",
+   "real": null,
+   "bound": null,
+   "m": [
+    1.405,
+    1.634
+   ],
+   "m_DH2.0_2.2": [
+    1.339,
+    1.712
+   ],
+   "m_incl_DH_px_error": [
+    1.373,
+    1.673
+   ],
+   "DH": [
+    0.669,
+    0.778
+   ],
+   "voxels": {
+    "LOD0": [
+     56.2,
+     65.4
+    ],
+    "LOD1": [
+     28.1,
+     32.7
+    ],
+    "LOD2": [
+     14.1,
+     16.3
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     109.5,
+     127.4
+    ],
+    "MID": [
+     164.3,
+     191.1
+    ],
+    "HIGH": [
+     219.1,
+     254.8
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "wall_eave_height",
+   "img": "ref1",
+   "what": "wall base (y [removed]) to eave (y [removed])",
+   "tag": "OBS + MEAS profile.py",
+   "px": [
+    330,
+    340
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "2.6 DH: a tall one-storey cottage wall",
+   "real": null,
+   "bound": null,
+   "m": [
+    5.393,
+    5.556
+   ],
+   "m_DH2.0_2.2": [
+    5.136,
+    5.821
+   ],
+   "m_incl_DH_px_error": [
+    5.27,
+    5.689
+   ],
+   "DH": [
+    2.568,
+    2.646
+   ],
+   "voxels": {
+    "LOD0": [
+     215.7,
+     222.3
+    ],
+    "LOD1": [
+     107.9,
+     111.1
+    ],
+    "LOD2": [
+     53.9,
+     55.6
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     420.3,
+     433.1
+    ],
+    "MID": [
+     630.5,
+     649.6
+    ],
+    "HIGH": [
+     840.7,
+     866.2
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "string_course_height",
+   "img": "ref1",
+   "what": "string course block height (top [removed] to shadow [removed])",
+   "tag": "MEAS profile.py (x [removed] band)",
+   "px": [
+    13,
+    15
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "top at 1.96 DH above the wall base",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.212,
+    0.245
+   ],
+   "m_DH2.0_2.2": [
+    0.202,
+    0.257
+   ],
+   "m_incl_DH_px_error": [
+    0.208,
+    0.251
+   ],
+   "DH": [
+    0.101,
+    0.117
+   ],
+   "voxels": {
+    "LOD0": [
+     8.5,
+     9.8
+    ],
+    "LOD1": [
+     4.2,
+     4.9
+    ],
+    "LOD2": [
+     2.1,
+     2.5
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     16.6,
+     19.1
+    ],
+    "MID": [
+     24.8,
+     28.7
+    ],
+    "HIGH": [
+     33.1,
+     38.2
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "string_course_block_length",
+   "img": "ref1",
+   "what": "string course block length (head joints at x [removed])",
+   "tag": "MEAS profile.py (y=[removed])",
+   "px": [
+    34,
+    55
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": [
+    13,
+    15
+   ],
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.556,
+    0.899
+   ],
+   "m_DH2.0_2.2": [
+    0.529,
+    0.942
+   ],
+   "m_incl_DH_px_error": [
+    0.543,
+    0.92
+   ],
+   "DH": [
+    0.265,
+    0.428
+   ],
+   "voxels": {
+    "LOD0": [
+     22.2,
+     36.0
+    ],
+    "LOD1": [
+     11.1,
+     18.0
+    ],
+    "LOD2": [
+     5.6,
+     9.0
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     43.3,
+     70.1
+    ],
+    "MID": [
+     65.0,
+     105.1
+    ],
+    "HIGH": [
+     86.6,
+     140.1
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   },
+   "smallest_dim_m": [
+    0.212,
+    0.245
+   ],
+   "smallest_dim_voxels": {
+    "LOD0": [
+     8.5,
+     9.81
+    ],
+    "LOD1": [
+     4.25,
+     4.9
+    ],
+    "LOD2": [
+     2.12,
+     2.45
+    ]
+   }
+  },
+  {
+   "id": "quoin_height_left",
+   "img": "ref1",
+   "what": "left corner quoin heights (bed joints y [removed]; base [removed])",
+   "tag": "MEAS joints1d.py (x=[removed])",
+   "px": [
+    29,
+    59
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "8 quoins eave to base; median 44 px; one split at y [removed]",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.474,
+    0.964
+   ],
+   "m_DH2.0_2.2": [
+    0.451,
+    1.01
+   ],
+   "m_incl_DH_px_error": [
+    0.463,
+    0.987
+   ],
+   "DH": [
+    0.226,
+    0.459
+   ],
+   "voxels": {
+    "LOD0": [
+     19.0,
+     38.6
+    ],
+    "LOD1": [
+     9.5,
+     19.3
+    ],
+    "LOD2": [
+     4.7,
+     9.6
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     36.9,
+     75.2
+    ],
+    "MID": [
+     55.4,
+     112.7
+    ],
+    "HIGH": [
+     73.9,
+     150.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "quoin_face_width_left",
+   "img": "ref1",
+   "what": "left quoin face width (corner x [removed] to inner joint x [removed])",
+   "tag": "MEAS joints1d.py (rows [removed])",
+   "px": [
+    34,
+    48
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.556,
+    0.784
+   ],
+   "m_DH2.0_2.2": [
+    0.529,
+    0.822
+   ],
+   "m_incl_DH_px_error": [
+    0.543,
+    0.803
+   ],
+   "DH": [
+    0.265,
+    0.374
+   ],
+   "voxels": {
+    "LOD0": [
+     22.2,
+     31.4
+    ],
+    "LOD1": [
+     11.1,
+     15.7
+    ],
+    "LOD2": [
+     5.6,
+     7.8
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     43.3,
+     61.1
+    ],
+    "MID": [
+     65.0,
+     91.7
+    ],
+    "HIGH": [
+     86.6,
+     122.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "quoin_height_right",
+   "img": "ref1",
+   "what": "right corner quoin heights (joints y [removed])",
+   "tag": "MEAS joints1d.py (x=[removed])",
+   "px": [
+    32,
+    48
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "8-9 quoins; median 40 px",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.523,
+    0.784
+   ],
+   "m_DH2.0_2.2": [
+    0.498,
+    0.822
+   ],
+   "m_incl_DH_px_error": [
+    0.511,
+    0.803
+   ],
+   "DH": [
+    0.249,
+    0.374
+   ],
+   "voxels": {
+    "LOD0": [
+     20.9,
+     31.4
+    ],
+    "LOD1": [
+     10.5,
+     15.7
+    ],
+    "LOD2": [
+     5.2,
+     7.8
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     40.8,
+     61.1
+    ],
+    "MID": [
+     61.1,
+     91.7
+    ],
+    "HIGH": [
+     81.5,
+     122.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "voussoir_size",
+   "img": "ref1",
+   "what": "door-arch voussoirs (e.g. [removed]; [removed]; [removed])",
+   "tag": "OBS enhanced crop r1_arch_enh.png",
+   "px": [
+    25,
+    35
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "5-7 visible; right half hidden by vines and UI; count low confidence",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.409,
+    0.572
+   ],
+   "m_DH2.0_2.2": [
+    0.389,
+    0.599
+   ],
+   "m_incl_DH_px_error": [
+    0.399,
+    0.586
+   ],
+   "DH": [
+    0.195,
+    0.272
+   ],
+   "voxels": {
+    "LOD0": [
+     16.3,
+     22.9
+    ],
+    "LOD1": [
+     8.2,
+     11.4
+    ],
+    "LOD2": [
+     4.1,
+     5.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     31.8,
+     44.6
+    ],
+    "MID": [
+     47.8,
+     66.9
+    ],
+    "HIGH": [
+     63.7,
+     89.2
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "exposed_stone_single",
+   "img": "ref1",
+   "what": "single exposed stones in plaster (e.g. [removed])",
+   "tag": "OBS enhanced crop",
+   "px": [
+    12,
+    20
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.196,
+    0.327
+   ],
+   "m_DH2.0_2.2": [
+    0.187,
+    0.342
+   ],
+   "m_incl_DH_px_error": [
+    0.192,
+    0.335
+   ],
+   "DH": [
+    0.093,
+    0.156
+   ],
+   "voxels": {
+    "LOD0": [
+     7.8,
+     13.1
+    ],
+    "LOD1": [
+     3.9,
+     6.5
+    ],
+    "LOD2": [
+     2.0,
+     3.3
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     15.3,
+     25.5
+    ],
+    "MID": [
+     22.9,
+     38.2
+    ],
+    "HIGH": [
+     30.6,
+     51.0
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    }
+   }
+  },
+  {
+   "id": "exposed_stone_patch_stone",
+   "img": "ref1",
+   "what": "stones inside the base patch left of the door",
+   "tag": "OBS enhanced crop r1_patch_enh.png",
+   "px": [
+    20,
+    30
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.327,
+    0.49
+   ],
+   "m_DH2.0_2.2": [
+    0.311,
+    0.514
+   ],
+   "m_incl_DH_px_error": [
+    0.319,
+    0.502
+   ],
+   "DH": [
+    0.156,
+    0.233
+   ],
+   "voxels": {
+    "LOD0": [
+     13.1,
+     19.6
+    ],
+    "LOD1": [
+     6.5,
+     9.8
+    ],
+    "LOD2": [
+     3.3,
+     4.9
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     25.5,
+     38.2
+    ],
+    "MID": [
+     38.2,
+     57.3
+    ],
+    "HIGH": [
+     51.0,
+     76.4
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "roof_tile_pitch_eave",
+   "img": "ref1",
+   "what": "tile pitch along the course near the eave (rows [removed]: medians 29-31.5)",
+   "tag": "MEAS tile_joints.py",
+   "px": [
+    28,
+    31
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": [
+    2,
+    4
+   ],
+   "note": "pitch = tile width + gap; whole-roof median 27 px (ridge 26, eave 30: perspective); thickness read from edge shadows 2-4 px [OBS, blur-limited]; real: plain clay tiles about 0.165 m wide to slates about 0.30 m [ASSUMPTION, R-VA section 4.1 used 17 cm and 20-30 cm]",
+   "real": [
+    0.15,
+    0.3
+   ],
+   "bound": null,
+   "m": [
+    0.458,
+    0.507
+   ],
+   "m_DH2.0_2.2": [
+    0.436,
+    0.531
+   ],
+   "m_incl_DH_px_error": [
+    0.447,
+    0.519
+   ],
+   "DH": [
+    0.218,
+    0.241
+   ],
+   "voxels": {
+    "LOD0": [
+     18.3,
+     20.3
+    ],
+    "LOD1": [
+     9.2,
+     10.1
+    ],
+    "LOD2": [
+     4.6,
+     5.1
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     35.7,
+     39.5
+    ],
+    "MID": [
+     53.5,
+     59.2
+    ],
+    "HIGH": [
+     71.3,
+     79.0
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   },
+   "smallest_dim_m": [
+    0.033,
+    0.065
+   ],
+   "smallest_dim_voxels": {
+    "LOD0": [
+     1.31,
+     2.61
+    ],
+    "LOD1": [
+     0.65,
+     1.31
+    ],
+    "LOD2": [
+     0.33,
+     0.65
+    ]
+   },
+   "stylisation_factor": [
+    1.53,
+    3.38
+   ]
+  },
+  {
+   "id": "roof_tile_thickness",
+   "img": "ref1",
+   "what": "tile lower-edge shadow/rim thickness",
+   "tag": "OBS crops r1_roofL/R (2x)",
+   "px": [
+    2,
+    4
+   ],
+   "plane": "facade",
+   "cls": "B",
+   "smallest_dim_px": null,
+   "note": "blur-limited upper bound; ADR 0023 section 4 requires >= 2 voxels on a >= 2-voxel deck",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.033,
+    0.065
+   ],
+   "m_DH2.0_2.2": [
+    0.031,
+    0.068
+   ],
+   "m_incl_DH_px_error": [
+    0.032,
+    0.067
+   ],
+   "DH": [
+    0.016,
+    0.031
+   ],
+   "voxels": {
+    "LOD0": [
+     1.3,
+     2.6
+    ],
+    "LOD1": [
+     0.7,
+     1.3
+    ],
+    "LOD2": [
+     0.3,
+     0.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     2.5,
+     5.1
+    ],
+    "MID": [
+     3.8,
+     7.6
+    ],
+    "HIGH": [
+     5.1,
+     10.2
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    }
+   }
+  },
+  {
+   "id": "cone_tile_width_front",
+   "img": "ref1",
+   "what": "conical tower roof: tile width at the cone's front centre (joints x [removed])",
+   "tag": "MEAS joints1d.py (y=[removed])",
+   "px": [
+    39,
+    41
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "about 1.3x the main roof's eave tiles; cone course 28-33 px along the slant (6-7 courses over 198 px silhouette)",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.637,
+    0.67
+   ],
+   "m_DH2.0_2.2": [
+    0.607,
+    0.702
+   ],
+   "m_incl_DH_px_error": [
+    0.623,
+    0.686
+   ],
+   "DH": [
+    0.304,
+    0.319
+   ],
+   "voxels": {
+    "LOD0": [
+     25.5,
+     26.8
+    ],
+    "LOD1": [
+     12.7,
+     13.4
+    ],
+    "LOD2": [
+     6.4,
+     6.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     49.7,
+     52.2
+    ],
+    "MID": [
+     74.5,
+     78.3
+    ],
+    "HIGH": [
+     99.4,
+     104.4
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "chimney_course",
+   "img": "ref1",
+   "what": "chimney course pitch (bed joints y [removed])",
+   "tag": "MEAS joints1d.py (x=[removed])",
+   "px": [
+    16,
+    24
+   ],
+   "plane": "ridge",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "2 stones per course on the front face (1 head joint per course); stone length 20-30 px",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.295,
+    0.443
+   ],
+   "m_DH2.0_2.2": [
+    0.281,
+    0.464
+   ],
+   "m_incl_DH_px_error": [
+    0.289,
+    0.454
+   ],
+   "DH": [
+    0.141,
+    0.211
+   ],
+   "voxels": {
+    "LOD0": [
+     11.8,
+     17.7
+    ],
+    "LOD1": [
+     5.9,
+     8.9
+    ],
+    "LOD2": [
+     3.0,
+     4.4
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     23.0,
+     34.5
+    ],
+    "MID": [
+     34.5,
+     51.8
+    ],
+    "HIGH": [
+     46.1,
+     69.1
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "chimney_stone_length",
+   "img": "ref1",
+   "what": "chimney stone length (front face)",
+   "tag": "MEAS joints1d.py rows [removed]",
+   "px": [
+    20,
+    30
+   ],
+   "plane": "ridge",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.369,
+    0.554
+   ],
+   "m_DH2.0_2.2": [
+    0.352,
+    0.58
+   ],
+   "m_incl_DH_px_error": [
+    0.361,
+    0.567
+   ],
+   "DH": [
+    0.176,
+    0.264
+   ],
+   "voxels": {
+    "LOD0": [
+     14.8,
+     22.2
+    ],
+    "LOD1": [
+     7.4,
+     11.1
+    ],
+    "LOD2": [
+     3.7,
+     5.5
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     28.8,
+     43.2
+    ],
+    "MID": [
+     43.2,
+     64.8
+    ],
+    "HIGH": [
+     57.6,
+     86.4
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "chimney_stack_width",
+   "img": "ref1",
+   "what": "chimney stack front-face width",
+   "tag": "OBS crop r1_chimney.png",
+   "px": [
+    43,
+    54
+   ],
+   "plane": "ridge",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.794,
+    0.997
+   ],
+   "m_DH2.0_2.2": [
+    0.756,
+    1.045
+   ],
+   "m_incl_DH_px_error": [
+    0.776,
+    1.021
+   ],
+   "DH": [
+    0.378,
+    0.475
+   ],
+   "voxels": {
+    "LOD0": [
+     31.8,
+     39.9
+    ],
+    "LOD1": [
+     15.9,
+     19.9
+    ],
+    "LOD2": [
+     7.9,
+     10.0
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     61.9,
+     77.7
+    ],
+    "MID": [
+     92.8,
+     116.6
+    ],
+    "HIGH": [
+     123.8,
+     155.5
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "partly"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "rose_flower",
+   "img": "ref1",
+   "what": "climbing-rose flower diameter (x [removed] at y [removed]; y [removed] at x [removed])",
+   "tag": "MEAS profile.py",
+   "px": [
+    11,
+    19
+   ],
+   "plane": "facade",
+   "cls": "B",
+   "smallest_dim_px": null,
+   "note": "real climbing-rose flowers about 5-10 cm [ASSUMPTION, common horticultural range; check against a cultivar list]",
+   "real": [
+    0.05,
+    0.1
+   ],
+   "bound": null,
+   "m": [
+    0.18,
+    0.311
+   ],
+   "m_DH2.0_2.2": [
+    0.171,
+    0.325
+   ],
+   "m_incl_DH_px_error": [
+    0.176,
+    0.318
+   ],
+   "DH": [
+    0.086,
+    0.148
+   ],
+   "voxels": {
+    "LOD0": [
+     7.2,
+     12.4
+    ],
+    "LOD1": [
+     3.6,
+     6.2
+    ],
+    "LOD2": [
+     1.8,
+     3.1
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     14.0,
+     24.2
+    ],
+    "MID": [
+     21.0,
+     36.3
+    ],
+    "HIGH": [
+     28.0,
+     48.4
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    }
+   },
+   "stylisation_factor": [
+    1.8,
+    6.21
+   ]
+  },
+  {
+   "id": "vine_stem",
+   "img": "ref1",
+   "what": "bare vine/rose stem width (vertical FWHM 3-4 px at x [removed], stem about 25 deg from horizontal)",
+   "tag": "MEAS profile.py",
+   "px": [
+    3,
+    4
+   ],
+   "plane": "facade",
+   "cls": "C",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": [
+    0.005,
+    0.02
+   ],
+   "bound": "upper (blur-limited)",
+   "m": [
+    0.049,
+    0.065
+   ],
+   "m_DH2.0_2.2": [
+    0.047,
+    0.068
+   ],
+   "m_incl_DH_px_error": [
+    0.048,
+    0.067
+   ],
+   "DH": [
+    0.023,
+    0.031
+   ],
+   "voxels": {
+    "LOD0": [
+     2.0,
+     2.6
+    ],
+    "LOD1": [
+     1.0,
+     1.3
+    ],
+    "LOD2": [
+     0.5,
+     0.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     3.8,
+     5.1
+    ],
+    "MID": [
+     5.7,
+     7.6
+    ],
+    "HIGH": [
+     7.6,
+     10.2
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    }
+   },
+   "stylisation_factor": [
+    2.45,
+    13.07
+   ]
+  },
+  {
+   "id": "wallbase_bush_leaf",
+   "img": "ref1",
+   "what": "leaf length at the rim of the bush right of the door",
+   "tag": "OBS crop r1_rightbush5x.png",
+   "px": [
+    5,
+    8
+   ],
+   "plane": "facade",
+   "cls": "C",
+   "smallest_dim_px": [
+    2,
+    3
+   ],
+   "note": "real shrub leaves 3-8 cm [ASSUMPTION]",
+   "real": [
+    0.03,
+    0.08
+   ],
+   "bound": null,
+   "m": [
+    0.082,
+    0.131
+   ],
+   "m_DH2.0_2.2": [
+    0.078,
+    0.137
+   ],
+   "m_incl_DH_px_error": [
+    0.08,
+    0.134
+   ],
+   "DH": [
+    0.039,
+    0.062
+   ],
+   "voxels": {
+    "LOD0": [
+     3.3,
+     5.2
+    ],
+    "LOD1": [
+     1.6,
+     2.6
+    ],
+    "LOD2": [
+     0.8,
+     1.3
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     6.4,
+     10.2
+    ],
+    "MID": [
+     9.6,
+     15.3
+    ],
+    "HIGH": [
+     12.7,
+     20.4
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    }
+   },
+   "smallest_dim_m": [
+    0.033,
+    0.049
+   ],
+   "smallest_dim_voxels": {
+    "LOD0": [
+     1.31,
+     1.96
+    ],
+    "LOD1": [
+     0.65,
+     0.98
+    ],
+    "LOD2": [
+     0.33,
+     0.49
+    ]
+   },
+   "stylisation_factor": [
+    1.02,
+    4.36
+   ]
+  },
+  {
+   "id": "wallbase_bush_diameter",
+   "img": "ref1",
+   "what": "bush right of the door: width",
+   "tag": "OBS",
+   "px": [
+    135,
+    145
+   ],
+   "plane": "facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    2.206,
+    2.37
+   ],
+   "m_DH2.0_2.2": [
+    2.101,
+    2.482
+   ],
+   "m_incl_DH_px_error": [
+    2.156,
+    2.426
+   ],
+   "DH": [
+    1.051,
+    1.128
+   ],
+   "voxels": {
+    "LOD0": [
+     88.2,
+     94.8
+    ],
+    "LOD1": [
+     44.1,
+     47.4
+    ],
+    "LOD2": [
+     22.1,
+     23.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     172.0,
+     184.7
+    ],
+    "MID": [
+     257.9,
+     277.0
+    ],
+    "HIGH": [
+     343.9,
+     369.4
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "lupin_spike_width",
+   "img": "ref1",
+   "what": "lupin-like flower spike width",
+   "tag": "OBS crop r1_lavender.png",
+   "px": [
+    20,
+    24
+   ],
+   "plane": "front_of_facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "stands at the wall base, at most slightly in front: values are upper bounds by up to about 10-20%; real lupin spikes about 5-8 cm wide [ASSUMPTION]",
+   "real": [
+    0.05,
+    0.08
+   ],
+   "bound": null,
+   "m": [
+    0.327,
+    0.392
+   ],
+   "m_DH2.0_2.2": [
+    0.311,
+    0.411
+   ],
+   "m_incl_DH_px_error": [
+    0.319,
+    0.402
+   ],
+   "DH": [
+    0.156,
+    0.187
+   ],
+   "voxels": {
+    "LOD0": [
+     13.1,
+     15.7
+    ],
+    "LOD1": [
+     6.5,
+     7.8
+    ],
+    "LOD2": [
+     3.3,
+     3.9
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     25.5,
+     30.6
+    ],
+    "MID": [
+     38.2,
+     45.9
+    ],
+    "HIGH": [
+     51.0,
+     61.1
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   },
+   "stylisation_factor": [
+    4.09,
+    7.84
+   ]
+  },
+  {
+   "id": "lupin_spike_length",
+   "img": "ref1",
+   "what": "lupin-like spike visible length (base hidden)",
+   "tag": "OBS",
+   "px": [
+    90,
+    100
+   ],
+   "plane": "front_of_facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": [
+    0.2,
+    0.6
+   ],
+   "bound": "lower (base hidden)",
+   "m": [
+    1.471,
+    1.634
+   ],
+   "m_DH2.0_2.2": [
+    1.401,
+    1.712
+   ],
+   "m_incl_DH_px_error": [
+    1.437,
+    1.673
+   ],
+   "DH": [
+    0.7,
+    0.778
+   ],
+   "voxels": {
+    "LOD0": [
+     58.8,
+     65.4
+    ],
+    "LOD1": [
+     29.4,
+     32.7
+    ],
+    "LOD2": [
+     14.7,
+     16.3
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     114.6,
+     127.4
+    ],
+    "MID": [
+     172.0,
+     191.1
+    ],
+    "HIGH": [
+     229.3,
+     254.8
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   },
+   "stylisation_factor": [
+    2.45,
+    8.17
+   ]
+  },
+  {
+   "id": "lupin_floret",
+   "img": "ref1",
+   "what": "floret (petal chunk) size on the spike",
+   "tag": "OBS",
+   "px": [
+    6,
+    10
+   ],
+   "plane": "front_of_facade",
+   "cls": "B",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": [
+    0.015,
+    0.02
+   ],
+   "bound": null,
+   "m": [
+    0.098,
+    0.163
+   ],
+   "m_DH2.0_2.2": [
+    0.093,
+    0.171
+   ],
+   "m_incl_DH_px_error": [
+    0.096,
+    0.167
+   ],
+   "DH": [
+    0.047,
+    0.078
+   ],
+   "voxels": {
+    "LOD0": [
+     3.9,
+     6.5
+    ],
+    "LOD1": [
+     2.0,
+     3.3
+    ],
+    "LOD2": [
+     1.0,
+     1.6
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     7.6,
+     12.7
+    ],
+    "MID": [
+     11.5,
+     19.1
+    ],
+    "HIGH": [
+     15.3,
+     25.5
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    }
+   },
+   "stylisation_factor": [
+    4.9,
+    10.89
+   ]
+  },
+  {
+   "id": "ground_flower",
+   "img": "ref1",
+   "what": "pink ground-flower head width (seen obliquely; 8-12 px tall)",
+   "tag": "OBS crop r1_petals.png",
+   "px": [
+    15,
+    25
+   ],
+   "plane": "front_of_facade",
+   "cls": "B",
+   "smallest_dim_px": [
+    8,
+    12
+   ],
+   "note": "",
+   "real": [
+    0.04,
+    0.08
+   ],
+   "bound": "upper (in front of the wall: true size smaller by the unknown depth ratio, about 1.05-1.3)",
+   "m": [
+    0.245,
+    0.409
+   ],
+   "m_DH2.0_2.2": [
+    0.233,
+    0.428
+   ],
+   "m_incl_DH_px_error": [
+    0.24,
+    0.418
+   ],
+   "DH": [
+    0.117,
+    0.195
+   ],
+   "voxels": {
+    "LOD0": [
+     9.8,
+     16.3
+    ],
+    "LOD1": [
+     4.9,
+     8.2
+    ],
+    "LOD2": [
+     2.5,
+     4.1
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     19.1,
+     31.8
+    ],
+    "MID": [
+     28.7,
+     47.8
+    ],
+    "HIGH": [
+     38.2,
+     63.7
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   },
+   "smallest_dim_m": [
+    0.131,
+    0.196
+   ],
+   "smallest_dim_voxels": {
+    "LOD0": [
+     5.23,
+     7.84
+    ],
+    "LOD1": [
+     2.61,
+     3.92
+    ],
+    "LOD2": [
+     1.31,
+     1.96
+    ]
+   },
+   "stylisation_factor": [
+    3.06,
+    10.21
+   ]
+  },
+  {
+   "id": "grass_blade_width",
+   "img": "ref1",
+   "what": "meadow grass blade width",
+   "tag": "OBS crop r1_grass.png",
+   "px": [
+    3,
+    6
+   ],
+   "plane": "front_of_facade",
+   "cls": "C",
+   "smallest_dim_px": null,
+   "note": "real grass blades 3-10 mm [ASSUMPTION; R-VA used 0.5-1 cm]",
+   "real": [
+    0.003,
+    0.01
+   ],
+   "bound": "upper (blur-limited and nearer than the wall)",
+   "m": [
+    0.049,
+    0.098
+   ],
+   "m_DH2.0_2.2": [
+    0.047,
+    0.103
+   ],
+   "m_incl_DH_px_error": [
+    0.048,
+    0.1
+   ],
+   "DH": [
+    0.023,
+    0.047
+   ],
+   "voxels": {
+    "LOD0": [
+     2.0,
+     3.9
+    ],
+    "LOD1": [
+     1.0,
+     2.0
+    ],
+    "LOD2": [
+     0.5,
+     1.0
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     3.8,
+     7.6
+    ],
+    "MID": [
+     5.7,
+     11.5
+    ],
+    "HIGH": [
+     7.6,
+     15.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    }
+   },
+   "stylisation_factor": [
+    4.9,
+    32.68
+   ]
+  },
+  {
+   "id": "grass_blade_length",
+   "img": "ref1",
+   "what": "meadow grass blade visible length",
+   "tag": "OBS",
+   "px": [
+    30,
+    60
+   ],
+   "plane": "front_of_facade",
+   "cls": "C",
+   "smallest_dim_px": [
+    3,
+    6
+   ],
+   "note": "",
+   "real": [
+    0.2,
+    0.6
+   ],
+   "bound": null,
+   "m": [
+    0.49,
+    0.981
+   ],
+   "m_DH2.0_2.2": [
+    0.467,
+    1.027
+   ],
+   "m_incl_DH_px_error": [
+    0.479,
+    1.004
+   ],
+   "DH": [
+    0.233,
+    0.467
+   ],
+   "voxels": {
+    "LOD0": [
+     19.6,
+     39.2
+    ],
+    "LOD1": [
+     9.8,
+     19.6
+    ],
+    "LOD2": [
+     4.9,
+     9.8
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     38.2,
+     76.4
+    ],
+    "MID": [
+     57.3,
+     114.6
+    ],
+    "HIGH": [
+     76.4,
+     152.9
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   },
+   "smallest_dim_m": [
+    0.049,
+    0.098
+   ],
+   "smallest_dim_voxels": {
+    "LOD0": [
+     1.96,
+     3.92
+    ],
+    "LOD1": [
+     0.98,
+     1.96
+    ],
+    "LOD2": [
+     0.49,
+     0.98
+    ]
+   },
+   "stylisation_factor": [
+    0.82,
+    4.9
+   ]
+  },
+  {
+   "id": "tree_lobe_green",
+   "img": "ref1",
+   "what": "green tree lobe diameter (circles r 90-100 px, lobes.py)",
+   "tag": "OBS lobes.py",
+   "px": [
+    180,
+    200
+   ],
+   "plane": "behind_facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": "lower",
+   "m": [
+    2.942,
+    3.268
+   ],
+   "m_DH2.0_2.2": [
+    2.802,
+    3.424
+   ],
+   "m_incl_DH_px_error": [
+    2.875,
+    3.347
+   ],
+   "DH": [
+    1.401,
+    1.556
+   ],
+   "voxels": {
+    "LOD0": [
+     117.7,
+     130.7
+    ],
+    "LOD1": [
+     58.8,
+     65.4
+    ],
+    "LOD2": [
+     29.4,
+     32.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     229.3,
+     254.8
+    ],
+    "MID": [
+     343.9,
+     382.1
+    ],
+    "HIGH": [
+     458.6,
+     509.5
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "tree_lobe_autumn",
+   "img": "ref1",
+   "what": "autumn tree lobe diameter (lobes.py)",
+   "tag": "OBS lobes.py",
+   "px": [
+    196,
+    200
+   ],
+   "plane": "behind_facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": "lower",
+   "m": [
+    3.203,
+    3.268
+   ],
+   "m_DH2.0_2.2": [
+    3.051,
+    3.424
+   ],
+   "m_incl_DH_px_error": [
+    3.13,
+    3.347
+   ],
+   "DH": [
+    1.525,
+    1.556
+   ],
+   "voxels": {
+    "LOD0": [
+     128.1,
+     130.7
+    ],
+    "LOD1": [
+     64.1,
+     65.4
+    ],
+    "LOD2": [
+     32.0,
+     32.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     249.7,
+     254.8
+    ],
+    "MID": [
+     374.5,
+     382.1
+    ],
+    "HIGH": [
+     499.3,
+     509.5
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "bush_orange_diameter",
+   "img": "ref1",
+   "what": "large orange bush diameter",
+   "tag": "OBS lobes.py",
+   "px": [
+    265,
+    280
+   ],
+   "plane": "behind_facade",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": "lower",
+   "m": [
+    4.331,
+    4.576
+   ],
+   "m_DH2.0_2.2": [
+    4.125,
+    4.794
+   ],
+   "m_incl_DH_px_error": [
+    4.232,
+    4.685
+   ],
+   "DH": [
+    2.062,
+    2.179
+   ],
+   "voxels": {
+    "LOD0": [
+     173.2,
+     183.0
+    ],
+    "LOD1": [
+     86.6,
+     91.5
+    ],
+    "LOD2": [
+     43.3,
+     45.8
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     337.5,
+     356.7
+    ],
+    "MID": [
+     506.3,
+     535.0
+    ],
+    "HIGH": [
+     675.1,
+     713.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "tree_leaf_green",
+   "img": "ref1",
+   "what": "leaf length, green tree (lit leaf blobs: median 11.2, IQR 9.2-16.2 px, n 139)",
+   "tag": "MEAS leaf_blobs.py bright 6",
+   "px": [
+    9.2,
+    16.2
+   ],
+   "plane": "behind_facade",
+   "cls": "C",
+   "smallest_dim_px": [
+    4.5,
+    7.5
+   ],
+   "note": "blob = lit core of a leaf; whole leaf >= blob; real deciduous leaves 5-10 cm [ASSUMPTION]",
+   "real": [
+    0.05,
+    0.1
+   ],
+   "bound": "lower",
+   "m": [
+    0.15,
+    0.265
+   ],
+   "m_DH2.0_2.2": [
+    0.143,
+    0.277
+   ],
+   "m_incl_DH_px_error": [
+    0.147,
+    0.271
+   ],
+   "DH": [
+    0.072,
+    0.126
+   ],
+   "voxels": {
+    "LOD0": [
+     6.0,
+     10.6
+    ],
+    "LOD1": [
+     3.0,
+     5.3
+    ],
+    "LOD2": [
+     1.5,
+     2.6
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     11.7,
+     20.6
+    ],
+    "MID": [
+     17.6,
+     31.0
+    ],
+    "HIGH": [
+     23.4,
+     41.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    }
+   },
+   "smallest_dim_m": [
+    0.074,
+    0.123
+   ],
+   "smallest_dim_voxels": {
+    "LOD0": [
+     2.94,
+     4.9
+    ],
+    "LOD1": [
+     1.47,
+     2.45
+    ],
+    "LOD2": [
+     0.74,
+     1.23
+    ]
+   },
+   "stylisation_factor": [
+    1.5,
+    5.29
+   ]
+  },
+  {
+   "id": "bush_leaf_orange",
+   "img": "ref1",
+   "what": "leaf length, orange bush (lit blobs: median 10.5, IQR 7.6-14.1, n 66)",
+   "tag": "MEAS leaf_blobs.py bright 6",
+   "px": [
+    7.6,
+    14.1
+   ],
+   "plane": "behind_facade",
+   "cls": "C",
+   "smallest_dim_px": [
+    4.4,
+    7.2
+   ],
+   "note": "",
+   "real": [
+    0.03,
+    0.08
+   ],
+   "bound": "lower",
+   "m": [
+    0.124,
+    0.23
+   ],
+   "m_DH2.0_2.2": [
+    0.118,
+    0.241
+   ],
+   "m_incl_DH_px_error": [
+    0.121,
+    0.236
+   ],
+   "DH": [
+    0.059,
+    0.11
+   ],
+   "voxels": {
+    "LOD0": [
+     5.0,
+     9.2
+    ],
+    "LOD1": [
+     2.5,
+     4.6
+    ],
+    "LOD2": [
+     1.2,
+     2.3
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     9.7,
+     18.0
+    ],
+    "MID": [
+     14.5,
+     26.9
+    ],
+    "HIGH": [
+     19.4,
+     35.9
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    }
+   },
+   "smallest_dim_m": [
+    0.072,
+    0.118
+   ],
+   "smallest_dim_voxels": {
+    "LOD0": [
+     2.88,
+     4.71
+    ],
+    "LOD1": [
+     1.44,
+     2.35
+    ],
+    "LOD2": [
+     0.72,
+     1.18
+    ]
+   },
+   "stylisation_factor": [
+    1.55,
+    7.68
+   ]
+  },
+  {
+   "id": "tree_height_autumn",
+   "img": "ref1",
+   "what": "autumn tree top (y [removed]) above the wall base (y [removed])",
+   "tag": "OBS",
+   "px": [
+    696,
+    776
+   ],
+   "plane": "behind_facade_height",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": "facade-plane equivalent: lower only if the camera is below the treetop (camera height not measured), otherwise upper",
+   "m": [
+    11.374,
+    12.682
+   ],
+   "m_DH2.0_2.2": [
+    10.833,
+    13.286
+   ],
+   "m_incl_DH_px_error": [
+    11.115,
+    12.985
+   ],
+   "DH": [
+    5.416,
+    6.039
+   ],
+   "voxels": {
+    "LOD0": [
+     455.0,
+     507.3
+    ],
+    "LOD1": [
+     227.5,
+     253.6
+    ],
+    "LOD2": [
+     113.7,
+     126.8
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     886.5,
+     988.4
+    ],
+    "MID": [
+     1329.8,
+     1482.7
+    ],
+    "HIGH": [
+     1773.1,
+     1976.9
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "merlon_width",
+   "img": "ref4",
+   "what": "merlon width (dark blocks [removed])",
+   "tag": "MEAS profile.py (y=[removed])",
+   "px": [
+    32,
+    36
+   ],
+   "plane": "parapet",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "defines the ref4 scale by assumption (0.36 DH = 0.756 m), so its metre value is circular",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.712,
+    0.8
+   ],
+   "m_DH2.0_2.2": [
+    0.678,
+    0.839
+   ],
+   "DH": [
+    0.339,
+    0.381
+   ],
+   "voxels": {
+    "LOD0": [
+     28.5,
+     32.0
+    ],
+    "LOD1": [
+     14.2,
+     16.0
+    ],
+    "LOD2": [
+     7.1,
+     8.0
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     55.5,
+     62.4
+    ],
+    "MID": [
+     83.2,
+     93.6
+    ],
+    "HIGH": [
+     110.9,
+     124.8
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "merlon_pitch",
+   "img": "ref4",
+   "what": "merlon pitch (51-55 px)",
+   "tag": "MEAS profile.py (y=[removed])",
+   "px": [
+    51,
+    55
+   ],
+   "plane": "parapet",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    1.134,
+    1.223
+   ],
+   "m_DH2.0_2.2": [
+    1.08,
+    1.281
+   ],
+   "DH": [
+    0.54,
+    0.582
+   ],
+   "voxels": {
+    "LOD0": [
+     45.4,
+     48.9
+    ],
+    "LOD1": [
+     22.7,
+     24.5
+    ],
+    "LOD2": [
+     11.3,
+     12.2
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     88.4,
+     95.3
+    ],
+    "MID": [
+     132.6,
+     143.0
+    ],
+    "HIGH": [
+     176.8,
+     190.6
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "crenel_width",
+   "img": "ref4",
+   "what": "crenel (gap) width",
+   "tag": "MEAS profile.py (y=[removed])",
+   "px": [
+    15,
+    20
+   ],
+   "plane": "parapet",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.334,
+    0.445
+   ],
+   "m_DH2.0_2.2": [
+    0.318,
+    0.466
+   ],
+   "DH": [
+    0.159,
+    0.212
+   ],
+   "voxels": {
+    "LOD0": [
+     13.3,
+     17.8
+    ],
+    "LOD1": [
+     6.7,
+     8.9
+    ],
+    "LOD2": [
+     3.3,
+     4.4
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     26.0,
+     34.7
+    ],
+    "MID": [
+     39.0,
+     52.0
+    ],
+    "HIGH": [
+     52.0,
+     69.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "merlon_height",
+   "img": "ref4",
+   "what": "merlon face height below its snow cap (y [removed])",
+   "tag": "MEAS profile.py (x [removed])",
+   "px": [
+    16,
+    20
+   ],
+   "plane": "parapet",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.356,
+    0.445
+   ],
+   "m_DH2.0_2.2": [
+    0.339,
+    0.466
+   ],
+   "DH": [
+    0.169,
+    0.212
+   ],
+   "voxels": {
+    "LOD0": [
+     14.2,
+     17.8
+    ],
+    "LOD1": [
+     7.1,
+     8.9
+    ],
+    "LOD2": [
+     3.6,
+     4.4
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     27.7,
+     34.7
+    ],
+    "MID": [
+     41.6,
+     52.0
+    ],
+    "HIGH": [
+     55.5,
+     69.3
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "snow_cap_merlon",
+   "img": "ref4",
+   "what": "snow cap thickness on merlons (FWHM about 6 px)",
+   "tag": "MEAS profile.py (x [removed])",
+   "px": [
+    4.5,
+    7.5
+   ],
+   "plane": "parapet",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "+-1.5 px blur/compression; ADR 0023 section 10 range 5-20 cm",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.1,
+    0.167
+   ],
+   "m_DH2.0_2.2": [
+    0.095,
+    0.175
+   ],
+   "DH": [
+    0.048,
+    0.079
+   ],
+   "voxels": {
+    "LOD0": [
+     4.0,
+     6.7
+    ],
+    "LOD1": [
+     2.0,
+     3.3
+    ],
+    "LOD2": [
+     1.0,
+     1.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     7.8,
+     13.0
+    ],
+    "MID": [
+     11.7,
+     19.5
+    ],
+    "HIGH": [
+     15.6,
+     26.0
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "partly",
+     "MID": "no",
+     "HIGH": "no"
+    }
+   }
+  },
+  {
+   "id": "tower_course",
+   "img": "ref4",
+   "what": "tower masonry course pitch (joints 11-14 px apart at x [removed])",
+   "tag": "MEAS joints1d.py",
+   "px": [
+    11,
+    14
+   ],
+   "plane": "parapet",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.245,
+    0.311
+   ],
+   "m_DH2.0_2.2": [
+    0.233,
+    0.326
+   ],
+   "DH": [
+    0.116,
+    0.148
+   ],
+   "voxels": {
+    "LOD0": [
+     9.8,
+     12.5
+    ],
+    "LOD1": [
+     4.9,
+     6.2
+    ],
+    "LOD2": [
+     2.4,
+     3.1
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     19.1,
+     24.3
+    ],
+    "MID": [
+     28.6,
+     36.4
+    ],
+    "HIGH": [
+     38.1,
+     48.5
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "tower_stone_length",
+   "img": "ref4",
+   "what": "tower stone length (head joints obscured by ivy; read by eye)",
+   "tag": "OBS crop r4_tower.png",
+   "px": [
+    25,
+    45
+   ],
+   "plane": "parapet",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null,
+   "m": [
+    0.556,
+    1.001
+   ],
+   "m_DH2.0_2.2": [
+    0.529,
+    1.048
+   ],
+   "DH": [
+    0.265,
+    0.476
+   ],
+   "voxels": {
+    "LOD0": [
+     22.2,
+     40.0
+    ],
+    "LOD1": [
+     11.1,
+     20.0
+    ],
+    "LOD2": [
+     5.6,
+     10.0
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     43.3,
+     78.0
+    ],
+    "MID": [
+     65.0,
+     117.0
+    ],
+    "HIGH": [
+     86.7,
+     156.0
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "partly",
+     "HIGH": "partly"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "ivy_stem",
+   "img": "ref4",
+   "what": "ivy stem width (pale lines)",
+   "tag": "OBS crop r4_ivy5x.png",
+   "px": [
+    2,
+    3
+   ],
+   "plane": "parapet",
+   "cls": "C",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": [
+    0.005,
+    0.03
+   ],
+   "bound": "upper (blur-limited)",
+   "m": [
+    0.044,
+    0.067
+   ],
+   "m_DH2.0_2.2": [
+    0.042,
+    0.07
+   ],
+   "DH": [
+    0.021,
+    0.032
+   ],
+   "voxels": {
+    "LOD0": [
+     1.8,
+     2.7
+    ],
+    "LOD1": [
+     0.9,
+     1.3
+    ],
+    "LOD2": [
+     0.4,
+     0.7
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     3.5,
+     5.2
+    ],
+    "MID": [
+     5.2,
+     7.8
+    ],
+    "HIGH": [
+     6.9,
+     10.4
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    },
+    "02": {
+     "LOW": "no",
+     "MID": "no",
+     "HIGH": "no"
+    }
+   },
+   "stylisation_factor": [
+    1.48,
+    13.34
+   ]
+  },
+  {
+   "id": "cliff_facet_width",
+   "img": "ref4",
+   "what": "faceted cliff under the tower: facet widths (about 80-130 px; the ordered list was removed, R-F12)",
+   "tag": "OBS enhanced crop r4_cliff_enh.png",
+   "px": [
+    80,
+    130
+   ],
+   "plane": "parapet",
+   "cls": "B",
+   "smallest_dim_px": null,
+   "note": "cliff face roughly at the tower's depth or nearer; planar facets need section 8 smoothing on slanted planes",
+   "real": null,
+   "bound": null,
+   "m": [
+    1.779,
+    2.891
+   ],
+   "m_DH2.0_2.2": [
+    1.694,
+    3.028
+   ],
+   "DH": [
+    0.847,
+    1.376
+   ],
+   "voxels": {
+    "LOD0": [
+     71.2,
+     115.6
+    ],
+    "LOD1": [
+     35.6,
+     57.8
+    ],
+    "LOD2": [
+     17.8,
+     28.9
+    ]
+   },
+   "d_max_m": {
+    "LOW": [
+     138.6,
+     225.3
+    ],
+    "MID": [
+     208.0,
+     337.9
+    ],
+    "HIGH": [
+     277.3,
+     450.6
+    ]
+   },
+   "readable_beyond_lod0": {
+    "01/05": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    },
+    "02": {
+     "LOW": "yes",
+     "MID": "yes",
+     "HIGH": "yes"
+    }
+   }
+  },
+  {
+   "id": "r3_leaf",
+   "img": "ref3",
+   "what": "leaf length, right tree (lit blobs median 19.0, IQR 15.0-24.5 px, n 53; by eye 20-28 px)",
+   "tag": "MEAS leaf_blobs.py bright 10",
+   "px": [
+    15.0,
+    24.5
+   ],
+   "plane": "none",
+   "cls": "C",
+   "smallest_dim_px": [
+    6.8,
+    10.1
+   ],
+   "note": "",
+   "real": null,
+   "bound": null
+  },
+  {
+   "id": "r3_lobe",
+   "img": "ref3",
+   "what": "lit lobe of the right tree (circle r 118)",
+   "tag": "OBS lobes.py",
+   "px": [
+    216,
+    256
+   ],
+   "plane": "none",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null
+  },
+  {
+   "id": "r4_lobe",
+   "img": "ref4",
+   "what": "snow-frosted lobe (circle r 88)",
+   "tag": "OBS lobes.py",
+   "px": [
+    166,
+    186
+   ],
+   "plane": "none",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null
+  },
+  {
+   "id": "r4_leaf",
+   "img": "ref4",
+   "what": "leaf-scale dark gaps in the snow lobe (median 7.2, IQR 6.0-9.1 px; leaves by eye 10-14 px)",
+   "tag": "MEAS leaf_blobs.py dark 8",
+   "px": [
+    6.0,
+    14.0
+   ],
+   "plane": "none",
+   "cls": "C",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null
+  },
+  {
+   "id": "r3_trunk",
+   "img": "ref3",
+   "what": "flared trunk: width [removed] px (y [removed]) to [removed] px (y [removed])",
+   "tag": "MEAS trunk_width.py",
+   "plane": "none",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null
+  },
+  {
+   "id": "r2_lancet",
+   "img": "ref2",
+   "what": "lancet window height (e.g. [removed])",
+   "tag": "OBS crop r2_castle_top.png",
+   "px": [
+    28,
+    34
+   ],
+   "plane": "none",
+   "cls": "A",
+   "smallest_dim_px": null,
+   "note": "",
+   "real": null,
+   "bound": null
+  }
+ ],
+ "ratios": {
+  "leaf_over_lobe": {
+   "r1_green_tree": {
+    "leaf_px_IQR": [
+     9.2,
+     16.2
+    ],
+    "lobe_px": [
+     180,
+     200
+    ],
+    "ratio": [
+     0.046,
+     0.09
+    ],
+    "tag": "MEAS leaf_blobs.py + OBS lobes.py"
+   },
+   "r1_orange_bush": {
+    "leaf_px_IQR": [
+     7.6,
+     14.1
+    ],
+    "lobe_px": [
+     265,
+     280
+    ],
+    "ratio": [
+     0.027,
+     0.053
+    ],
+    "tag": "MEAS + OBS"
+   },
+   "r1_wallbase_bush": {
+    "leaf_px": [
+     5,
+     8
+    ],
+    "lobe_px": [
+     135,
+     145
+    ],
+    "ratio": [
+     0.034,
+     0.059
+    ],
+    "tag": "OBS"
+   },
+   "r3_right_tree": {
+    "leaf_px_IQR": [
+     15.0,
+     24.5
+    ],
+    "lobe_px": [
+     216,
+     256
+    ],
+    "ratio": [
+     0.059,
+     0.113
+    ],
+    "tag": "MEAS + OBS"
+   },
+   "r4_snow_lobe": {
+    "leaf_px": [
+     6.0,
+     14.0
+    ],
+    "lobe_px": [
+     166,
+     186
+    ],
+    "ratio": [
+     0.032,
+     0.084
+    ],
+    "tag": "MEAS (gaps) + OBS (leaves)"
+   }
+  },
+  "leaf_aspect_length_over_width": {
+   "r1_green_bright": [
+    1.56,
+    2.48
+   ],
+   "r1_bush_bright": [
+    1.46,
+    2.44
+   ],
+   "r3_bright": [
+    1.94,
+    3.01
+   ],
+   "r4_dark_gaps": [
+    1.51,
+    2.1
+   ],
+   "note": "IQR of blob aspect; medians 1.95 / 1.90 / 2.46 / 1.71 [MEAS leaf_blobs.py]"
+  },
+  "lobe_over_canopy_width": {
+   "r1_autumn_right": [
+    0.45,
+    0.45
+   ],
+   "r4_snow_lobe_tree": [
+    0.61,
+    0.69
+   ],
+   "r3_right_tree": "<= 0.34 (canopy wider than the frame: >= 700 px)",
+   "tag": "OBS lobes.py canopy boxes"
+  },
+  "lobes_per_canopy": {
+   "r1_green_tree": ">= 2 visible at the top, 3-5 including the occluded lower crown",
+   "r1_autumn_right": "4-6 (2 against the sky, more behind the tower)",
+   "r3_right_tree": "3-6 sub-lobes",
+   "r4_trees": "3-6 per tree",
+   "r2_trees": "1-4 puffs per tree",
+   "tag": "OBS (by eye, low confidence)"
+  },
+  "trunk_r3": {
+   "n_trunks": 1,
+   "flare_base_over_one_diameter_up": 1.38,
+   "profile": {
+    "reading": "continuous taper, fastest in the lowest quarter; no discrete flare step; one trunk measured once (n = 1)",
+    "tag": "MEAS trunk_width.py + DERIVED derive.py"
+   },
+   "base_over_min_width": 3.48,
+   "edge_slopes": "left edge near vertical (x [removed]), right edge about [removed] px/px (x [removed])",
+   "surface": "smooth, pale, with vertical grooves (strokes) running into the flare",
+   "branching": "hidden by the canopy",
+   "tag": "MEAS trunk_width.py + OBS"
+  },
+  "roof": {
+   "courses_down_slope": "13 +- 1 (projected course pitch 18 px, IQR 16-19, uniform ridge to eave) [MEAS roof_tiles.py]",
+   "tiles_across_at_eave": "about 31 (eave 920 px / 29.5 px) [DERIVED]",
+   "tiles_across_at_ridge": "about 29 (760 px / 26.5 px) [DERIVED]",
+   "tilt_sd_deg_image_plane": 5.4,
+   "tilt_p5_p95_deg": [
+    -9.1,
+    8.9
+   ],
+   "offset_sd_px": 1.72,
+   "offset_sd_over_course_pitch": 0.096,
+   "width_cv": 0.084,
+   "stagger": "running bond (half-tile stagger) [OBS overlays/r1_tile_joints.png]",
+   "ridge": "plain, no ridge tiles distinguishable [OBS]",
+   "cone_over_main_tile_width": [
+    1.26,
+    1.46
+   ]
+  },
+  "merlons_r4": {
+   "pitch_over_width": [
+    1.42,
+    1.72
+   ],
+   "crenel_over_merlon": [
+    0.42,
+    0.62
+   ],
+   "course_over_merlon_width": [
+    0.31,
+    0.44
+   ],
+   "snow_cap_over_merlon_width": [
+    0.125,
+    0.234
+   ],
+   "facet_over_merlon_pitch": [
+    1.45,
+    2.55
+   ]
+  },
+  "castle_r2": {
+   "height_px": 670,
+   "width_px": 590,
+   "spires_and_pinnacles": "8-10",
+   "lit_openings": "about 40-60",
+   "lancet_px": "28-34 tall x 8-10 wide",
+   "left_wing_windows": "about 14 on a 215 px facade (two rows), pitch about 30 px",
+   "height_over_lancet": [
+    19.7,
+    23.9
+   ],
+   "tag": "OBS crops r2_castle*.png; source of ref2 not stated",
+   "metres_if_lancet_2.5_to_4_m": [
+    49.0,
+    96.0
+   ],
+   "assumption": "[ASSUMPTION] a gothic lancet light 2.5-4 m tall; check against a real-world typology source"
+  },
+  "pond_r3": {
+   "lily_pad_width_px": "60-100 near y [removed] (foreshortened ellipses, 20-35 px tall)",
+   "cattail_head_px": "10-12 wide x 25-35 tall near y [removed]",
+   "pad_over_cattail_head_length": "about 2-3",
+   "rocks": "rounded boulders, no planar facets (contrast with ref4's faceted cliff)",
+   "tag": "OBS crops r3_pond_*.png"
+  }
+ },
+ "silhouette": {
+  "r1_green": {
+   "label": "r1_green_treeline",
+   "ref_length_px": 190.0,
+   "segmentation": {
+    "mask": null,
+    "bg_box": null,
+    "bg_hue": "240,310,0.035,0.50",
+    "obj_box": null,
+    "obj_hue": null,
+    "min_component": 64
+   },
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 2.969,
+     "L0_px": 778.54,
+     "E_open": 0.0163,
+     "E_close": 0.0465,
+     "E_oc": 0.0627,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 5.938,
+     "L0_px": 746.25,
+     "E_open": 0.1062,
+     "E_close": 0.1708,
+     "E_oc": 0.2241,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 11.875,
+     "L0_px": 654.17,
+     "E_open": 0.1847,
+     "E_close": 0.3247,
+     "E_oc": 0.3773,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.1519,
+    0.1252
+   ],
+   "box_dimension": 1.0449,
+   "box_r2": 0.9997,
+   "note": "treeline ROI of two or more crowns: a narrow slot between crowns (region [removed]) adds boundary at D/16 (independent-check finding CF-5)"
+  },
+  "r1_green_nogap": {
+   "label": "r1_green_single_crown",
+   "ref_length_px": 190.0,
+   "segmentation": {
+    "mask": null,
+    "bg_box": null,
+    "bg_hue": "240,310,0.035,0.50",
+    "obj_box": null,
+    "obj_hue": null,
+    "min_component": 64
+   },
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 2.969,
+     "L0_px": 568.73,
+     "E_open": 0.0203,
+     "E_close": 0.0375,
+     "E_oc": 0.0578,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 5.938,
+     "L0_px": 510.19,
+     "E_open": 0.1487,
+     "E_close": 0.1307,
+     "E_oc": 0.2049,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 11.875,
+     "L0_px": 351.14,
+     "E_open": 0.245,
+     "E_close": 0.2045,
+     "E_oc": 0.2728,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.1391,
+    0.0564
+   ],
+   "box_dimension": 0.9748,
+   "box_r2": 0.9981,
+   "note": "same ROI with the inter-crown slot ([removed]) set to other: single-crown reading (CF-5)"
+  },
+  "r1_autumn": {
+   "label": "r1_autumn_treeline",
+   "ref_length_px": 200.0,
+   "segmentation": {
+    "mask": null,
+    "bg_box": null,
+    "bg_hue": "240,310,0.035,0.50",
+    "obj_box": null,
+    "obj_hue": null,
+    "min_component": 64
+   },
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.125,
+     "L0_px": 1223.0,
+     "E_open": 0.0529,
+     "E_close": 0.0537,
+     "E_oc": 0.0938,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 6.25,
+     "L0_px": 1023.5,
+     "E_open": 0.1923,
+     "E_close": 0.0941,
+     "E_oc": 0.2228,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 12.5,
+     "L0_px": 721.48,
+     "E_open": 0.3088,
+     "E_close": 0.2806,
+     "E_oc": 0.3626,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.1179,
+    0.1143
+   ],
+   "box_dimension": 1.0675,
+   "box_r2": 0.9997,
+   "note": "UI overlays (icons [removed] and the version label [removed]) are other (--exclude), not background (CF-11); the junction between its crowns is a wide V that the D/16 closing follows"
+  },
+  "r1_bush": {
+   "label": "r1_orange_bush",
+   "ref_length_px": 270.0,
+   "segmentation": {
+    "mask": null,
+    "bg_box": null,
+    "bg_hue": null,
+    "obj_box": null,
+    "obj_hue": "30,90,0.06,0.62",
+    "min_component": 200
+   },
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 4.219,
+     "L0_px": 762.12,
+     "E_open": 0.1962,
+     "E_close": 0.1563,
+     "E_oc": 0.293,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 8.438,
+     "L0_px": 545.23,
+     "E_open": 0.2393,
+     "E_close": 0.4051,
+     "E_oc": 0.321,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 16.875,
+     "L0_px": 92.66,
+     "E_open": 0.1976,
+     "E_close": 0.3886,
+     "E_oc": 0.2539,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0217,
+    -0.0508
+   ],
+   "box_dimension": 0.9025,
+   "box_r2": 0.9966
+  },
+  "r3_canopy": {
+   "label": "r3_canopy_sky",
+   "ref_length_px": 240.0,
+   "segmentation": {
+    "mask": null,
+    "bg_box": null,
+    "bg_hue": "190,260,0.035,0.60",
+    "obj_box": null,
+    "obj_hue": null,
+    "min_component": 64
+   },
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.75,
+     "L0_px": 409.34,
+     "E_open": 0.1522,
+     "E_close": 0.2826,
+     "E_oc": 0.3311,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 7.5,
+     "L0_px": 287.29,
+     "E_open": 0.4054,
+     "E_close": 0.7657,
+     "E_oc": 1.1295,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 15.0,
+     "L0_px": 75.4,
+     "E_open": 0.1376,
+     "E_close": 0.1776,
+     "E_oc": 0.1778,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.5998,
+    -0.4469
+   ],
+   "box_dimension": 0.9843,
+   "box_r2": 0.9994
+  },
+  "r4_far": {
+   "label": "r4_far_snowy_canopies",
+   "ref_length_px": 60.0,
+   "segmentation": {
+    "mask": null,
+    "bg_box": null,
+    "bg_hue": "240,270,0.06,0.72",
+    "obj_box": null,
+    "obj_hue": null,
+    "min_component": 120
+   },
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 0.938,
+     "L0_px": 925.87,
+     "E_open": 0.0,
+     "E_close": 0.0,
+     "E_oc": 0.0,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 1.875,
+     "L0_px": 901.3,
+     "E_open": 0.0054,
+     "E_close": 0.0249,
+     "E_oc": 0.0166,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.0625,
+     "px": 3.75,
+     "L0_px": 841.36,
+     "E_open": 0.0107,
+     "E_close": 0.0599,
+     "E_oc": 0.059,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0166,
+    0.0417
+   ],
+   "box_dimension": 0.9878,
+   "box_r2": 1.0,
+   "note": "channel avatar ([removed]) is other (--exclude), not background (CF-11)"
+  }
+ },
+ "silhouette_blur_sensitivity": {
+  "sigma_0px": {
+   "r=2.969px": {
+    "E_open": 0.0163,
+    "E_close": 0.0465,
+    "E_oc": 0.0627
+   },
+   "r=5.938px": {
+    "E_open": 0.1062,
+    "E_close": 0.1708,
+    "E_oc": 0.2241
+   },
+   "r=11.875px": {
+    "E_open": 0.1847,
+    "E_close": 0.3247,
+    "E_oc": 0.3773
+   }
+  },
+  "sigma_1px": {
+   "r=2.969px": {
+    "E_open": 0.0142,
+    "E_close": 0.0479,
+    "E_oc": 0.0628
+   },
+   "r=5.938px": {
+    "E_open": 0.0905,
+    "E_close": 0.1465,
+    "E_oc": 0.1994
+   },
+   "r=11.875px": {
+    "E_open": 0.1625,
+    "E_close": 0.3034,
+    "E_oc": 0.3554
+   }
+  },
+  "sigma_2px": {
+   "r=2.969px": {
+    "E_open": 0.0083,
+    "E_close": 0.0507,
+    "E_oc": 0.0599
+   },
+   "r=5.938px": {
+    "E_open": 0.0532,
+    "E_close": 0.0993,
+    "E_oc": 0.133
+   },
+   "r=11.875px": {
+    "E_open": 0.1055,
+    "E_close": 0.2269,
+    "E_oc": 0.2671
+   }
+  },
+  "sigma_3px": {
+   "r=2.969px": {
+    "E_open": 0.0074,
+    "E_close": 0.012,
+    "E_oc": 0.0181
+   },
+   "r=5.938px": {
+    "E_open": 0.0255,
+    "E_close": 0.0331,
+    "E_oc": 0.0542
+   },
+   "r=11.875px": {
+    "E_open": 0.0617,
+    "E_close": 0.1267,
+    "E_oc": 0.15
+   }
+  },
+  "sigma_4px": {
+   "r=2.969px": {
+    "E_open": 0.0045,
+    "E_close": 0.0025,
+    "E_oc": 0.0072
+   },
+   "r=5.938px": {
+    "E_open": 0.0109,
+    "E_close": 0.016,
+    "E_oc": 0.0273
+   },
+   "r=11.875px": {
+    "E_open": 0.0305,
+    "E_close": 0.0846,
+    "E_oc": 0.0971
+   }
+  }
+ },
+ "silhouette_selftest": {
+  "edt_capped_exact": true,
+  "disc_E_oc_below_0.01": [
+   0.0003,
+   0.0,
+   0.0
+  ],
+  "disc_perimeter_within_1pct": 1.00473,
+  "sine_E_oc_large_r_vs_analytic": {
+   "E_oc": 0.1242,
+   "analytic": 0.1398
+  },
+  "sine_E_small_r_lt_large_r": [
+   0.0,
+   0.1242
+  ],
+  "line_box_dim_1": 0.9932,
+  "line_E_oc_0": 0.0,
+  "koch_box_dim_1.26": {
+   "dim": 1.3084,
+   "r2": 0.9994,
+   "sizes": [
+    4.0,
+    8.0,
+    16.0,
+    32.0,
+    64.0,
+    128.0,
+    256.0
+   ]
+  },
+  "calibration_voxelised_disc_D300": {
+   "2px_per_voxel": {
+    "r=4.688px": 0.0132,
+    "r=9.375px": 0.0243,
+    "r=18.75px": 0.0243
+   },
+   "4px_per_voxel": {
+    "r=4.688px": 0.0744,
+    "r=9.375px": 0.1056,
+    "r=18.75px": 0.1077
+   },
+   "8px_per_voxel": {
+    "r=4.688px": 0.083,
+    "r=9.375px": 0.1712,
+    "r=18.75px": 0.1914
+   }
+  }
+ },
+ "silhouette_stairstep_and_corner_calibration": {
+  "version": "stairstep_calib.py 1.0 (R-OI form study, independent-check corrections CF-3/CF-4, 2026-12-16)",
+  "silhouette_py_sha256": "6a658152a5db260ecbf90aa69d3d5caae245f08c044486633704cacf5a63860b",
+  "part1_selftest_reproduced": {
+   "2px_per_voxel": {
+    "r=4.688px": 0.0132,
+    "r=9.375px": 0.0243,
+    "r=18.75px": 0.0243
+   },
+   "4px_per_voxel": {
+    "r=4.688px": 0.0744,
+    "r=9.375px": 0.1056,
+    "r=18.75px": 0.1077
+   },
+   "8px_per_voxel": {
+    "r=4.688px": 0.083,
+    "r=9.375px": 0.1712,
+    "r=18.75px": 0.1914
+   }
+  },
+  "part3_right_angles": {
+   "square_s300": {
+    "radii_px": [
+     4.688,
+     9.375,
+     18.75
+    ],
+    "E_oc": [
+     0.0032,
+     0.0115,
+     0.0228
+    ],
+    "E_open": [
+     0.0032,
+     0.0115,
+     0.0228
+    ],
+    "E_close": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "L0_px": [
+     1196.6,
+     1196.6,
+     1196.6
+    ],
+    "expected_E_oc": [
+     0.0068,
+     0.0136,
+     0.0276
+    ],
+    "one_plus_E_ratio_measured_over_expected": [
+     0.9964,
+     0.9979,
+     0.9953
+    ]
+   },
+   "comb_w6_h12": {
+    "radii_px": [
+     2.0,
+     4.0,
+     8.0,
+     16.0
+    ],
+    "E_oc": [
+     0.1441,
+     1.5731,
+     1.6515,
+     1.649
+    ],
+    "E_open": [
+     0.0671,
+     1.5731,
+     1.6515,
+     1.649
+    ],
+    "E_close": [
+     0.0673,
+     1.5729,
+     1.6515,
+     1.649
+    ],
+    "L0_px": [
+     3731.33,
+     3684.55,
+     3600.94,
+     3423.77
+    ],
+    "expected_E_oc_when_2r_gt_w": 2.0,
+    "one_plus_E_ratio_measured_over_expected": [
+     null,
+     0.8577,
+     0.8838,
+     0.883
+    ]
+   },
+   "comb_w10_h5": {
+    "radii_px": [
+     2.0,
+     4.0,
+     8.0,
+     16.0
+    ],
+    "E_oc": [
+     0.133,
+     0.17,
+     0.2899,
+     0.3124
+    ],
+    "E_open": [
+     0.073,
+     0.1317,
+     0.2899,
+     0.3124
+    ],
+    "E_close": [
+     0.073,
+     0.1317,
+     0.2899,
+     0.3124
+    ],
+    "L0_px": [
+     1825.09,
+     1802.49,
+     1763.89,
+     1679.85
+    ],
+    "expected_E_oc_when_2r_gt_w": 0.5,
+    "one_plus_E_ratio_measured_over_expected": [
+     null,
+     null,
+     0.8599,
+     0.8749
+    ]
+   }
+  },
+  "part2_voxelised_disc_by_N_and_p": [
+   {
+    "voxels_per_D": 37.5,
+    "px_per_voxel": 1.54,
+    "D_px": 57.75,
+    "radii_px": [
+     0.902,
+     1.805,
+     3.609
+    ],
+    "E_oc": [
+     0.0,
+     0.0,
+     0.0032
+    ],
+    "E_open": [
+     0.0,
+     0.0,
+     0.0031
+    ],
+    "E_close": [
+     0.0,
+     0.0,
+     0.0014
+    ],
+    "L0_px": [
+     185.61,
+     185.61,
+     185.61
+    ]
+   },
+   {
+    "voxels_per_D": 37.5,
+    "px_per_voxel": 2.0,
+    "D_px": 75.0,
+    "radii_px": [
+     1.172,
+     2.344,
+     4.688
+    ],
+    "E_oc": [
+     0.0086,
+     0.0086,
+     0.0086
+    ],
+    "E_open": [
+     0.0086,
+     0.0086,
+     0.0086
+    ],
+    "E_close": [
+     0.0038,
+     0.0038,
+     0.0038
+    ],
+    "L0_px": [
+     242.83,
+     242.83,
+     242.83
+    ]
+   },
+   {
+    "voxels_per_D": 37.5,
+    "px_per_voxel": 3.08,
+    "D_px": 115.5,
+    "radii_px": [
+     1.805,
+     3.609,
+     7.219
+    ],
+    "E_oc": [
+     0.0,
+     0.0384,
+     0.0675
+    ],
+    "E_open": [
+     0.0,
+     0.0246,
+     0.0633
+    ],
+    "E_close": [
+     0.0,
+     0.0203,
+     0.0457
+    ],
+    "L0_px": [
+     391.35,
+     391.35,
+     391.35
+    ]
+   },
+   {
+    "voxels_per_D": 37.5,
+    "px_per_voxel": 4.1,
+    "D_px": 153.75,
+    "radii_px": [
+     2.402,
+     4.805,
+     9.609
+    ],
+    "E_oc": [
+     0.051,
+     0.0817,
+     0.1058
+    ],
+    "E_open": [
+     0.0288,
+     0.0652,
+     0.098
+    ],
+    "E_close": [
+     0.0257,
+     0.0568,
+     0.08
+    ],
+    "L0_px": [
+     543.49,
+     543.49,
+     543.49
+    ]
+   },
+   {
+    "voxels_per_D": 37.5,
+    "px_per_voxel": 4.61,
+    "D_px": 172.88,
+    "radii_px": [
+     2.701,
+     5.402,
+     10.805
+    ],
+    "E_oc": [
+     0.0483,
+     0.094,
+     0.1113
+    ],
+    "E_open": [
+     0.0254,
+     0.0882,
+     0.1012
+    ],
+    "E_close": [
+     0.0246,
+     0.0782,
+     0.0872
+    ],
+    "L0_px": [
+     618.6,
+     618.6,
+     618.6
+    ]
+   },
+   {
+    "voxels_per_D": 37.5,
+    "px_per_voxel": 8.0,
+    "D_px": 300.0,
+    "radii_px": [
+     4.688,
+     9.375,
+     18.75
+    ],
+    "E_oc": [
+     0.083,
+     0.1712,
+     0.1914
+    ],
+    "E_open": [
+     0.0418,
+     0.1409,
+     0.1758
+    ],
+    "E_close": [
+     0.0382,
+     0.1255,
+     0.1524
+    ],
+    "L0_px": [
+     1137.75,
+     1137.75,
+     1137.75
+    ]
+   },
+   {
+    "voxels_per_D": 75.0,
+    "px_per_voxel": 1.54,
+    "D_px": 115.5,
+    "radii_px": [
+     1.805,
+     3.609,
+     7.219
+    ],
+    "E_oc": [
+     0.0,
+     0.0081,
+     0.016
+    ],
+    "E_open": [
+     0.0,
+     0.0054,
+     0.0149
+    ],
+    "E_close": [
+     0.0,
+     0.0045,
+     0.0077
+    ],
+    "L0_px": [
+     370.16,
+     370.16,
+     370.16
+    ]
+   },
+   {
+    "voxels_per_D": 75.0,
+    "px_per_voxel": 2.0,
+    "D_px": 150.0,
+    "radii_px": [
+     2.344,
+     4.688,
+     9.375
+    ],
+    "E_oc": [
+     0.0075,
+     0.0101,
+     0.0198
+    ],
+    "E_open": [
+     0.0075,
+     0.0101,
+     0.0198
+    ],
+    "E_close": [
+     0.0052,
+     0.0052,
+     0.0129
+    ],
+    "L0_px": [
+     482.09,
+     482.09,
+     482.09
+    ]
+   },
+   {
+    "voxels_per_D": 75.0,
+    "px_per_voxel": 3.08,
+    "D_px": 231.0,
+    "radii_px": [
+     3.609,
+     7.219,
+     14.438
+    ],
+    "E_oc": [
+     0.036,
+     0.062,
+     0.0686
+    ],
+    "E_open": [
+     0.0213,
+     0.058,
+     0.0652
+    ],
+    "E_close": [
+     0.021,
+     0.0482,
+     0.0513
+    ],
+    "L0_px": [
+     775.48,
+     775.48,
+     775.48
+    ]
+   },
+   {
+    "voxels_per_D": 75.0,
+    "px_per_voxel": 4.1,
+    "D_px": 307.5,
+    "radii_px": [
+     4.805,
+     9.609,
+     19.219
+    ],
+    "E_oc": [
+     0.0694,
+     0.0932,
+     0.1036
+    ],
+    "E_open": [
+     0.0557,
+     0.0864,
+     0.1032
+    ],
+    "E_close": [
+     0.0514,
+     0.0742,
+     0.0883
+    ],
+    "L0_px": [
+     1066.4,
+     1066.4,
+     1066.4
+    ]
+   },
+   {
+    "voxels_per_D": 75.0,
+    "px_per_voxel": 4.61,
+    "D_px": 345.75,
+    "radii_px": [
+     5.402,
+     10.805,
+     21.609
+    ],
+    "E_oc": [
+     0.085,
+     0.1056,
+     0.1213
+    ],
+    "E_open": [
+     0.0788,
+     0.0944,
+     0.116
+    ],
+    "E_close": [
+     0.0733,
+     0.083,
+     0.0995
+    ],
+    "L0_px": [
+     1218.09,
+     1218.09,
+     1218.09
+    ]
+   },
+   {
+    "voxels_per_D": 75.0,
+    "px_per_voxel": 8.0,
+    "D_px": 600.0,
+    "radii_px": [
+     9.375,
+     18.75,
+     37.5
+    ],
+    "E_oc": [
+     0.1534,
+     0.1729,
+     0.1823
+    ],
+    "E_open": [
+     0.124,
+     0.1586,
+     0.1758
+    ],
+    "E_close": [
+     0.1163,
+     0.1429,
+     0.1566
+    ],
+    "L0_px": [
+     2228.51,
+     2228.51,
+     2228.51
+    ]
+   },
+   {
+    "voxels_per_D": 127.0,
+    "px_per_voxel": 1.54,
+    "D_px": 195.58,
+    "radii_px": [
+     3.056,
+     6.112,
+     12.224
+    ],
+    "E_oc": [
+     0.0101,
+     0.0113,
+     0.0137
+    ],
+    "E_open": [
+     0.0094,
+     0.0108,
+     0.0133
+    ],
+    "E_close": [
+     0.0073,
+     0.0077,
+     0.0081
+    ],
+    "L0_px": [
+     624.66,
+     624.66,
+     624.66
+    ]
+   },
+   {
+    "voxels_per_D": 127.0,
+    "px_per_voxel": 2.0,
+    "D_px": 254.0,
+    "radii_px": [
+     3.969,
+     7.938,
+     15.875
+    ],
+    "E_oc": [
+     0.0063,
+     0.0164,
+     0.0164
+    ],
+    "E_open": [
+     0.0063,
+     0.0164,
+     0.0164
+    ],
+    "E_close": [
+     0.0049,
+     0.0131,
+     0.0131
+    ],
+    "L0_px": [
+     815.12,
+     815.12,
+     815.12
+    ]
+   },
+   {
+    "voxels_per_D": 127.0,
+    "px_per_voxel": 3.08,
+    "D_px": 391.16,
+    "radii_px": [
+     6.112,
+     12.224,
+     24.448
+    ],
+    "E_oc": [
+     0.0577,
+     0.0623,
+     0.0628
+    ],
+    "E_open": [
+     0.0509,
+     0.0582,
+     0.0621
+    ],
+    "E_close": [
+     0.0462,
+     0.0521,
+     0.0553
+    ],
+    "L0_px": [
+     1309.26,
+     1309.26,
+     1309.26
+    ]
+   },
+   {
+    "voxels_per_D": 127.0,
+    "px_per_voxel": 4.1,
+    "D_px": 520.7,
+    "radii_px": [
+     8.136,
+     16.272,
+     32.544
+    ],
+    "E_oc": [
+     0.0917,
+     0.0971,
+     0.1019
+    ],
+    "E_open": [
+     0.0858,
+     0.0897,
+     0.0999
+    ],
+    "E_close": [
+     0.0804,
+     0.0832,
+     0.092
+    ],
+    "L0_px": [
+     1806.09,
+     1806.09,
+     1806.09
+    ]
+   },
+   {
+    "voxels_per_D": 127.0,
+    "px_per_voxel": 4.61,
+    "D_px": 585.47,
+    "radii_px": [
+     9.148,
+     18.296,
+     36.592
+    ],
+    "E_oc": [
+     0.1081,
+     0.1187,
+     0.1229
+    ],
+    "E_open": [
+     0.1016,
+     0.1139,
+     0.1204
+    ],
+    "E_close": [
+     0.0945,
+     0.107,
+     0.1115
+    ],
+    "L0_px": [
+     2067.79,
+     2067.79,
+     2067.79
+    ]
+   },
+   {
+    "voxels_per_D": 127.0,
+    "px_per_voxel": 8.0,
+    "D_px": 1016.0,
+    "radii_px": [
+     15.875,
+     31.75,
+     63.5
+    ],
+    "E_oc": [
+     0.1618,
+     0.1793,
+     0.1844
+    ],
+    "E_open": [
+     0.1445,
+     0.1708,
+     0.1818
+    ],
+    "E_close": [
+     0.139,
+     0.1622,
+     0.1709
+    ],
+    "L0_px": [
+     3783.65,
+     3783.65,
+     3783.65
+    ]
+   },
+   {
+    "voxels_per_D": 150.0,
+    "px_per_voxel": 1.54,
+    "D_px": 231.0,
+    "radii_px": [
+     3.609,
+     7.219,
+     14.438
+    ],
+    "E_oc": [
+     0.0065,
+     0.0121,
+     0.0158
+    ],
+    "E_open": [
+     0.0052,
+     0.0117,
+     0.0158
+    ],
+    "E_close": [
+     0.0048,
+     0.0099,
+     0.0121
+    ],
+    "L0_px": [
+     741.54,
+     741.54,
+     741.54
+    ]
+   },
+   {
+    "voxels_per_D": 150.0,
+    "px_per_voxel": 2.0,
+    "D_px": 300.0,
+    "radii_px": [
+     4.688,
+     9.375,
+     18.75
+    ],
+    "E_oc": [
+     0.0066,
+     0.0176,
+     0.0176
+    ],
+    "E_open": [
+     0.0066,
+     0.0176,
+     0.0176
+    ],
+    "E_close": [
+     0.0054,
+     0.0148,
+     0.0148
+    ],
+    "L0_px": [
+     967.99,
+     967.99,
+     967.99
+    ]
+   },
+   {
+    "voxels_per_D": 150.0,
+    "px_per_voxel": 3.08,
+    "D_px": 462.0,
+    "radii_px": [
+     7.219,
+     14.438,
+     28.875
+    ],
+    "E_oc": [
+     0.0606,
+     0.0663,
+     0.0673
+    ],
+    "E_open": [
+     0.0555,
+     0.0611,
+     0.0658
+    ],
+    "E_close": [
+     0.0514,
+     0.0556,
+     0.0593
+    ],
+    "L0_px": [
+     1559.17,
+     1559.17,
+     1559.17
+    ]
+   },
+   {
+    "voxels_per_D": 150.0,
+    "px_per_voxel": 4.1,
+    "D_px": 615.0,
+    "radii_px": [
+     9.609,
+     19.219,
+     38.438
+    ],
+    "E_oc": [
+     0.0927,
+     0.1053,
+     0.1086
+    ],
+    "E_open": [
+     0.0833,
+     0.1028,
+     0.1061
+    ],
+    "E_close": [
+     0.0799,
+     0.0967,
+     0.0988
+    ],
+    "L0_px": [
+     2152.5,
+     2152.5,
+     2152.5
+    ]
+   },
+   {
+    "voxels_per_D": 150.0,
+    "px_per_voxel": 4.61,
+    "D_px": 691.5,
+    "radii_px": [
+     10.805,
+     21.609,
+     43.219
+    ],
+    "E_oc": [
+     0.1084,
+     0.1241,
+     0.1273
+    ],
+    "E_open": [
+     0.0942,
+     0.1169,
+     0.1255
+    ],
+    "E_close": [
+     0.0903,
+     0.1095,
+     0.1167
+    ],
+    "L0_px": [
+     2459.91,
+     2459.91,
+     2459.91
+    ]
+   },
+   {
+    "voxels_per_D": 150.0,
+    "px_per_voxel": 8.0,
+    "D_px": 1200.0,
+    "radii_px": [
+     18.75,
+     37.5,
+     75.0
+    ],
+    "E_oc": [
+     0.1772,
+     0.1853,
+     0.1898
+    ],
+    "E_open": [
+     0.1594,
+     0.1767,
+     0.1864
+    ],
+    "E_close": [
+     0.1535,
+     0.169,
+     0.1768
+    ],
+    "L0_px": [
+     4504.02,
+     4504.02,
+     4504.02
+    ]
+   }
+  ]
+ },
+ "snow_on_foliage_r4": {
+  "image": "png/ref4.png",
+  "bins": [
+   {
+    "deg": [
+     0,
+     15
+    ],
+    "n": 1294,
+    "snow_share": 0.852
+   },
+   {
+    "deg": [
+     15,
+     30
+    ],
+    "n": 1298,
+    "snow_share": 0.555
+   },
+   {
+    "deg": [
+     30,
+     45
+    ],
+    "n": 1276,
+    "snow_share": 0.491
+   },
+   {
+    "deg": [
+     45,
+     60
+    ],
+    "n": 1326,
+    "snow_share": 0.441
+   },
+   {
+    "deg": [
+     60,
+     75
+    ],
+    "n": 1298,
+    "snow_share": 0.27
+   },
+   {
+    "deg": [
+     75,
+     90
+    ],
+    "n": 1258,
+    "snow_share": 0.139
+   },
+   {
+    "deg": [
+     90,
+     105
+    ],
+    "n": 1330,
+    "snow_share": 0.166
+   },
+   {
+    "deg": [
+     105,
+     120
+    ],
+    "n": 1298,
+    "snow_share": 0.23
+   },
+   {
+    "deg": [
+     120,
+     135
+    ],
+    "n": 1276,
+    "snow_share": 0.09
+   },
+   {
+    "deg": [
+     135,
+     150
+    ],
+    "n": 1326,
+    "snow_share": 0.063
+   },
+   {
+    "deg": [
+     150,
+     165
+    ],
+    "n": 1298,
+    "snow_share": 0.049
+   },
+   {
+    "deg": [
+     165,
+     180
+    ],
+    "n": 1258,
+    "snow_share": 0.066
+   }
+  ],
+  "first_bin_below_half_deg": 30,
+  "snow_share_upper_half": 0.459,
+  "snow_share_lower_half": 0.11
+ },
+ "roof_tiles": {
+  "courses": {
+   "courses": [
+    {
+     "n_edges": 9
+    },
+    {
+     "n_edges": 11
+    },
+    {
+     "n_edges": 12
+    },
+    {
+     "n_edges": 12
+    },
+    {
+     "n_edges": 10
+    },
+    {
+     "n_edges": 11
+    },
+    {
+     "n_edges": 12
+    },
+    {
+     "n_edges": 11
+    },
+    {
+     "n_edges": 11
+    },
+    {
+     "n_edges": 13
+    },
+    {
+     "n_edges": 12
+    },
+    {
+     "n_edges": 11
+    },
+    {
+     "n_edges": 13
+    }
+   ],
+   "acf": {
+    "eave": {
+     "along_eave_peak": {
+      "acf": 0.168,
+      "dx": 29,
+      "dy": 0
+     },
+     "down_slope_peak": {
+      "acf": 0.055,
+      "dx": 3,
+      "dy": 12
+     },
+     "stagger_peak": {
+      "acf": 0.079,
+      "dx": 32,
+      "dy": 12
+     }
+    },
+    "mid": {
+     "along_eave_peak": {
+      "acf": 0.144,
+      "dx": 27,
+      "dy": 2
+     },
+     "down_slope_peak": {
+      "acf": 0.053,
+      "dx": 3,
+      "dy": 19
+     },
+     "stagger_peak": {
+      "acf": 0.093,
+      "dx": 27,
+      "dy": 17
+     }
+    },
+    "ridge": {
+     "along_eave_peak": {
+      "acf": 0.249,
+      "dx": 20,
+      "dy": 0
+     },
+     "down_slope_peak": {
+      "acf": 0.123,
+      "dx": 0,
+      "dy": 18
+     },
+     "stagger_peak": {
+      "acf": 0.134,
+      "dx": 29,
+      "dy": 17
+     }
+    }
+   },
+   "n_edges_median": 11.0,
+   "n_edges_range": [
+    9,
+    13
+   ],
+   "spacing_by_band": {
+    "ridge": {
+     "n": 38,
+     "median": 18.0,
+     "p25": 17.0,
+     "p75": 19.0
+    },
+    "mid": {
+     "n": 58,
+     "median": 18.0,
+     "p25": 16.0,
+     "p75": 19.0
+    },
+    "eave": {
+     "n": 39,
+     "median": 18.0,
+     "p25": 15.5,
+     "p75": 26.5
+    }
+   }
+  },
+  "joints_summary": {
+   "n": 168,
+   "median": 28.0,
+   "p10": 25.0,
+   "p25": 26.0,
+   "p75": 33.75,
+   "p90": 76.30000000000001,
+   "mean": 38.398809523809526,
+   "cv": 0.6541988593543676
+  },
+  "jitter": {
+   "n_windows": 96,
+   "tilt_sd_deg": 5.407743610514838,
+   "tilt_p5_p95_deg": [
+    -9.080886900274589,
+    8.873955076042087
+   ],
+   "tilt_abs_median_deg": 3.8485148626734826,
+   "offset_sd_px": 1.7188897122156186,
+   "offset_p5_p95_px": [
+    -2.6548882841919266,
+    2.9088284260966333
+   ]
+  }
+ },
+ "wall_share": {
+  "facade_px": 271751,
+  "visible_wall_px": 108911,
+  "stone_px": 12569,
+  "stone_share_of_visible_wall": 0.1154
+ },
+ "leaf_blobs": {
+  "r1_autumn_dark": {
+   "mode": "dark",
+   "thr": 8.0,
+   "length_px": {
+    "n": 63,
+    "median": 9.72,
+    "p25": 7.38,
+    "p75": 14.95,
+    "p10": 6.47,
+    "p90": 21.98
+   },
+   "width_px": {
+    "n": 63,
+    "median": 5.62,
+    "p25": 4.33,
+    "p75": 6.89,
+    "p10": 3.36,
+    "p90": 9.02
+   },
+   "aspect": {
+    "n": 63,
+    "median": 1.85,
+    "p25": 1.55,
+    "p75": 2.35,
+    "p10": 1.24,
+    "p90": 3.37
+   }
+  },
+  "r1_bush_bright": {
+   "mode": "bright",
+   "thr": 6.0,
+   "length_px": {
+    "n": 66,
+    "median": 10.52,
+    "p25": 7.63,
+    "p75": 14.09,
+    "p10": 6.15,
+    "p90": 19.56
+   },
+   "width_px": {
+    "n": 66,
+    "median": 5.72,
+    "p25": 4.44,
+    "p75": 7.15,
+    "p10": 3.38,
+    "p90": 8.34
+   },
+   "aspect": {
+    "n": 66,
+    "median": 1.9,
+    "p25": 1.46,
+    "p75": 2.44,
+    "p10": 1.27,
+    "p90": 2.94
+   }
+  },
+  "r1_bush_dark": {
+   "mode": "dark",
+   "thr": 8.0,
+   "length_px": {
+    "n": 76,
+    "median": 8.77,
+    "p25": 6.93,
+    "p75": 11.46,
+    "p10": 5.59,
+    "p90": 17.01
+   },
+   "width_px": {
+    "n": 76,
+    "median": 4.76,
+    "p25": 4.0,
+    "p75": 5.51,
+    "p10": 3.33,
+    "p90": 6.68
+   },
+   "aspect": {
+    "n": 76,
+    "median": 1.73,
+    "p25": 1.45,
+    "p75": 2.24,
+    "p10": 1.23,
+    "p90": 3.29
+   }
+  },
+  "r1_green_bright": {
+   "mode": "bright",
+   "thr": 6.0,
+   "length_px": {
+    "n": 139,
+    "median": 11.23,
+    "p25": 9.18,
+    "p75": 16.19,
+    "p10": 7.22,
+    "p90": 21.07
+   },
+   "width_px": {
+    "n": 139,
+    "median": 6.27,
+    "p25": 4.54,
+    "p75": 7.45,
+    "p10": 3.83,
+    "p90": 9.02
+   },
+   "aspect": {
+    "n": 139,
+    "median": 1.95,
+    "p25": 1.56,
+    "p75": 2.48,
+    "p10": 1.31,
+    "p90": 3.12
+   }
+  },
+  "r1_green_dark": {
+   "mode": "dark",
+   "thr": 8.0,
+   "length_px": {
+    "n": 130,
+    "median": 9.58,
+    "p25": 7.18,
+    "p75": 13.38,
+    "p10": 6.02,
+    "p90": 16.64
+   },
+   "width_px": {
+    "n": 130,
+    "median": 5.09,
+    "p25": 3.96,
+    "p75": 6.42,
+    "p10": 3.51,
+    "p90": 8.18
+   },
+   "aspect": {
+    "n": 130,
+    "median": 1.83,
+    "p25": 1.48,
+    "p75": 2.38,
+    "p10": 1.3,
+    "p90": 3.01
+   }
+  },
+  "r3_right_bright": {
+   "mode": "bright",
+   "thr": 10.0,
+   "length_px": {
+    "n": 53,
+    "median": 19.02,
+    "p25": 15.02,
+    "p75": 24.54,
+    "p10": 12.33,
+    "p90": 31.47
+   },
+   "width_px": {
+    "n": 53,
+    "median": 8.36,
+    "p25": 6.78,
+    "p75": 10.12,
+    "p10": 5.68,
+    "p90": 11.04
+   },
+   "aspect": {
+    "n": 53,
+    "median": 2.46,
+    "p25": 1.94,
+    "p75": 3.01,
+    "p10": 1.48,
+    "p90": 3.65
+   }
+  },
+  "r4_leftlobe_dark": {
+   "mode": "dark",
+   "thr": 10.0,
+   "length_px": {
+    "n": 60,
+    "median": 8.59,
+    "p25": 6.98,
+    "p75": 12.34,
+    "p10": 5.39,
+    "p90": 17.35
+   },
+   "width_px": {
+    "n": 60,
+    "median": 4.69,
+    "p25": 3.75,
+    "p75": 6.71,
+    "p10": 3.34,
+    "p90": 9.35
+   },
+   "aspect": {
+    "n": 60,
+    "median": 1.75,
+    "p25": 1.42,
+    "p75": 2.3,
+    "p10": 1.3,
+    "p90": 3.09
+   }
+  },
+  "r4_snowlobe_dark": {
+   "mode": "dark",
+   "thr": 8.0,
+   "length_px": {
+    "n": 43,
+    "median": 7.18,
+    "p25": 6.04,
+    "p75": 9.12,
+    "p10": 4.76,
+    "p90": 10.43
+   },
+   "width_px": {
+    "n": 43,
+    "median": 3.95,
+    "p25": 3.38,
+    "p75": 4.97,
+    "p10": 2.72,
+    "p90": 5.93
+   },
+   "aspect": {
+    "n": 43,
+    "median": 1.71,
+    "p25": 1.51,
+    "p75": 2.1,
+    "p10": 1.24,
+    "p90": 2.53
+   }
+  }
+ },
+ "classification_rule": {
+  "A": "plain voxels: >= 4 voxels across the smallest dimension at LOD0",
+  "B": "occupancy-representable, but the read depends on relief/curvature/slanted planes under about 2 voxels: needs section 8 smoothing (O7)",
+  "C": "sub-voxel in some dimension (< 2 voxels): O14 candidate (a) traced shell, (b) instanced geometry, (c) voxels + shading (interim)",
+  "lod_rule": "ADR 0020 section 9: parent occupied iff >= 2 of 8 children non-empty; majority material, ties to smallest id",
+  "lod_consequences": [
+   "1-voxel plates and aligned 1x1 poles persist and double in thickness per level",
+   "isolated voxels vanish; diagonal 1-voxel lines break up",
+   "1-voxel joints vanish at LOD1 with mortar ids above stone ids (0.011 LOD1, 0 LOD2): per-piece tints carry the read",
+   "finishes with ids below the core (snow cap 4-6.7 voxels) survive LOD1/LOD2 and are over-represented on side faces (0.12-0.17 at LOD2)"
+  ]
+ },
+ "fidelity_targets_advisory": [
+  {
+   "element": "main roof tile width",
+   "reference": "0.44-0.53 m",
+   "advisory": "0.40-0.55 m (16-22 voxels)",
+   "class": "A (edges B)"
+  },
+  {
+   "element": "turret/cone tile vs main tile",
+   "reference": "1.26-1.46x",
+   "advisory": "1.2-1.5x",
+   "class": "A"
+  },
+  {
+   "element": "tile thickness / overlap step",
+   "reference": "<= 0.033-0.065 m (blur-limited)",
+   "advisory": "2-3 voxels on a >= 2-voxel deck",
+   "class": "B"
+  },
+  {
+   "element": "courses on a cottage roof slope",
+   "reference": "13 +- 1",
+   "advisory": "12-14",
+   "class": "-"
+  },
+  {
+   "element": "tile offset jitter",
+   "reference": "SD 0.096 course pitch",
+   "advisory": "SD about 0.1 course (whole-voxel offsets +-1 voxel)",
+   "class": "A"
+  },
+  {
+   "element": "tile size jitter",
+   "reference": "CV <= 0.084 (estimator noise included)",
+   "advisory": "CV 0.05-0.10",
+   "class": "A"
+  },
+  {
+   "element": "tile rotation jitter",
+   "reference": "image-plane SD 5.4 deg, p5/p95 -9.1/+8.9 deg",
+   "advisory": "SD 4-7 deg, |tilt| <= 10 deg, only once O7 shows tilt as rotation (rev 3 section 7 keeps 0)",
+   "class": "B"
+  },
+  {
+   "element": "ashlar course pitch",
+   "reference": "0.25-0.44 m",
+   "advisory": "0.25-0.45 m; on the lattice 16 voxels default, 8 for bands",
+   "class": "A"
+  },
+  {
+   "element": "stone length / course height",
+   "reference": "about 1.2-4",
+   "advisory": "1-4",
+   "class": "A"
+  },
+  {
+   "element": "quoins",
+   "reference": "8-9 per 5.4-5.6 m corner; 0.47-0.96 m tall; face 0.56-0.78 m",
+   "advisory": "height 0.45-1.0 m (18-40 voxels), face 0.55-0.80 m (22-32), heights varying up to 2:1",
+   "class": "A"
+  },
+  {
+   "element": "string course",
+   "reference": "0.21-0.25 m, top at 1.96 DH",
+   "advisory": "0.20-0.25 m (8-10 voxels) at the storey line",
+   "class": "A"
+  },
+  {
+   "element": "voussoirs",
+   "reference": "0.41-0.57 m",
+   "advisory": "0.40-0.60 m (16-24 voxels)",
+   "class": "A/B"
+  },
+  {
+   "element": "exposed stone on plastered wall",
+   "reference": "0.115 (0.125 with broader exclusions)",
+   "advisory": "0.10-0.15 of visible wall, clustered at the base and near openings",
+   "class": "A"
+  },
+  {
+   "element": "chimney",
+   "reference": "2 stones per course on a 0.79-1.0 m face; courses 0.30-0.44 m",
+   "advisory": "2 stones per course; courses 0.30-0.45 m",
+   "class": "A"
+  },
+  {
+   "element": "merlon proportions",
+   "reference": "pitch/width 1.42-1.72; crenel/merlon 0.42-0.62",
+   "advisory": "pitch/width 1.4-1.75; crenel/merlon 0.4-0.65",
+   "class": "A"
+  },
+  {
+   "element": "snow cap on tops",
+   "reference": "0.10-0.17 m; 0.125-0.234 of element width",
+   "advisory": "0.10-0.20 m (4-8 voxels)",
+   "class": "A (finish id)"
+  },
+  {
+   "element": "snow on foliage by facing",
+   "reference": "0.85 near up; < 0.5 from 30 deg; 0.11 lower half",
+   "advisory": ">= 0.8 facing up, about 0.5 at 30-45 deg, <= 0.15 sideways and down",
+   "class": "P4 shading"
+  },
+  {
+   "element": "lobes per canopy",
+   "reference": "3-6 (by eye)",
+   "advisory": "3-6",
+   "class": "A"
+  },
+  {
+   "element": "lobe / canopy width",
+   "reference": "0.45-0.69",
+   "advisory": "0.4-0.7",
+   "class": "A"
+  },
+  {
+   "element": "leaf length / lobe diameter",
+   "reference": "0.027-0.113",
+   "advisory": "0.03-0.11 (about 9-37 leaves across)",
+   "class": "C"
+  },
+  {
+   "element": "leaf aspect",
+   "reference": "IQR 1.46-3.01",
+   "advisory": "1.5-3",
+   "class": "C"
+  },
+  {
+   "element": "leaf length on a >= 3 m lobe",
+   "reference": ">= 0.15-0.26 m (lower bound)",
+   "advisory": ">= 0.15-0.30 m (>= 6-12 voxels)",
+   "class": "C"
+  },
+  {
+   "element": "near-canopy silhouette roughness (leaves >= 8 px)",
+   "reference": "E_oc 0.058-0.094 / 0.205-0.224 / 0.273-0.377 at D/64, D/32, D/16 (ref1 green treeline 0.063 / 0.224 / 0.377; its single crown, inter-crown slot excluded, 0.058 / 0.205 / 0.273; autumn treeline 0.094 / 0.223 / 0.363) at D = 190-200 px",
+   "advisory": "E_oc 0.05-0.12 / 0.18-0.27 / 0.25-0.45 (CF-5: D/16 lower edge 0.30 -> 0.25; D/16 values >= 0.36 come from treeline ROIs, where a narrow slot between crowns adds boundary; a single crown reads 0.27), measured at matched px per D (D about 190-200 px)",
+   "class": "C"
+  },
+  {
+   "element": "distant canopy silhouette (leaves unresolved)",
+   "reference": "E_oc <= 0.059 at D/16 (CF-11: 0.055 -> 0.059 with the avatar as other)",
+   "advisory": "<= 0.06 at D/16",
+   "class": "A"
+  },
+  {
+   "element": "trunk taper at the base (base / width 0.36 base widths up)",
+   "reference": "1.38 (n = 1: one trunk, ref3, measured once; it tapers continuously, [removed] -> [removed] px over 1.09 base widths, 3.5x, faster near the base; no discrete flare step) (CF-10)",
+   "advisory": "1.3-1.5 over the lowest third of a base width, then a continuous taper (n = 1, advisory)",
+   "class": "B"
+  },
+  {
+   "element": "grass blades (displayed)",
+   "reference": "<= 0.05-0.10 m wide, 0.5-1.0 m long (upper bounds)",
+   "advisory": "not a voxel target; O14",
+   "class": "C"
+  },
+  {
+   "element": "flower heads",
+   "reference": "roses 0.18-0.31 m; ground flowers <= 0.25-0.41 m",
+   "advisory": "0.15-0.40 m (6-16 voxels)",
+   "class": "A/B"
+  },
+  {
+   "element": "ivy and vine stems",
+   "reference": "<= 0.044-0.067 m (upper bound)",
+   "advisory": "2-3 voxels if built, else shading",
+   "class": "C"
+  },
+  {
+   "element": "cliff facets",
+   "reference": "1.8-2.9 m (assumed scale)",
+   "advisory": "1.5-3 m planar",
+   "class": "B"
+  },
+  {
+   "element": "vista castle detail",
+   "reference": "8-10 spires; 0.10-0.15 lit openings per (opening height)^2; smallest repeat 8-10 px",
+   "advisory": "smallest repeated element >= 8 internal px at the vista camera",
+   "class": "A"
+  }
+ ],
+ "principles": [
+  "Foliage has three scales: a few big rounded clumps (about half the canopy across), each roughened by leaves about 1/10-1/30 of its width; below the leaf scale the outline is clean.",
+  "Oversize what should be counted, never what is used: leaves, flowers and tiles well above real size; doors and storeys at human scale.",
+  "Few, large, slightly irregular pieces: about 8-9 quoins per house corner, about 13 tile courses per roof; jitter about a tenth of a course in position and under a tenth in size.",
+  "Plaster first, stone where wear would expose it: about an eighth of the wall, at the base and by the door.",
+  "Accent elements get bigger units: turret tiles about a third larger than the main roof's.",
+  "Snow follows facing: full on top, about half at 30-45 deg, sparse on sides and undersides; caps a fraction of the element width.",
+  "Distance simplifies silhouettes: leaf roughness only where a leaf spans several pixels; far canopies become smooth puffs; far buildings read by silhouette and lit openings sized above the readability threshold.",
+  "Trees stand on smooth trunks that widen continuously toward the base (one trunk, n = 1: 1.38x over the lowest third of a base width, 3.5x over the visible 1.1 base widths) with vertical grooves.",
+  "Two rock grammars by scale: rounded small rocks, large planar cliff facets."
+ ],
+ "dof_link": {
+  "source": "sil/blur_sensitivity.json (Gaussian on 8-bit sRGB, ref1 green treeline, ROI [removed])",
+  "kept": {
+   "sigma_0px": {
+    "sigma_over_median_leaf_11.2px": 0.0,
+    "kept_fraction": {
+     "r=2.969px": 1.0,
+     "r=5.938px": 1.0,
+     "r=11.875px": 1.0
+    }
+   },
+   "sigma_1px": {
+    "sigma_over_median_leaf_11.2px": 0.089,
+    "kept_fraction": {
+     "r=2.969px": 1.002,
+     "r=5.938px": 0.89,
+     "r=11.875px": 0.942
+    }
+   },
+   "sigma_2px": {
+    "sigma_over_median_leaf_11.2px": 0.179,
+    "kept_fraction": {
+     "r=2.969px": 0.955,
+     "r=5.938px": 0.593,
+     "r=11.875px": 0.708
+    }
+   },
+   "sigma_3px": {
+    "sigma_over_median_leaf_11.2px": 0.268,
+    "kept_fraction": {
+     "r=2.969px": 0.289,
+     "r=5.938px": 0.242,
+     "r=11.875px": 0.398
+    }
+   },
+   "sigma_4px": {
+    "sigma_over_median_leaf_11.2px": 0.357,
+    "kept_fraction": {
+     "r=2.969px": 0.115,
+     "r=5.938px": 0.122,
+     "r=11.875px": 0.257
+    }
+   }
+  },
+  "suggested_bound": "sigma <= about 0.1 projected leaf length where leaves span >= 8 px (about 1 px in this 1114-px-tall frame = 0.0009 screen height; equal-moment CoC disc radius 2 sigma = about 0.0018 screen height) [DERIVED R-OI]; final cap = min(this, the references' measured eye-level blur, not measured here); owner judges",
+  "tag": "MEAS blur_sensitivity.py + DERIVED"
+ },
+ "gaps": [
+  {
+   "adr_section": "ADR 0023 rev 3 section 4 (roof tile width)",
+   "status": "partial",
+   "finding": "ref1 main-roof tile pitch at the eave 28-31 px = 0.46-0.51 m (0.44-0.53 m over DH 2.0-2.2 m; 18-20 LOD0 voxels) [DERIVED R-OI from MEAS tile_joints.py]; turret cone tiles 0.64-0.67 m, 1.26-1.46x the main tiles [MEAS joints1d.py]. Rev 3's 35-50 cm (14-20 voxels) covers the main roof only at its upper edge and no cone tiles. Tile thickness <= 3.3-6.5 cm (blur-limited) is consistent with the >= 2-voxel rule.",
+   "proposal": "Widen the advisory default to 35-55 cm (14-22 voxels) and add a per-roof-type tile factor as style data (turret/cone tiles 1.2-1.5x the main tile). Keep >= 2-voxel tiles on a >= 2-voxel deck."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 4 course pitch / ADR 0024 section 7 lattice",
+   "status": "partial",
+   "finding": "Course pitches: ref1 chimney 0.30-0.44 m (12-18 voxels; ridge-plane scale [INF]); ref4 tower 0.25-0.31 m (10-12.5 voxels; scales with the assumed merlon size); ref1 string-course band 0.21-0.25 m (8.5-10). The lattice gives 8 or 16 voxels (0.20/0.40 m): the chimney fits 16, the band fits 8, the tower reading falls between (0.40 m is 1.3-1.6x it).",
+   "proposal": "Keep the lattice (ADR 0024 owns it; no 12-voxel pitch, which would break y = 7 mod 8). Offer 16-voxel (default) and 8-voxel tower courses as presets and let the owner review choose; record that the reference's towers use finer courses than its house chimney."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 7 (rotation, offset and size jitter)",
+   "status": "partial",
+   "finding": "ref1 tiles: image-plane tilt SD 5.4 deg (p5/p95 -9.1/+8.9 deg, n 96), lower-edge offset SD 0.096 course pitch, width CV <= 0.084 including estimator noise [MEAS tile_jitter.py, tile_joints.py]. Rev 3 sets rotation jitter 0 until O7 (below atan(1/L) = 2.9-3.2 deg a tilt of an 18-20-voxel tile is a single stair-step); the reference's tilts exceed that.",
+   "proposal": "Keep rotation 0 for the interim; express jitter as whole-voxel offsets (SD about 1 voxel = 0.1 course) and size (CV 0.05-0.10). Add the tilt band (SD 4-7 deg, |tilt| <= 10 deg) as B-SMOOTH's roof style-scene input, adopted only if O7's method shows tilt as rotation."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 9 (O14 vegetation)",
+   "status": "gap",
+   "finding": "Reference leaves are thin plates (class C) but large: >= 0.15-0.26 m long (>= 6-11 LOD0 voxels; >= 1.5-5x real) on >= 3 m clumps in ref1 [DERIVED lower bounds]; leaf/clump 0.03-0.11 over five trees and bushes (about 9-37 leaves across a clump), aspect 1.5-3, 3-6 clumps per canopy, clump/canopy 0.45-0.69 [MEAS leaf_blobs.py, OBS lobes.py]. Section 9 has no leaf or clump size. Under ADR 0020 section 9 a 1-voxel leaf plate thickens to 5 cm at LOD1 and is a 1-3-voxel lump by LOD2.",
+   "proposal": "Add advisory style data to section 9: leaf length/clump 0.03-0.11, clump/canopy 0.4-0.7, 3-6 clumps per canopy, leaf aspect 1.5-3, leaf length >= 6-12 voxels at LOD0. B-VEG reports silhouette.py E_oc at D/64, D/32, D/16 for candidates (a), (b), (c) against the band, with the voxel stair-step baseline separated."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 3.4 (advisory bands, AD-6)",
+   "status": "gap",
+   "finding": "Near canopies against the sky in ref1: two treelines E_oc 0.063-0.094 / 0.222-0.224 / 0.363-0.377 and one single crown 0.058 / 0.205 / 0.273 at D/64 / D/32 / D/16, box dimension 0.97-1.07 [MEAS silhouette.py; UI overlays excluded as other (CF-11); single crown with the inter-crown slot excluded (CF-5)]; distant canopies (ref4, leaves unresolved) 0.059 at D/16. No silhouette band exists. Voxel stair-steps on a rendered smooth canopy (R-OI prototype T0, perspective, 127-voxel lobes) give about 0.004 at D/32 at 1.5 px per voxel and 0.01-0.04 over the three radii at 3-4.6 px per voxel [MEAS sil_ours.py; check-form T0_x3]; an axis-aligned 2-D voxelised disc gives 0.06-0.19 at D/32 at 3-8 px per voxel with 75-150 voxels across D [MEAS stairstep_calib.py], an orthographic worst case (CF-3).",
+   "proposal": "Add an advisory silhouette band: E_oc 0.05-0.12 / 0.18-0.27 / 0.25-0.45 where leaves span >= 8 px (single crowns sit near 0.27 at D/16, multi-crown outlines up to about 0.38), <= 0.06 at D/16 for distant canopies; measured with silhouette.py (or an engine port with its own tests) on --mask AOV captures at matched px per D, stating px per voxel and frame rows (the metric is scale-free only for features of several px, CF-4). Advisory only; the owner judges."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 4 trunk row and section 9 trees",
+   "status": "gap",
+   "finding": "Rev 3 fixes only trunks >= 10 cm. One trunk (ref3, n = 1, measured once) widens 1.38x over its lowest [removed] px (0.36 base widths: [removed] -> [removed] px) and tapers continuously to [removed] px at [removed] px above the base (3.5x over 1.09 base widths), faster near the base ([removed] px of width per px of height in the lowest quarter of the visible height, [removed] in the three quarters above): a continuous taper, not a discrete flare step (CF-10); asymmetric, smooth and pale with vertical grooves [MEAS trunk_width.py, DERIVED derive.py, OBS]; ref4 shows forked branching; ref2 twisted bare trees. No metric trunk size is available (ref3 has no scale).",
+   "proposal": "Add tree-rule style data, advisory and labelled n = 1: a base widening of 1.3-1.5 over the lowest third of a base width, then a continuous taper; asymmetric root flare; grooves as >= 2-voxel relief or P4 shading; list the trunk base among B-SMOOTH's style scenes (class B). More trunks should be measured before the band is used as more than a hint."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 10 (snow)",
+   "status": "covered",
+   "finding": "ref4 merlon snow caps 0.10-0.17 m (4-6.7 voxels; 0.125-0.234 of merlon width) [MEAS profile.py; ASSUMPTION scale], inside section 10's 5-20 cm. Foliage snow falls from 0.85 coverage near up to below 0.5 from 30 deg and 0.11 on the lower half [MEAS snow_lobe.py], consistent with the normal-y-driven P4 channel. As a finish with an id below the core, a 4-voxel cap survives LOD1/LOD2 (section 8 table).",
+   "proposal": "No rule change. Record the coverage-vs-facing curve as an advisory band for the dynamic snow channel (>= 0.8 facing up, about 0.5 at 30-45 deg, <= 0.15 sideways and down)."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 8 item 6 and section 9 (ivy, vines, thin stems)",
+   "status": "partial",
+   "finding": "Ivy and rose stems read <= 0.044-0.067 m (<= 1.8-2.7 voxels; blur-limited upper bounds; real 0.5-3 cm). Section 9 builds ivy as foliage voxels; a 1-voxel stem persists and doubles in thickness per LOD level where aligned (10 cm at LOD2, above the reference's upper bound) and breaks up where diagonal (ADR 0020 section 9).",
+   "proposal": "Build stems at >= 2 voxels (5 cm, at the reference's upper bound) or as host shading; ivy leaves as foliage voxels; add an ivy-on-masonry case to B-VEG and to the B-LOD-MAT fixtures."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 5 (camera and DoF table), AD-1 (iii) and AD-12 (AD-1 (iv) unchanged)",
+   "status": "conflict",
+   "finding": "Rev 3: third person 'off by default', first person 'deep focus'. The owner's standing ruling (2026-12-16; relayed 'eye-level blur is fine, keep it subtle') allows a subtle eye-level DoF with an untilted focal plane; tilt-shift stays overhead-builder only. Blur sensitivity on ref1's green treeline: Gaussian sigma 1/2/3/4 px (0.09/0.18/0.27/0.36 of the median leaf) keeps 0.89/0.59/0.24/0.12 of the leaf-scale excess at D/32 [MEAS blur_sensitivity.py]. The references' blur amplitude was not measured in this study.",
+   "proposal": "Rev 4 rewrites the third- and first-person rows: subtle eye-level DoF, untilted focal plane, never tilt-shift (and, proposed, never on the character); cap = the smaller of the references' measured eye-level blur (colour/shading analysis) and sigma about 0.1 projected leaf length where leaves span >= 8 px (about 0.0009 of screen height; equal-moment CoC disc radius about 0.0018); update AD-1 (iii)'s first-person clause and AD-12's first-person clause to the cap (the repository's interim note in ADR 0023 section 5 already overrides both until rev 4); AD-1 (iv) (focal-plane tilt 0 outside the builder view) stays unchanged, because the ruling keeps the eye-level focal plane untilted (CF-7); the owner judges the strength."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 12 (castles and vistas)",
+   "status": "partial",
+   "finding": "ref2 (source not stated): 8-10 spires and pinnacles, about 40-60 lit openings, lancets 8-10 x 28-34 px (smallest repeated element at about the 8 px threshold), about 0.10-0.15 lit openings per (lancet height)^2 of the bounding box; canopies at that distance are smooth puffs [OBS]. Section 4 already says castle identity at distance comes from silhouette-scale features and lit windows; no density or framing number exists.",
+   "proposal": "Add advisory vista data: frame hero castles so the smallest repeated element spans >= 8 internal px; opening density about 0.1-0.15 per (opening height)^2; 8-10 vertical accents on a hero castle; distant canopies smooth (E_oc <= 0.06)."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 sections 4 and 7 (masonry detail rows) / ADR 0024 section 7 bond rules",
+   "status": "gap",
+   "finding": "No rows for quoins, string courses, voussoirs or exposed-stone share. ref1: 8-9 quoins per 5.4-5.6 m corner, 0.47-0.96 m tall, face 0.56-0.78 m; string course 0.21-0.25 m with its top at 1.96 DH; voussoirs 0.41-0.57 m; exposed stone 0.115 of the visible plastered wall (0.125 with broader exclusions), clustered at the base by the door [MEAS joints1d.py, wall_share.py; OBS].",
+   "proposal": "Add advisory rows: quoins 0.45-1.0 m tall (18-40 voxels), face 0.55-0.80 m, heights varying up to 2:1; string course 8-10 voxels at the storey line; voussoirs 16-24 voxels; plastered-wall exposed-stone share 0.10-0.15 at the base and near openings (input to section 7's open opening-distance weathering item)."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 4 (decorative oversizing)",
+   "status": "partial",
+   "finding": "Rev 3 cites 1.5-2.5x for roof tiles. Measured stylisation against assumed real sizes: tiles 1.5-3.4x (vs 15-30 cm), tree leaves >= 1.5-5.3x, rose flowers 1.8-6.2x, flower spike 4-8x (upper bound). Plants are oversized more than built pieces; the door stays at human size.",
+   "proposal": "State oversizing per element family as advisory style data (built pieces about 1.5-3x, plants about 2-6x), never applied to functional dimensions; the owner judges at review."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 13 (DH grammar)",
+   "status": "covered",
+   "finding": "ref1's door is 1 DH = 128.5 +- 3 px, width 0.67 (leaf) to 0.78 (frame) DH, near R-TB's 0.63-0.67; the string course top at 1.96 DH matches the storey height 1.65-2.0 DH; the eave at 2.6 DH implies a knee wall of about 0.6 DH [MEAS profile.py; INF].",
+   "proposal": "No change; optionally add 'eave at about 2.5-2.7 DH on a one-and-a-half-storey cottage' as advisory grammar."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 8 item 1 (B-SMOOTH style scenes)",
+   "status": "partial",
+   "finding": "Class B elements in the references: tile edges and overlaps (1.3-2.6 voxels), rose and flower heads with petal relief <= 1-2 voxels, the conical turret roof, trunk flare, voussoir radial joints, ref4's planar cliff facets (1.8-2.9 m) and ref3's rounded boulders. Section 8 lists masonry, roof tiles and faceted rock only.",
+   "proposal": "Add a rounded-boulder scene and a conical turret roof to B-SMOOTH's style scenes next to the faceted rock."
+  },
+  {
+   "adr_section": "ADR 0023 rev 3 section 4 (readability and LOD; 'LOD and joints' bullet) vs ADR 0020 section 12",
+   "status": "conflict",
+   "finding": "Rev 3 section 4 says 'On LOW under 01/05, LOD1 starts at 17.2 m'. ADR 0020 section 12 states 01/05's convention: d_k = 0.025 2^k / (q theta), theta = vfov / res_y; 'LOD k is used from d_k out to d_{k+1}, and LOD 0 also covers [0, d_0]'. With vx-lod's provisional presets (60 deg, 1440 rows, q = 2 / 1 / 0.5) LOD 0 therefore spans [0, d_1] = 34.4 / 68.8 / 137.5 m and LOD 1 starts at d_1, not at d_0 = 17.2 / 34.4 / 68.8 m [DERIVED R-OI derive.py]. Consequence for this study: under 01/05 tree leaves (d_max 12-21 / 18-31 / 23-41 m) stay inside LOD 0 on every tier and only the main roof tiles (36-40 m) outlast LOD 0, on LOW only. The R-OI fidelity prototype's G8 makes the same point for memory (ring cubes). 02's extents were not re-derived (convention open, ARCHITECTURE section 11 item 7) (CF-1).",
+   "proposal": "Restate section 4's LOD ranges as ADR 0020 section 12 does (LOD 0 = [0, d_1] under 01/05), recompute its 'px at hand-off' figures (at d_1 on LOW a 40 cm course spans about 7.3 px and a 20 cm course about 3.6 px at LOD 0 [DERIVED: 0.40 / (34.4 x 1.604 mrad)]), and state which readability claims change: none of the leaf statements need LOD 1 under 01/05."
+  }
+ ],
+ "input_sha256": {
+  "ref1.webp": "c88eb94b70df07078b3b421419d1c4e7922a922c36c3f7cc281a076e525de763",
+  "ref2.webp": "aef9be868114c4769441d9c02f090e2c2f209e82dbe56c8be3939e00378ee3b6",
+  "ref3.webp": "0ac74572beb69d2bb0a3f5a11aa2b5e89abb405e701cae412bfec7579b650ae7",
+  "ref4.webp": "0b642bad11b312ddd514e00cb3bb1e4969202ad74adffe36c22166a20d944a03"
+ },
+ "script_sha256": {
+  "silhouette.py": "6a658152a5db260ecbf90aa69d3d5caae245f08c044486633704cacf5a63860b",
+  "scripts/blur_sensitivity.py": "55d20e79dab7e3038abb6b92222274ac5f3de313921897c81ec5f7684bd8db4b",
+  "scripts/crop.py": "04aa1113f46108f6924851b0c21651c82556e05f35232675ed72570b3f08c945",
+  "scripts/derive.py": "e1dbd5c133411f3b34973788c90d4141eb066a7393ece17123ed3d7e21e7b574",
+  "scripts/derive_extra.py": "d0ace7e26702b3442a75d5ae3c0ca13c92d8c85e81e8550f5d72454df8b24d1f",
+  "scripts/enhance.py": "9b588c66dfd5e7b1757ce58f0eda2e342c99863c880f9f95ce8c2e94118c6520",
+  "scripts/joints1d.py": "b9acb15429a5f998b11f669dbdcd381ee337684783127eb50ea97f64feb9b8e6",
+  "scripts/leaf_blobs.py": "e94054608290cdba073e80c6ccca69504d922fb6a6cd047c3d0e44fd51da00c9",
+  "scripts/lobes.py": "a642db5100849d3adeb0ddd4528d673a4a5a10cba6ce9386ed303cfb4767a393",
+  "scripts/profile.py": "bb5a508d08a18d1ebca52f829b3b8c0dfee1d9f2e806552c866a9790cbbc2b1f",
+  "scripts/report_tables.py": "e6b8d75abffdac6a5dfcc059a64cfafb4ad1aba2eebe16fae748c21091b73c57",
+  "scripts/roof_tiles.py": "296a034384cbc889f9996b96bd5a3395a17b550a74f5b5a51f87e44d6283ea4d",
+  "scripts/sample.py": "922ec957d31c39ec30b006f78d43f0a90e37738ddac2db139cfac6f77dc06db4",
+  "scripts/snow_lobe.py": "73a1ffdb0184ab8b42e97c8fec71aa30f0d6d03edb9836989f7819be9a42f237",
+  "scripts/stairstep_calib.py": "9e29083d8114abea39d25b2821a4a0d728892ba58167415c36d11c3edc762667",
+  "scripts/tile_jitter.py": "e945fc232fbbc5a73ca51fd64d8db4b4f358fcad3145973eb2594c4ff5ca62ba",
+  "scripts/tile_joints.py": "f3d591bb84a727bbeae458370e3b61d151a04f776bd5d5c3dd182e01df85de7b",
+  "scripts/topng.py": "a1e32e82e9b9397d086a9c2336d05e377333c9f3dd77a1d54baf0e4652a54b45",
+  "scripts/trunk_width.py": "b3f78d973e43f4e05d4bbef8d72715ecccb89c82f1c79db33f8463a1a6911afc",
+  "scripts/wall_share.py": "d600e243aa0546900a74194349784ff5caf269c63b9dc5fb8ac30556e1ba6a7c"
+ }
+}

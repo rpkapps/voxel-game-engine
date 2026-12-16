@@ -1,0 +1,100 @@
+{
+ "image": "ref1",
+ "rule": "C >= 0.04, hue in [330,360) or [0,50); lit L >= 0.62, shade L <= 0.52",
+ "lit": {
+  "n": 3719,
+  "L_median": 0.695,
+  "Y_mean": 0.3335,
+  "C_median": 0.0774,
+  "a_mean": 0.0568,
+  "b_mean": 0.0401,
+  "hue_of_mean": 35.2
+ },
+ "shade": {
+  "n": 5148,
+  "L_median": 0.441,
+  "Y_mean": 0.083,
+  "C_median": 0.0498,
+  "a_mean": 0.0451,
+  "b_mean": 0.0144,
+  "hue_of_mean": 17.7
+ },
+ "hue_shift_deg": -17.5,
+ "db": -0.0257,
+ "da": -0.0117,
+ "shade_over_lit_Y": 0.249,
+ "variants": [
+  {
+   "hue_lo": 330,
+   "lit_L_min": 0.62,
+   "shade_L_max": 0.52,
+   "n_lit": 3719,
+   "n_shade": 5148,
+   "hue_shift_deg": -17.5,
+   "shade_over_lit_Y": 0.249,
+   "db": -0.0257
+  },
+  {
+   "hue_lo": 330,
+   "lit_L_min": 0.62,
+   "shade_L_max": 0.52,
+   "n_lit": 1321,
+   "n_shade": 2579,
+   "hue_shift_deg": -30.2,
+   "shade_over_lit_Y": 0.272,
+   "db": -0.0403
+  },
+  {
+   "hue_lo": 340,
+   "lit_L_min": 0.62,
+   "shade_L_max": 0.52,
+   "n_lit": 3719,
+   "n_shade": 5025,
+   "hue_shift_deg": -16.5,
+   "shade_over_lit_Y": 0.249,
+   "db": -0.0249
+  },
+  {
+   "hue_lo": 345,
+   "lit_L_min": 0.62,
+   "shade_L_max": 0.52,
+   "n_lit": 3704,
+   "n_shade": 4837,
+   "hue_shift_deg": -15.4,
+   "shade_over_lit_Y": 0.25,
+   "db": -0.024
+  },
+  {
+   "hue_lo": 345,
+   "lit_L_min": 0.62,
+   "shade_L_max": 0.52,
+   "n_lit": 1321,
+   "n_shade": 2422,
+   "hue_shift_deg": -28.3,
+   "shade_over_lit_Y": 0.28,
+   "db": -0.0388
+  },
+  {
+   "hue_lo": 330,
+   "lit_L_min": 0.65,
+   "shade_L_max": 0.5,
+   "n_lit": 3055,
+   "n_shade": 4614,
+   "hue_shift_deg": -18.3,
+   "shade_over_lit_Y": 0.221,
+   "db": -0.0273
+  }
+ ],
+ "hue_shift_range_deg": [
+  -30.2,
+  -15.4
+ ],
+ "shade_over_lit_Y_range": [
+  0.221,
+  0.28
+ ],
+ "db_range": [
+  -0.0403,
+  -0.024
+ ]
+}

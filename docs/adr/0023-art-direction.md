@@ -1,8 +1,8 @@
 # ADR 0023: Art direction and world reference: a Tiny Glade-style look for an Elden Ring-scale world
 
-- **Status:** revision 3. **Owner scope: Accepted as owner instruction** (AGENTS.md §1): the
-  Tiny Glade-style look, the Elden Ring world reference, human scale, and the owner's feature list
-  of 2026-12-16T02:28:08Z as it bears on the look (Context). **Engineering decisions: Proposed**
+- **Status:** revision 4. **Owner scope: Accepted as owner instruction** (AGENTS.md §1): the Tiny
+  Glade-style look, the Elden Ring world reference, human scale, and the owner's feature list of
+  2026-12-16T02:28:08Z as it bears on the look (Context). **Engineering decisions: Proposed**
   (2026-12-16), each until the gate that checks it (§3.3, §21, Verification). Accepting them needs
   the independent verification of AGENTS.md rule 8 and the owner's confirmation of §17 (the
   owner-review bar, proposed AGENTS.md rule 10) and of G-G8's wording. Answers to the owner's
@@ -25,8 +25,9 @@
   0024); the world's extent and content and how planned structures are certified (the world-plan ADR
   named by ADR 0024); the game's name, UI and font (owner decision and a later ADR; Open items 2 and
   8); the mechanics of placement, removal, input, toys, replay and photo mode (ADR 0024). Changes to
-  ADR 0021 and to the material-schema ADR (ADR 0025, in preparation) are amendment requests
-  (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"), not edits.
+  ADR 0021, to the material-schema ADR (ADR 0025, in preparation) and to ADR 0027 (resident and VRAM
+  budgets, in preparation) are amendment requests (`docs/adr/README.md`, "Amendment requests to ADRs
+  in preparation"), not edits.
 - **Supersedes in part:** ADR 0014 §8 and ADR 0016 §1, both by addition (§6: look transform, depth
   of field, dithering, one cloud transmittance map, local lights in the froxels; §7: shared tables
   indexed by `phys_class`). The G-G1 rows of ACCEPTANCE and
@@ -35,7 +36,7 @@
 - **Repository path:** `docs/adr/0023-art-direction.md`.
 - **Amendments:** the exact texts for the living documents were applied in revision 3's integration
   commit (`f734640`), before ADR 0024's (§20), except A2 and A3's `docs/art/` row (§20.2); the
-  working file is not kept. The amendment requests to ADR 0021 and ADR 0025 are in
+  working file is not kept. The amendment requests to ADR 0021, ADR 0025 and ADR 0027 are in
   `docs/adr/README.md`, "Amendment requests to ADRs in preparation".
 
 ## Context
@@ -171,6 +172,15 @@ audio (§20, A24). Frame counts convert to time at each source's own rate: Steam
 store clips 20 fps, the timelapse 30 fps. Where an independent check corrected a study, the
 corrected value is used.
 
+A ninth note, R-OI, was written for revision 4 from the four reference images the owner sent on
+2026-12-16 ("here are reference images for art direction for flagship demo. Shaders and colors. And
+if possible the fidelity of trees and models"). It is committed as
+`docs/research/art/owner-reference-images.md`, with the study reports' text, scripts and numeric
+outputs under `docs/research/prototypes/art-refimg/`. The four images, and every crop, mask, overlay
+or other image derived from them, are never committed (AGENTS.md §1); only renders of our own
+generated geometry may be, each with provenance. R-OI's numbers describe re-encoded video frames, so
+they set advisory values only, like R-VA's.
+
 | Tag | Note | Content | Evidence rules |
 |---|---|---|---|
 | R-VA | `visual-analysis.md` (869 lines) | Measured statistics of the 9 Steam store screenshots S1–S9 (build v1.7.9, 2024; curated, possibly graded JPEGs; display-referred) with `stats.py` (SHA-256 `c0b5f6a5…3d32fe`) → `stats.json` (SHA-256 `d1048088…a1225`); form, material and element-size analysis; mapping to 2.5 cm voxels | [MEAS R-VA] = computed by `stats.py`; [OBS R-VA] = visible in a screenshot; [INF R-VA] = inference |
@@ -181,6 +191,7 @@ corrected value is used.
 | R-VX | `video-store-clips.md` | Frame study of the store page's short clips (20 fps), with an independent check whose corrections it records | [MEAS R-VX] (checked values where the check corrected them) |
 | R-TB | `timelapse-build.md` | Frame study of the owner's shorter video (YouTube JYEiXxkCae0, 30 fps, 798 s): build order, detail rules, proportions in door heights (DH), palette by phase, camera; with an independent check (rows K1–K11) | [MEAS R-TB Kn] = a checked row; [MEAS R-TB Dn] = detail rule n; [READ R-TB] = seen in its frames, not counted |
 | R-TA | `timelapse-audio.md` | Sound study of the same video, with an independent check (rows K1–K14) | [MEAS R-TA Kn]; [INFERENCE R-TA] = stated as inference there |
+| R-OI | `owner-reference-images.md` | The owner's four reference images of 2026-12-16 (ref1 to ref4; YouTube-derived frames: re-encoded, chroma-subsampled, display-referred, unknown grading, possibly rescaled; ref2's source not stated; SHA-256 in the note; never committed): colour and shading with R-VA's `stats.py` unchanged, depth of field by edge-spread fits, form and element sizes at a 2.1 m door (§13), and a voxel prototype of trees, a roof and a wall at 2.5 cm (bytes, LOD, silhouettes); two independent checks (CC-1 to CC-15, CF-1 to CF-12) whose corrected values it uses | [MEAS R-OI] = computed by a script named there; [OBS R-OI] = seen in an image region (x0,y0,x1,y1); [INF R-OI] = inference; [DERIVED R-OI] = arithmetic shown there; [ASSUMPTION R-OI] = with how to check it |
 
 Other tags follow the ADR README. `[DERIVED ADR 0023]` marks arithmetic done here or by the
 committed calculation scripts `package_calc.py`, `critic_calc.py` and `look_calc.py`
@@ -279,9 +290,11 @@ command is in Verification (Checks run).
 5. **Grass and leaves thinner than a voxel.** (a) A traced procedural shell layer. (b) Instanced
    procedural geometry. (c) Voxel ground cover with shading only. **Not decided:** new open
    question O14, interim (c), decided by B-VEG (§9).
-6. **Depth of field.** (a) None: loses the builder view's diorama cue. (b) Always tilt-shift:
-   breaks eye level and vistas (instruction 3). (c) Per-camera presets with tilt-shift in the
-   overhead builder view only (owner item 5). **Chosen: (c).**
+6. **Depth of field.** (a) None: loses the builder view's diorama cue. (b) Always tilt-shift: breaks
+   eye level and vistas (instruction 3). (c) Per-camera presets with tilt-shift in the overhead
+   builder view only (owner item 5). **Chosen: (c).** After revision 3 the owner allowed a subtle
+   untilted depth of field at eye level ("eye-level blur is fine, keep it subtle"); (c)'s per-camera
+   presets hold it (§5).
 7. **Vistas beyond 2.2 km.** (a) More clipmap rings, a per-tier `LodPolicy` value. (b) A
    non-voxel horizon impostor: conflicts with G-G2 and with dynamic edits and time of day.
    (c) No vistas: contradicts the world reference. **Chosen: (a),** count set by the rule of §12
@@ -373,14 +386,14 @@ another game's curated screenshots [MEAS R-VA]; ranges are the measured extremes
 |---|---|---|---|---|---|
 | P1 | **Soft, forgiving light.** Shade keeps much of the lit luminance; no crushed blacks; no clipped whites; soft penumbrae that harden at contact; an intentionally soft image | Clear-day luma p1 26–43, p99 203–232; clipped white 0.0 in every shot; same-material shade ÷ lit 0.21–0.76; penumbra widens away from contact (one caster in S3: five edges 5–6 px, the farthest 10 px), edge lit:shadow 2.2–3.1 [MEAS R-VA]. "Tiny Glade's visual presentation is intentionally soft"; sharpening "disabled by default" [READ R-TQ, TG-240918] | VSRC GI and sky (ADR 0014); sun angular radius as a style parameter (§6); AgX plus look transform; TAAU tuned soft; sharpening 0 | AD-1 (i), (ii); AD-2 contact hardening; AD-6 luma, shade ÷ lit bands | whether the light feels gentle and inviting |
 | P2 | **One lighting model at every time of day.** No per-preset lighting hacks | The developers replaced per-object lighting that worked "in a single lighting situation, such as noon" with unified lighting [READ R-TQ, TG-230102], then ray-traced GI so "all times of day are consistent" [READ R-TQ, TG-230824] | ADR 0014's one algorithm per feature (D18); time of day is simulated sun state, mapped to sky and sun parameters, never a separate lighting setup | AD-2 at every time-of-day keyframe of the default look | — |
-| P3 | **Warm key, ambient-coloured fill; night as one cool wash with warm lights** | Clear-day lit tercile 0.034–0.065 more yellow (OKLab b) than the shadow tercile, a proxy that "confounds dark albedo with shadow" [READ R-VA §3.0]; shadows drift to the local ambient colour (green glade, warm autumn, blue only in winter); dusk and night share one hue (best 90° window 0.93–1.00) with small warm emitters [MEAS R-VA; DERIVED ADR 0023] | GI colour bleeding; sky; time-of-day keyframe curves as data; emitter bricks (04 N7) | AD-6 flags: same-material sun-visible minus sun-occluded b; night hue window | the mood of each keyframe |
+| P3 | **Warm key, ambient-coloured fill; night as one cool wash with warm lights** | Clear-day lit tercile 0.034–0.065 more yellow (OKLab b) than the shadow tercile, a proxy that "confounds dark albedo with shadow" [READ R-VA §3.0]; shadows drift to the local ambient colour (green glade, warm autumn, blue only in winter); in the owner's four reference frames no shadow turns visibly blue, the winter frame included, and only one grass shade drifts 22–30° cooler, in a blue-green scene [MEAS R-OI §3.1]; dusk and night share one hue (best 90° window 0.93–1.00) with small warm emitters [MEAS R-VA; DERIVED ADR 0023] | GI colour bleeding; sky; time-of-day keyframe curves as data; emitter bricks (04 N7) | AD-6 flags: same-material sun-visible minus sun-occluded b; night hue window | the mood of each keyframe |
 | P4 | **Low chroma, one hue family per scene, few small accents, creamy highlights** | Clear-day median OKLCh chroma 0.022–0.049, p99 0.088–0.129; best 90° hue window 0.79–0.96 on non-winter day shots [MEAS R-VA; DERIVED ADR 0023] | Albedo tables (content); look-transform saturation; AgX highlight desaturation | AD-6 chroma and hue-window bands; `material_lint` albedo range; AD-7 (iv) palette provenance | the palette itself, which must be our own (AD-7) |
 | P5 | **Hand-sized, countable, touchable pieces.** Every stone, tile and plank is its own realised piece with its own variation, readable at ≥ about 8 px | "A big part of Tiny Glade's charm is how touchable everything looks. Thus, in the end, each wooden plank is its own little piece" [READ R-TQ, TG-260711]; "assemble every brick, pebble and plank" [READ R-TQ, TG-STORE]; ≥ ~8 px, 6–7 courses per door [INF R-VA] | `vx-build` masonry, roof and timber rules (ADR 0024); tint variants (§7); element sizes (§4); builder camera presets (§4, §5) | AD-4; readability arithmetic sets the builder presets (§4) | whether pieces read as hand-made |
 | P6 | **Imperfection at the piece scale, order at the building scale.** Variation is structured (per stone, per course, per wall); per-voxel colour variation (owner item 3) is layered on it and never replaces it | "a slightest offset from the stereotype … will result in a model looking artificial" [READ R-TQ, OP-2016]; "Noise … is quite tiring"; "supplying engaging dependencies on every scale" [READ R-TQ, OP-2018]; fine ÷ global contrast 0.12–0.25, mid ÷ fine 1.67–2.53 [MEAS R-VA] | Per-piece jitter of size, offset, protrusion and tint (rotation jitter 0 until O7, §7); low-amplitude per-voxel `albedo_var` | AD-6 contrast bands | whether variation reads as crafted rather than random |
 | P7 | **Rounded, chunky, slightly oversized forms; few thin or sharp silhouettes** | Bevels ≈ 2–4 cm; roof tiles ≈ 1.5–2.5× real size; risers chunky [INF R-VA §4] | O7 smoothing (§8); tiles and planks ≥ 2 voxels thick; `MaterialId` bands and order (§8); no sub-2-voxel decorative elements in the default kit (§8) | AD-4; B-SMOOTH style scenes (§8) | whether stair-stepping is visible or objectionable |
 | P8 | **Nature wraps the architecture.** Moss, ivy, flowers at wall bases, snow on ledges, trees enclosing; no hard seams between built and natural | Ivy grows on buildings and a flowery variant avoids windows [READ R-TQ, TG-230802]; elements must "look cohesive"; glue systems add brackets and merlons [READ R-TQ, TG-240130] | `weathering.moss`; vegetation (O14, §9); static snow (§10); building-rule glue (ADR 0024) | — | whether it feels grown-in |
 | P9 | **Life without threat; light as invitation** | "Ivy envelops your buildings, sheep waddle through your paths, and fireflies light up the night" [READ R-TQ, TG-STORE]; warm windows across a valley read as inhabited [INF R-WR §2.4 rule 7] | Emitters; P6 cosmetic particles (chimney smoke, fireflies); characters (G-M2) | — | whether the world feels safe and inhabited |
-| P10 | **Miniature cues only in the overhead builder view; deep focus and aerial perspective in vistas** | Tilt-shift photo mode makes "everything look suuuuper tiny" [READ R-TQ, TG-240530, TG-240602]; DoF exists [READ R-TQ, TG-250729]; blur makes scenes read "miniature and toy-like" [READ R-WR, W-MF]; strong blur in the reference is a photo-mode feature: frame-edge sharpness 0.15–0.30 of the focal band in the photo-mode or no-UI shots S1, S5, S8, 0.56–0.74 in the build-mode shots S2, S3 [MEAS R-VA] | DoF presets per camera, tilt-shift in the builder view only (§5; owner item 5); Hillaire aerial perspective | AD-1 (iii), (iv); AD-6 builder edge-sharpness bands | whether the builder view feels like a model and the vista feels vast |
+| P10 | **Miniature cues only in the overhead builder view; deep focus and aerial perspective in vistas** | Tilt-shift photo mode makes "everything look suuuuper tiny" [READ R-TQ, TG-240530, TG-240602]; DoF exists [READ R-TQ, TG-250729]; blur makes scenes read "miniature and toy-like" [READ R-WR, W-MF]; strong blur in the reference is a photo-mode feature: frame-edge sharpness 0.15–0.30 of the focal band in the photo-mode or no-UI shots S1, S5, S8, 0.56–0.74 in the build-mode shots S2, S3 [MEAS R-VA] | DoF presets per camera, tilt-shift in the builder view only (§5; owner item 5), a subtle untilted DoF at eye level (§5; the owner's ruling of 2026-12-16); Hillaire aerial perspective | AD-1 (iii), (iv); AD-12; AD-6 builder edge-sharpness bands | whether the builder view feels like a model and the vista feels vast |
 | P11 | **Mood as data:** grade, fog, cloud display and time-of-day curves; region palettes | Continuous time of day with sun-angle sliders [READ R-TQ, TG-240827]; fog density, height and ground controls; snow control [READ R-TQ, TG-260923]; camera filters and brightness, contrast, saturation [READ R-TQ, TG-240913, TG-250729] | Reflected preset records; hot reload (§14); time of day, weather and season through journaled commands (§14) | AD-3 | which presets to ship |
 | P12 | **Grandeur from size contrast and atmosphere, not harshness.** Prospect paired with refuge; framed vistas; layered aerial perspective; landmarks on prominences; picturesque ruins | Appleton's prospect–refuge (W-APP); repoussoir (W-REP); picturesque (W-PIC); sublime and beautiful (W-SUB); landmarks (W-LYN); aerial perspective (W-AP) [READ R-WR]; Elden Ring's open world of main areas and conjoined explorable structures (W-ER) [READ R-WR] | World plan, castle typology and landforms (§12); W-VISTA rings; froxel and height fog | landmark pixel arithmetic (§12); W-VISTA ray counts | grandeur; composition of vistas |
 | P13 | **Destruction inherits the look.** Breaks expose fresh material that weathers back; masonry fails at its joints; rubble persists and is overgrown with time | Ours: no Tiny Glade source describes destruction, debris or rubble [READ R-TQ §6]; fracture freshness (04 N6); picturesque ruins as the bridge [INF R-WR §2.4 rule 5] | `weathering.fresh_tint`, `fresh_tau_log2`; the `Masonry` pattern (ADR 0024; §11); granular dust; stone clusters (§11) | PH-1 ledger on masonry fracture (§11) | whether ruins and rubble still look cozy (SC-ART-7) |
@@ -432,11 +445,11 @@ Pixel comparison against any reference-game image is never done.
   preset starts a new baseline; it is not drift.
 - Each scene's time of day and weather are set by journaled commands in its scenario (seed plus
   command stream), never by a preset (§14).
-- Each capture also writes AOVs: `MaterialId`, emissive flag, sun visibility and the sun-disc
-  mask. AD-1 (ii) excludes sun-disc and emissive pixels. Shade ÷ lit ratios and P3's sign flag use
-  exact same-material pairs from the AOVs instead of R-VA's tercile proxy, which "confounds dark
-  albedo with shadow" [READ R-VA §3.0]. AD-13 (vi) and (vii) also capture `vx-render`'s
-  base-albedo and edge-wear debug views.
+- Each capture also writes AOVs: `MaterialId`, emissive flag, sun visibility, the sun-disc mask and
+  the CoC radius in pixels (AD-1 (iii), AD-12). AD-1 (ii) excludes sun-disc and emissive pixels.
+  Shade ÷ lit ratios and P3's sign flag use exact same-material pairs from the AOVs instead of
+  R-VA's tercile proxy, which "confounds dark albedo with shadow" [READ R-VA §3.0]. AD-13 (vi) and
+  (vii) also capture `vx-render`'s base-albedo and edge-wear debug views.
 - `art_stats` (new, `vx-test`) ports `stats.py`'s definitions to Rust: luma Y′ with Rec.709
   weights on 8-bit values; OKLab and OKLCh (W-OKLAB); chromatic = C ≥ 0.03; 30° hue bins;
   terciles at L p30 and p70; local contrast with box-blur σ ≈ 2.4 and 16.5 px; clipped white =
@@ -453,31 +466,45 @@ Pixel comparison against any reference-game image is never done.
 
 | Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| AD-1 | G-G8 | Invariant image gates on every SC-ART capture of a default-look preset (§3.2): (i) NaN or Inf pixels in the HDR target; (ii) clipped-white share (minimum sRGB channel ≥ 250/255) outside the sun-disc and emissive masks; (iii) circle of confusion from the preset's lens parameters: vista and first-person presets at depths ≥ 2 m, third-person presets on the character, builder presets on the object being edited (the pivot); (iv) DoF scope: every preset outside the builder view has a focal-plane tilt of 0 (preset data) | all: (i) 0; (ii) ≤ 0.01% [ALLOC ADR 0023; reference 0.0 in every shot, below R-VA's 0.0005% rounding limit, MEAS R-VA]; (iii) ≤ 0.5 px [ALLOC ADR 0023]; (iv) 0 presets | all | all | a | c, l | Y | `art_stats` and preset lint on SC-ART (nightly; M5) | not yet measured |
+| AD-1 | G-G8 | Invariant image gates on every SC-ART capture of a default-look preset (§3.2): (i) NaN or Inf pixels in the HDR target; (ii) clipped-white share (minimum sRGB channel ≥ 250/255) outside the sun-disc and emissive masks; (iii) circle of confusion (CoC) from the preset's lens parameters, read from the CoC AOV (§3.2): (iii-a) on named subjects: vista presets at depths ≥ 2 m; third-person presets on the character; first-person presets at the depth under the screen centre; builder presets on the object being edited (the pivot); eye-level presets (third and first person, and photo poses entered from them) also on the active tool target, if any; (iii-b) eye-level presets over the whole frame: the CoC radius ÷ screen height and the lens's far asymptote a; (iv) DoF scope: every preset outside the builder view has a focal-plane tilt of 0 (preset data) | all: (i) 0; (ii) ≤ 0.01% [ALLOC ADR 0023; reference 0.0 in every shot, below R-VA's 0.0005% rounding limit, MEAS R-VA]; (iii-a) ≤ 0.5 px on each named subject [ALLOC ADR 0023]; (iii-b) CoC radius ÷ screen height ≤ `dof.eye.coc_max_over_h` everywhere in the frame (default 0.003, never above 0.003) and a ≤ `dof.eye.coc_far_over_h` (default 0.001, never above the frame cap) [ALLOC ADR 0023; the cap from MEAS R-OI §3.2]; (iv) 0 presets | all | all | a | c, l | Y | `art_stats` and preset lint on SC-ART (nightly; M5) | not yet measured |
 | AD-2 | G-G1, G-G8 | Style never masks correctness: GX-2 to GX-8, GX-11 (B-SMOOTH, style scenes included), B-LOD-MAT and ADR 0024's sandbox goldens (SB-5, B-GOLD-SB) run with the neutral record (§1); every style parameter that changes light transport (sun angular radius, sky, cloud, fog, emitter colour) is also passed to `render.pathtrace_ref`; on the penumbra fixture, the 10–90% penumbra width grows with occluder distance | all: 0 exemptions; 0 parameters missing from the reference; far ÷ near width > 1 | all | all | a | l | Y | B-L-correctness (M5 gate 1); penumbra fixture (M5) | not yet measured |
 | AD-3 | G-G8, G-A5, G-E2 | Style as data: every style parameter (§14) has a `vx-reflect` schema and hot-reloads; a presentation-only style change leaves the simulation state hashes of a DS1 replay unchanged; a building-rule style change changes `build_rules_hash` and a generator style change changes `gen_hash`; time of day, weather and season change only through journaled commands; every style record round-trips through VXP `config.get` / `config.set` | all: 100%; 0 hash changes; 100%; 0 unjournaled changes; 100% | all | all | a | c, l | Y | schema coverage, reload and replay-pair tests (M5); VXP round trip (M7, with `vx-ctl`) | not yet measured |
 | AD-4 | G-G8, G-G4 | Realised element sizes on SC-ART-1 to SC-ART-7 and the masonry fixtures: every piece inside its preset's declared ranges (§4); roof tiles and planks ≥ 2 voxels thick, on closed decks and backings; rotation jitter 0 until O7's method is adopted (§7); `MaterialId` bands and every declared covers / separates pair (§8); functional dimensions from ADR 0024's character data; the default builder preset's focal plane inside the tier's LOD0 ring (§4); building proportions outside §13's door-height band are reported, never failed | all: 0 violations | all | all | a | c | Y | vx-build rule lint (M3b); SC-ART (M5) | not yet measured |
 | AD-5 | G-G8, G-P5 | ME-3 on the masonry wall and castle fixtures with the default presets, finish, opening and snow cases included (B-REP-MASONRY, §7) | ME-3 unchanged: ≤ 3.0 B per surface voxel; ≤ 16 B per column | same | same | a | c | Y | B-REP-MASONRY (M3b; finish, opening, plank and snow cases when realised, by the M5 exit) | not yet measured |
-| AD-6 | G-G8 | Advisory style report on every SC-ART capture: §3.4 bands (screenshot and timelapse phase bands); P3 sign flags: clear day, mean OKLab b of sun-visible minus sun-occluded pixels of the same `MaterialId` (AOVs), averaged over materials with ≥ 1,000 pixels in both sets, flagged if ≤ 0; night, best 90° hue-window share of chromatic pixels (C ≥ 0.03), flagged if < 0.80; drift against the owner-approved baseline. Flagged or drifted captures go to AD-8; nothing fails | 100% of captures reported; flag limits [ALLOC ADR 0023]; drift tolerance **TODO** (set at the first full AD-8 review (M5 exit)) | same | same | a | l | Y (report); the verdict is AD-8's | `art_stats` (nightly; M5) | not yet measured |
-| AD-7 | G-G8 | Originality: (i) every image under `docs/art/` has provenance JSON and none is derived from reference material; (ii) a denylist lint for reference proper nouns over material, preset, building-rule, generator and player-facing text data; (iii) owner originality review of every SC-ART render at each AD-8 review, and per release of a region preset, the world castle rules and the building kit (vx-build's masonry, roof, timber and window rules): "Would a player who knows either game recognise a specific place, asset, building, kit piece or screen?"; (iv) palette provenance: every albedo, emission and grade colour of the default presets records its source (a cited measured real-material albedo, or an OKLCh rule); `material_lint` flags, without failing, any default-preset colour within ΔE_OK 0.02 of a reference `dominant_colours` entry | (i) 100%, 0 derived; (ii) 0 hits; (iii) "no", recorded; (iv) 100% sourced, flags reviewed in (iii) [ALLOC ADR 0023: ΔE_OK 0.02] | same | same | a; c | c; h | P: (i), (ii), (iv) Y; (iii) N | provenance, denylist and palette lints (M3b); owner review (M5, M9) | not yet measured |
+| AD-6 | G-G8 | Advisory style report on every SC-ART capture: §3.4 bands (screenshot, timelapse phase and canopy-silhouette bands) and §3.4's owner-reference values (printed beside each statistic, never flagged); P3 sign flags: clear day, mean OKLab b of sun-visible minus sun-occluded pixels of the same `MaterialId` (AOVs), averaged over materials with ≥ 1,000 pixels in both sets, flagged if ≤ 0; night, best 90° hue-window share of chromatic pixels (C ≥ 0.03), flagged if < 0.80; drift against the owner-approved baseline. Flagged or drifted captures go to AD-8; nothing fails | 100% of captures reported; flag limits [ALLOC ADR 0023]; drift tolerance **TODO** (set at the first full AD-8 review (M5 exit)) | same | same | a | l | Y (report); the verdict is AD-8's | `art_stats` (nightly; M5) | not yet measured |
+| AD-7 | G-G8 | Originality: (i) every image under `docs/art/` has provenance JSON and none is derived from reference material; (ii) a denylist lint for reference proper nouns over material, preset, building-rule, generator and player-facing text data; (iii) owner originality review of every SC-ART render at each AD-8 review, and per release of a region preset, the world castle rules and the building kit (vx-build's masonry, roof, timber and window rules): "Would a player who knows either game recognise a specific place, asset, building, kit piece or screen?"; (iv) palette provenance: every albedo, emission and grade colour of the default presets records its source (a cited measured real-material albedo, or an OKLCh rule); `material_lint` flags, without failing, any default-preset colour within ΔE_OK 0.02 of a reference `dominant_colours` entry (R-VA's store shots and R-OI's four owner reference frames) | (i) 100%, 0 derived; (ii) 0 hits; (iii) "no", recorded; (iv) 100% sourced, flags reviewed in (iii) [ALLOC ADR 0023: ΔE_OK 0.02] | same | same | a; c | c; h | P: (i), (ii), (iv) Y; (iii) N | provenance, denylist and palette lints (M3b); owner review (M5, M9) | not yet measured |
 | AD-8 | G-G8 | Owner look review of SC-ART-1 to SC-ART-13 and the hero paths of §17 item 1: committed PNG renders and a live run on the owner's RTX 4080, the final judge (owner item 20); the iGPU run is optional and informative (§17); verdict per scene or path: accept, or revise with notes | all scenes and paths accepted by M9 | same | same | c | h | N | a review, not an exit gate before M9: M3b (form only); the first full review at the M5 exit (static SC-ART scenes, HP-1, HP-6); RV-1 (HP-2, HP-8, HP-9, SC-ART-11 to -13); M9 (final, within SB-19); a "revise" verdict creates work items closed before M9 | not yet measured |
 | AD-9 | G-G8, G-G1 | (i) Aerial perspective layering (§12 item 12): ridge-to-sky contrast of identical generated ridges at 0.5, 1, 2, 5 and 10 km (up to the tier's view distance), at the noon and golden-hour keyframes; (ii) view distance (§12 item 8): on W-VISTA's static horizon views, the farthest ring resident and drawn, per tier | all: (i) monotone decrease, 0 inversions; (ii) equal to the tier's ring count recorded by the vista and residency ADR (**TODO(threshold)**: B-RES and B-FAR, M2 exit; the M8 tier-preset ADR sets the final counts), 0 rings short | all | all | a | l | Y | lavapipe runs: (i) M5; (ii) M5 with the M2 counts, M8 with the final counts | not yet measured |
 | AD-10 | G-G8, G-D5 | Weathering fixtures (§7.1): soot (SC-ART-12): soot > 0 only on cells whose air cell exceeded T_soot, 0 elsewhere, char count equal to the ledger's combustion booking; greening (SC-ART-13): freshness 1 at age 0, moss weight ≥ 0.9 × the material's moss at ≥ 5 τ_green on up-facing mossable rubble, weights monotone in age; wetness (SC-ART-11; one specification with ADR 0024's PL-22): 0 wet sheltered cells inside the simulation window after the stated refresh latency, and beyond it the GPU value equals the CPU D function within Class F tolerance; planes round-trip a checkpoint exactly, including the age sweep past the wrap | all: every assertion passes [ALLOC ADR 0023: 0.9] | all | all | a | l, c | Y | planes at M4 (exit 9); freshness and moss M5; soot, rubble and wetness RV-1 | not yet measured |
 | AD-11 | G-G8, G-E2 | Living-world bounds (§9, §10): sway ≤ A_max and 0 beyond the fade ring k_sway, only on `foliage` voxels; every cosmetic work meter ≤ its cap; ambient life absent from hash lanes (DT-6); 0 cosmetic pieces inside solid voxels; every cosmetic effect a function of t and stable ids (§1.1: two runs with one presentation schedule are hash-equal) | all: every bound holds; A_max 1 voxel (grass), 2 voxels (canopy) [ALLOC ADR 0023] | all | all | a | l, c | Y | M5 | not yet measured |
-| AD-12 | G-G8 | Per-camera DoF (§5): CoC in third person on the character, first person, vista, the free camera's default and photo poses below θ_min; builder CoC radius ÷ screen height inside the preset's band | all: ≤ 0.5 px (AD-1 (iii)); builder band set at the first full AD-8 review (M5 exit) | all | all | a | l | Y | M5 | not yet measured |
-| AD-13 | G-G8 | Living-world and material presence (§6, §7, §8, §9, §10): (i) p50 foliage displacement with wind on in HP-1 and HP-6; (ii) lit motes in view in SC-ART-10; (iii) in-scattered luminance inside the shaft ÷ beside it in SC-ART-10; (iv) frames with a bird flock on screen in HP-1 and HP-3; (v) frames with pollen, in every region preset with a flowering material; (vi) per-voxel colour variation on SC-ART-1, in the base-albedo debug view at LOD0 (render record plus `albedo_var`; no light, no weathering): the standard deviation of OKLab L over the pixels of each tint variant (`MaterialId`), and that of the variants' mean L within one `phys_class` (classes with ≥ 2 variants); (vii) soft worn edges on SC-ART-1, in the edge-wear debug view (P4's wear weight): its mean over convex-edge pixels minus its mean over flat-face pixels of the same `MaterialId`; (viii) frames with chimney or fire smoke in view in HP-1 and on SC-ART-12's capture path | all: (i) ≥ 0.5 voxel; (ii) ≥ 100; (iii) ≥ 1.5×; (iv), (v), (viii) ≥ 50 % [ALLOC ADR 0023; confirmed or replaced at the first full AD-8 review]; (vi) within-variant > 0 and below between-variant; (vii) > 0 [ALLOC ADR 0023]; magnitudes of (vi) and (vii) **TODO(threshold)**: the first full AD-8 review (M5 exit) | all | all | a | l | Y | M5 ((i)–(iii), (v)–(vii)); RV-1 ((iv) on HP-3; (viii)) | not yet measured |
+| AD-12 | G-G8 | Per-camera DoF (§5): CoC on AD-1 (iii-a)'s subjects in third person (the character), first person (the depth under the screen centre), vista (depths ≥ 2 m) and the default photo poses below θ_min (the subjects of the view each is entered from), and on the active tool target in eye-level views; the free camera (DoF off: every depth); eye-level presets (third and first person, and photo poses entered from them): AD-1 (iii-b)'s CoC radius ÷ screen height over the frame and far asymptote a; builder CoC radius ÷ screen height inside the preset's band | all: subjects and the free camera ≤ 0.5 px (AD-1 (iii-a)); eye-level frame ≤ `dof.eye.coc_max_over_h` (default 0.003, never above 0.003) and a ≤ `dof.eye.coc_far_over_h` (default 0.001) (AD-1 (iii-b)) [ALLOC ADR 0023; the cap from MEAS R-OI §3.2]; builder band set at the first full AD-8 review (M5 exit) | all | all | a | l | Y | M5 | not yet measured |
+| AD-13 | G-G8 | Living-world and material presence (§6, §7, §8, §9, §10): (i) p50 foliage displacement with wind on in HP-1 and HP-6; (ii) lit motes in view in SC-ART-10; (iii) in-scattered luminance inside the shaft ÷ beside it in SC-ART-10; (iv) frames with a bird flock on screen in HP-1 and HP-3; (v) frames with pollen, in every region preset with a flowering material; (vi) per-voxel colour variation on SC-ART-1, in the base-albedo debug view at LOD0 (render record plus `albedo_var`; no light, no weathering): the standard deviation of OKLab L over the pixels of each tint variant (`MaterialId`), and that of the variants' mean L within one `phys_class` (classes with ≥ 2 variants); (vii) soft worn edges on SC-ART-1, in the edge-wear debug view (P4's wear weight): its mean over convex-edge pixels (quoin arrises and plaster peel reveals included) minus its mean over flat-face pixels of the same `MaterialId`; (viii) frames with chimney or fire smoke in view in HP-1 and on SC-ART-12's capture path | all: (i) ≥ 0.5 voxel; (ii) ≥ 100; (iii) ≥ 1.5×; (iv), (v), (viii) ≥ 50 % [ALLOC ADR 0023; confirmed or replaced at the first full AD-8 review]; (vi) within-variant > 0 and below between-variant; (vii) > 0 [ALLOC ADR 0023]; magnitudes of (vi) and (vii) **TODO(threshold)**: the first full AD-8 review (M5 exit), with R-OI's roof tiles as an input to (vi) (between-tile L sd 0.025, an upper bound on albedo variation, 14.24× the within-tile 0.0017, a lower bound) [MEAS R-OI §3.1] | all | all | a | l | Y | M5 ((i)–(iii), (v)–(vii)); RV-1 ((iv) on HP-3; (viii)) | not yet measured |
 | AD-14 | G-G8 | Castle siting (§12 item 6): every landmark castle on W-VISTA and in the M9 world plan has a terrain drop within a distance of its wall footprint and is sky-backed from its declared vista points | all: drop ≥ 20 m within 30 m [ALLOC ADR 0023]; 0 violations | all | all | a | c | Y | M2 (W-VISTA's fixture castle); M9 (world plan) | not yet measured |
 
 Notes:
 
 - AD-1 (ii)'s 0.01% is an allocation twenty times R-VA's rounding limit [DERIVED ADR 0023:
   0.01 ÷ 0.0005]: specular glints on wet or metal voxels may clip legitimately.
-- AD-1 (iii)'s 0.5 px is an allocation, not a measured threshold, and the single no-DoF threshold:
+- AD-1 (iii-a)'s 0.5 px is an allocation, not a measured threshold, and the single no-DoF threshold:
   AD-12 and photo mode use it too. The third-person rule keeps DoF off the player's subject; until
   characters exist (ADR 0024: M4b), third-person presets focus on a static proxy body of character
   size. AD-1 (iv) enforces owner item 5; photo presets count as presets of the view they are entered
-  from (§5). Eye-level presets: see §5's owner-ruling note, which overrides AD-1 (iii)'s and AD-12's
-  first-person limits until revision 4.
+  from (§5).
+- AD-1 (iii-b)'s eye-level limits apply the owner's ruling after revision 3 (2026-12-16; AGENTS.md
+  §1), "eye-level blur is fine, keep it subtle" (§5). The frame cap's ceiling 0.003 is the largest
+  multiple of 0.001 at or below the smallest eye-level near-field blur measured in the owner's
+  reference frames under every edge selection (near-field region medians 0.0033–0.0119 of the screen
+  height). The same rule gives 0.004 under two of the four selections, but 0.004 is above the
+  smallest near-field median (0.0033 and 0.0035) under the other two, so it is not the ceiling [MEAS
+  R-OI §3.2]. The far default 0.001 (1.08 px at 1080 lines) is the lead's choice in revision 4, not
+  an R-OI finding: the owner asked for subtle, and the references show no resolved far-field blur.
+  R-OI's far rule (the largest eye-level far- and mid-field region median, rounded to 0.001) gives
+  0.002; at the references' native height (about 1114 rows) that is about 2 px, the estimator's
+  resolution limit, so 0.002 is the upper end of an unresolved estimate, and at 1440 and 2160 lines
+  it is 2.88 and 4.32 px, which can be resolved [MEAS, DERIVED R-OI §3.2]; 0.002 stays a sweep
+  point. In pixels the cap is 2.16 / 3.24 / 4.32 / 6.48 at 720 / 1080 / 1440 / 2160 lines [DERIVED
+  R-OI]. The first full AD-8 review (M5 exit) picks both defaults from B-DOF-EYE's sweep; a ceiling
+  above 0.003 needs the owner's answer (Open items 12) and a new revision.
 - AD-6's P3 flags replace the draft's AD-1 (iii) and (iv): they encode P3's sign and P3's
   single-hue night, which are taste, so they flag and never fail; the owner's AD-8 verdict
   decides. They say nothing about which hues.
@@ -511,8 +538,11 @@ Criteria this ADR adds to other ACCEPTANCE sections (§4.5 and §4.2; A26):
 
 All bands are the measured extremes of the reference shots named, rounded outward, so every named
 shot lies inside its band [MEAS R-VA; hue window DERIVED ADR 0023; rounding DERIVED ADR 0023 with
-`check/numbers.py`, §Verification]. They apply to 1920×1080 captures (capture preset, §3.2) of
-the matching scene class. Widening a band needs an AD-8 record.
+`check/numbers.py`, §Verification]. They apply to 1920×1080 captures (capture preset, §3.2) of the
+matching scene class. Widening a band needs an AD-8 record. The owner's reference frames (R-OI)
+widen no band: their values are recorded after the tables for the AD-8 review, and the rows marked
+R-OI are new advisory rows, flag only (C36). A preset's non-default `art_stats.accent_hue_range`
+changes what the warm-point band measures, so it is recorded at AD-8 like a widening.
 
 | Statistic (definitions as §3.2) | Scene class | Band | Shots |
 |---|---|---|---|
@@ -528,6 +558,8 @@ the matching scene class. Widening a band needs an AD-8 record.
 | Best 90° hue window | dusk, night | 0.93–1.00 | S4, S5, S6, S9 |
 | Frame-edge sharpness ÷ focal band | builder, default | 0.56–0.74 | S2, S3 (build mode) |
 | Frame-edge sharpness ÷ focal band | builder, diorama strength | 0.15–0.30 | S1, S5, S8 (photo mode or no UI) |
+| Canopy silhouette roughness E_oc at D/64 / D/32 / D/16 (D the canopy or lobe diameter in px; R-OI's `silhouette.py`) (R-OI) | canopies whose leaves span ≥ 8 px | 0.05–0.12 / 0.18–0.27 / 0.25–0.45 | ref1's two treelines and single crown [MEAS R-OI §3.3] |
+| Canopy silhouette roughness E_oc at D/16 (R-OI) | distant canopies (leaves under 8 px) | ≤ 0.06 | ref4's distant canopies [MEAS R-OI §3.3] |
 
 **Timelapse phase bands** (flag only, C35). The owner's shorter video adds bands by phase of
 day (OKLab and OKLCh as §3.2; chromatic C ≥ 0.03). L, C and hue shares: the study on its 160
@@ -545,26 +577,67 @@ resolution, as the check did); our presets set their own values.
 | L p50; C p50 | eye level, day | 0.50–0.60; 0.05–0.06 | 0.561, 0.055; 0.528, 0.054 |
 | L p50; share of chromatic pixels at hue 300–360° | dusk | 0.20–0.25; 0.60–0.70 | 0.237, 0.69; 0.247, 0.61 |
 | L p50; C p50; share at hue 240–300° | night | 0.30–0.35; 0.14–0.15; 0.95–1.00 | 0.303, 0.143, 0.98; 0.319, 0.144, 0.977 |
-| Warm points (L ≥ 0.55, C ≥ 0.05, hue 45–100°): median; p90 of the frame share over a path | night | 0.03–0.08 %; 0.5–0.8 % | 0.038 %, 0.53 %; 0.078 %, 0.79 % |
+| Warm points (L ≥ 0.55, C ≥ 0.05, hue in `art_stats.accent_hue_range`, default 45–100°): median; p90 of the frame share over a path | night | 0.03–0.08 %; 0.5–0.8 % | 0.038 %, 0.53 %; 0.078 %, 0.79 % |
 
 The draft's penumbra band (far ÷ near ≈ 2) is removed: it rested on one edge of one caster with
 unknown occluder distances. AD-2's physical check covers penumbrae.
 
+**Eye-level depth of field has no edge-sharpness band.** Its unit is the CoC radius ÷ screen height,
+checked by AD-1 (iii) and AD-12 against §5's caps. In the owner's eye-level frames the near field is
+blurred by 0.0044–0.0119 of the screen height (0.0033–0.0119 over four edge selections) and the far
+field shows no resolved blur: at or below about 0.002, which at the frames' native height of about
+1114 rows is about 2 px, the estimator's resolution limit [MEAS R-OI §3.2]. ref2, a night tilt-shift
+view whose source is not stated, has a top-band edge-sharpness ratio of 0.098, below the diorama
+band, with CoC radii of 0.0123 (top band) and 0.0050 (bottom band) of the screen height [MEAS R-OI
+§3.1, §3.2]: a data point for the builder sweep (C33), not a band.
+
+**Owner reference frames (R-OI): recorded for the AD-8 review; not bands, never flags.** Four
+frames: ref1 a low builder view by day, ref3 eye level by day, ref4 winter (out of class for the
+clear-day rows), ref2 night (scene classes are the study's judgement); values at 1920 wide [MEAS
+R-OI §3.1]. The owner decides at AD-8 whether the default presets move toward them (Open items 12);
+until then the bands above are unchanged.
+
+| Statistic (scene class) | Band above | R-OI values outside it |
+|---|---|---|
+| Luma Y′ p50 (clear day) | 73–126 | ref1 131.01; ref3 142.42 |
+| Luma Y′ p1; p99 (clear day) | 26–43; 203–232 | ref3 47.54; 199.05 |
+| Median OKLCh chroma (clear day) | 0.022–0.049 | ref1 0.0763 |
+| p99 OKLCh chroma (clear day) | 0.088–0.129 | ref3 0.0755 |
+| Lit − shadow tercile b (clear day) | 0.034–0.065 | ref3 0.0177; ref1 0.0338, at the floor |
+| Same-material shade ÷ lit Y (clear day) | 0.21–0.76 | roof tiles in a cast shadow 0.164; a plaster tower's turned-away side 0.208, at the floor |
+| Best 90° hue window (day, not winter) | 0.79–0.96 | ref1 0.7495; ref3 0.7877 |
+| L p50; C p50 (builder, day phase) | 0.65–0.70; 0.06–0.07 | ref1 0.620; 0.0758 |
+| L p50; C p50 (eye level, day phase) | 0.50–0.60; 0.05–0.06 | ref3 0.645, 0.045; ref4 (winter) 0.718, 0.023 |
+| L p50; C p50; share at hue 240–300° (night phase) | 0.30–0.35; 0.14–0.15; 0.95–1.00 | ref2 0.389; 0.053; 0 % (99.93 % at 180–240°) |
+| Warm points (night) | 0.03–0.08 % | ref2 0 at every threshold: its emitters are at hue 348–356°, outside 45–100° |
+
+Inside the bands: every frame's fine ÷ global and mid ÷ fine contrast, ref4's hue window at the
+winter limit (0.5991) and ref2's night hue window (0.9988) [MEAS R-OI §3.1]. `art_stats` computes
+warm points over `art_stats.accent_hue_range` (default 45–100°), so a preset whose accent emitters
+have another hue reports against its own range (§6 item 11). The warm-point band was measured over
+45–100°, so a non-default range is recorded at AD-8 like a widening (§3.4 intro), and the default
+night preset's range follows the owner's answer on the accent hue (Open items 12).
+
 #### 3.5 What only the owner can judge
 
 Whether the result is cozy, warm, soft in a pleasant way, hand-crafted, grand at vista scale,
-original, and whether stair-stepping or blur is objectionable. The objective checks are
-necessary, not sufficient. As with audio (rule 9), an agent can view images but must never claim
-that the look "is cozy", "is beautiful" or "looks like Tiny Glade"; it reports the objective
-results and asks for the owner's review (§17).
+original, whether stair-stepping or blur is objectionable, which eye-level blur strength reads as
+subtle (§5), and whether our trees, roofs and walls carry what the owner wanted from the four
+reference images (R-OI gives numbers, never a verdict). The objective checks are necessary, not
+sufficient. As with audio (rule 9), an agent can view images but must never claim that the look "is
+cozy", "is beautiful" or "looks like Tiny Glade"; it reports the objective results and asks for the
+owner's review (§17).
 
 ### 4. Element sizes in voxels and readability
 
 **Default-preset ranges** (decorative granularity). Ranges are R-VA's size estimates [INF R-VA
 §4.1], converted at 2.5 cm per voxel [DERIVED ADR 0023] and, for masonry, placed on ADR 0024 §7's
-lattice (every bed joint in a voxel layer with y ≡ 7 (mod 8); course pitch a multiple of 8
-voxels). They are style data that AD-4 checks; the owner review can change them within the
-lattice. ADR 0024 owns the lattice and the bond rules.
+lattice (every bed joint in a voxel layer with y ≡ 7 (mod 8); course pitch a multiple of 8 voxels).
+They are style data that AD-4 checks; the owner review can change them within the lattice. ADR 0024
+owns the lattice and the bond rules. Rows marked R-OI are advisory sizes from the owner's reference
+images, measured at §13's 2.1 m default door (ref4 at an assumed merlon) and placed on the lattice
+[MEAS, DERIVED R-OI §3.3]; they set the default ranges of the elements they add and change no
+existing range.
 
 | Element | Range | LOD0 voxels | Rule |
 |---|---|---|---|
@@ -572,22 +645,37 @@ lattice. ADR 0024 owns the lattice and the bond rules.
 | Block pitch (unit length plus one head joint) | 40–80 cm ashlar; 40 cm brick | 16–32; 16 | perpends not contiguous across courses (ADR 0024 §7) |
 | Bevel, edge rounding | 2–4 cm | 0.8–1.6 | not representable by occupancy; needs smoothing (§8) |
 | Mortar joint | 1–3 cm real | 0.4–1.2, built as 1 | 1 voxel (ADR 0024 §7); mortar in the joint-filler id band (§8); per-stone tints carry the read from LOD1 |
-| Roof tile width | 35–50 cm | 14–20 | thickness ≥ 2 voxels, laid on a continuous deck ≥ 2 voxels thick, so the roof stays closed for GX-4 whatever the tile jitter |
+| Roof tile width | 35–50 cm | 14–20 | thickness ≥ 2 voxels, laid on a continuous deck ≥ 2 voxels thick, so the roof stays closed for GX-4 whatever the tile jitter; about 12–14 courses on a cottage slope (R-OI: 13 ± 1); R-OI measured 46–51 cm (44–53 cm over a 2.0–2.2 m door), so whether the default extends to 55 cm (22 voxels) is the owner's call at the M3b form review (AD-8) |
 | Plank width | about 12 cm | 4.8, built as 5 | thickness ≥ 2 voxels; plank walls have a closed backing layer |
 | Half-timber beam | 20–30 cm | 8–12 | — |
 | Paving stone | 40–80 cm | 16–32 | real relief, no parallax |
 | Lantern | 35–40 cm | 14–16 | emissive core ≥ 2 voxels |
 | Plaster, render, moss or snow finish | — | any | finish id band (§8) |
 | Tree trunk or branch | ≥ 10 cm | ≥ 4 | thinner parts belong to O14 (§9) |
+| Roof tile, turret or cone roof (R-OI) | 1.2–1.5 × the main roof's tile | 17–30 | accent elements get bigger units; thickness and deck as the main tile (R-OI: 1.26–1.46×; 14 × 1.2 to 20 × 1.5 voxels [DERIVED R-OI]) |
+| Quoin (R-OI) | 40–100 cm tall; faces 55–80 cm | 16, 24, 32 or 40; faces 22–32 | heights are the course multiples of 8 voxels in 0.40–1.0 m [DERIVED R-OI]; a piece with its own tint and protrusion (§7) (R-OI: 47–96 cm, faces 56–78 cm, 8–9 per corner; form band 45–100 cm) |
+| String course (R-OI) | 20–25 cm tall | 8–10 | 8 voxels where it is one course of the lattice (R-OI: 21–25 cm, its top at about 1.96 DH, §13) |
+| Voussoir (R-OI) | 40–60 cm | 16–24 | radial pieces of an arch (ADR 0024 §7 rule 11) (R-OI: 41–57 cm) |
+| Exposed stone under a finish (R-OI) | 0.10–0.15 of the finished face | — | gathered at the wall base and beside openings; no isolated stones high on a face by default (§7; R-OI §3.4 models bullet and §4 principle 4) (R-OI: 0.115–0.125) |
+| Chimney course (R-OI) | 30–45 cm | 12–18 | two stones per course; 16 voxels, the one course multiple of 8 in the range (R-OI: 30–44 cm courses, 2 stones) |
+| Canopy lobe (R-OI) | 0.4–0.7 of the crown's width; 3–6 per crown | — | tree rule (§9; ADR 0024 §7 rule 10) (R-OI: 0.45–0.69 measured) |
+| Leaf cluster (new level) | 20–40 cm | 8–16 | a fourth level between leaf and lobe, added to R-OI's three measured scales (crown, lobes, leaves) (§9) [INF R-OI: D/16–D/8 of the prototype's 3.17 m lobe; the references' rising outline profile suggests it; no cluster was segmented in the references] |
+| Leaf (R-OI) | ≥ 15–30 cm | ≥ 6–12 | built as voxel leaf cards only if B-VEG adopts them (§8 item 6, §9); otherwise the scale of the foliage volume's surface relief (R-OI: ≥ 15–26 cm, 0.03–0.11 of a lobe, aspect 1.5–3) |
+| Flower head (R-OI) | 15–40 cm | 6–16 | survives LOD1 as 3–8 voxels; decorative oversize (below) |
+| Climber stem (ivy, roses) | ≥ 5 cm | ≥ 2 | 2–3 voxels if built; 1-voxel stems are not built (§8 item 6) |
+| Snow cap on masonry (R-OI) | 10–20 cm | 4–8 | static snow (§10), finish id band (§8) (R-OI: 10–17 cm on merlons, at an assumed merlon) |
+| Cliff facet (R-OI) | 1.5–3 m planar facets | 60–120 | terrain generator style (§12 item 7); small rocks are rounded instead (§8 item 1) (R-OI: 1.8–2.9 m at an assumed scale) |
 
 Mortar share of a wall face on this lattice [DERIVED ADR 0023, `check/numbers.py`]: 40 cm
 courses with 40 / 60 / 80 cm blocks 0.121 / 0.102 / 0.092; brick at a 40 × 20 cm pitch 0.180
 (ADR 0024 §7 gives 18.0%).
 
-**Functional dimensions** (door clear height and width, stair riser and tread, street and
-wall-walk widths, railing height) come from ADR 0024's character data and clearance rules (§13).
-Decorative oversizing (Tiny Glade's roof tiles at about 1.5–2.5× real [INF R-VA §4.1]) never
-changes them.
+**Functional dimensions** (door clear height and width, stair riser and tread, street and wall-walk
+widths, railing height) come from ADR 0024's character data and clearance rules (§13). Decorative
+oversizing (Tiny Glade's roof tiles at about 1.5–2.5× real [INF R-VA §4.1]; in the owner's reference
+images roof tiles about 1.5–3.4×, leaves 1.5–5× and climbing roses 1.8–6.2× real [MEAS R-OI §3.3])
+never changes them. Oversizing is per element family and is style data; plants are oversized more
+than built pieces, and how far is the owner's call (Open items 12).
 
 **Readability arithmetic** [DERIVED ADR 0023]. A piece of size s is readable while it spans
 ≥ 8 internal pixels [INF R-VA §7]: d_max = s / (8θ), with θ = 2·tan(30°) / H for a 60° vertical
@@ -619,32 +707,31 @@ Consequences:
   corrected: at 300 m only features of about 2–4 m are readable, so castle identity at distance
   comes from silhouette-scale features (towers, roofs, merlon rows, lit windows) and palette,
   never from stone size. No LOD hand-off changes for style.
-- **LOD and joints.** The LOD0 hand-off is 17.2 / 34.4 / 68.8 m under 01/05 or 7.8 / 23.4 /
-  31.2 m under 02 (convention open, ARCHITECTURE §11 item 7). On LOW under 01/05, LOD1 starts at
-  17.2 m, where a 40 cm course spans about 14.5 px and a 20 cm course about 7.3 px [DERIVED ADR
-  0023]; 1-voxel joints mostly vanish at LOD1 (§8 item 3), so per-stone tints (§7) carry the
-  "built from stones" read there.
+- **LOD and joints.** ADR 0020 §12: "LOD k is used from `d_k` out to `d_{k+1}`, and LOD 0 also
+  covers [0, `d_0`]". Under 01/05, d₀ = 17.2 / 34.4 / 68.8 m, so LOD0 spans [0, d₁] = 34.4 / 68.8 /
+  137.5 m (LOW / MID / HIGH); under 02 LOD0 ends at 7.8 / 23.4 / 31.2 m (ARCHITECTURE §5.2's
+  figures; convention open, ARCHITECTURE §11 item 7). On LOW under 01/05, LOD1 starts at 34.4 m,
+  where a 40 cm course spans about 7.3 px and a 20 cm course about 3.6 px [DERIVED R-OI]; 1-voxel
+  joints mostly vanish at LOD1 (§8 item 3), so per-stone tints (§7) carry the "built from stones"
+  read there. Roof tiles of 46–51 cm stay readable (≥ 8 px) to 36–40 / 54–59 / 71–79 m, so they
+  outlast LOD0 on LOW only; leaves of ≥ 15 cm stay inside LOD0 on every tier [DERIVED R-OI §3.3].
+  Memory statements use vx-lod's resident ring cubes (R = 24 / 45 / 88 chunks), not discs of radius
+  d₀, which hold 6.6 / 5.7 / 5.4× less LOD0 area [DERIVED R-OI §3.4].
 
 ### 5. Camera views and depth of field
 
-Home of 5c (§21). Owner item 5 says "tilt-shift only in the overhead builder view". The draft
-gave tilt-shift presets to free and photo cameras too; that is removed. The camera modes, the
-swoop and photo mode's mechanics are ADR 0024's (§13, §13.2, §13.5); this section sets their
-depth of field.
-
-**Owner ruling after revision 3** (2026-12-16; AGENTS.md §1): "eye-level blur is fine, keep it
-subtle". Eye-level presets (third person, first person) may use a subtle depth of field with an
-untilted focal plane; this overrides the first-person row's deep focus, the third-person row's "off
-by default", and AD-1 (iii)'s and AD-12's (§3.3) first-person limits. The character stays in focus
-(AD-1 (iii)), the vista, free-camera and photo rows and AD-12's photo clause stay as written, and
-AD-1 (iv) (tilt 0 outside the builder view) is unchanged; tilt-shift stays in the builder view only.
-Revision 4 decides these rows with the strength cap (Open items 11).
+Home of 5c (§21). Owner item 5 says "tilt-shift only in the overhead builder view". The draft gave
+tilt-shift presets to free and photo cameras too; that is removed. The camera modes, the swoop and
+photo mode's mechanics are ADR 0024's (§13, §13.2, §13.5); this section sets their depth of field.
+After revision 3 the owner ruled "eye-level blur is fine, keep it subtle" (2026-12-16; AGENTS.md
+§1): revision 4 gives the third-person and first-person views a subtle depth of field with an
+untilted focal plane; tilt-shift stays in the builder view.
 
 | View | DoF preset | Aerial perspective | Why |
 |---|---|---|---|
 | Builder (overhead, oblique; ADR 0024 §13) | tilt-shift: a focal band with blur above and below it, never blurring the object being edited, specified as the circle-of-confusion radius ÷ screen height at the frame's top and bottom edges (style data; AD-12's band); a mild default and an optional "diorama" strength, both set at the first full AD-8 review (M5 exit) from a sweep, because the evidence conflicts and the reference's edge-sharpness ratio depends on the measure (§2.1 LP-5; C33); R-VA's edge-sharpness bands (§3.4) stay advisory | mild | the diorama cue without hiding the build (P10); the only view with tilt-shift (owner item 5) |
-| Third person, eye level (streets, city) | off by default; the owner review may allow a mild far blur with an untilted focal plane; never tilt-shift; never on the character (AD-1 (iii)) | normal | the walkable human-scale world (instruction 3) |
-| First person | deep focus (AD-1 (iii)) | normal | as above |
+| Third person, eye level (streets, city) | subtle, untilted (the owner's ruling of 2026-12-16): a thin lens focused on the character and specified by its far asymptote a (`dof.eye.coc_far_over_h`, default 0.001), not by an f-number; CoC radius ÷ screen height ≤ `dof.eye.coc_max_over_h` everywhere in the frame (default 0.003, never above 0.003), which also clamps the near field (AD-1 (iii-b)); the character and the active tool target ≤ 0.5 px (AD-1 (iii-a)); never tilt-shift (AD-1 (iv)) | normal | the walkable human-scale world (instruction 3); the owner's ruling |
+| First person | subtle, untilted, as third person, focused at the smoothed depth under the screen centre, or on the active tool target while a tool is active; that subject ≤ 0.5 px (AD-1 (iii-a)); never tilt-shift (AD-1 (iv)) | normal | as above |
 | Vista (wall walks, towers, cliff tops) | deep focus (AD-1 (iii)) | strong and layered | grandeur: aerial perspective signals distance (W-AP) |
 | Free camera | off; never tilt-shift, also when it looks down (AD-1 (iv)) | normal | a tool view, not the diorama view |
 | Photo mode (15a; ADR 0024 §13.5) | keeps the camera constraints and DoF rules of the view it is entered from; a user-tunable thin lens; tilt-shift only when entered from the builder view and only while the pitch is ≥ θ_min, the builder view's minimum pitch (style data, set at M5); below θ_min AD-1 (iii)'s CoC limit applies; AD-1 (iv) treats photo presets as presets of their source view | as that view | owner items 5 and 15 |
@@ -654,26 +741,85 @@ Decisions:
 - **Builder pitch.** The reference's build shots are oblique, never top-down: one measured frame
   looks about 12–22° below the horizontal (±5°) [MEAS R-TB §7]. That informs the builder's pitch
   range and θ_min, both style data set at M5; it is not a target.
-- **DoF is a new presentation-only pass in `vx-render`**, in P7 or before P5 TAAU (decided in
-  M5, below). Inputs: HDR colour and VB depth. Model: a thin lens (focus distance, aperture) with
-  a tilted focal plane available to builder presets only. Bright emitters give round bokeh.
-  Sampling uses a fixed, seeded pattern, so captures stay deterministic for goldens and
-  `art_stats`.
+- **Eye-level depth of field** (revision 4; the owner's ruling of 2026-12-16, "eye-level blur is
+  fine, keep it subtle"; AGENTS.md §1). Third-person and first-person presets may blur, always with
+  an untilted focal plane; tilt-shift stays in the builder view (AD-1 (iv)).
+  - **Strength.** `dof.eye.coc_max_over_h` caps the CoC radius ÷ screen height anywhere in the
+    frame. Its default and ceiling, 0.003, is the largest multiple of 0.001 at or below the smallest
+    near-field blur measured in the owner's eye-level reference frames under every edge selection.
+    The same rule gives 0.004 under two of the four selections, but 0.004 is above the smallest
+    near-field blur under the other two (0.0033 and 0.0035), so the parameter never exceeds 0.003
+    without the owner's answer (Open items 12) and a new revision [MEAS R-OI §3.2].
+    `dof.eye.coc_far_over_h` sets the far asymptote a, never above the cap. Its default, 0.001
+    (1.08 px at 1080 lines), is the lead's choice in this revision, not an R-OI finding: the owner
+    asked for subtle, and the references show no resolved far-field blur. R-OI's far rule (the
+    largest eye-level far/mid-field region median, rounded to 0.001) gives 0.002: at the frames'
+    native height (about 1114 rows) that is about 2 px, the estimator's resolution limit, so 0.002
+    is the upper end of an unresolved estimate, and at 1440 and 2160 lines it is 2.88 and 4.32 px,
+    which can be resolved and may blur the background more than the references do; 0.002 stays a
+    sweep point [MEAS, DERIVED R-OI §3.2]. The cap is 3.24 px at 1080 lines and 6.48 px at 2160
+    [DERIVED R-OI].
+  - **Sharp subjects** (this revision's design choice; R-OI has no evidence on it). The character
+    (third person) and the active tool target, the element or voxel the current tool acts on (third
+    and first person), stay ≤ 0.5 px (AD-1 (iii-a)). With one subject the focus tracks it; with two,
+    the focus lies between them and a is lowered, to 0 if needed (no eye-level blur), until both are
+    ≤ 0.5 px. With the default a = 0.001 the focus must stay within ±46 % of a subject's depth at
+    1080 lines (±23 % at 2160; ±23 % and ±12 % with a = 0.002) [DERIVED R-OI §3.2].
+  - **A sharp character softens the background slightly.** Beyond the focus the CoC rises toward a
+    (0.5 a at twice the focus distance, 0.9 a at ten times), the opposite of the reference frames,
+    which blur the near field and show no resolved far-field blur; the near field reaches the cap at
+    0.25 of the focus distance (a = 0.001, cap 0.003; 0.40 with a = 0.002) [DERIVED R-OI §3.2].
+    Whether the owner wants this, and with which a, or the references' pattern with the character
+    slightly soft, is the owner's decision (Open items 12); this revision keeps the character sharp.
+  - **Leaves.** Where leaves span ≥ 8 px, a blur of about 0.1 leaf length keeps about 90 % of the
+    leaf-scale outline, which is a CoC radius ÷ screen height of about 0.0018 [MEAS, DERIVED R-OI
+    §3.2]. R-OI's form and prototype studies recommended a cap at the smaller of the references'
+    blur and this bound. This revision departs from that: the cap follows the references' blur, and
+    the leaf bound is reported, not enforced, because it trades leaf detail against blur strength,
+    which the owner judges; the sweep's cap of 0.001 is the one point at or below it. On our voxel
+    leaf cards at 1080 lines, 0.001 / 0.002 / 0.003 keep 0.74–0.79 / 0.58–0.63 / 0.37–0.46 of the
+    leaf-scale outline by the colour rule (0.96–0.99 / 0.67–0.81 / 0.34–0.66 by the AOV indicator;
+    the calibration point 0.004 keeps 0.21–0.35 / 0.17–0.50) [MEAS R-OI §3.2]; from 0.002 up the
+    same value removes more at more lines (at 0.001 the colour-rule fraction is about the same at
+    1440 lines, 0.74–0.82, and the indicator falls to 0.85–0.91). B-DOF-EYE reports the canopy
+    fixture's kept fraction at each tier's frame rows.
+  - **Low builder views.** The owner's cottage frame, a low builder view, blurs its background trees
+    by 0.0027–0.0034 of the screen height; if the owner counts such views as eye level, the far rule
+    gives 0.003–0.004 instead of 0.002, which the frame cap's ceiling of 0.003 would limit [MEAS
+    R-OI §3.2]. Builder presets keep their own band (AD-12); this is recorded for the AD-8 review.
+  - **Sweep.** The first full AD-8 review (M5 exit) picks both defaults from B-DOF-EYE's captures on
+    SC-ART-2 and HP-2: the cap at 0.001, 0.002 and 0.003, each with a at 0.001 and 0.002 where a ≤
+    the cap, and none (a = 0: a thin lens then leaves every depth sharp). 0.004 and 0.007 (the
+    references' own near-field level, pooled median 0.0074 [MEAS R-OI §3.2]) are calibration
+    points only.
+  - **Other views.** Vista presets keep deep focus (the far field sharp); the free camera stays off;
+    photo poses entered from third or first person start from those presets.
+  - **Cost.** Inside §6.1's DoF row (one DoF pass per frame, whichever preset is active). The
+    eye-level DoF is the first DoF cut in §6.1's degradation step (2), before the builder's
+    tilt-shift, because it is allowed by the ruling while tilt-shift is owner item 5c (this
+    revision's design choice); HIGH-120 has no DoF until B-L6.
+- **DoF is a new presentation-only pass in `vx-render`**, in P7 or before P5 TAAU (decided in M5,
+  below). Inputs: HDR colour and VB depth. Model: a thin lens (focus distance, aperture) with a
+  tilted focal plane available to builder presets only; eye-level presets set the aperture through
+  the far asymptote a (the CoC radius ÷ screen height at infinity) and clamp the frame at their cap.
+  Bright emitters give round bokeh. Sampling uses a fixed, seeded pattern, so captures stay
+  deterministic for goldens and `art_stats`.
 - **Method not named here.** Tiny Glade's DoF method is unknown: "Depth of field development" is
   only an auto-generated chapter title of the unread GPC talk [READ R-TQ §0.2, W-GPC]. M5 picks
   the method; `render.pathtrace_ref` gains a thin-lens camera as its reference. Whether DoF runs
   before or after TAAU is decided in M5 by lavapipe quality runs (FLIP against the reference).
-- **Cost: not measured, and no source estimates DoF.** It stays inside "Lighting, atmosphere,
-  post" (PF-12), as ADR 0024 §16 states; §6.1's DoF row allocates it per tier. r04's "bloom +
-  exposure + AgX/grade" row includes a parametric grade (lift, gamma, gain, split toning; r04
-  L10), so the look transform (§6 item 5) is inside it; dithering and DoF are not in r04's
-  estimate. DoF's pixel count follows its placement: internal resolution before TAAU, output
-  resolution after it, which is 2.25 / 1.78 / 2.25× the internal pixels on LOW / MID / HIGH
-  [DERIVED ADR 0023]. Pre-registered fallback, in order: DoF at half resolution, then off, on LOW
-  and HIGH-120 first (§6.1 step 2). DoF is never charged to the frame reserve, and HIGH-120 has no
-  DoF until B-L6 measures it. PF-12's thresholds do not change.
-- **Camera switches interpolate DoF parameters**, so changing views never pops. **The swoop**
-  (11; ADR 0024 §13.2) fades the tilt-shift out as the camera pitch falls below θ_min.
+- **Cost: not measured, and no source estimates DoF.** It stays inside "Lighting, atmosphere, post"
+  (PF-12), as ADR 0024 §16 states; §6.1's DoF row allocates it per tier. r04's "bloom + exposure +
+  AgX/grade" row includes a parametric grade (lift, gamma, gain, split toning; r04 L10), so the look
+  transform (§6 item 5) is inside it; dithering and DoF are not in r04's estimate. DoF's pixel count
+  follows its placement: internal resolution before TAAU, output resolution after it, which is 2.25
+  / 1.78 / 2.25× the internal pixels on LOW / MID / HIGH [DERIVED ADR 0023]. Pre-registered
+  fallback, in order: the eye-level DoF off, then the builder's DoF at half resolution, then off, on
+  LOW and HIGH-120 first (§6.1 step 2). DoF is never charged to the frame reserve, and HIGH-120 has
+  no DoF until B-L6 measures it. PF-12's thresholds do not change.
+- **Camera switches interpolate DoF parameters**, so changing views never pops. **The swoop** (11;
+  ADR 0024 §13.2) fades the tilt-shift out as the camera pitch falls below θ_min and blends into the
+  third-person eye-level preset.
 - **DoF never changes `LodPolicy` here.** Coarser geometry under blur (R-VA §8.3 notes that the
   tilt-shift look "also cuts geometric detail cost") is a separate optimisation that would need
   its own benchmark and ADR.
@@ -696,18 +842,28 @@ command (§14), never a preset.
    early per-preset lighting problem [READ R-TQ, TG-230102]. **Soft bounce light** (1b) is
    ADR 0014's VSRC GI under the sun's colour at each keyframe; after a sun sweep stops, bounce is
    back within 10 % in GX-5's frame counts (GX-12 (iii)).
-3. **Exposure:** ADR 0014's histogram exposure, with per-preset target, compensation and
-   adaptation speed as style data. Night is physically dark sky and moonlight plus exposure
-   compensation; the cool wash comes from the grade (P3).
+3. **Exposure:** ADR 0014's histogram exposure, with per-preset target, compensation and adaptation
+   speed as style data. Night is physically dark sky and moonlight plus exposure compensation; the
+   cool wash comes from the grade (P3). Its hue is the preset's: the owner's night reference (ref2,
+   source not stated) is one teal wash, 99.93 % of chromatic pixels at hue 180–240°, where the
+   timelapse's night is blue-violet (0.95–1.00 at 240–300°, §3.4); both keep one hue family, and
+   ref2's mean luma is 0.42–0.50 of the day frames' means, against LP-4's 0.49 [MEAS R-OI §3.1].
+   Which hue the default night takes is the owner's decision (Open items 12).
 4. **Display transform: AgX stays** (ADR 0014 §8). Tony McMapface, the Tiny Glade rendering
    developer's own transform ("intentionally boring, does not increase contrast or saturation"
    [READ R-TQ, W-TONY]), is not adopted: its use in Tiny Glade is unconfirmed [READ R-TQ §5] and
    ADR 0014 already decided AgX.
 5. **Look transform (new):** after AgX, in display-referred space: lift, gamma, gain, contrast,
-   brightness, saturation, OKLab split-tone (shadow and highlight tints) and highlight
-   desaturation. Parameters are baked into a 3D LUT at load and on hot reload (LUT size chosen in
-   M5). No authored LUT image exists, so GX-10 holds; Tiny Glade's filters are LUT images
-   [READ R-TQ, TG-261008], which is what we avoid. Its cost is inside r04's grade estimate (§5).
+   brightness, saturation, OKLab split-tone (shadow and highlight tints) and highlight desaturation.
+   Parameters are baked into a 3D LUT at load and on hot reload (LUT size chosen in M5). No authored
+   LUT image exists, so GX-10 holds; Tiny Glade's filters are LUT images [READ R-TQ, TG-261008],
+   which is what we avoid. Its cost is inside r04's grade estimate (§5). The split-tone's default
+   shadow tint is neutral: in the owner's reference frames shade is darker and less chromatic and
+   loses yellow (b falls in 8 of 10 day pairs) but does not turn blue; cast shadows are near neutral
+   (OKLCh C 0.0097 on roof tiles whose lit side is 0.0627; 0.0074 on the winter snow) [MEAS R-OI
+   §3.1]. A cool shadow tint is a per-preset choice; P3's cool night wash is unchanged. Highlight
+   desaturation rolls highlights off into lower chroma, as those frames do (the top 0.5 % of L less
+   chromatic than the 70th–80th percentile) [MEAS R-OI §3.1].
 6. **Bloom:** ADR 0014's energy-conserving bloom; strength is style data, default subtle ("Add
    subtle glare ('bloom') around bright objects" [READ R-TQ, TG-250729]).
 7. **Softness:** sharpening 0 by default; TAAU sharpness is a style parameter tuned soft (P1).
@@ -730,17 +886,21 @@ command (§14), never a preset.
     of the weather simulation, as world-plan data (part of `gen_hash`) or through journaled
     `Command::SetConfig`. Display parameters (billow roundness, edge softness, tint, cloud-shadow
     softness) are presentation style. Cloud shadows stay soft.
-11. **Emitters at equal luminance (new helper and lint).** Palette emitter colours are normalised
-    to equal luminance, so a colour choice does not change brightness; the developers did the same
-    ("Lantern light colors now have equal luminous power" [READ R-TQ, TG-241216]). A
-    `vx-material` helper computes `emission` from (colour, luminance); `material_lint` checks that
-    emitters of one palette share luminance within a tolerance (TODO, M5). **Lanterns and lit
-    windows** (9d's light; geometry is ADR 0024 §7 rule 14): the lit state is a D function of
-    `SunState` (§1.1) with a seeded threshold per lantern or window, so lights come on one by one
-    at dusk, never all at once. In the references, windows light one by one over about 1.7 s
-    [MEAS R-VB], and the timelapse's lanterns are unlit at 657.5, 676.2 and 690 s and lit from
-    about 692 s [MEAS R-TB D2, K9]. Lit lanterns light fog (item 9) and count in §3.4's warm-point
-    band.
+11. **Emitters at equal luminance (new helper and lint).** Palette emitter colours are normalised to
+    equal luminance, so a colour choice does not change brightness; the developers did the same
+    ("Lantern light colors now have equal luminous power" [READ R-TQ, TG-241216]). A `vx-material`
+    helper computes `emission` from (colour, luminance); `material_lint` checks that emitters of one
+    palette share luminance within a tolerance (TODO, M5). **Lanterns and lit windows** (9d's light;
+    geometry is ADR 0024 §7 rule 14): the lit state is a D function of `SunState` (§1.1) with a
+    seeded threshold per lantern or window, so lights come on one by one at dusk, never all at once.
+    In the references, windows light one by one over about 1.7 s [MEAS R-VB], and the timelapse's
+    lanterns are unlit at 657.5, 676.2 and 690 s and lit from about 692 s [MEAS R-TB D2, K9]. Lit
+    lanterns light fog (item 9) and count in §3.4's warm-point band. The accent hue is palette data:
+    the owner's night reference lights its windows in dim pink-red (hue 348–356°, 0.0158–0.224 % of
+    the frame by threshold), outside the 45–100° window [MEAS R-OI §3.1], so
+    `art_stats.accent_hue_range` (default 45–100°) is set per preset; a non-default range is
+    recorded at AD-8 like a widening (§3.4), and which accent hue, and so which range, the default
+    night uses is the owner's decision (Open items 12).
 12. **Sculpture view (new debug view, M3):** all albedos white. The developers' "sculpture" mode
     "turns everything white, leaving only the interplay of geometric details and light" [READ
     R-TQ, TG-240913]; for us it isolates light and geometry from the palette (SC-ART-8).
@@ -783,6 +943,19 @@ command (§14), never a preset.
     (AD-2), the thin-lens camera (§5) and the one cloud transmittance map (item 16). It runs while
     the simulation is paused, so GX-7 judges its convergence, not PF-12; GX-16 checks it is
     deterministic and changes no hash lane. Lavapipe correctness at M5, GX-7 on real GPUs at M8.
+19. **Foliage light (new; the trees of 4a and 4b).** In two of the owner's reference frames foliage
+    chroma rises with lightness (the cottage frame's trees 2.95×, and 4.7× on one crown that reads
+    backlit, from a dark warm interior to a golden lit side; the night frame's clumps 2.0–2.3×),
+    highlights roll off into lower chroma, and the eye-level glade's canopies are flat in chroma
+    [MEAS R-OI §3.1]. Engine expression: `foliage.transmission` (tint and strength,
+    energy-conserving with the albedo), a field of the presentation material table (§7.1, freeze
+    item F8), evaluated in P4 on `foliage` voxels from the sun and view directions and the voxel's
+    sky visibility. Transmission changes light transport, so AD-2 passes it to
+    `render.pathtrace_ref`. `foliage.ramp_chroma_gain` is a candidate, not a default: it is adopted
+    only if transmission alone does not give a rising chroma ramp on B-VEG's captures, and then the
+    path tracer receives it too. No rim-light term: the measurement was inconclusive. Strength not
+    measured; defaults at the first full AD-8 review; P4 cost not measured (§16). First cut M5, with
+    B-VEG's captures.
 
 #### 6.1 PF-12 allocation per tier and degradation order
 
@@ -815,26 +988,26 @@ uncalibrated, "probably ±2×" (ARCHITECTURE §8.1), until B-L6 and B-L8 run on 
 
 (a) Also pays the sun-motion refresh. (b) GX-9's tile caps also cover far-ring pages. (c) At most
 50 % of pixels; wet surfaces beyond that use the rough path. (d) Bloom, exposure, AgX, look
-transform, region LUT blend and dithering. (e) Sized like r04's bloom row [ASSUMPTION ADR 0023].
-(f) A quarter of the sun-depth-map row [ASSUMPTION ADR 0023]. (g) A quarter of the froxel row
-[ASSUMPTION ADR 0023]. (h) The sun-shadow row × 1.6 to × 4.8, the low-sun cost at 3° in ADR 0014
-O8 [MEAS c-gpu E2] [ASSUMPTION ADR 0023: the row scales by that factor on every tier]. (i) Sums
-and reductions add the unrounded rows [DERIVED ADR 0023, `package_calc.py` §1]: (f) is 0.0375 /
-0.025 / 0.0125 ms and (g) 0.075 / 0.0625 / 0.0375 ms (LOW / MID / HIGH); LOW's rain map takes the
-upper end of its 0.0325–0.0375 ms range at both ends, and its lower end leaves the LOW sum at
-3.71 ms.
+transform, region LUT blend and dithering. (e) Sized like r04's bloom row [ASSUMPTION ADR 0023]; one
+DoF pass per frame covers the builder's tilt-shift and the eye-level DoF (§5), whichever preset is
+active. (f) A quarter of the sun-depth-map row [ASSUMPTION ADR 0023]. (g) A quarter of the froxel
+row [ASSUMPTION ADR 0023]. (h) The sun-shadow row × 1.6 to × 4.8, the low-sun cost at 3° in ADR 0014
+O8 [MEAS c-gpu E2] [ASSUMPTION ADR 0023: the row scales by that factor on every tier]. (i) Sums and
+reductions add the unrounded rows [DERIVED ADR 0023, `package_calc.py` §1]: (f) is 0.0375 / 0.025 /
+0.0125 ms and (g) 0.075 / 0.0625 / 0.0375 ms (LOW / MID / HIGH); LOW's rain map takes the upper end
+of its 0.0325–0.0375 ms range at both ends, and its lower end leaves the LOW sum at 3.71 ms.
 
 Motes, pollen, birds, puffs and debris are in "Particles, water surface, smoke" and "GPU cosmetic
 simulation" (ARCHITECTURE §8.1), not here. Photo-mode path tracing runs while the simulation is
 paused and is judged by GX-7, not by PF-12.
 
 **Pre-registered degradation order** (presentation only, so tiers may differ under R1), applied
-until the measured sum fits: (1) the low-sun fallbacks of §6 item 13; (2) DoF at half resolution,
-then off; (3) rain-map cadence halved; (4) glossy share capped lower; (5) local lights in froxels
-off beyond a near radius; (6) VSRC sun-motion refresh slowed (GX-12 (ii) reports the lag).
-HIGH-120 (cap 3.0 ms) has no r04 estimate; it starts at step (2). The cap is never raised, DoF is
-never charged to the frame reserve, and the LOW and MID golden-hour pass stays unproven until
-B-L8 (M5 counts) and B-L6 (M8 milliseconds).
+until the measured sum fits: (1) the low-sun fallbacks of §6 item 13; (2) the eye-level DoF off,
+then the builder's DoF at half resolution, then off; (3) rain-map cadence halved; (4) glossy share
+capped lower; (5) local lights in froxels off beyond a near radius; (6) VSRC sun-motion refresh
+slowed (GX-12 (ii) reports the lag). HIGH-120 (cap 3.0 ms) has no r04 estimate; it starts at step
+(2). The cap is never raised, DoF is never charged to the frame reserve, and the LOW and MID
+golden-hour pass stays unproven until B-L8 (M5 counts) and B-L6 (M8 milliseconds).
 
 ### 7. Materials, masonry and per-piece variation
 
@@ -846,11 +1019,14 @@ bevel and tint variant (P5, P6). ADR 0024 owns the rules, the lattice and `build
 this ADR sets their look requirements and default style data. Mortar is its own material (ADR
 0024 §7).
 
-**Rotation jitter.** Rotation jitter below atan(1/L) for a piece L voxels long (3.6° for a
-16-voxel block, 1.8° for a 32-voxel block [DERIVED ADR 0023]) voxelises to at most a single
-1-voxel step across the face, which reads as a stair-step, not a tilt. Until O7's method is
-adopted and the B-SMOOTH style scenes show tilts read as rotation, the rules express jitter as
-whole-voxel offsets, protrusion and size, with rotation jitter 0.
+**Rotation jitter.** Rotation jitter below atan(1/L) for a piece L voxels long (3.6° for a 16-voxel
+block, 1.8° for a 32-voxel block [DERIVED ADR 0023]) voxelises to at most a single 1-voxel step
+across the face, which reads as a stair-step, not a tilt. Until O7's method is adopted and the
+B-SMOOTH style scenes show tilts read as rotation, the rules express jitter as whole-voxel offsets,
+protrusion and size, with rotation jitter 0. For B-SMOOTH's roof style scene the owner's reference
+roof gives an advisory band: image-plane tilt SD about 4–7° (measured 5.4°, p95 about 9°), butt
+offset SD about 0.1 course and size CV 0.05–0.10 [MEAS R-OI §3.3]; until O7 is adopted the offset
+jitter is ±1 voxel and the size jitter whole voxels.
 
 **Closed roofs and walls.** Roof tiles lie on a continuous deck ≥ 2 voxels thick and plank walls
 have a closed backing layer (§4), so jittered pieces never open light leaks (GX-4) or holes for
@@ -873,6 +1049,24 @@ structured variation, never replacing it (P6): a low-amplitude, seed-derived off
 inside each piece's tint. Its amplitude is content; AD-4 and AD-5 check the pieces it rides on,
 and AD-13 (vi) checks that it is present and stays below the variation between tint variants.
 First cut at M1 (schema: `phys_class`, freeze item F1), full look at M5.
+
+**Per-piece tint statistics** (building-rule style, part of `build_rules_hash`): `build.tint.L_sd`
+and `build.tint.hue_sd_deg` set the spread of a piece family's tint variants. In the owner's
+reference roof, tiles vary from each other about 14 times more than within one tile (per-tile L
+0.659 ± 0.025, hue sd 12.6°; inside a tile L sd 0.0017; between ÷ within 14.24), and a plastered
+wall's quoins, string course and exposed stones vary by L sd 0.009–0.039 and hue sd 1.4–3.2° [MEAS
+R-OI §3.1]. Advisory ranges: L sd 0.01–0.04 and hue sd 1–13°, the larger values for roof tiles; the
+between-tile figure includes shading, so it is an upper bound on albedo variation. Within one wall,
+materials separate by value and chroma inside one hue family (quoins 0.059 L darker and 0.026 C more
+chromatic than the plaster, exposed stones 0.058 L darker and 0.023 C more chromatic [DERIVED
+R-OI]), not by hue. These are statistics, never swatches: no measured colour becomes a palette entry
+(AD-7 (iv)).
+
+**`albedo_var` beyond LOD0.** Hashed per LOD-k voxel, the per-voxel offsets become 10 cm tint blocks
+at LOD2 [OBS R-OI §3.4, our own render] and change frequency at every ring boundary [INF R-OI]. Its
+amplitude at LOD k is therefore defined, for example as the LOD0 amplitude ÷ √8ᵏ (the standard
+deviation of the mean of 8ᵏ independent offsets) or band-limited from LOD0; the M5 render ADR
+decides, and B-LOD-POP adds the transition to GX-13's calibration.
 
 **Cost: B8P payload per brick** [DERIVED ADR 0023 from ADR 0020 §3: u32 header; occupancy
 [u64; 8] omitted when full; palette of k u16 padded to 4 B; indices of width 0, 1, 2, 4 or 8
@@ -991,19 +1185,25 @@ allocated only when one of its eight 4³ cells (10 cm) is not at its default:
   own, weaker `phys_class` rows; the conversion table is simulation rule data, confirmed against
   ADR 0015's combustion products (freeze item F7). Soot plane and char conversion from M4; full
   by M9, reviewed at RV-1.
-- **Presentation material table** (outside the 32 B render record and the M1 freeze,
-  hot-reloadable; freeze item F8): sway stiffness and amplitude, wetness darkening and gloss, soot
-  and greening response, flowering flag, `debris_class` and its effect parameters.
+- **Presentation material table** (outside the 32 B render record and the M1 freeze, hot-reloadable;
+  freeze item F8): sway stiffness and amplitude, wetness darkening and gloss, soot and greening
+  response, flowering flag, `debris_class` and its effect parameters; from revision 4, foliage
+  transmission and its candidate chroma ramp (§6 item 19), the dynamic snow channel's cover response
+  by facing (§10; static snow's curve is generator and building-rule style, §14) and a
+  switchable-emitter flag for window glass and lanterns, whose lit state is §6 item 11's per-element
+  D function (requested of ADR 0025 with freeze item F8, §20.1).
 
 ### 8. Smoothness and thin features
 
 Home of 3b (item 7; §21).
 
-1. **O7 smoothing is on the critical path for this look** [INF R-VA §8.1]: 2–4 cm bevels are
-   0.8–1.6 voxels, which binary occupancy cannot show. B-SMOOTH gains style scenes (a masonry
-   wall at eye level and at builder distance, roof tiles, faceted rock) reported **next to** the
-   pre-registered W-TG and W-RUB decision inputs, all with the neutral record (AD-2). O7's rule
-   and its inputs do not change.
+1. **O7 smoothing is on the critical path for this look** [INF R-VA §8.1]: 2–4 cm bevels are 0.8–1.6
+   voxels, which binary occupancy cannot show. B-SMOOTH gains style scenes (a masonry wall at eye
+   level and at builder distance, roof tiles with a 45° tile roof at 3 m, faceted rock, a rounded
+   boulder, a conical turret roof and a smooth foliage volume, judged on terrace banding in shading
+   and on the outline at 720, 1080 and 1440 lines) reported **next to** the pre-registered W-TG and
+   W-RUB decision inputs, all with the neutral record (AD-2). O7's rule and its inputs do not
+   change.
 2. **Escalation, never silent growth.** If AD-8 flags stair-stepping that the adopted O7 method
    does not fix, a new ADR evaluates 01 N4's SDF residual plane (the reserved `has_sdf` bit;
    "about +25–100% on shell bricks" [untagged in r01, via ADR 0005]) against ME-3 and the VRAM
@@ -1067,44 +1267,70 @@ Home of 3b (item 7; §21).
      separates pair. An id published in a save is never renumbered in place; renumbering is a
      schema migration under ARCHITECTURE §5.4's migration rule (TODO there) and needs an ADR.
 4. **B-LOD-MAT (M3)** compares the id-order rule with an exposed-material-preferring LOD rule on
-   §8's fixtures, the one-sided finish case and the SC-ART scenes that exist (§Verification)
-   (FLIP of LOD1–LOD3 renders against a 4×
-   supersampled LOD0 render, neutral record). Adopt the exposed rule only if FLIP improves ≥ 15%
-   [ALLOC ADR 0023, after SYN §2.7's O7 threshold] with no new per-voxel data; it would change the
-   frozen ADR 0020 §9 contract, so it needs an ADR.
+   §8's fixtures, the one-sided finish case, a canopy fixture (voxel leaf cards with three leaf
+   tints, reporting the tint-share drift toward the smallest id: 0.333 / 0.335 / 0.332 at LOD0 to
+   0.462 / 0.322 / 0.216 at LOD2 in R-OI's prototype [MEAS R-OI §3.4], with content remedies such as
+   giving the middle tint the smallest id) and the SC-ART scenes that exist (§Verification) (FLIP of
+   LOD1–LOD3 renders against a 4× supersampled LOD0 render, neutral record). Adopt the exposed rule
+   only if FLIP improves ≥ 15% [ALLOC ADR 0023, after SYN §2.7's O7 threshold] with no new per-voxel
+   data; it would change the frozen ADR 0020 §9 contract, so it needs an ADR.
 5. **Joints beyond LOD0.** 1-voxel joints vanish by LOD2 under item 3's rule; per-stone tints (§7)
    carry the "built from stones" read. A material-boundary darkening term in P4 is a candidate
    only, judged in B-LOD-MAT; its P4 cost is not measured (§16).
-6. **Thin decorative elements under 2 voxels** (ropes, chains, cloth, flags, bunting, window
-   cames, twigs) are not part of the default kit: the LOD rule thickens them at every level
-   [INF R-VA §8.1], and they are not voxel-native at 2.5 cm. Lanterns use emissive cores of ≥ 2
-   voxels. Window lattices are out of the default kit, not textured. Adding any sub-voxel
-   presentation layer for them needs an ADR, as O14 does for vegetation.
-7. **Soft worn edges** (3b, owner item 3). Edge wear is a P4 term driven by local convexity from
-   the voxel neighbourhood (04 §6.2's `edge_wear`). A 3³ window far and a 5³ window near switch by
+6. **Thin decorative elements under 2 voxels** (ropes, chains, cloth, flags, bunting, window cames,
+   twigs) are not part of the default kit: the LOD rule thickens them at every level [INF R-VA
+   §8.1], and they are not voxel-native at 2.5 cm. Lanterns use emissive cores of ≥ 2 voxels. Window
+   lattices are out of the default kit, not textured. Adding any sub-voxel presentation layer for
+   them needs an ADR, as O14 does for vegetation. Two foliage cases: (a) climber stems (ivy,
+   climbing roses) are built ≥ 2 voxels thick or are shading only, because the LOD rule turns a
+   1-voxel stem into a 10 cm voxel at LOD2 [DERIVED R-OI]; (b) voxel leaf cards, 1 voxel thick, are
+   a foliage-only exception to this item if and only if B-VEG adopts them (§9), with their measured
+   LOD behaviour: leaf volume ×2.16–2.20 at LOD1 and ×3.97–4.40 at LOD2 in LOD0-voxel equivalents
+   [MEAS R-OI §3.4].
+7. **Soft worn edges** (3b, owner item 3). Edge wear is a P4 term driven by local convexity from the
+   voxel neighbourhood (04 §6.2's `edge_wear`). A 3³ window far and a 5³ window near switch by
    distance with hysteresis and a dithered band over ≥ 250 ms [ALLOC ADR 0023]; GX-13 counts the
    switch as a transition, with τ_pop **TODO(threshold)** from B-LOD-POP (M5). Its P4 cost is in
-   PF-5's P4 allocation, not measured. AD-13 (vii) checks that the wear is present. First cut on
-   the M4b+ track, full look at M5 (first full AD-8 review).
+   PF-5's P4 allocation, not measured. AD-13 (vii) checks that the wear is present, on quoin arrises
+   and plaster peel reveals as well as on stone edges (R-OI's prototype wall shows every such edge
+   as a sharp right angle [OBS R-OI §3.4, our own render]). First cut on the M4b+ track, full look
+   at M5 (first full AD-8 review).
 
 ### 9. Vegetation: open question O14
 
 Grass blades (about 0.5–1 cm wide) and leaves are thinner than a voxel [INF R-VA §8.2]. Tiny
 Glade uses a dedicated system "loosely inspired by 'Nanite Foliage'" [READ R-TQ, TG-260923].
 
-- **Principle (decided).** World state stays voxels. Trunks and branches ≥ 10 cm are voxels;
-  leaf mass is a coarse `foliage` material; ground cover is voxels carrying the `foliage` flag.
-  Any sub-voxel layer is presentation-only: a pure function of the epoch's voxel state, the
-  seed, the style parameters and the camera's LOD; never read by simulation (R1); removed with
-  its voxels; no authored meshes or textures.
+- **Principle (decided).** World state stays voxels. Trunks and branches ≥ 10 cm are voxels; leaf
+  mass is `foliage` voxels, a coarse volume by default or voxel leaf cards if B-VEG adopts them;
+  ground cover is voxels carrying the `foliage` flag. Any sub-voxel layer is presentation-only: a
+  pure function of the epoch's voxel state, the seed, the style parameters and the camera's LOD;
+  never read by simulation (R1); removed with its voxels; no authored meshes or textures.
 - **O14 (new, Proposed).** Interim default (c): voxel ground cover and foliage with shading only
-  (the current plan; W-TG already has grass voxels). Candidates: (a) a traced procedural shell
-  layer above foliage voxels in P3 and P4; (b) instanced procedural geometry rasterised into the
-  VB like P2.
-- **Decider: B-VEG (M5).** Adopt (a) or (b) only if (1) the owner prefers it in a blind A/B on
+  (the current plan; W-TG already has grass voxels). Candidates: (a) a traced procedural shell layer
+  above foliage voxels in P3 and P4; (b) instanced procedural geometry rasterised into the VB like
+  P2; (c′) voxel leaf cards, a content variant of (c): world-state voxels, leaves 6–12 × 3–5 voxels
+  and 1 voxel thick on a solid core, no presentation layer. R-OI's prototype measured (c′) against
+  (c)'s solid lobes on one tree shape: 0.877–1.018 MB against 0.447 MB per tree (+96 % and +128 %),
+  all under ME-3's 3.0 B per surface voxel (1.92–2.07 against 2.92–2.96), with ≤ 4 materials in ≥
+  99.7 % of payload bricks, and an outline roughness E_oc (D/64 to D/16) of 0.22–1.02 against
+  0.011–0.030 at 1080 and 1440 frame rows [MEAS R-OI §3.4]. Neither reproduces the reference frames'
+  rising roughness profile (1.3–1.9× from D/64 to D/16 against 3.9–6.0×), probably because neither
+  has a leaf-cluster level (below) [INF R-OI]. (c′) is world state, the same on every tier (R1), so
+  it cannot be thinned per tier: it must fit LOW's pools and frame budget at the world's tree
+  density.
+- **Decider: B-VEG (M5).** Adopt (a), (b) or (c′) only if (1) the owner prefers it in a blind A/B on
   SC-ART-1, -2 and -6, (2) its cost fits an allocation the M5 ADR sets from the frame reserve
-  (lavapipe counts in M5, milliseconds in M8; HIGH-120 has no reserve), and (3) the LOW and
-  HIGH-120 presets can set its density to 0.
+  (lavapipe counts in M5, milliseconds in M8; HIGH-120 has no reserve), (3) for (a) and (b), the LOW
+  and HIGH-120 presets can set its density to 0, and (4) its memory fits: tree bytes per hectare at
+  a stated density, per tier, under vx-lod's ring cubes, within the pools and ME-3 (Open items 13).
+  For scale: at 200 trees per hectare, an assumed closed woodland, rings 0–2 of (c′) trees alone
+  would take 46.5–51.3 % (LOW), 60.2–66.4 % (MID) and 72.9–80.4 % (HIGH) of the world-geometry VRAM
+  pool, against 26.3 / 34.0 / 41.1 % for (c)'s solid lobes, and add 11.0–12.7 B per 2.5 cm column
+  against 5.6 B [DERIVED R-OI §3.4]; all scale linearly with density, and rings 3 and beyond are not
+  measured. B-VEG renders every candidate with the planned P3 and P4 shading and reports geometry
+  verdicts (E_oc at D/64, D/32 and D/16 at matched D beside §3.4's advisory band, bytes, LOD
+  behaviour, traversal step counts) separately from shading verdicts.
 - **Wind in grass and trees** (4a, 4b; home here, §21). Sway is presentation displacement of
   `foliage` voxels driven by the S wind field (`WeatherState`): at most A_max (1 voxel for grass,
   2 voxels for canopy [ALLOC ADR 0023]), zero beyond the fade ring k_sway, faded over a band that
@@ -1117,10 +1343,26 @@ Glade uses a dedicated system "loosely inspired by 'Nanite Foliage'" [READ R-TQ,
   voxels, at most one shell thickness (4 voxels, 10 cm; ADR 0024 §8.1 XC-1), from a damped spring
   whose defaults are our own (ADR 0024 §2.1; the reference's tree overshoots about 11 %, §2.1
   LP-1). No scaled proxies; nothing is drawn more than one shell away from where it collides.
+- **Tree form** (content of ADR 0024 §7 rule 10; advisory, R-OI). R-OI measured three scales in a
+  canopy (the crown, its lobes and its leaves); this revision adds a fourth, inferred level between
+  lobe and leaf. A crown has 3–6 rounded lobes, each about 0.4–0.7 of the crown's width (measured
+  0.45–0.69); a leaf-cluster level of about 0.2–0.4 m (8–16 voxels), which our prototype lacked and
+  whose absence probably left its outline profile flat (inferred from the outline measurement; no
+  cluster was segmented in the references); and leaves of about 0.03–0.11 of a lobe, ≥ 15–30 cm (≥
+  6–12 voxels) if built as voxel leaf cards [MEAS R-OI §3.3, §3.4; INF R-OI for the cluster level].
+  Below the leaf scale the outline is clean, and distant crowns are smooth (E_oc ≤ 0.06 at D/16).
+  Trunks widen continuously toward the base and taper upward, grooved rather than rough (one trunk
+  measured: 1.38× wider at the base than 0.36 base widths up; a hint, not a band). Small rocks are
+  rounded; cliffs are planar facets (§4). In the owner's references leaves are oversized 1.5–5× and
+  climbing roses 1.8–6.2× real; how far ours are is the owner's call (Open items 12).
 - **Ivy** (9c's look; mechanics ADR 0024 §7 rule 13) is voxels of an ivy `foliage` material on
   host materials flagged `ivy_host` (freeze item F7); a flowering variant avoids windows, as the
   reference's ivy does [READ R-TQ, TG-230802]. Static ivy on the M4b+ track, growth by M9 (the
   planned living-world processes ADR).
+- **Flowering climbers** (climbing roses and the like; content of ADR 0024 §7 rule 13): stems ≥ 2
+  voxels (§8 item 6), flower heads of 6–16 voxels (15–40 cm, so they survive LOD1 as 3–8 voxels), on
+  ivy's hosts and keep-out volumes. The owner's cottage reference has climbing roses on its wall at
+  0.18–0.31 m, 1.8–6.2× a real flower [MEAS, OBS R-OI §3.3, ref1].
 
 ### 10. Snow, water and ice, smoke, ambient life
 
@@ -1128,19 +1370,38 @@ Home of 1d (motes), 4c (smoke), 4d (water), 4e (birds) and 4f (pollen) (§21).
 
 - **Snow.** Static generated snow is content (vx-gen for terrain, vx-build for built matter): a
   voxel layer on up-facing surfaces, 5–20 cm (2–8 voxels) [INF R-VA §8.2], in the finish id band
-  (§8). Dynamic snow cover is a P4 shading channel driven by the surface normal's y, sky
-  visibility and the simulated season, skipping voxels flagged emissive, water or glass; no
-  schema change; its P4 cost is not measured (§16). Dynamic cover is appearance only: physics,
-  audio contact synthesis (rule 9) and gameplay see the underlying material. Walkable snow that
-  must behave and sound like snow is static voxel snow; simulated snow, and deposition as voxels,
-  need their own ADR with cost data.
+  (§8). Dynamic snow cover is a P4 shading channel driven by the surface normal's y, sky visibility
+  and the simulated season, skipping voxels flagged emissive, water or glass; no schema change; its
+  P4 cost is not measured (§16). Dynamic cover is appearance only: physics, audio contact synthesis
+  (rule 9) and gameplay see the underlying material. Walkable snow that must behave and sound like
+  snow is static voxel snow; simulated snow, and deposition as voxels, need their own ADR with cost
+  data. **Snow by facing** (advisory, R-OI): in the owner's winter reference, snow covers about 0.85
+  of a lobe within 15° of up, under half from 30–45° and about 0.11 over its lower half, and caps on
+  merlons are 10–17 cm (4–7 voxels at an assumed merlon) [MEAS R-OI §3.3]. Static snow and the
+  dynamic channel use the same advisory coverage curve of facing (≥ 0.8 facing up, about 0.5 at
+  30–45°, ≤ about 0.25 sideways, 75–120° from up, where 0.14–0.23 was measured, and ≤ 0.1 facing
+  down, beyond 120°, where 0.05–0.09 was measured [MEAS R-OI §3.3]), so snow on foliage reads as
+  caps on the upper sides of clumps. They hold it as separate parameters: static snow's curve is
+  generator style for terrain (in `gen_hash`) and building-rule style for built matter (in
+  `build_rules_hash`) (§14), because static snow is voxel content; the dynamic channel's response is
+  a presentation material field (§7.1, freeze item F8). Snow caps are an unclipped warm white and
+  snow's cast shadow stays near neutral [MEAS R-OI §3.1]: values for the winter preset's review, not
+  swatches. **Falling snow** is cubelets lit by the froxel lighting, as motes and rain are; flake
+  size and density are style data driven by `WeatherState`'s precipitation (one frame: about 120–125
+  flakes per megapixel against a dark background, diameter median 0.0065 and p10–p90 0.0036–0.0083
+  of the screen height, near-neutral) [MEAS R-OI §3.1]. First cut at M5 with the weather ADR.
 - **Water and ice** (4d) are blocked by O12 (ADR 0013): no water rendering before its ADR. Region
-  presets with lakes wait; SC-ART has no water. Puddles are shading only (darkening and gloss on
-  wet cells, §7.1) until O12 is decided. Q2's default: water in the flagship demo only if O12
-  allows it, otherwise shading-only puddles (default; owner-revisable (asked 2026-12-16)). Water
-  criteria are **TODO(threshold)**, set by B-MM-1 and the planned water render ADR (after O12 at
-  M4; before M9 if in scope). Tiny Glade's traits (water per theme, ice in winter [READ R-TQ,
-  TG-240913]) are notes for that ADR; O12's rule is unchanged.
+  presets with lakes wait; SC-ART has no water. Puddles are shading only (darkening and gloss on wet
+  cells, §7.1) until O12 is decided. Q2's default: water in the flagship demo only if O12 allows it,
+  otherwise shading-only puddles (default; owner-revisable (asked 2026-12-16)). Water criteria are
+  **TODO(threshold)**, set by B-MM-1 and the planned water render ADR (after O12 at M4; before M9 if
+  in scope). Tiny Glade's traits (water per theme, ice in winter [READ R-TQ, TG-240913]) are notes
+  for that ADR; O12's rule is unchanged. The owner's eye-level glade reference includes a pond (R-OI
+  ref3): the deep centre darker and bluer than its banks (L 0.378, C 0.063, hue 238°), the far
+  bank's reflection lighter (L 0.598) and ripple highlights matte and blue rather than white (0.51 %
+  of water pixels, 0.097 L above their surround) [MEAS R-OI §3.1]. These are inputs to the owner's
+  Q2 and to the water render ADR's criteria, never swatches; O12's rule and Q2's default are
+  unchanged.
 - **Smoke** (4c). Fire smoke is simulated and rendered physically in the froxels (ADR 0014 §8),
   from M4, with style rendering parameters (tint, density scale for display). Chimney smoke is a
   cosmetic emitter whose density is style data: about one smoking chimney per house unit in the
@@ -1280,11 +1541,16 @@ Home of 2a (item 12), 2c (item 6), 2d and 2e (item 8) (§21).
      (ADR 0024 §3), as the world-plan ADR specifies. This ADR adds no runtime analysis. Anchors
      follow ADR 0010 §4 (a BCG flood treats non-resident chunks as "generate first", never as
      anchored).
-6. **Landmark legibility** [DERIVED R-WR §3.1; ASSUMPTION ADR 0023: 60° vertical FOV, 40 m
-   keep]: 24.9 / 37.4 / 49.9 px at 1 km, 12.5 / 18.7 / 24.9 px at 2 km, 5.0 / 7.5 / 10.0 px
-   at 5 km (LOW / MID / HIGH internal). Castles work as landmarks to roughly 2–5 km and belong on
-   prominences against the sky; beyond that ridgelines and sky carry the vista. Lit windows and
-   bloom extend legibility at night.
+6. **Landmark legibility** [DERIVED R-WR §3.1; ASSUMPTION ADR 0023: 60° vertical FOV, 40 m keep]:
+   24.9 / 37.4 / 49.9 px at 1 km, 12.5 / 18.7 / 24.9 px at 2 km, 5.0 / 7.5 / 10.0 px at 5 km (LOW /
+   MID / HIGH internal). Castles work as landmarks to roughly 2–5 km and belong on prominences
+   against the sky; beyond that ridgelines and sky carry the vista. Lit windows and bloom extend
+   legibility at night. **Vista framing** (advisory, R-OI): a landmark's smallest repeated element
+   (merlon, window, spire) spans ≥ 8 px from its declared vista points (§4's readability rule); at
+   night a castle reads through lit openings at about 0.10–0.15 per square of the opening height
+   (40–60 lit openings on the owner's night castle, counted by eye, low confidence) [MEAS R-OI
+   §3.3]. Both are castle-rule style data for the world-plan ADR; no castle of ours reproduces that
+   one.
    - **Castles on cliffs** (2c, owner item 2): the castle generator prefers siting classes with a
      drop. On W-VISTA and in the M9 world plan, each castle declared a landmark has a terrain drop
      of at least 20 m within 30 m of its wall footprint and is sky-backed from its declared vista
@@ -1357,7 +1623,11 @@ Home of 2a (item 12), 2c (item 6), 2d and 2e (item 8) (§21).
     with per-region display data; layering is checked by AD-9 (the contrast of identical ridges
     falls monotonically from 0.5 to 10 km, up to the tier's view distance). Valley fog uses the
     froxels; a far analytic height-fog term beyond the froxel range stays a candidate (§6 item 9).
-    First cut M5, full M8 (PF-12 on W-VISTA).
+    First cut M5, full M8 (PF-12 on W-VISTA). At eye level the owner's glade reference shows aerial
+    perspective on a distant canopy (41° bluer than a near lit leaf mass) and a horizon brighter and
+    paler than the sky above it (about +0.045 L and −0.03 C); one pair and one profile, thin
+    evidence [MEAS R-OI §3.1]. The eye-level strength is per-region display data, set at the first
+    full AD-8 review (Open items 12).
 
 ### 13. Human scale and no failure states
 
@@ -1408,10 +1678,10 @@ Home of 5a (per-region palettes; §21) and of the data side of 10a (camera nudge
 | Kind | Examples | Lives in | Changes through | Hot reload |
 |---|---|---|---|---|
 | Simulation look inputs (S, §1.1) | time of day and day rate (`SunState`), regional weather (`WeatherState`: coverage, rain, wind, humidity), the soot, age, wetness and wear planes (§7.1) | `vx-sim::weather`, `vx-fields`, `vx-world` planes | journaled Commands (`SetTimeOfDay`, `SetDayRate`, `AnimateTimeOfDay`, `SetWeather`, `SetConfig`) | journaled only |
-| Presentation style | look transform, DoF (CoC radius ÷ screen height, θ_min), bloom, exposure, TAAU sharpness, dithering, sun angular radius, sky, cloud shape and fog display parameters, region palettes and grading, time-of-day display keyframes, sway amplitudes, particle densities, animation spring parameters, camera, swoop and nudge parameters | `vx-render`, `vx-light` and cosmetic-effect reflected records (not the 32 B material record); the presentation material table (§7.1) | VXP `config.set` (M7); file reload | yes; no simulation hash change (AD-3) |
+| Presentation style | look transform, DoF (CoC radius ÷ screen height, θ_min; the eye-level `dof.eye.coc_max_over_h` and `dof.eye.coc_far_over_h`, §5), bloom, exposure, TAAU sharpness, dithering, sun angular radius, sky, cloud shape and fog display parameters, region palettes and grading, time-of-day display keyframes, sway amplitudes, particle densities, animation spring parameters, camera, swoop and nudge parameters, falling-snow display (flake size range and tint, §10), `art_stats.accent_hue_range` (§3.4) | `vx-render`, `vx-light` and cosmetic-effect reflected records (not the 32 B material record); the presentation material table (§7.1) | VXP `config.set` (M7); file reload | yes; no simulation hash change (AD-3) |
 | Material appearance | albedo, `albedo_var`, roughness, noise, weathering, emission colour | `vx-material` render table (32 B records) | `config.set`; table reload | yes |
-| Building-rule style | unit and course sizes on the lattice, jitter ranges, bevel, roof pitch, tile size, tint assignment | `vx-build` style data, part of `build_rules_hash` (ADR 0024 §7, §14) | journaled `Command::SetConfig`; frozen per save version (ADR 0024 §14) | not as presentation: journaled |
-| Generator style | castle typology weights, landform rules, vegetation density, static terrain snow | `vx-gen` programs and their parameters, part of `gen_hash` | a new world, or `gen.preview` | not into a running world: a change alters `gen_hash` (ADR 0009, ADR 0017) |
+| Building-rule style | unit and course sizes on the lattice, jitter ranges, bevel, roof pitch, tile size and the turret-tile factor, quoin, string-course, voussoir and exposed-stone rules, tint assignment and tint spread (`build.tint.L_sd`, `build.tint.hue_sd_deg`), static snow on built matter and its cover by facing (§10) | `vx-build` style data, part of `build_rules_hash` (ADR 0024 §7, §14) | journaled `Command::SetConfig`; frozen per save version (ADR 0024 §14) | not as presentation: journaled |
+| Generator style | castle typology weights, landform rules, vegetation density, tree form (lobes, leaf clusters, leaves; §9), cliff facets, static terrain snow and its cover by facing (§10) | `vx-gen` programs and their parameters, part of `gen_hash` | a new world, or `gen.preview` | not into a running world: a change alters `gen_hash` (ADR 0009, ADR 0017) |
 | Simulation-read fields and state | `PhysMaterial`, acoustic records, `phys_class`, emitter intensity if `gameplay_light_level` reads it; time of day (the sun state `gameplay_light_level` reads, 04 §6.7), weather state and season (simulation output, 04 §6.7); region climate parameters | `vx-material`; simulation state | journaled `Command::SetConfig` or another journaled command; region climate also as world-plan data | yes, journaled (ARCHITECTURE §5.4) |
 
 Style parameters that are not per-material physical properties never go into the 32 B record,
@@ -1444,7 +1714,7 @@ draft) already plans it; "new" = this ADR adds it.
 | 5 | P1 bloom | energy-conserving bloom, strength as data | `vx-render` P7 | M5 | ENGINE | planned |
 | 6 | P1 soft image | TAAU sharpness parameter; sharpening 0 | `vx-render` P5 | M5 (ADR 0024 §22) | ENGINE | TAAU planned; parameter new |
 | 7 | banding | dithering before quantisation | `vx-render` P7 | M5 | ENGINE | new |
-| 8 | P10 builder tilt-shift and deep focus | DoF pass with per-camera presets, tilt in the builder view only; thin-lens path-trace reference | `vx-render` (P7 or before P5); `vx-light` reference | M5 (lavapipe), M8 (ms) | ENGINE | new |
+| 8 | P10 builder tilt-shift and deep focus | DoF pass with per-camera presets, tilt in the builder view only, a subtle untilted eye-level preset; thin-lens path-trace reference | `vx-render` (P7 or before P5); `vx-light` reference | M5 (lavapipe), M8 (ms) | ENGINE | new |
 | 9 | P12 aerial perspective, fog | Hillaire sky and aerial perspective; froxel fog presets; local lights in fog; far height-fog term (candidate) | `vx-light` | M5 | ENGINE | sky and froxels planned; local lights and far term new |
 | 10 | P11, P12 clouds and weather | Nubis-style layer with display parameters; weather state from simulation; region climate inputs | `vx-light`, `vx-sim` | M5 | ENGINE | planned; parameters new |
 | 11 | P9 emitters | equal-luminance helper and lint | `vx-material` | M5 | ENGINE + CONTENT | new |
@@ -1498,7 +1768,7 @@ destruction criterion; where the look and a criterion compete, the look adapts.
 | # | Tension | Resolution | Decided by |
 |---|---|---|---|
 | C1 | Per-piece colour variation vs ME-3 (≤ 3.0 B per surface voxel) | ≤ 4 materials of any kind per brick, tints dropped first; uniform cores; larger stones (§7); ME-3 unchanged | B-REP-MASONRY (M3b), AD-5 |
-| C2 | Fluffy grass and leaves vs frame budget and voxel-nativeness | O14, interim voxel-only; any layer presentation-only, from the reserve, LOW and HIGH-120 density 0 | B-VEG (M5 counts, M8 ms) |
+| C2 | Fluffy grass and leaves vs frame budget, memory and voxel-nativeness | O14, interim voxel-only; any layer presentation-only, from the reserve, LOW and HIGH-120 density 0; voxel leaf cards ((c′), world state on every tier) only if they fit LOW's pools and ME-3 at the world's tree density (about twice a solid crown's bytes, §9) | B-VEG (M5 counts and bytes, M8 ms) |
 | C3 | DoF, look transform, region LUT blend and dithering vs PF-12 (3.6 / 5.1 / 5.4 / 3.0 ms; HIGH-120 reserve −0.05 ms) | inside PF-12 with §6.1's allocation; r04's rows already reach the cap, so the new rows are paid by the pre-registered degradation order, never by the frame reserve; HIGH-120 has no DoF until measured; PF-12 thresholds unchanged | B-L6 (M8) |
 | C4 | Golden-hour default vs the O8 low-sun cost (1.6–4.8× at 3°) | O8 rule unchanged; PF-12 measured at golden hour (A8); low-sun fallbacks pre-registered (§6 item 13); LOW and MID unproven until B-L8; W-VISTA case and horizon-angle map in B-L8 | B-L8 (M5 counts, M8 ms) |
 | C5 | Vistas to 10 km (three extra rings) vs the VRAM pools (05's base: MID about 1.80 of 1.60 GB, HIGH about 6.45 of 5.0 GB; VSRC pages not estimated) | per-tier distance as plan of record (§12 item 8; Q1's default); pools unchanged; hysteretic coarsening counted by GX-13; no impostor; the owner is told that MID and HIGH do not hold 10 km at the planned LOD on current estimates | B-RES, B-FAR (M2 counts); the M8 preset ADR |
@@ -1511,11 +1781,11 @@ destruction criterion; where the look and a criterion compete, the look adapts.
 | C12 | Hot reload vs rule and generator determinism | building-rule style is part of `build_rules_hash` and changes only through journaled `SetConfig`; generator style is part of `gen_hash` and reaches worlds only as new worlds or `gen.preview` (§14) | AD-3 |
 | C13 | Style vs correctness tests | correctness and FLIP decisions run with the neutral record; light-transport parameters go to the path tracer too | AD-2 |
 | C14 | GX-2 goldens vs style tuning ("hash change without an ADR fails") | GX-2's goldens (SC1–SC5) and ADR 0024's SB-5 goldens use the fixed neutral record, which no default-look preset references, so tuning the look never moves them; SC-ART baselines are separate and change with a recorded review, not an ADR | GX-2, AD-6, AD-8 |
-| C15 | Diorama look vs human-scale world | scale bands (§1); tilt-shift only in the overhead builder view (§5; owner item 5); decorative oversize only (§13) | AD-1 (iii), (iv); AD-4 |
+| C15 | Diorama look vs human-scale world | scale bands (§1); tilt-shift only in the overhead builder view (§5; owner item 5); at eye level a subtle untilted DoF capped by `dof.eye.coc_max_over_h` (the owner's ruling of 2026-12-16); decorative oversize only (§13) | AD-1 (iii), (iv); AD-12; AD-4 |
 | C16 | Elden Ring world vs the cozy mood | take structure and scale; drop menace, emptiness and the hard grade; a walkable city at human scale (§12) | AD-8 |
 | C17 | Castle scale vs the 96 m window and the 450-body cap | far edits; stone clusters (§11 item 1 (b)); castle fixture as extra data; window and cap unchanged | masonry ADR; PH-4 |
 | C18 | Default-look content vs O3 (LOW does not close with the measured generator) | B-STR-2's mix and rule unchanged; its built-up and ruin shares from vx-build content (or a re-run as an extra data point); a miss re-opens O3 by ADR; LOD-direct beyond the LOD0 window (§7) | B-STR-2 (M2), its re-run (M3b) |
-| C19 | Lakes in vistas vs O12 (no water rendering yet) | no water in default presets or SC-ART until the O12 render ADR | O12 (M4) |
+| C19 | Lakes in vistas, and the owner's eye-level pond reference (R-OI), vs O12 (no water rendering yet) | no water in default presets or SC-ART until the O12 render ADR; R-OI's water statistics are inputs to Q2 and that ADR (§10) | O12 (M4); Q2 |
 | C20 | Piece readability vs distance (pieces not countable beyond about 16–62 m) | silhouette-scale features and palette carry identity at distance; LOD hand-off unchanged | AD-8 |
 | C21 | Thin silhouettes (spires) fatten at coarse LOD | one LOD rule; castle silhouettes at 2–8 km added to B-RES and B-FAR sweeps; optional coverage byte (ADR 0005 §5) | B-RES, B-FAR |
 | C22 | A neural upscaler (the reference's TGSR 2.0 uses "a tiiiiiiny neural network" [READ R-TQ, TG-260923]) vs G-A6 | not adopted; TAAU stays analytic; any learned runtime component needs a G-A6 ruling ADR | — (decided) |
@@ -1529,9 +1799,11 @@ destruction criterion; where the look and a criterion compete, the look adapts.
 | C30 | Frame-seeded cosmetics vs replay and photo mode | seeds from t and stable ids (§1.1) | GX-16, AD-11 |
 | C31 | Living-world bounds vs visible presence | AD-11 upper bounds and AD-13 presence | AD-13, AD-8 |
 | C32 | Weathering planes vs ME-6 | packed layout, sparse blocks, age sweep (§7.1); measured | ME-6 |
-| C33 | Tilt-shift evidence conflicts and its edge ratio depends on the measure (0.37–0.42 vs 0.07–0.10 [MEAS R-TB K10]) | diorama DoF specified as CoC radius ÷ screen height; R-VA's bands advisory; default at the first full AD-8 review (M5 exit) | AD-12, AD-8 |
+| C33 | Tilt-shift evidence conflicts and its edge ratio depends on the measure (0.37–0.42 vs 0.07–0.10 [MEAS R-TB K10]; the owner's night tilt-shift reference 0.098, with CoC radii of 0.0123 and 0.0050 of the screen height at top and bottom [MEAS R-OI §3.2]) | diorama DoF specified as CoC radius ÷ screen height; R-VA's bands advisory; R-OI's values a sweep input; default at the first full AD-8 review (M5 exit) | AD-12, AD-8 |
 | C34 | The reference walk camera at about door-top height vs our character | camera at the character record's eye height; door-height grammar for buildings only (§13) | ADR 0024's character data |
-| C35 | Measured phase palettes vs our own presets | advisory phase bands only, flag never fail (§3.4) | AD-6, AD-8 |
+| C35 | Measured phase palettes vs our own presets | advisory phase bands only, flag never fail (§3.4); the owner's reference frames fall outside them in both directions and are recorded, not banded (C36) | AD-6, AD-8 |
+| C36 | The owner's reference frames vs the store-shot and timelapse bands (brighter mid-tones, the cottage frame more chromatic, a teal night with pink-red accents [MEAS R-OI §3.1]) | bands unchanged; R-OI's values recorded beside them (§3.4); the owner decides at AD-8 whether presets move toward them (Open items 12); never a swatch (AD-7 (iv)) | AD-8 |
+| C37 | Eye-level DoF vs leaf detail and the references' far field, which shows no resolved blur | frame cap 0.003 (never above 0.003, the references' smallest near-field blur under every edge selection), far asymptote 0.001 (the lead's choice; R-OI's far rule gives 0.002, the upper end of an unresolved estimate, kept as a sweep point), character and tool target ≤ 0.5 px; the leaf-detail bound (about 0.0018) is reported, not enforced, and the sweep includes a cap of 0.001; the canopy kept fraction reported at each tier's frame rows (§5) | B-DOF-EYE, AD-12, AD-8 |
 
 **Cost of new presentation work** (none measured; lavapipe gives counts only; budget rows are
 ARCHITECTURE §8.1 [ALLOC SYN §5.2]):
@@ -1539,7 +1811,7 @@ ARCHITECTURE §8.1 [ALLOC SYN §5.2]):
 | Feature | Pass and budget row | Cost source | Decided by | Tier fallback |
 |---|---|---|---|---|
 | DoF, look transform, LUT blend, dithering, local lights in froxels, rain display map; far height-fog term | "Lighting, atmosphere, post" (PF-12) | §6.1's rows (allocations and assumptions; none measured) | B-L8 (M5 counts), B-L6 (M8) | §6.1's degradation order; far term off |
-| Dynamic snow channel, boundary darkening, weathering drivers, canopy fade | P4 (0.4 / 0.5 / 0.5 / 0.3 ms) | not measured | PF-5 per pass (M8) | off per tier preset |
+| Dynamic snow channel, boundary darkening, weathering drivers, canopy fade, foliage transmission (§6 item 19) | P4 (0.4 / 0.5 / 0.5 / 0.3 ms) | not measured | PF-5 per pass (M8) | off per tier preset |
 | Fireflies, chimney smoke, motes, pollen, birds, puffs, debris | P6 particles (1.0 / 1.2 / 1.0 / 0.5 ms; HIGH-120 cut to 0.45 ms) and GPU cosmetic simulation (0.5 / 0.8 / 1.5 / 0.3 ms) | not measured | PF-5; AD-11's meters | counts per preset |
 | Weathering planes (§7.1) | world pool and RAM; P4 terms | 0.375–0.500 B per surface voxel [DERIVED ADR 0023]; P4 not measured | ME-6 (M4), PF-5 | planes are simulation state; P4 terms off per tier |
 | Ambient animals | P2 (1.0 / 1.0 / 0.8 / 0.5 ms); GM-2 (100 characters ≤ 1.5 ms on MID) | not measured | B-ANIM-1, GM-2 | counts per preset |
@@ -1570,15 +1842,17 @@ ARCHITECTURE §8.1 [ALLOC SYN §5.2]):
    cozy", "is beautiful" or "looks like Tiny Glade" (proposed AGENTS.md rule 10, A2).
 6. **Originality review** (AD-7 (iii)) asks of every SC-ART render at each AD-8 review, and per
    release of a region preset, the world castle rules and the building kit: "Would a player who
-   knows either game recognise a specific place, asset, building, kit piece or screen?" If yes,
-   the content changes. No SC-ART camera reproduces a reference screenshot's composition
-   (subject, framing and time of day together). The automated half: provenance JSON on every
-   `docs/art` image; a denylist lint for reference proper nouns (for example "Tarnished",
-   "Erdtree", "Lands Between", "Tiny Glade") over material, preset, building-rule, generator and
-   player-facing text data; and palette provenance (AD-7 (iv)). The reference `dominant_colours`
-   committed with `stats.json` (A24) are numbers, not images, and serve only as the lint's input.
-   Common words that the reference uses as terms (such as "grace", "runes", "demigod") are
-   reviewed by the owner in context, not linted. Engineering documents may name the references.
+   knows either game recognise a specific place, asset, building, kit piece or screen?" If yes, the
+   content changes. No SC-ART camera or hero path reproduces the composition of a reference
+   screenshot or of one of the owner's reference images (R-OI) (subject, framing and time of day
+   together). The automated half: provenance JSON on every `docs/art` image; a denylist lint for
+   reference proper nouns (for example "Tarnished", "Erdtree", "Lands Between", "Tiny Glade") over
+   material, preset, building-rule, generator and player-facing text data; and palette provenance
+   (AD-7 (iv)). The reference `dominant_colours` committed with `stats.json` (A24) are numbers, not
+   images, and serve only as the lint's input; R-OI's `dominant_colours` for the owner's four frames
+   join them on the same terms, and the owner's images are never committed. Common words that the
+   reference uses as terms (such as "grace", "runes", "demigod") are reviewed by the owner in
+   context, not linted. Engineering documents may name the references.
 7. **Hero moments (item 20):** ADR 0024 §17.1 homes them: ten scripted paths HP-1 to HP-10 (the
    owner asked for 5–10) as `HeroPath` records with automated captures and the HM checks. This
    ADR supplies their look checks (GX-13 on every path; AD-13 on HP-1, HP-3 and HP-6) and their
@@ -1600,6 +1874,11 @@ ARCHITECTURE §8.1 [ALLOC SYN §5.2]):
 - A neural upscaler (C22). Tony McMapface (§6 item 4).
 - Levitation or scripted supports (§11, §13).
 - Tilt-shift outside the overhead builder view (§5; owner item 5).
+- Eye-level blur at the owner's references' own near-field level (about 0.007 of the screen height
+  [MEAS R-OI §3.2]) or above §5's cap; any tilt of the eye-level focal plane (§5).
+- A blue shadow split-tone by default, and a rim-light term for foliage (§6 items 5 and 19).
+- Any colour or model measured in the owner's reference images as a palette entry or asset of ours;
+  bands and ranges from them are advisory statistics (§3.4, §4, AD-7 (iv)).
 - A non-voxel horizon impostor (§12).
 - Non-physical GI or sky multipliers as style (§6 item 2).
 - Radial menus and the reference's UI conventions (dashed-then-solid footprints, white outlines,
@@ -1742,6 +2021,16 @@ Points added by revision 3:
     (`Masonry`) and F6 (versioned extension tables), and the `MaterialId` bands and order, tint
     variants sharing `phys_class` and ≤ 4 materials per brick (M1 gate 5); freeze item F7 (by
     M4b+); freeze item F8 (by M4b+, M5 and M6); the plane block layout and age sweep (by M4).
+21. Requests from revision 4, filed the same way (`docs/adr/README.md`, requests AR-13 to AR-16). To
+    ADR 0025: `albedo_var` defined as a LOD0 amplitude, its LOD-k behaviour left to the M5 render
+    ADR (AR-13; M1 gate 5; no byte change); freeze item F8's M5 extension adds foliage transmission
+    and its candidate chroma ramp, the dynamic snow channel's cover response by facing and a
+    switchable-emitter flag (AR-14; by M5); AR-12's order rule also accepts a declared order among
+    the tint variants of one family, needed only if B-LOD-MAT adopts a leaf-tint order (AR-15; M1
+    gate 5; no renumbering). Water needs nothing now (an F6 extension after O12). To ADR 0027
+    (resident and VRAM budgets re-derived from B-0009, in preparation; it restates ME-3) with
+    ACCEPTANCE ME-3 (AR-16): state whether the per-column figure includes vegetation, and report a
+    forested case beside B-REP-LIT without gating M1 (before B-VEG, M5).
 
 #### 20.2 Texts not yet applied
 
@@ -1885,11 +2174,11 @@ overshoot; §2.1).
 | Id | Scene | Camera | Time of day (journaled) | Checks |
 |---|---|---|---|---|
 | SC-ART-1 | Hamlet of cottages and walls on a meadow | builder, default DoF; also captured at the builder's diorama strength | golden hour | AD-1, AD-4, AD-6 (both builder edge-sharpness bands), AD-13 (vi), (vii), AD-8 |
-| SC-ART-2 | The same hamlet | third person, eye level | noon | AD-1, AD-4, AD-6 (P3 flag), B-SMOOTH style scene, AD-8 |
+| SC-ART-2 | The same hamlet | third person, eye level, the eye-level DoF at its default and at B-DOF-EYE's sweep points | noon | AD-1, AD-4, AD-6 (P3 flag), AD-12, B-SMOOTH style scene, B-DOF-EYE, AD-8 |
 | SC-ART-3 | City street with lit windows and lanterns | third person, eye level | night | AD-1, AD-6 (night hue flag), AD-8 |
-| SC-ART-4 | Castle on a spur, from its wall walk, terrain to 10 km (W-VISTA) | vista, deep focus | golden hour | AD-1 (iii), landmark legibility, AD-8 |
-| SC-ART-5 | Winter: the hamlet under static generated snow (no ice: O12) | builder | clear day | AD-1, AD-6 winter band, AD-8 |
-| SC-ART-6 | Forested ruins with moss and ivy | third person | overcast | AD-6, B-VEG A/B, AD-8 |
+| SC-ART-4 | Castle on a spur, from its wall walk, terrain to 10 km (W-VISTA) | vista, deep focus | golden hour | AD-1 (iii), landmark legibility and vista framing (§12 item 6), AD-8 |
+| SC-ART-5 | Winter: the hamlet under static generated snow (no ice: O12); a second capture in falling snow once weather exists (M5) | builder, then third person at eye level | clear day; snowfall | AD-1, AD-6 winter band, snow cover by facing against §10's advisory curve (report), AD-8 |
+| SC-ART-6 | Forested ruins with moss, ivy and flowering climbers | third person, eye-level DoF | overcast | AD-6 (with the canopy-silhouette rows), AD-12, B-VEG A/B and memory leg, AD-8 |
 | SC-ART-7 | Destruction aftermath: masonry rubble, fresh and then weathered fractures, dust | third person | clear day; captured fresh and after weathering | AD-6, AD-8 (the destroyed state) |
 | SC-ART-8 | SC-ART-1 in the sculpture view | builder | golden hour | light and geometry without palette; AD-8 |
 | SC-ART-9 | Material swatch gallery (every default material and tint variant, emitters at equal luminance) | fixed | studio sky | `material_lint`, emitter luminance, AD-7 (iv), AD-8 |
@@ -1917,11 +2206,12 @@ finish case) and adds SC-ART-1 and -2 from M3b and SC-ART-4 when W-VISTA exists.
 | Id | Question | Rule or report | Milestone |
 |---|---|---|---|
 | B-REP-MASONRY | ME-3 with the default presets on the masonry and castle fixtures (§7) | presets meet ME-3 or the content adapts | M3b on vx-build v0's fixtures; complete by the M5 exit |
-| B-LOD-POP | calibrate GX-13's τ_pop (§12 item 8) | 0 false positives on transition-free paths; ≥ 95% detection of injected switches at the visibility threshold [ALLOC ADR 0023] | M5; display resolution at M8 |
-| B-LOD-MAT | id-order rule vs an exposed-material-preferring LOD rule (§8) | adopt the latter by ADR only if FLIP improves ≥ 15% with no new per-voxel data | M3 |
-| B-VEG | O14 (§9) | owner's blind A/B preference, cost within the M5 allocation, LOW and HIGH-120 density 0 | M5 (counts), M8 (ms) |
+| B-LOD-POP | calibrate GX-13's τ_pop (§12 item 8); the injected switches include `albedo_var`'s change at a LOD boundary (§7) | 0 false positives on transition-free paths; ≥ 95% detection of injected switches at the visibility threshold [ALLOC ADR 0023] | M5; display resolution at M8 |
+| B-LOD-MAT | id-order rule vs an exposed-material-preferring LOD rule (§8); a canopy fixture's leaf-tint drift and its content remedies (§8 item 4) | adopt the latter by ADR only if FLIP improves ≥ 15% with no new per-voxel data; tint remedies are content rules, with no contract change | M3 (the canopy fixture when leaf cards exist) |
+| B-VEG | O14 (§9): (a), (b) and (c′) voxel leaf cards against (c) | owner's blind A/B preference; cost within the M5 allocation; LOW and HIGH-120 density 0 for (a) and (b); memory per hectare per tier under the ring cubes for every candidate, (c′) within LOW's pools and ME-3; E_oc at D/64–D/16 at matched D beside §3.4's band (report); geometry and shading verdicts reported separately | M5 (counts, bytes), M8 (ms) |
 | W-VISTA | vista workload (§12 item 8) | ring and step counts here; ms on real GPUs; ring count by §12 item 8's rule, asserted by AD-9 (ii) | M2 (counts), M8 |
-| B-SMOOTH style scenes | report beside O7's inputs (§8 item 1) | O7's rule unchanged | M5 |
+| B-SMOOTH style scenes | report beside O7's inputs (§8 item 1): masonry, roof tiles (a 45° roof at 3 m), faceted rock, a rounded boulder, a conical turret roof, a smooth foliage volume; shading and outline at 720, 1080 and 1440 lines | O7's rule unchanged | M5 |
+| B-DOF-EYE | eye-level DoF strength (§5) | captures of SC-ART-2 and HP-2 at each tier's frame rows: the frame cap at 0.001, 0.002 and 0.003 of the screen height, each with the far asymptote a at 0.001 and 0.002 where a ≤ the cap (five pairs, the defaults 0.003 and 0.001 among them), and none (a = 0, no eye-level blur); calibration captures at 0.004 and 0.007 with a = 0.002, never defaults; the canopy fixture's kept fraction of the leaf-scale outline at every point; AD-12 holds at every candidate pair; the owner picks both defaults at the first full AD-8 review | M5 |
 | B-L8 vista case | golden-hour W-VISTA case and the default sun radius (§6) | O8's rule unchanged; horizon-angle map evaluated | M5 (counts), M8 (ms) |
 | B-L14 vista case | VSRC pages for the extra rings (§12 item 8) | O9's rule unchanged; counts feed the ring rule | M5 |
 | B-RES, B-FAR additions | castle silhouettes at 2–8 km; W-VISTA ring counts | rules unchanged | M2 |
@@ -1950,9 +2240,9 @@ finish case) and adds SC-ART-1 and -2 from M3b and SC-ART-4 when W-VISTA exists.
    froxels; `Masonry` fracture with PH-1 = 0 and the stone-cluster requirement (the masonry ADR;
    vx-struct at M4, built structures at M4b); the stand test on vx-build designs (M4b).
 6. **M5:** SC-ART-1 to -10 captures in the nightly lavapipe job on the scenes that exist; AD-1 to
-   AD-3, AD-6, AD-9, AD-11 to AD-13 and GX-12 to GX-16; the GX-13 detector calibrated by
-   B-LOD-POP; AD-2 neutral-record runs in B-L-correctness; B-SMOOTH style scenes; B-VEG; B-L8
-   golden-hour and vista cases (counts); B-REP-MASONRY complete.
+   AD-3, AD-6, AD-9, AD-11 to AD-13 and GX-12 to GX-16; the GX-13 detector calibrated by B-LOD-POP;
+   AD-2 neutral-record runs in B-L-correctness; B-SMOOTH style scenes; B-VEG; B-L8 golden-hour and
+   vista cases (counts); B-REP-MASONRY complete; B-DOF-EYE's sweep captures; B-VEG's memory leg.
 7. **RV-1:** SC-ART-11 to -13 and AD-10 (soot, greening, wetness) on the M4 and M4b content;
    AD-13 (iv) on HP-3 and (viii).
 8. **M7:** AD-3's VXP round trip (with `vx-ctl`).
@@ -1971,15 +2261,15 @@ never mark AD-8 or AD-7 (iii) as passed.
 
 ### Verifying this ADR (AGENTS.md rule 8)
 
-- An independent verifier checks every tagged number against its note (R-VA, R-TQ, R-WR, R-VB,
-  R-VS, R-VX, R-TB, R-TA) or repository source, every frame-to-millisecond conversion against
-  its source's frame rate (trailers 60 fps, store clips 20 fps, timelapse 30 fps), every Tiny
-  Glade technique claim against its URL, the owner quotes against the session transcript (ADR
-  0024 §23.1 carries the feature list verbatim), the byte table of §7 against ADR 0020 §3, the
-  readability table of §4, and the scripts of Checks run by re-running them.
-- The verifier also checks that no amendment weakens a performance or destruction criterion, that
-  no reference image or proper noun enters engine data, and that nothing contradicts the owner's
-  feature list (§21).
+- An independent verifier checks every tagged number against its note (R-VA, R-TQ, R-WR, R-VB, R-VS,
+  R-VX, R-TB, R-TA, R-OI) or repository source, every frame-to-millisecond conversion against its
+  source's frame rate (trailers 60 fps, store clips 20 fps, timelapse 30 fps), every Tiny Glade
+  technique claim against its URL, the owner quotes against the session transcript (ADR 0024 §23.1
+  carries the feature list verbatim), the byte table of §7 against ADR 0020 §3, the readability
+  table of §4, and the scripts of Checks run by re-running them.
+- The verifier also checks that no amendment weakens a performance or destruction criterion, that no
+  reference image or proper noun enters engine data, that no owner reference image or image derived
+  from one is committed (R-OI), and that nothing contradicts the owner's feature list (§21).
 - Acceptance additionally needs the owner's confirmation of rule 10 (A2) and of G-G8's wording.
 
 ### Checks run for revision 3 [MEAS ADR 0023]
@@ -2035,25 +2325,28 @@ others stay in scratch and their outputs are quoted in the text.
    distance, revised by B-RES at M2 (§12 item 8); **Q2** (b) water only if O12 allows it, else
    shading-only puddles (§10); **Q5** (a) birds and UI silent until the ADR 0016 M6 revision
    (§10). Q3 and Q4 are ADR 0024's.
-3. **O14** (vegetation) until B-VEG; **O12** (water) until B-MM-1 and its render ADR.
+3. **O14** (vegetation) until B-VEG, with voxel leaf cards (c′) as a candidate (§9); **O12** (water)
+   until B-MM-1 and its render ADR; R-OI's pond statistics are inputs to Q2 and that ADR (§10).
 4. **TODO values:** emitter-luminance tolerance; look-transform LUT size; DoF method and its
    placement around TAAU; far height-fog term; B-LOD-MAT and B-VEG fixtures beyond SC-ART; the
    LOD-direct threshold (world-plan ADR); the opening-distance data source (M5 ADR). Thresholds
-   still TODO, each with the experiment or review that sets it: GX-13's τ_pop (B-LOD-POP, M5);
-   GX-12 (iv)'s τ (B-ARCH-9); AD-9 (ii)'s ring counts (B-RES and B-FAR, M2 exit; final at M8);
-   AD-13's presence counts and the magnitudes of its (vi) and (vii), the AD-6 drift tolerance,
-   the default sun angular radius and the builder DoF band (the first full AD-8 review, M5 exit);
-   θ_min for photo tilt-shift (M5); the water criteria (B-MM-1 and the water render ADR).
+   still TODO, each with the experiment or review that sets it: GX-13's τ_pop (B-LOD-POP, M5); GX-12
+   (iv)'s τ (B-ARCH-9); AD-9 (ii)'s ring counts (B-RES and B-FAR, M2 exit; final at M8); AD-13's
+   presence counts and the magnitudes of its (vi) and (vii), the AD-6 drift tolerance, the default
+   sun angular radius, the builder DoF band, the eye-level DoF defaults (B-DOF-EYE: the frame cap,
+   never above 0.003, and the far asymptote) and the foliage transmission strength (the first full
+   AD-8 review, M5 exit); `albedo_var`'s amplitude at LOD k (the M5 render ADR); θ_min for photo
+   tilt-shift (M5); the water criteria (B-MM-1 and the water render ADR).
 5. **Character data values** beyond the default height: ADR 0024 (B-WALK-1) and the planned
    character ADR (M4b entry; stage-0 values before M3b gate 4), including the riser cap (§13).
 6. **Planned ADRs this ADR depends on**, with deadlines: weather, time of day and wetness (M4b
-   entry; cloud coverage before the M5 exit); cosmetic effects and ambient life (M4b+ track
-   start); vista and residency (M2 exit); character (M4b entry); world plan (M9 entry; castle and
-   vista part by M5); masonry (before M4's fracture work); water render (after O12 at M4; before
-   M9 if water is in scope); vegetation, O14 (M5); M5 render and lighting (M5); tier preset (M8);
-   UI and font (before M9); player replay (before M4b+ item 14); start-up and cold boot (before
-   M4b+ item 19); the ADR 0015 amendment for wetness and ignition (M4). Requests to ADR 0021 and
-   ADR 0025: §20.1 items 19 and 20.
+   entry; cloud coverage before the M5 exit); cosmetic effects and ambient life (M4b+ track start);
+   vista and residency (M2 exit); character (M4b entry); world plan (M9 entry; castle and vista part
+   by M5); masonry (before M4's fracture work); water render (after O12 at M4; before M9 if water is
+   in scope); vegetation, O14 (M5); M5 render and lighting (M5); tier preset (M8); UI and font
+   (before M9); player replay (before M4b+ item 14); start-up and cold boot (before M4b+ item 19);
+   the ADR 0015 amendment for wetness and ignition (M4). Requests to ADR 0021, ADR 0025 and ADR
+   0027: §20.1 items 19 to 21.
 7. **Sources not reachable from this container:** the hosts that the proxy or the sites refused
    are listed in the R-TQ and R-WR notes. Claims that rest on those pages are marked as read
    through Wikipedia or not used.
@@ -2063,13 +2356,31 @@ others stay in scratch and their outputs are quoted in the text.
    R-TA). The longer one would add uncut timing distributions, undo behaviour and long idle
    stretches (wind, water, clouds, birds); fetching it follows the same handling rules (scratch
    only, derived media never committed).
-10. **Size of this ADR:** about 200 KB, over the lead's aim of about 170 KB per ADR file (Revision
-    history). The lead accepts it or orders §15 and §16 cut to cross-references.
-11. **Depth of field at eye level:** the owner ruled after revision 3 (2026-12-16; AGENTS.md
-    §1): "eye-level blur is fine, keep it subtle". Revision 4 revises §5's third-person and
-    first-person rows, AD-1 (iii) and AD-12, and sets the strength cap, informed by the study of
-    the owner's four reference images (in progress; the images are never committed). Tilt-shift
-    stays builder-only.
+10. **Size of this ADR:** about 240 KB (237 KiB) at revision 4, about 200 KB at revision 3, over the
+    lead's aim of about 170 KB per ADR file (Revision history). The lead accepts it or orders §15
+    and §16 cut to cross-references.
+11. **Depth of field at eye level** (the owner's ruling after revision 3, 2026-12-16; AGENTS.md §1:
+    "eye-level blur is fine, keep it subtle"): decided in revision 4 (§5, AD-1 (iii), AD-12, the cap
+    from R-OI); the defaults in force are a frame cap of 0.003 of the screen height and a far
+    asymptote of 0.001; the default strength is the owner's at the first full AD-8 review
+    (B-DOF-EYE). Tilt-shift stays in the builder view.
+12. **Owner decisions from the reference images (R-OI)**, each asked in plain language and answered
+    only by the owner: which eye-level blur strength reads as subtle (a frame cap of 0.001, 0.002 or
+    0.003 of the screen height, or none), and whether a ceiling above 0.003 (up to 0.004, which is
+    above the references' smallest near-field blur under two of four edge selections) is acceptable;
+    whether the background may soften behind a sharp character, and how far (a far asymptote of
+    0.001, the default, or 0.002); whether vista presets stay sharp; whether the default night is
+    teal or blue-violet, and whether pink-red window light counts as the warm accent; whether the
+    default day presets move toward the references' brighter mid-tones and, in the cottage frame,
+    higher chroma (C36); how strong aerial perspective is at eye level; whether leaf-scale foliage
+    is worth about twice a tree's bytes (B-VEG); how far leaves and flowers are oversized; whether
+    the roof-tile range extends to 55 cm; whether towers use 40 cm or 20 cm courses; how calm the
+    tile jitter is; whether water belongs in the demo (Q2); whether the winter hero path is an
+    eleventh path or replaces one (ADR 0024 §17.1).
+13. **Vegetation memory.** Whether ME-3's 16 B per column includes vegetation is not stated in
+    ACCEPTANCE; at 200 trees per hectare (an assumed closed woodland) trees add 5.6 B per column as
+    solid crowns and 11.0–12.7 B as voxel leaf cards [DERIVED R-OI §3.4]. Requested of ADR 0027 (in
+    preparation; it restates ME-3) with ACCEPTANCE ME-3 (§20.1 item 21; AR-16), before B-VEG (M5).
 
 ## Sources
 
@@ -2203,3 +2514,20 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
   scratch-path note. The owner's ruling after revision 3 (eye-level depth of field) is recorded as
   an interim note in §5 and Open items 11; revision 4 applies it. Still not independently
   verified as a whole.
+- **Revision 4 (2026-12-16).** Applies the owner's ruling after revision 3 ("eye-level blur is fine,
+  keep it subtle"; AGENTS.md §1) and the study of the owner's four reference images (R-OI; the
+  images are never committed): a subtle untilted DoF in the third-person and first-person presets
+  with a frame cap of 0.003 of the screen height (never above 0.003, from R-OI), a far asymptote of
+  0.001 (the lead's choice; R-OI's far rule gives 0.002, kept as a sweep point; both defaults chosen
+  at M5 from B-DOF-EYE's sweep) and sharp subjects (§5, AD-1 (iii-a) and (iii-b), AD-12; vista deep
+  focus and builder-only tilt-shift unchanged); R-OI's values recorded beside §3.4's bands without
+  widening them, and canopy-silhouette rows; element sizes for turret tiles, quoins, string courses,
+  voussoirs, exposed stone, chimneys, lobes, leaf clusters, leaves, flowers, climber stems, snow
+  caps and cliff facets, and §4's LOD statement corrected to ADR 0020 §12 (§4); a neutral default
+  shadow tint, foliage transmission, and the night and accent hues as owner decisions (§6);
+  per-piece tint statistics and `albedo_var` beyond LOD0 (§7); voxel leaf cards as O14 candidate
+  (c′) with their measured bytes, memory shares and LOD behaviour, and B-VEG's memory leg (§8, §9);
+  snow by facing, falling snow and the pond as Q2 input (§10); C36, C37, B-DOF-EYE, §20.1 item 21
+  (requests AR-13 to AR-16) and Open items 11–13. Every R-OI number is a corrected value (checks
+  CC-1 to CC-15 and CF-1 to CF-12; the synthesis check CS-1 to CS-13). Not yet independently
+  verified.

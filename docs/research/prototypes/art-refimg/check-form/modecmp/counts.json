@@ -1,0 +1,298 @@
+[
+ {
+  "label": "ROOF_p0",
+  "counts": {
+   "voxels": 155871,
+   "surface_voxels": 55866,
+   "chunks_node": 16,
+   "chunks_uniform": 0,
+   "bricks_occupied": 759,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 759,
+   "payload_bytes": 88872,
+   "blob_bytes": 102272,
+   "entry_bytes": 128,
+   "total_bytes": 102400,
+   "bytes_per_surface_voxel": 1.832957,
+   "palette_hist_1_2_3_4_5to16_17plus": [76, 266, 315, 102, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [76, 266, 417, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 567,
+   "HYPOTHETICAL_unique_payload_bytes": 68612,
+   "content_hash": "25a87199d9121416"
+  },
+  "extra": {
+   "lod": 0,
+   "roof_area_m2": 17.55,
+   "bytes_per_m2": 5834.757835
+  }
+ },
+ {
+  "label": "ROOF_p0_lod1",
+  "counts": {
+   "voxels": 24030,
+   "surface_voxels": 11689,
+   "chunks_node": 4,
+   "chunks_uniform": 0,
+   "bricks_occupied": 180,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 180,
+   "payload_bytes": 19716,
+   "blob_bytes": 22800,
+   "entry_bytes": 32,
+   "total_bytes": 22832,
+   "bytes_per_surface_voxel": 1.953289,
+   "palette_hist_1_2_3_4_5to16_17plus": [0, 19, 84, 77, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [0, 19, 161, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 180,
+   "HYPOTHETICAL_unique_payload_bytes": 19716,
+   "content_hash": "744ce8e8b153b717"
+  },
+  "extra": {
+   "lod": 1,
+   "bytes_per_m2": 1300.968661
+  }
+ },
+ {
+  "label": "ROOF_p0_lod2",
+  "counts": {
+   "voxels": 3977,
+   "surface_voxels": 2794,
+   "chunks_node": 1,
+   "chunks_uniform": 0,
+   "bricks_occupied": 42,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 42,
+   "payload_bytes": 4200,
+   "blob_bytes": 4976,
+   "entry_bytes": 8,
+   "total_bytes": 4984,
+   "bytes_per_surface_voxel": 1.783822,
+   "palette_hist_1_2_3_4_5to16_17plus": [0, 8, 10, 24, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [0, 8, 34, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 42,
+   "HYPOTHETICAL_unique_payload_bytes": 4200,
+   "content_hash": "2efd346206073d7e"
+  },
+  "extra": {
+   "lod": 2,
+   "bytes_per_m2": 283.988604
+  }
+ },
+ {
+  "label": "ROOF_p1",
+  "counts": {
+   "voxels": 155871,
+   "surface_voxels": 55866,
+   "chunks_node": 16,
+   "chunks_uniform": 0,
+   "bricks_occupied": 989,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 989,
+   "payload_bytes": 104336,
+   "blob_bytes": 121008,
+   "entry_bytes": 128,
+   "total_bytes": 121136,
+   "bytes_per_surface_voxel": 2.168331,
+   "palette_hist_1_2_3_4_5to16_17plus": [322, 265, 301, 101, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [322, 265, 402, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 540,
+   "HYPOTHETICAL_unique_payload_bytes": 66816,
+   "content_hash": "b652afe48c83ebaa"
+  },
+  "extra": {
+   "lod": 0,
+   "roof_area_m2": 17.55,
+   "bytes_per_m2": 6902.336182
+  }
+ },
+ {
+  "label": "ROOF_p2",
+  "counts": {
+   "voxels": 155871,
+   "surface_voxels": 55866,
+   "chunks_node": 16,
+   "chunks_uniform": 0,
+   "bricks_occupied": 1010,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 1010,
+   "payload_bytes": 106284,
+   "blob_bytes": 123248,
+   "entry_bytes": 128,
+   "total_bytes": 123376,
+   "bytes_per_surface_voxel": 2.208427,
+   "palette_hist_1_2_3_4_5to16_17plus": [361, 258, 296, 95, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [361, 258, 391, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 564,
+   "HYPOTHETICAL_unique_payload_bytes": 69964,
+   "content_hash": "8ff27aee61ee8a76"
+  },
+  "extra": {
+   "lod": 0,
+   "roof_area_m2": 17.55,
+   "bytes_per_m2": 7029.97151
+  }
+ },
+ {
+  "label": "WALL_p0",
+  "counts": {
+   "voxels": 767616,
+   "surface_voxels": 80474,
+   "chunks_node": 12,
+   "chunks_uniform": 0,
+   "bricks_occupied": 1512,
+   "bricks_full_total": 1458,
+   "bricks_full_uniform_inline": 78,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 1380,
+   "bricks_partial": 54,
+   "payload_bytes": 141988,
+   "blob_bytes": 165104,
+   "entry_bytes": 96,
+   "total_bytes": 165200,
+   "bytes_per_surface_voxel": 2.052837,
+   "palette_hist_1_2_3_4_5to16_17plus": [17, 872, 427, 118, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [17, 872, 545, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 114,
+   "HYPOTHETICAL_unique_payload_bytes": 14064,
+   "content_hash": "89097c16a5bccc20"
+  },
+  "extra": {
+   "lod": 0,
+   "outside_face_area_m2": 22.32,
+   "bytes_per_m2_outside_face": 7401.433692
+  }
+ },
+ {
+  "label": "WALL_p0_lod1",
+  "counts": {
+   "voxels": 95952,
+   "surface_voxels": 19622,
+   "chunks_node": 4,
+   "chunks_uniform": 0,
+   "bricks_occupied": 252,
+   "bricks_full_total": 112,
+   "bricks_full_uniform_inline": 11,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 101,
+   "bricks_partial": 140,
+   "payload_bytes": 37528,
+   "blob_bytes": 41312,
+   "entry_bytes": 32,
+   "total_bytes": 41344,
+   "bytes_per_surface_voxel": 2.107023,
+   "palette_hist_1_2_3_4_5to16_17plus": [0, 117, 39, 27, 58, 0],
+   "width_hist_0_1_2_4_8_16bits": [0, 117, 66, 58, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 67,
+   "HYPOTHETICAL_unique_payload_bytes": 13232,
+   "content_hash": "28683e19acfc7850"
+  },
+  "extra": {
+   "lod": 1,
+   "bytes_per_m2_outside_face": 1852.329749
+  }
+ },
+ {
+  "label": "WALL_p0_lod2",
+  "counts": {
+   "voxels": 12096,
+   "surface_voxels": 4718,
+   "chunks_node": 1,
+   "chunks_uniform": 0,
+   "bricks_occupied": 80,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 80,
+   "payload_bytes": 9948,
+   "blob_bytes": 11104,
+   "entry_bytes": 8,
+   "total_bytes": 11112,
+   "bytes_per_surface_voxel": 2.355235,
+   "palette_hist_1_2_3_4_5to16_17plus": [2, 33, 6, 16, 23, 0],
+   "width_hist_0_1_2_4_8_16bits": [2, 33, 22, 23, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 58,
+   "HYPOTHETICAL_unique_payload_bytes": 8088,
+   "content_hash": "f6da3a6de423b270"
+  },
+  "extra": {
+   "lod": 2,
+   "bytes_per_m2_outside_face": 497.849462
+  }
+ },
+ {
+  "label": "WALL_p1",
+  "counts": {
+   "voxels": 767616,
+   "surface_voxels": 80474,
+   "chunks_node": 12,
+   "chunks_uniform": 0,
+   "bricks_occupied": 2166,
+   "bricks_full_total": 918,
+   "bricks_full_uniform_inline": 541,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 377,
+   "bricks_partial": 1248,
+   "payload_bytes": 181500,
+   "blob_bytes": 209664,
+   "entry_bytes": 96,
+   "total_bytes": 209760,
+   "bytes_per_surface_voxel": 2.606556,
+   "palette_hist_1_2_3_4_5to16_17plus": [462, 604, 251, 259, 49, 0],
+   "width_hist_0_1_2_4_8_16bits": [462, 604, 510, 49, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 353,
+   "HYPOTHETICAL_unique_payload_bytes": 49112,
+   "content_hash": "ce454c849d6a5009"
+  },
+  "extra": {
+   "lod": 0,
+   "outside_face_area_m2": 22.32,
+   "bytes_per_m2_outside_face": 9397.849462
+  }
+ },
+ {
+  "label": "WALL_p2",
+  "counts": {
+   "voxels": 767616,
+   "surface_voxels": 80474,
+   "chunks_node": 12,
+   "chunks_uniform": 0,
+   "bricks_occupied": 2199,
+   "bricks_full_total": 918,
+   "bricks_full_uniform_inline": 489,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 429,
+   "bricks_partial": 1281,
+   "payload_bytes": 198704,
+   "blob_bytes": 225728,
+   "entry_bytes": 96,
+   "total_bytes": 225824,
+   "bytes_per_surface_voxel": 2.806173,
+   "palette_hist_1_2_3_4_5to16_17plus": [347, 674, 237, 359, 93, 0],
+   "width_hist_0_1_2_4_8_16bits": [347, 674, 596, 93, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 388,
+   "HYPOTHETICAL_unique_payload_bytes": 55052,
+   "content_hash": "34d858a571364a85"
+  },
+  "extra": {
+   "lod": 0,
+   "outside_face_area_m2": 22.32,
+   "bytes_per_m2_outside_face": 10117.562724
+  }
+ }
+]

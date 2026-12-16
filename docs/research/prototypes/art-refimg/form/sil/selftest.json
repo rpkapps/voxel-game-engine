@@ -1,0 +1,49 @@
+{
+ "edt_capped_exact": true,
+ "disc_E_oc_below_0.01": [
+  0.0003,
+  0.0,
+  0.0
+ ],
+ "disc_perimeter_within_1pct": 1.00473,
+ "sine_E_oc_large_r_vs_analytic": {
+  "E_oc": 0.1242,
+  "analytic": 0.1398
+ },
+ "sine_E_small_r_lt_large_r": [
+  0.0,
+  0.1242
+ ],
+ "line_box_dim_1": 0.9932,
+ "line_E_oc_0": 0.0,
+ "koch_box_dim_1.26": {
+  "dim": 1.3084,
+  "r2": 0.9994,
+  "sizes": [
+   4.0,
+   8.0,
+   16.0,
+   32.0,
+   64.0,
+   128.0,
+   256.0
+  ]
+ },
+ "calibration_voxelised_disc_D300": {
+  "2px_per_voxel": {
+   "r=4.688px": 0.0132,
+   "r=9.375px": 0.0243,
+   "r=18.75px": 0.0243
+  },
+  "4px_per_voxel": {
+   "r=4.688px": 0.0744,
+   "r=9.375px": 0.1056,
+   "r=18.75px": 0.1077
+  },
+  "8px_per_voxel": {
+   "r=4.688px": 0.083,
+   "r=9.375px": 0.1712,
+   "r=18.75px": 0.1914
+  }
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "definition": "Rec. 709 luma Y' = 255 (0.2126 R' + 0.7152 G' + 0.0722 B') on encoded values; unmasked pixels; native size",
+ "lp4": {
+  "night_mean_luma": 65,
+  "day_mean_luma": 133,
+  "ratio": 0.49,
+  "source": "ADR 0023 rev 3 LP-4 [MEAS R-VB]"
+ },
+ "images": {
+  "ref1": {
+   "mean": 124.82,
+   "median": 131.01
+  },
+  "ref2": {
+   "mean": 62.53,
+   "median": 66.17
+  },
+  "ref3": {
+   "mean": 130.04,
+   "median": 142.51
+  },
+  "ref4": {
+   "mean": 150.51,
+   "median": 167.1
+  }
+ },
+ "ref2_over_day_mean": {
+  "ref1": 0.501,
+  "ref3": 0.481,
+  "ref4": 0.415
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "worlds": [
+  {
+   "label": "ROOF_p0",
+   "grid_xxh64": "dcc0dff89a65c29a",
+   "content_hash": "25a87199d9121416"
+  },
+  {
+   "label": "ROOF_p1",
+   "grid_xxh64": "12a71a09ca8258a8",
+   "content_hash": "b652afe48c83ebaa"
+  },
+  {
+   "label": "ROOF_p2",
+   "grid_xxh64": "3a1dc69457c9692f",
+   "content_hash": "8ff27aee61ee8a76"
+  },
+  {
+   "label": "WALL_p0",
+   "grid_xxh64": "69378b07e74fae9c",
+   "content_hash": "89097c16a5bccc20"
+  },
+  {
+   "label": "WALL_p1",
+   "grid_xxh64": "917a00c4d461c32c",
+   "content_hash": "ce454c849d6a5009"
+  },
+  {
+   "label": "WALL_p2",
+   "grid_xxh64": "657baacc8236648d",
+   "content_hash": "34d858a571364a85"
+  }
+ ],
+ "pngs": [
+  {
+   "file": "wall_10m_lod0.png",
+   "xxh64": "0adce8c5f466be92"
+  },
+  {
+   "file": "wall_10m_lod0_mask.png",
+   "xxh64": "0d60f0319dc3370b"
+  }
+ ]
+}

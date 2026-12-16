@@ -33,7 +33,7 @@ architect's rulings R1–R5.
 | [0020](0020-m1-voxel-contract-details.md) | M1 voxel contract details | Proposed; in force for M1, revisable until the M1 freeze | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, `content_hash`, traversal rule, `vx-lod` types; open question 23 | M1 gates 1–5 |
 | [0021](0021-presentation-epoch-record-and-retention.md) | Presentation epochs: record, byte ownership, retention and coalescing | Proposed; in force for M1, revisable until the M1 freeze | Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` | M1 gate 5 |
 | [0022](0022-lead-rulings-round-2.md) | Lead rulings, round 2 | Accepted; deferred item (L35) stays open | Open questions 22–24 below; ACCEPTANCE §7 items 4, 17, 18; ARCHITECTURE §11 items 1, 13, 21; follow-on points on L10, L13, L25, L28, L29 (L31–L41) | M4 (B-ST-5); M5 (L38, B-L14); M6 gate 2 (B-AUD-CPU); M8 (B-BIND) |
-| [0023](0023-art-direction.md) | Art direction and world reference | Owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed (voxel-only vegetation until B-VEG) | AGENTS.md §1 look and world; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; `phys_class` and `MaterialId` bands; O14; open questions 26–31 below; ACCEPTANCE §7 items 20–22; ARCHITECTURE §11 items 22–25; amendment requests to ADR 0021 and ADR 0025 (freeze items F1–F8) | M1 (schema); M2 (W-VISTA, AD-14); M3 (B-LOD-MAT); M3b (B-REP-MASONRY, AD-8 form review); M4 (planes, ME-6); M5 (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16, B-VEG, first full AD-8 review); RV-1 (AD-10); M9 (final AD-8 within SB-19) |
+| [0023](0023-art-direction.md) | Art direction and world reference | Owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed (voxel-only vegetation until B-VEG) | AGENTS.md §1 look and world; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; `phys_class` and `MaterialId` bands; O14; open questions 26–31 below; ACCEPTANCE §7 items 20–22; ARCHITECTURE §11 items 22–25; amendment requests to ADR 0021, ADR 0025 (freeze items F1–F8) and ADR 0027 (AR-16) | M1 (schema); M2 (W-VISTA, AD-14); M3 (B-LOD-MAT); M3b (B-REP-MASONRY, AD-8 form review); M4 (planes, ME-6); M5 (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16, B-VEG, B-DOF-EYE, first full AD-8 review); RV-1 (AD-10); M9 (final AD-8 within SB-19) |
 | [0024](0024-flagship-demo-sandbox.md) | Flagship demo: a cozy building-and-destruction sandbox | Owner scope and feature list Accepted as owner instruction; lead decisions Proposed at revision 3 until the independent verification; verify-then-place, construction order, masonry and the bond rule, the build and verification quotas, W_wait, the character controller, non-convex roofs, rubble baking, the rewind ring and the construction audio event Proposed until their experiments (its header) | Demo scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place` (specified by ADR 0020's revision or a follow-up); M3b, M4b, M9 redefined, track 6; milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform; ARCHITECTURE §11 item 14 | M3b gates 1–16; M4b gates 1–11; M9 gates 1–6 |
 | [0026](0026-lead-rulings-round-3.md) | Lead rulings, round 3: M1 stage C and the M0/M1 errata | Accepted (lead rulings) | ME-3's accounting and the 1.5× rule (FAILs stand); ADR 0027 reserved; B-REP-1's LOD 0 window; ADR 0008's M1 evidence; ADR 0005's aids at M1; B-ID-1's CPU half; `BenchResult` scope; M0 gate 3's wording; `vx-fixtures` and `vx-raycast` layering; gate 2's reference (L42–L51) | M0 gate 3; M1 gates 2–4; M3 (B-ISA, timed B-AADF-1) |
 
@@ -67,16 +67,17 @@ the forms used by the critiques:
 | `[MEAS R-VS]` / `[MEAS R-TA]` | Objective audio properties computed by that sound study's scripts; never a claim about how anything sounds (introduced by ADR 0023) |
 | `[READ R-VS]` / `[READ R-TB]` | Read from that study's spectrograms, listings or frames, not counted (introduced by ADR 0023) |
 | `[INFERENCE R-TA]` | An inference stated as such in R-TA (introduced by ADR 0023) |
+| `[MEAS R-OI]` / `[OBS R-OI]` / `[DERIVED R-OI]` / `[ASSUMPTION R-OI]` | Computed by the owner-reference-image study's scripts on re-encoded video frames the owner sent (advisory only) / seen in a stated region of such a frame / arithmetic shown in R-OI / an assumption stated there with how to check it; the images are never committed (introduced by ADR 0023 revision 4) |
 | `[ALLOC ADR NNNN]` | A budget that ADR allocates: a number benchmarks are judged against, not a prediction (introduced by ADR 0021) |
 
-Abbreviations: **SYN** `docs/research/SYNTHESIS.md`; **rNN** `docs/research/NN-*.md`;
-**c-gpu** `critiques/gpu-performance.md`; **c-dest** `critiques/destruction-physics.md`;
-**c-eng** `critiques/engineering-ai.md`; **c-skep** `critiques/skeptic-benchmarks.md`;
-**c-aud** `critiques/audio-realism.md`; **R-VA** `art/visual-analysis.md`; **R-TQ**
-`art/techniques.md`; **R-WR** `art/world-reference.md`; **R-VB** `art/video-builder.md`;
-**R-VS** `art/video-audio.md`; **R-VX** `art/video-store-clips.md`; **R-TB**
-`art/timelapse-build.md`; **R-TA** `art/timelapse-audio.md` (ADR 0023). Tiers LOW / MID / HIGH
-are those of SYN.
+Abbreviations: **SYN** `docs/research/SYNTHESIS.md`; **rNN** `docs/research/NN-*.md`; **c-gpu**
+`critiques/gpu-performance.md`; **c-dest** `critiques/destruction-physics.md`; **c-eng**
+`critiques/engineering-ai.md`; **c-skep** `critiques/skeptic-benchmarks.md`; **c-aud**
+`critiques/audio-realism.md`; **R-VA** `art/visual-analysis.md`; **R-TQ** `art/techniques.md`;
+**R-WR** `art/world-reference.md`; **R-VB** `art/video-builder.md`; **R-VS** `art/video-audio.md`;
+**R-VX** `art/video-store-clips.md`; **R-TB** `art/timelapse-build.md`; **R-TA**
+`art/timelapse-audio.md`; **R-OI** `art/owner-reference-images.md` (ADR 0023). Tiers LOW / MID /
+HIGH are those of SYN.
 
 ## Statuses
 
@@ -398,7 +399,9 @@ preparation). What ADR 0024 needs from them is requested here, each with its dea
 ADR 0021 due after the M1 freeze is met by a superseding ADR, as ADR 0021 §3 rule 2 requires. ADR
 0024 §22 lists the M1 freeze items, always written "freeze item Fn". Extension tables are preferred,
 so that M1 is not delayed; an item that cannot be frozen in time is listed at M1 gate 5 as a
-versioned extension with its owner.
+versioned extension with its owner. ADR 0023 revision 4 (2026-12-16) filed AR-13 to AR-16: three
+requests to ADR 0025 and one to ADR 0027 (resident and VRAM budgets re-derived from B-0009, in
+preparation; it restates ACCEPTANCE ME-3).
 
 | Request | To | What | Deadline |
 |---|---|---|---|
@@ -414,6 +417,10 @@ versioned extension with its owner.
 | AR-10 | ADR 0025 (with ADR 0016) | freeze item F8: `debris_class`, sway, wetness and soot response, flowering, acoustic roughness and friction | extensions by the M4b+ track, M5 and M6 |
 | AR-11 | ADR 0025 | the attribute-plane block layout and the age saturation sweep (ME-6; freeze item F5's layout) | by M4 |
 | AR-12 | ADR 0025 | `MaterialId` bands and order, tint variants sharing one `phys_class`, at most 4 materials per brick (ADR 0023 §7, §8) | M1 gate 5 |
+| AR-13 | ADR 0025 | `albedo_var` defined as a LOD0 amplitude (no byte change); its behaviour at LOD k is the M5 render ADR's (ADR 0023 §7) | M1 gate 5 |
+| AR-14 | ADR 0025 | freeze item F8's M5 extension adds foliage transmission (tint, strength) and its candidate chroma ramp, the dynamic snow channel's cover response by facing and a switchable-emitter flag for window glass and lanterns (ADR 0023 §6 items 11 and 19, §7.1, §10) | by M5 |
+| AR-15 | ADR 0025 | AR-12's order rule also accepts a declared order among the tint variants of one family, needed only if B-LOD-MAT adopts a leaf-tint order (ADR 0023 §8 item 4); no renumbering | M1 gate 5 |
+| AR-16 | ADR 0027 (in preparation) with ACCEPTANCE ME-3 | state whether ME-3's 16 B per 2.5 cm column includes vegetation; report a forested case (solid crowns and voxel leaf cards at 50 and 200 trees per hectare) beside B-REP-LIT without gating M1 (ADR 0023 Open items 13) | before B-VEG (M5) |
 
 Freeze items (ADR 0024 §22):
 
@@ -426,8 +433,8 @@ Freeze items (ADR 0024 §22):
 | F5 | attribute-plane delta part; plane block layout | id frozen; layout by M4 (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021, ADR 0025 | AR-03, AR-11 |
 | F6 | versioned extension-table mechanism | frozen | ADR 0025 | AR-08 |
 | F7 | simulation extension fields | extension by the M4b+ track | ADR 0025, ADR 0015 | AR-09 |
-| F8 | presentation and audio extension fields | extensions on the M4b+ track, at M5 and at M6 | ADR 0025, ADR 0016 | AR-10 |
+| F8 | presentation and audio extension fields | extensions on the M4b+ track, at M5 and at M6 | ADR 0025, ADR 0016 | AR-10, AR-14 |
 
-AR-04, AR-05 and AR-12 are not freeze items. If ADR 0021's owner declines a request, ADR 0024's
-dependent decision (the sub-features of §23.2 that cite it) is revised in a new revision of ADR
-0024 before the deadline; nothing is assumed accepted.
+AR-04, AR-05, AR-12, AR-13, AR-15 and AR-16 are not freeze items. If ADR 0021's owner declines a
+request, ADR 0024's dependent decision (the sub-features of §23.2 that cite it) is revised in a new
+revision of ADR 0024 before the deadline; nothing is assumed accepted.

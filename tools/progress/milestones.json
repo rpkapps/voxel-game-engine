@@ -81,7 +81,7 @@
     },
     {
       "label": "ADRs",
-      "value": "0001-0019 and 0022 verified; 0020 rev 6 (stage C errata; the only rule added is the implemented validation order) and 0021 rev 6 (verified) in force for M1; 0026 accepted (lead rulings, round 3); 0025 and 0027 reserved; 0023 and 0024 rev 3 (owner scope accepted; engineering decisions Proposed, awaiting verification); 0023 rev 4 in preparation (owner reference images, eye-level depth of field)"
+      "value": "0001-0019 and 0022 verified; 0020 rev 6 (stage C errata; the only rule added is the implemented validation order) and 0021 rev 6 (verified) in force for M1; 0026 accepted (lead rulings, round 3); 0025 and 0027 reserved; 0023 rev 4 (owner scope accepted; engineering decisions Proposed, awaiting independent verification; owner reference images, R-OI; eye-level depth of field; owner questions pending) and 0024 rev 3 (owner scope accepted; engineering decisions Proposed, awaiting verification)"
     },
     {
       "label": "Acceptance criteria",

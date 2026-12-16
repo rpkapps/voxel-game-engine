@@ -1,0 +1,20 @@
+[
+ {
+  "name": "wall_10m_lod0",
+  "lod": 0,
+  "voxel_m": 0.025,
+  "eye_m_rel_anchor": [-5.427876, 1.7, -7.660444],
+  "yaw_deg": 40,
+  "pitch_deg": 3,
+  "vfov_deg": 60,
+  "size": [960, 540],
+  "supersampling": 3,
+  "focus_distance_m": 10,
+  "m_per_px_at_focus": 0.021383,
+  "px_per_voxel_at_focus": 1.169134,
+  "mask_px_object_background_other": [0, 279449, 238951],
+  "note": "wall corner, eye level 1.7 m, yaw 40 deg toward the main face",
+  "extra": {
+  }
+ }
+]

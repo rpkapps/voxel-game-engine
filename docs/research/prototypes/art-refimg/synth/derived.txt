@@ -1,0 +1,46 @@
+d0_LOW 17.19
+d1_LOW 34.38
+d0_MID 34.38
+d1_MID 68.75
+d0_HIGH 68.75
+d1_HIGH 137.51
+px_040_at_d1_LOW 7.25
+px_020_at_d1_LOW 3.63
+px_040_at_17.2_LOW_old_text 14.5
+cap_0.003_px_720 2.16
+far_0.002_px_720 1.44
+cap_0.003_px_1080 3.24
+far_0.002_px_1080 2.16
+cap_0.003_px_1440 4.32
+far_0.002_px_1440 2.88
+cap_0.003_px_2160 6.48
+far_0.002_px_2160 4.32
+half_px_over_H_1080 0.000463
+cap_over_half_px_1080 6.48
+cone_tile_vox (16.8, 30.0)
+quoin_lattice_vox [16, 24, 32, 40]
+T1_over_T0 0.962
+T2_over_T0 1.276
+ref2_top_over_bottom 2.45
+leaf_bound_R_over_H 0.0018
+quoin_minus_plaster_L 0.059
+quoin_minus_plaster_C 0.026
+exposed_stone_minus_plaster_L 0.058
+exposed_stone_minus_plaster_C 0.023
+near_d_over_s_a0.002_C0.003 0.4
+T1_minus_T0_rings02_pp [20.2, 26.2, 31.8]
+cap_0.004_minus_near_min [0.00073, 0.00053]
+R_0.001_px_540 0.54
+R_0.001_px_720 0.72
+R_0.001_px_1080 1.08
+R_0.001_px_1440 1.44
+R_0.001_px_2160 2.16
+R_0.001_le_leaf_bound True
+far_0.002_px_1114 2.23
+near_d_over_s_a0.001_C0.001 0.5
+near_d_over_s_a0.001_C0.002 0.333
+near_d_over_s_a0.001_C0.003 0.25
+near_d_over_s_a0.002_C0.002 0.5
+r_over_H_a0_any_depth 0.0
+snow_share_75_120_minmax (0.14, 0.23)
+snow_share_120_180_minmax (0.05, 0.09)

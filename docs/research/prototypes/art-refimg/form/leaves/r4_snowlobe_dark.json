@@ -1,0 +1,337 @@
+{
+ "image": "png/ref4.png",
+ "mode": "dark",
+ "thr": 8.0,
+ "area_range": [
+  8,
+  600
+ ],
+ "length_px": {
+  "n": 43,
+  "median": 7.18,
+  "p25": 6.04,
+  "p75": 9.12,
+  "p10": 4.76,
+  "p90": 10.43
+ },
+ "width_px": {
+  "n": 43,
+  "median": 3.95,
+  "p25": 3.38,
+  "p75": 4.97,
+  "p10": 2.72,
+  "p90": 5.93
+ },
+ "aspect": {
+  "n": 43,
+  "median": 1.71,
+  "p25": 1.51,
+  "p75": 2.1,
+  "p10": 1.24,
+  "p90": 2.53
+ },
+ "accepted": [
+  {
+   "area": 37,
+   "length": 9.34,
+   "width": 5.27,
+   "aspect": 1.77,
+   "fit": 0.956
+  },
+  {
+   "area": 19,
+   "length": 7.56,
+   "width": 3.52,
+   "aspect": 2.15,
+   "fit": 0.909
+  },
+  {
+   "area": 46,
+   "length": 10.55,
+   "width": 6.05,
+   "aspect": 1.74,
+   "fit": 0.918
+  },
+  {
+   "area": 50,
+   "length": 14.9,
+   "width": 4.73,
+   "aspect": 3.15,
+   "fit": 0.904
+  },
+  {
+   "area": 26,
+   "length": 9.24,
+   "width": 3.85,
+   "aspect": 2.4,
+   "fit": 0.931
+  },
+  {
+   "area": 18,
+   "length": 6.31,
+   "width": 3.89,
+   "aspect": 1.62,
+   "fit": 0.934
+  },
+  {
+   "area": 15,
+   "length": 4.76,
+   "width": 4.19,
+   "aspect": 1.14,
+   "fit": 0.958
+  },
+  {
+   "area": 12,
+   "length": 4.9,
+   "width": 3.5,
+   "aspect": 1.4,
+   "fit": 0.892
+  },
+  {
+   "area": 39,
+   "length": 9.01,
+   "width": 7.13,
+   "aspect": 1.26,
+   "fit": 0.773
+  },
+  {
+   "area": 45,
+   "length": 13.5,
+   "width": 4.94,
+   "aspect": 2.73,
+   "fit": 0.859
+  },
+  {
+   "area": 24,
+   "length": 8.77,
+   "width": 3.87,
+   "aspect": 2.27,
+   "fit": 0.899
+  },
+  {
+   "area": 18,
+   "length": 7.28,
+   "width": 3.82,
+   "aspect": 1.91,
+   "fit": 0.825
+  },
+  {
+   "area": 18,
+   "length": 6.43,
+   "width": 3.95,
+   "aspect": 1.63,
+   "fit": 0.902
+  },
+  {
+   "area": 21,
+   "length": 6.8,
+   "width": 4.2,
+   "aspect": 1.62,
+   "fit": 0.935
+  },
+  {
+   "area": 14,
+   "length": 6.0,
+   "width": 3.18,
+   "aspect": 1.89,
+   "fit": 0.932
+  },
+  {
+   "area": 18,
+   "length": 7.59,
+   "width": 3.42,
+   "aspect": 2.22,
+   "fit": 0.884
+  },
+  {
+   "area": 26,
+   "length": 7.83,
+   "width": 4.57,
+   "aspect": 1.71,
+   "fit": 0.924
+  },
+  {
+   "area": 42,
+   "length": 12.22,
+   "width": 4.94,
+   "aspect": 2.48,
+   "fit": 0.887
+  },
+  {
+   "area": 13,
+   "length": 4.47,
+   "width": 3.86,
+   "aspect": 1.16,
+   "fit": 0.96
+  },
+  {
+   "area": 27,
+   "length": 8.14,
+   "width": 5.0,
+   "aspect": 1.63,
+   "fit": 0.845
+  },
+  {
+   "area": 14,
+   "length": 5.51,
+   "width": 3.44,
+   "aspect": 1.6,
+   "fit": 0.939
+  },
+  {
+   "area": 11,
+   "length": 6.58,
+   "width": 2.59,
+   "aspect": 2.54,
+   "fit": 0.821
+  },
+  {
+   "area": 30,
+   "length": 8.21,
+   "width": 4.88,
+   "aspect": 1.68,
+   "fit": 0.953
+  },
+  {
+   "area": 9,
+   "length": 6.08,
+   "width": 2.19,
+   "aspect": 2.78,
+   "fit": 0.861
+  },
+  {
+   "area": 37,
+   "length": 9.73,
+   "width": 5.3,
+   "aspect": 1.84,
+   "fit": 0.914
+  },
+  {
+   "area": 42,
+   "length": 9.97,
+   "width": 6.52,
+   "aspect": 1.53,
+   "fit": 0.823
+  },
+  {
+   "area": 8,
+   "length": 4.28,
+   "width": 2.67,
+   "aspect": 1.61,
+   "fit": 0.893
+  },
+  {
+   "area": 58,
+   "length": 9.82,
+   "width": 8.19,
+   "aspect": 1.2,
+   "fit": 0.919
+  },
+  {
+   "area": 18,
+   "length": 7.89,
+   "width": 3.33,
+   "aspect": 2.37,
+   "fit": 0.871
+  },
+  {
+   "area": 9,
+   "length": 4.46,
+   "width": 2.9,
+   "aspect": 1.54,
+   "fit": 0.885
+  },
+  {
+   "area": 10,
+   "length": 4.62,
+   "width": 3.1,
+   "aspect": 1.49,
+   "fit": 0.888
+  },
+  {
+   "area": 28,
+   "length": 6.94,
+   "width": 5.33,
+   "aspect": 1.3,
+   "fit": 0.964
+  },
+  {
+   "area": 15,
+   "length": 6.57,
+   "width": 3.26,
+   "aspect": 2.02,
+   "fit": 0.893
+  },
+  {
+   "area": 9,
+   "length": 4.76,
+   "width": 2.62,
+   "aspect": 1.82,
+   "fit": 0.919
+  },
+  {
+   "area": 9,
+   "length": 6.65,
+   "width": 2.08,
+   "aspect": 3.2,
+   "fit": 0.83
+  },
+  {
+   "area": 47,
+   "length": 9.45,
+   "width": 7.27,
+   "aspect": 1.3,
+   "fit": 0.871
+  },
+  {
+   "area": 19,
+   "length": 5.68,
+   "width": 4.61,
+   "aspect": 1.23,
+   "fit": 0.923
+  },
+  {
+   "area": 24,
+   "length": 7.9,
+   "width": 4.22,
+   "aspect": 1.87,
+   "fit": 0.917
+  },
+  {
+   "area": 45,
+   "length": 11.06,
+   "width": 5.36,
+   "aspect": 2.06,
+   "fit": 0.967
+  },
+  {
+   "area": 22,
+   "length": 7.18,
+   "width": 4.6,
+   "aspect": 1.56,
+   "fit": 0.848
+  },
+  {
+   "area": 15,
+   "length": 6.45,
+   "width": 3.19,
+   "aspect": 2.02,
+   "fit": 0.929
+  },
+  {
+   "area": 24,
+   "length": 6.42,
+   "width": 5.45,
+   "aspect": 1.18,
+   "fit": 0.873
+  },
+  {
+   "area": 12,
+   "length": 4.8,
+   "width": 3.59,
+   "aspect": 1.34,
+   "fit": 0.887
+  }
+ ],
+ "n_rejected": 15
+}

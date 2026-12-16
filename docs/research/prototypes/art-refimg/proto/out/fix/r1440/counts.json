@@ -1,0 +1,827 @@
+[
+ {
+  "label": "T0_p0",
+  "counts": {
+   "voxels": 4699541,
+   "surface_voxels": 152179,
+   "chunks_node": 64,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11132,
+   "bricks_full_total": 7426,
+   "bricks_full_uniform_inline": 6886,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 540,
+   "bricks_partial": 3706,
+   "payload_bytes": 314764,
+   "blob_bytes": 447008,
+   "entry_bytes": 512,
+   "total_bytes": 447520,
+   "bytes_per_surface_voxel": 2.940747,
+   "palette_hist_1_2_3_4_5to16_17plus": [3526, 704, 16, 0, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [3526, 704, 16, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 4063,
+   "HYPOTHETICAL_unique_payload_bytes": 301588,
+   "content_hash": "d75464b130e27d85"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [0, 0, 0],
+   "material_voxels": [
+    [4105, 2083138],
+    [4106, 1544919],
+    [4107, 1016843],
+    [4120, 54641]
+   ]
+  }
+ },
+ {
+  "label": "T0_p0_lod1",
+  "counts": {
+   "voxels": 600066,
+   "surface_voxels": 37966,
+   "chunks_node": 19,
+   "chunks_uniform": 0,
+   "bricks_occupied": 1674,
+   "bricks_full_total": 758,
+   "bricks_full_uniform_inline": 644,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 114,
+   "bricks_partial": 916,
+   "payload_bytes": 79052,
+   "blob_bytes": 103296,
+   "entry_bytes": 152,
+   "total_bytes": 103448,
+   "bytes_per_surface_voxel": 2.724754,
+   "palette_hist_1_2_3_4_5to16_17plus": [824, 193, 13, 0, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [824, 193, 13, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 1016,
+   "HYPOTHETICAL_unique_payload_bytes": 78044,
+   "content_hash": "0735cce044626066"
+  },
+  "extra": {
+   "lod": 1,
+   "material_voxels": [
+    [4105, 265356],
+    [4106, 197088],
+    [4107, 129500],
+    [4120, 8122]
+   ]
+  }
+ },
+ {
+  "label": "T0_p0_lod2",
+  "counts": {
+   "voxels": 78183,
+   "surface_voxels": 9432,
+   "chunks_node": 8,
+   "chunks_uniform": 0,
+   "bricks_occupied": 297,
+   "bricks_full_total": 60,
+   "bricks_full_uniform_inline": 41,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 19,
+   "bricks_partial": 237,
+   "payload_bytes": 20740,
+   "blob_bytes": 26272,
+   "entry_bytes": 64,
+   "total_bytes": 26336,
+   "bytes_per_surface_voxel": 2.792197,
+   "palette_hist_1_2_3_4_5to16_17plus": [200, 46, 10, 0, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [200, 46, 10, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 256,
+   "HYPOTHETICAL_unique_payload_bytes": 20740,
+   "content_hash": "1e6e918b18c8f613"
+  },
+  "extra": {
+   "lod": 2,
+   "material_voxels": [
+    [4105, 34437],
+    [4106, 25649],
+    [4107, 16759],
+    [4120, 1338]
+   ]
+  }
+ },
+ {
+  "label": "T0_p1",
+  "counts": {
+   "voxels": 4699541,
+   "surface_voxels": 152179,
+   "chunks_node": 65,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11168,
+   "bricks_full_total": 7430,
+   "bricks_full_uniform_inline": 6897,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 533,
+   "bricks_partial": 3738,
+   "payload_bytes": 316572,
+   "blob_bytes": 449424,
+   "entry_bytes": 520,
+   "total_bytes": 449944,
+   "bytes_per_surface_voxel": 2.956676,
+   "palette_hist_1_2_3_4_5to16_17plus": [3569, 684, 18, 0, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [3569, 684, 18, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 4087,
+   "HYPOTHETICAL_unique_payload_bytes": 303324,
+   "content_hash": "c9457a9000c805ba"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [3, 5, 6],
+   "material_voxels": [
+    [4105, 2083138],
+    [4106, 1544919],
+    [4107, 1016843],
+    [4120, 54641]
+   ]
+  }
+ },
+ {
+  "label": "T0_p2",
+  "counts": {
+   "voxels": 4699541,
+   "surface_voxels": 152179,
+   "chunks_node": 64,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11120,
+   "bricks_full_total": 7448,
+   "bricks_full_uniform_inline": 6910,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 538,
+   "bricks_partial": 3672,
+   "payload_bytes": 311612,
+   "blob_bytes": 443424,
+   "entry_bytes": 512,
+   "total_bytes": 443936,
+   "bytes_per_surface_voxel": 2.917196,
+   "palette_hist_1_2_3_4_5to16_17plus": [3495, 699, 16, 0, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [3495, 699, 16, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 4030,
+   "HYPOTHETICAL_unique_payload_bytes": 298652,
+   "content_hash": "8357b757d4ed58c1"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [6, 2, 3],
+   "material_voxels": [
+    [4105, 2083138],
+    [4106, 1544919],
+    [4107, 1016843],
+    [4120, 54641]
+   ]
+  }
+ },
+ {
+  "label": "T1_p0",
+  "counts": {
+   "voxels": 3626551,
+   "surface_voxels": 455849,
+   "chunks_node": 64,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11598,
+   "bricks_full_total": 4899,
+   "bricks_full_uniform_inline": 4886,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 13,
+   "bricks_partial": 6699,
+   "payload_bytes": 733108,
+   "blob_bytes": 877616,
+   "entry_bytes": 512,
+   "total_bytes": 878128,
+   "bytes_per_surface_voxel": 1.926357,
+   "palette_hist_1_2_3_4_5to16_17plus": [1025, 767, 2726, 2176, 18, 0],
+   "width_hist_0_1_2_4_8_16bits": [1025, 767, 4902, 18, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 6593,
+   "HYPOTHETICAL_unique_payload_bytes": 724540,
+   "content_hash": "ac2c37eeca3f545d"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [0, 0, 0],
+   "material_voxels": [
+    [4100, 109452],
+    [4101, 110344],
+    [4102, 109118],
+    [4110, 3240081],
+    [4120, 57556]
+   ]
+  }
+ },
+ {
+  "label": "T1_p0_lod1",
+  "counts": {
+   "voxels": 510745,
+   "surface_voxels": 109083,
+   "chunks_node": 19,
+   "chunks_uniform": 0,
+   "bricks_occupied": 1722,
+   "bricks_full_total": 470,
+   "bricks_full_uniform_inline": 464,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 6,
+   "bricks_partial": 1252,
+   "payload_bytes": 159316,
+   "blob_bytes": 183728,
+   "entry_bytes": 152,
+   "total_bytes": 183880,
+   "bytes_per_surface_voxel": 1.685689,
+   "palette_hist_1_2_3_4_5to16_17plus": [131, 81, 376, 658, 12, 0],
+   "width_hist_0_1_2_4_8_16bits": [131, 81, 1034, 12, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 1246,
+   "HYPOTHETICAL_unique_payload_bytes": 158452,
+   "content_hash": "a15864a955420be4"
+  },
+  "extra": {
+   "lod": 1,
+   "material_voxels": [
+    [4100, 32912],
+    [4101, 29595],
+    [4102, 26179],
+    [4110, 413519],
+    [4120, 8540]
+   ]
+  }
+ },
+ {
+  "label": "T1_p0_lod2",
+  "counts": {
+   "voxels": 75077,
+   "surface_voxels": 16262,
+   "chunks_node": 8,
+   "chunks_uniform": 0,
+   "bricks_occupied": 301,
+   "bricks_full_total": 38,
+   "bricks_full_uniform_inline": 29,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 9,
+   "bricks_partial": 263,
+   "payload_bytes": 35924,
+   "blob_bytes": 41136,
+   "entry_bytes": 64,
+   "total_bytes": 41200,
+   "bytes_per_surface_voxel": 2.533514,
+   "palette_hist_1_2_3_4_5to16_17plus": [25, 13, 57, 167, 10, 0],
+   "width_hist_0_1_2_4_8_16bits": [25, 13, 224, 10, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 272,
+   "HYPOTHETICAL_unique_payload_bytes": 35924,
+   "content_hash": "7443eddc8568a6ff"
+  },
+  "extra": {
+   "lod": 2,
+   "material_voxels": [
+    [4100, 9428],
+    [4101, 6567],
+    [4102, 4396],
+    [4110, 53283],
+    [4120, 1403]
+   ]
+  }
+ },
+ {
+  "label": "T1_p1",
+  "counts": {
+   "voxels": 3626551,
+   "surface_voxels": 455849,
+   "chunks_node": 66,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11586,
+   "bricks_full_total": 4901,
+   "bricks_full_uniform_inline": 4891,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 10,
+   "bricks_partial": 6685,
+   "payload_bytes": 731780,
+   "blob_bytes": 876336,
+   "entry_bytes": 528,
+   "total_bytes": 876864,
+   "bytes_per_surface_voxel": 1.923584,
+   "palette_hist_1_2_3_4_5to16_17plus": [995, 786, 2736, 2157, 21, 0],
+   "width_hist_0_1_2_4_8_16bits": [995, 786, 4893, 21, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 6601,
+   "HYPOTHETICAL_unique_payload_bytes": 725012,
+   "content_hash": "4d628ffa8849fbd2"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [3, 5, 6],
+   "material_voxels": [
+    [4100, 109452],
+    [4101, 110344],
+    [4102, 109118],
+    [4110, 3240081],
+    [4120, 57556]
+   ]
+  }
+ },
+ {
+  "label": "T1_p2",
+  "counts": {
+   "voxels": 3626551,
+   "surface_voxels": 455849,
+   "chunks_node": 66,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11601,
+   "bricks_full_total": 4906,
+   "bricks_full_uniform_inline": 4899,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 7,
+   "bricks_partial": 6695,
+   "payload_bytes": 730584,
+   "blob_bytes": 875856,
+   "entry_bytes": 528,
+   "total_bytes": 876384,
+   "bytes_per_surface_voxel": 1.922531,
+   "palette_hist_1_2_3_4_5to16_17plus": [1048, 752, 2746, 2140, 16, 0],
+   "width_hist_0_1_2_4_8_16bits": [1048, 752, 4886, 16, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 6597,
+   "HYPOTHETICAL_unique_payload_bytes": 722960,
+   "content_hash": "f5dac44f788ae8be"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [6, 2, 3],
+   "material_voxels": [
+    [4100, 109452],
+    [4101, 110344],
+    [4102, 109118],
+    [4110, 3240081],
+    [4120, 57556]
+   ]
+  }
+ },
+ {
+  "label": "T2_p0",
+  "counts": {
+   "voxels": 2432013,
+   "surface_voxels": 493384,
+   "chunks_node": 65,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11809,
+   "bricks_full_total": 2714,
+   "bricks_full_uniform_inline": 2709,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 5,
+   "bricks_partial": 9095,
+   "payload_bytes": 861104,
+   "blob_bytes": 1019056,
+   "entry_bytes": 520,
+   "total_bytes": 1019576,
+   "bytes_per_surface_voxel": 2.066496,
+   "palette_hist_1_2_3_4_5to16_17plus": [1892, 2278, 3846, 1074, 10, 0],
+   "width_hist_0_1_2_4_8_16bits": [1892, 2278, 4920, 10, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 8985,
+   "HYPOTHETICAL_unique_payload_bytes": 852824,
+   "content_hash": "06b7ef5c0176e060"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [0, 0, 0],
+   "material_voxels": [
+    [4100, 125143],
+    [4101, 128670],
+    [4102, 124885],
+    [4110, 1993105],
+    [4120, 60210]
+   ]
+  }
+ },
+ {
+  "label": "T2_p0_lod1",
+  "counts": {
+   "voxels": 370140,
+   "surface_voxels": 126751,
+   "chunks_node": 19,
+   "chunks_uniform": 0,
+   "bricks_occupied": 1772,
+   "bricks_full_total": 238,
+   "bricks_full_uniform_inline": 233,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 5,
+   "bricks_partial": 1534,
+   "payload_bytes": 173620,
+   "blob_bytes": 200320,
+   "entry_bytes": 152,
+   "total_bytes": 200472,
+   "bytes_per_surface_voxel": 1.581621,
+   "palette_hist_1_2_3_4_5to16_17plus": [211, 124, 653, 541, 10, 0],
+   "width_hist_0_1_2_4_8_16bits": [211, 124, 1194, 10, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 1533,
+   "HYPOTHETICAL_unique_payload_bytes": 173188,
+   "content_hash": "09145f0c7a40e746"
+  },
+  "extra": {
+   "lod": 1,
+   "material_voxels": [
+    [4100, 36043],
+    [4101, 35518],
+    [4102, 32696],
+    [4110, 256928],
+    [4120, 8955]
+   ]
+  }
+ },
+ {
+  "label": "T2_p0_lod2",
+  "counts": {
+   "voxels": 61214,
+   "surface_voxels": 27469,
+   "chunks_node": 8,
+   "chunks_uniform": 0,
+   "bricks_occupied": 308,
+   "bricks_full_total": 11,
+   "bricks_full_uniform_inline": 9,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 2,
+   "bricks_partial": 297,
+   "payload_bytes": 37284,
+   "blob_bytes": 42832,
+   "entry_bytes": 64,
+   "total_bytes": 42896,
+   "bytes_per_surface_voxel": 1.561615,
+   "palette_hist_1_2_3_4_5to16_17plus": [39, 15, 94, 140, 11, 0],
+   "width_hist_0_1_2_4_8_16bits": [39, 15, 234, 11, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 298,
+   "HYPOTHETICAL_unique_payload_bytes": 37212,
+   "content_hash": "25a78ff7da64a52d"
+  },
+  "extra": {
+   "lod": 2,
+   "material_voxels": [
+    [4100, 10190],
+    [4101, 8691],
+    [4102, 7159],
+    [4110, 33694],
+    [4120, 1480]
+   ]
+  }
+ },
+ {
+  "label": "T2_p1",
+  "counts": {
+   "voxels": 2432013,
+   "surface_voxels": 493384,
+   "chunks_node": 66,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11792,
+   "bricks_full_total": 2731,
+   "bricks_full_uniform_inline": 2720,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 11,
+   "bricks_partial": 9061,
+   "payload_bytes": 857756,
+   "blob_bytes": 1015920,
+   "entry_bytes": 528,
+   "total_bytes": 1016448,
+   "bytes_per_surface_voxel": 2.060156,
+   "palette_hist_1_2_3_4_5to16_17plus": [1848, 2320, 3851, 1046, 7, 0],
+   "width_hist_0_1_2_4_8_16bits": [1848, 2320, 4897, 7, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 8976,
+   "HYPOTHETICAL_unique_payload_bytes": 850844,
+   "content_hash": "10f283ca90d7e5a5"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [3, 5, 6],
+   "material_voxels": [
+    [4100, 125143],
+    [4101, 128670],
+    [4102, 124885],
+    [4110, 1993105],
+    [4120, 60210]
+   ]
+  }
+ },
+ {
+  "label": "T2_p2",
+  "counts": {
+   "voxels": 2432013,
+   "surface_voxels": 493384,
+   "chunks_node": 66,
+   "chunks_uniform": 0,
+   "bricks_occupied": 11801,
+   "bricks_full_total": 2733,
+   "bricks_full_uniform_inline": 2729,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 4,
+   "bricks_partial": 9068,
+   "payload_bytes": 858544,
+   "blob_bytes": 1016928,
+   "entry_bytes": 528,
+   "total_bytes": 1017456,
+   "bytes_per_surface_voxel": 2.062199,
+   "palette_hist_1_2_3_4_5to16_17plus": [1873, 2277, 3843, 1067, 12, 0],
+   "width_hist_0_1_2_4_8_16bits": [1873, 2277, 4910, 12, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 8970,
+   "HYPOTHETICAL_unique_payload_bytes": 851200,
+   "content_hash": "22484c75b6feffa3"
+  },
+  "extra": {
+   "lod": 0,
+   "placement_offset_vox": [6, 2, 3],
+   "material_voxels": [
+    [4100, 125143],
+    [4101, 128670],
+    [4102, 124885],
+    [4110, 1993105],
+    [4120, 60210]
+   ]
+  }
+ },
+ {
+  "label": "ROOF_p0",
+  "counts": {
+   "voxels": 155871,
+   "surface_voxels": 55866,
+   "chunks_node": 16,
+   "chunks_uniform": 0,
+   "bricks_occupied": 759,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 759,
+   "payload_bytes": 88872,
+   "blob_bytes": 102272,
+   "entry_bytes": 128,
+   "total_bytes": 102400,
+   "bytes_per_surface_voxel": 1.832957,
+   "palette_hist_1_2_3_4_5to16_17plus": [76, 266, 315, 102, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [76, 266, 417, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 567,
+   "HYPOTHETICAL_unique_payload_bytes": 68612,
+   "content_hash": "25a87199d9121416"
+  },
+  "extra": {
+   "lod": 0,
+   "roof_area_m2": 17.55,
+   "bytes_per_m2": 5834.757835
+  }
+ },
+ {
+  "label": "ROOF_p0_lod1",
+  "counts": {
+   "voxels": 24030,
+   "surface_voxels": 11689,
+   "chunks_node": 4,
+   "chunks_uniform": 0,
+   "bricks_occupied": 180,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 180,
+   "payload_bytes": 19716,
+   "blob_bytes": 22800,
+   "entry_bytes": 32,
+   "total_bytes": 22832,
+   "bytes_per_surface_voxel": 1.953289,
+   "palette_hist_1_2_3_4_5to16_17plus": [0, 19, 84, 77, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [0, 19, 161, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 180,
+   "HYPOTHETICAL_unique_payload_bytes": 19716,
+   "content_hash": "744ce8e8b153b717"
+  },
+  "extra": {
+   "lod": 1,
+   "bytes_per_m2": 1300.968661
+  }
+ },
+ {
+  "label": "ROOF_p0_lod2",
+  "counts": {
+   "voxels": 3977,
+   "surface_voxels": 2794,
+   "chunks_node": 1,
+   "chunks_uniform": 0,
+   "bricks_occupied": 42,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 42,
+   "payload_bytes": 4200,
+   "blob_bytes": 4976,
+   "entry_bytes": 8,
+   "total_bytes": 4984,
+   "bytes_per_surface_voxel": 1.783822,
+   "palette_hist_1_2_3_4_5to16_17plus": [0, 8, 10, 24, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [0, 8, 34, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 42,
+   "HYPOTHETICAL_unique_payload_bytes": 4200,
+   "content_hash": "2efd346206073d7e"
+  },
+  "extra": {
+   "lod": 2,
+   "bytes_per_m2": 283.988604
+  }
+ },
+ {
+  "label": "ROOF_p1",
+  "counts": {
+   "voxels": 155871,
+   "surface_voxels": 55866,
+   "chunks_node": 16,
+   "chunks_uniform": 0,
+   "bricks_occupied": 989,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 989,
+   "payload_bytes": 104336,
+   "blob_bytes": 121008,
+   "entry_bytes": 128,
+   "total_bytes": 121136,
+   "bytes_per_surface_voxel": 2.168331,
+   "palette_hist_1_2_3_4_5to16_17plus": [322, 265, 301, 101, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [322, 265, 402, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 540,
+   "HYPOTHETICAL_unique_payload_bytes": 66816,
+   "content_hash": "b652afe48c83ebaa"
+  },
+  "extra": {
+   "lod": 0,
+   "roof_area_m2": 17.55,
+   "bytes_per_m2": 6902.336182
+  }
+ },
+ {
+  "label": "ROOF_p2",
+  "counts": {
+   "voxels": 155871,
+   "surface_voxels": 55866,
+   "chunks_node": 16,
+   "chunks_uniform": 0,
+   "bricks_occupied": 1010,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 1010,
+   "payload_bytes": 106284,
+   "blob_bytes": 123248,
+   "entry_bytes": 128,
+   "total_bytes": 123376,
+   "bytes_per_surface_voxel": 2.208427,
+   "palette_hist_1_2_3_4_5to16_17plus": [361, 258, 296, 95, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [361, 258, 391, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 564,
+   "HYPOTHETICAL_unique_payload_bytes": 69964,
+   "content_hash": "8ff27aee61ee8a76"
+  },
+  "extra": {
+   "lod": 0,
+   "roof_area_m2": 17.55,
+   "bytes_per_m2": 7029.97151
+  }
+ },
+ {
+  "label": "WALL_p0",
+  "counts": {
+   "voxels": 767616,
+   "surface_voxels": 80474,
+   "chunks_node": 12,
+   "chunks_uniform": 0,
+   "bricks_occupied": 1512,
+   "bricks_full_total": 1458,
+   "bricks_full_uniform_inline": 78,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 1380,
+   "bricks_partial": 54,
+   "payload_bytes": 141988,
+   "blob_bytes": 165104,
+   "entry_bytes": 96,
+   "total_bytes": 165200,
+   "bytes_per_surface_voxel": 2.052837,
+   "palette_hist_1_2_3_4_5to16_17plus": [17, 872, 427, 118, 0, 0],
+   "width_hist_0_1_2_4_8_16bits": [17, 872, 545, 0, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 114,
+   "HYPOTHETICAL_unique_payload_bytes": 14064,
+   "content_hash": "89097c16a5bccc20"
+  },
+  "extra": {
+   "lod": 0,
+   "outside_face_area_m2": 22.32,
+   "bytes_per_m2_outside_face": 7401.433692
+  }
+ },
+ {
+  "label": "WALL_p0_lod1",
+  "counts": {
+   "voxels": 95952,
+   "surface_voxels": 19622,
+   "chunks_node": 4,
+   "chunks_uniform": 0,
+   "bricks_occupied": 252,
+   "bricks_full_total": 112,
+   "bricks_full_uniform_inline": 11,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 101,
+   "bricks_partial": 140,
+   "payload_bytes": 37528,
+   "blob_bytes": 41312,
+   "entry_bytes": 32,
+   "total_bytes": 41344,
+   "bytes_per_surface_voxel": 2.107023,
+   "palette_hist_1_2_3_4_5to16_17plus": [0, 117, 39, 27, 58, 0],
+   "width_hist_0_1_2_4_8_16bits": [0, 117, 66, 58, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 67,
+   "HYPOTHETICAL_unique_payload_bytes": 13232,
+   "content_hash": "28683e19acfc7850"
+  },
+  "extra": {
+   "lod": 1,
+   "bytes_per_m2_outside_face": 1852.329749
+  }
+ },
+ {
+  "label": "WALL_p0_lod2",
+  "counts": {
+   "voxels": 12096,
+   "surface_voxels": 4718,
+   "chunks_node": 1,
+   "chunks_uniform": 0,
+   "bricks_occupied": 80,
+   "bricks_full_total": 0,
+   "bricks_full_uniform_inline": 0,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 0,
+   "bricks_partial": 80,
+   "payload_bytes": 9948,
+   "blob_bytes": 11104,
+   "entry_bytes": 8,
+   "total_bytes": 11112,
+   "bytes_per_surface_voxel": 2.355235,
+   "palette_hist_1_2_3_4_5to16_17plus": [2, 33, 6, 16, 23, 0],
+   "width_hist_0_1_2_4_8_16bits": [2, 33, 22, 23, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 58,
+   "HYPOTHETICAL_unique_payload_bytes": 8088,
+   "content_hash": "f6da3a6de423b270"
+  },
+  "extra": {
+   "lod": 2,
+   "bytes_per_m2_outside_face": 497.849462
+  }
+ },
+ {
+  "label": "WALL_p1",
+  "counts": {
+   "voxels": 767616,
+   "surface_voxels": 80474,
+   "chunks_node": 12,
+   "chunks_uniform": 0,
+   "bricks_occupied": 2166,
+   "bricks_full_total": 918,
+   "bricks_full_uniform_inline": 541,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 377,
+   "bricks_partial": 1248,
+   "payload_bytes": 181500,
+   "blob_bytes": 209664,
+   "entry_bytes": 96,
+   "total_bytes": 209760,
+   "bytes_per_surface_voxel": 2.606556,
+   "palette_hist_1_2_3_4_5to16_17plus": [462, 604, 251, 259, 49, 0],
+   "width_hist_0_1_2_4_8_16bits": [462, 604, 510, 49, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 353,
+   "HYPOTHETICAL_unique_payload_bytes": 49112,
+   "content_hash": "ce454c849d6a5009"
+  },
+  "extra": {
+   "lod": 0,
+   "outside_face_area_m2": 22.32,
+   "bytes_per_m2_outside_face": 9397.849462
+  }
+ },
+ {
+  "label": "WALL_p2",
+  "counts": {
+   "voxels": 767616,
+   "surface_voxels": 80474,
+   "chunks_node": 12,
+   "chunks_uniform": 0,
+   "bricks_occupied": 2199,
+   "bricks_full_total": 918,
+   "bricks_full_uniform_inline": 489,
+   "bricks_in_uniform_chunks": 0,
+   "bricks_full_mixed": 429,
+   "bricks_partial": 1281,
+   "payload_bytes": 198704,
+   "blob_bytes": 225728,
+   "entry_bytes": 96,
+   "total_bytes": 225824,
+   "bytes_per_surface_voxel": 2.806173,
+   "palette_hist_1_2_3_4_5to16_17plus": [347, 674, 237, 359, 93, 0],
+   "width_hist_0_1_2_4_8_16bits": [347, 674, 596, 93, 0, 0],
+   "HYPOTHETICAL_unique_payloads": 388,
+   "HYPOTHETICAL_unique_payload_bytes": 55052,
+   "content_hash": "34d858a571364a85"
+  },
+  "extra": {
+   "lod": 0,
+   "outside_face_area_m2": 22.32,
+   "bytes_per_m2_outside_face": 10117.562724
+  }
+ }
+]

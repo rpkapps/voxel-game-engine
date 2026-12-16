@@ -1,0 +1,65 @@
+[
+ {
+  "name": "tree_T0_sil_lod0_r1440",
+  "lod": 0,
+  "voxel_m": 0.025,
+  "eye_m_rel_anchor": [0, 6.6, -7.601111],
+  "yaw_deg": 0,
+  "pitch_deg": 0,
+  "vfov_deg": 60,
+  "size": [2560, 1440],
+  "supersampling": 3,
+  "focus_distance_m": 7.601111,
+  "m_per_px_at_focus": 0.006095,
+  "px_per_voxel_at_focus": 4.101626,
+  "mask_px_object_background_other": [737812, 2917700, 30888],
+  "note": "silhouette view, tree-only world, same camera as the 540-row view, frame scaled to --sil-rows",
+  "extra": {
+   "lobe_D_px_target": 520,
+   "lobe_D_m": 3.169475,
+   "canopy_centre_y_m": 6.6
+  }
+ },
+ {
+  "name": "tree_T1_sil_lod0_r1440",
+  "lod": 0,
+  "voxel_m": 0.025,
+  "eye_m_rel_anchor": [0, 6.6125, -7.601111],
+  "yaw_deg": 0,
+  "pitch_deg": 0,
+  "vfov_deg": 60,
+  "size": [2560, 1440],
+  "supersampling": 3,
+  "focus_distance_m": 7.601111,
+  "m_per_px_at_focus": 0.006095,
+  "px_per_voxel_at_focus": 4.101626,
+  "mask_px_object_background_other": [769095, 2888828, 28477],
+  "note": "silhouette view, tree-only world, same camera as the 540-row view, frame scaled to --sil-rows",
+  "extra": {
+   "lobe_D_px_target": 520,
+   "lobe_D_m": 3.169475,
+   "canopy_centre_y_m": 6.6125
+  }
+ },
+ {
+  "name": "tree_T2_sil_lod0_r1440",
+  "lod": 0,
+  "voxel_m": 0.025,
+  "eye_m_rel_anchor": [0, 6.6125, -7.601111],
+  "yaw_deg": 0,
+  "pitch_deg": 0,
+  "vfov_deg": 60,
+  "size": [2560, 1440],
+  "supersampling": 3,
+  "focus_distance_m": 7.601111,
+  "m_per_px_at_focus": 0.006095,
+  "px_per_voxel_at_focus": 4.101626,
+  "mask_px_object_background_other": [788347, 2871062, 26991],
+  "note": "silhouette view, tree-only world, same camera as the 540-row view, frame scaled to --sil-rows",
+  "extra": {
+   "lobe_D_px_target": 520,
+   "lobe_D_m": 3.169475,
+   "canopy_centre_y_m": 6.6125
+  }
+ }
+]

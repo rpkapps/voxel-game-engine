@@ -1,0 +1,77 @@
+[
+ {
+  "label": "T0",
+  "lobes": [
+   {
+    "centre_m_rel_trunk_base": [0.132467, 7.366999, 0.174935],
+    "radius_m": 1.690387
+   },
+   {
+    "centre_m_rel_trunk_base": [-1.121185, 5.902573, 1.449939],
+    "radius_m": 1.621045
+   },
+   {
+    "centre_m_rel_trunk_base": [-0.974877, 6.091959, -1.33504],
+    "radius_m": 1.658342
+   },
+   {
+    "centre_m_rel_trunk_base": [1.482821, 5.691642, -0.982647],
+    "radius_m": 1.504998
+   },
+   {
+    "centre_m_rel_trunk_base": [1.018607, 5.712893, 1.371249],
+    "radius_m": 1.448915
+   }
+  ]
+ },
+ {
+  "label": "T1",
+  "lobes": [
+   {
+    "centre_m_rel_trunk_base": [0.132467, 7.366999, 0.174935],
+    "radius_m": 1.690387
+   },
+   {
+    "centre_m_rel_trunk_base": [-1.121185, 5.902573, 1.449939],
+    "radius_m": 1.621045
+   },
+   {
+    "centre_m_rel_trunk_base": [-0.974877, 6.091959, -1.33504],
+    "radius_m": 1.658342
+   },
+   {
+    "centre_m_rel_trunk_base": [1.482821, 5.691642, -0.982647],
+    "radius_m": 1.504998
+   },
+   {
+    "centre_m_rel_trunk_base": [1.018607, 5.712893, 1.371249],
+    "radius_m": 1.448915
+   }
+  ]
+ },
+ {
+  "label": "T2",
+  "lobes": [
+   {
+    "centre_m_rel_trunk_base": [0.132467, 7.366999, 0.174935],
+    "radius_m": 1.690387
+   },
+   {
+    "centre_m_rel_trunk_base": [-1.121185, 5.902573, 1.449939],
+    "radius_m": 1.621045
+   },
+   {
+    "centre_m_rel_trunk_base": [-0.974877, 6.091959, -1.33504],
+    "radius_m": 1.658342
+   },
+   {
+    "centre_m_rel_trunk_base": [1.482821, 5.691642, -0.982647],
+    "radius_m": 1.504998
+   },
+   {
+    "centre_m_rel_trunk_base": [1.018607, 5.712893, 1.371249],
+    "radius_m": 1.448915
+   }
+  ]
+ }
+]

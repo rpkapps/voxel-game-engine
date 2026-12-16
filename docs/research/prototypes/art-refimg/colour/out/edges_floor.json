@@ -1,0 +1,94 @@
+{
+ "spec": "/tmp/claude-0/s/285910156668/scratchpad/refimg/colour/edges_floor.json",
+ "edges": {
+  "ref3": [
+   {
+    "half": 7,
+    "line_rms_px": 0.319,
+    "sigma_total": 0.571,
+    "sigma_defocus": 0.571,
+    "R_from_2sigma": 1.141,
+    "R_disc_fit": 1.061,
+    "step_dL": 0.1406,
+    "r2": 0.9944,
+    "rmse_erf": 0.00503,
+    "rmse_disc": 0.00487,
+    "name": "toolbar camera body left edge",
+    "kind": "ui_pipeline",
+    "floor_used": 0.0,
+    "R_disc_over_H": 0.00095,
+    "R_2sigma_over_H": 0.00102
+   },
+   {
+    "half": 7,
+    "line_rms_px": 0.301,
+    "sigma_total": 0.622,
+    "sigma_defocus": 0.622,
+    "R_from_2sigma": 1.244,
+    "R_disc_fit": 1.15,
+    "step_dL": 0.1408,
+    "r2": 0.9993,
+    "rmse_erf": 0.00175,
+    "rmse_disc": 0.00166,
+    "name": "toolbar camera body bottom edge",
+    "kind": "ui_pipeline",
+    "floor_used": 0.0,
+    "R_disc_over_H": 0.00103,
+    "R_2sigma_over_H": 0.00111
+   },
+   {
+    "half": 7,
+    "line_rms_px": 0.0,
+    "sigma_total": 0.739,
+    "sigma_defocus": 0.739,
+    "R_from_2sigma": 1.478,
+    "R_disc_fit": 1.324,
+    "step_dL": -0.1457,
+    "r2": 0.9982,
+    "rmse_erf": 0.00279,
+    "rmse_disc": 0.00267,
+    "name": "toolbar camera body top edge",
+    "kind": "ui_pipeline",
+    "floor_used": 0.0,
+    "R_disc_over_H": 0.00118,
+    "R_2sigma_over_H": 0.00132
+   }
+  ],
+  "ref1": [
+   {
+    "half": 8,
+    "line_rms_px": 1.393,
+    "sigma_total": 3.998,
+    "sigma_defocus": 3.998,
+    "R_from_2sigma": 7.995,
+    "R_disc_fit": 6.746,
+    "step_dL": 0.1284,
+    "r2": 0.8928,
+    "rmse_erf": 0.01137,
+    "rmse_disc": 0.01128,
+    "name": "chimney right edge vs sky",
+    "kind": "infocus_scene",
+    "floor_used": 0.0,
+    "R_disc_over_H": 0.00606,
+    "R_2sigma_over_H": 0.00718
+   },
+   {
+    "half": 8,
+    "line_rms_px": 0.891,
+    "sigma_total": 1.307,
+    "sigma_defocus": 1.307,
+    "R_from_2sigma": 2.615,
+    "R_disc_fit": 2.348,
+    "step_dL": -0.13,
+    "r2": 0.9987,
+    "rmse_erf": 0.00212,
+    "rmse_disc": 0.00273,
+    "name": "chimney left edge vs sky",
+    "kind": "infocus_scene",
+    "floor_used": 0.0,
+    "R_disc_over_H": 0.00211,
+    "R_2sigma_over_H": 0.00235
+   }
+  ]
+ }
+}

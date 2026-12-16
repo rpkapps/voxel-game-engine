@@ -11,16 +11,24 @@ Research and architecture are complete: research reports and critiques are in `d
 ADRs 0001–0024 and 0026 are in `docs/adr/` (0025 and 0027 are reserved, in preparation). ADR 0020
 (the M1 voxel contract, revision 6) and ADR 0021 (presentation epochs, revision 6; verified by two
 independent checks and two re-check rounds) are in force for M1 and may be revised in place until
-the M1 freeze. ADR 0023 (art direction) and ADR 0024
-(flagship demo) are at revision 3: their owner scope is Accepted as owner instruction, and their
-engineering decisions are Proposed until the independent verification and their gates. Revision 3's
-integration review found 3 medium and 7 low defects and a check of the fixes 2 medium and 9 low; all
-are fixed except one kept by decision (two committed data lists of 200,497 and 201,235 B: the
-research rule's 200 KB limit is read as KiB). After revision 3 the owner ruled that a subtle
-eye-level depth of field is allowed (AGENTS.md §1); ADR 0023 revision 4 applies it, with the study
-of the owner's four reference images (shaders, colours, fidelity of trees and models), which is
-running; the images are never committed. AGENTS.md rule 10 (the visual quality bar, ADR 0023 A2,
-text in its §20.2) and G-G8's wording await the owner's confirmation. M0 (foundations) has met its
+the M1 freeze. ADR 0023 (art direction) is at revision 4 and ADR 0024 (flagship demo) at revision
+3: their owner scope is Accepted as owner instruction, and their engineering decisions are Proposed
+until the independent verification and their gates. Revision 3's integration review found 3 medium
+and 7 low defects and a check of the fixes 2 medium and 9 low; all are fixed except one kept by
+decision (two committed data lists of 200,497 and 201,235 B: the research rule's 200 KB limit is
+read as KiB). After revision 3 the owner ruled that a subtle eye-level depth of field is allowed
+(AGENTS.md §1); ADR 0023 revision 4 applies it (its §5), with the study of the owner's four
+reference images (shaders, colours, fidelity of trees and models), done as research note R-OI
+(`docs/research/art/owner-reference-images.md`); the images are never committed. Under the lead's
+ruling R-F12 the study's committed outputs keep aggregate numbers only, with no masks, boxes,
+traces or other reference-frame geometry (`docs/research/prototypes/art-refimg/README.md`).
+Revision 4 is not yet independently verified. The owner's questions from that study (ADR 0023 Open
+items 12: eye-level blur strength and its ceiling, background softening behind the character, vista
+sharpness, the night and accent hues, day mid-tones, aerial perspective at eye level, leaf-scale
+foliage against memory, oversizing, roof-tile size, tower courses, tile jitter, water, the winter
+hero path) are pending; the defaults are in force (eye-level frame cap 0.003 of the screen height,
+far asymptote 0.001). AGENTS.md rule 10 (the visual quality bar, ADR 0023 A2, text in its §20.2)
+and G-G8's wording await the owner's confirmation. M0 (foundations) has met its
 exit gates on this Linux VM, each gate independently reviewed: gate 1 (workspace tests and clippy)
 passes; gate 2, the dmath, RNG and hash goldens, is exact across the x86-64, x86-64-v3, x86-64-v4
 (AVX-512) and native builds (B-0003); gate 3, vx-jobs, gives 1 bit pattern, equal to the sequential
@@ -34,9 +42,9 @@ reviewed and merged; stage C is recorded (see "M1 stage C" below); vx-epoch (ADR
 implemented in two stages, each independently reviewed, and merged (321686a). Before the M1 freeze,
 ADR 0021 must answer requests AR-01 to AR-03 (their ids) and AR-05 (AR-04 is due before the M4b+
 track's item 14) (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"), and ADR 0025
-requests AR-06 to AR-08 and AR-12. On d051008 (2026-12-16), `cargo test --workspace` gives 960
-passed, 0 failed, 23 ignored (the sum of its 89 "test result" lines), and the workspace also
-passes `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs
+requests AR-06 to AR-08, AR-12, AR-13 and AR-15. On d051008 (2026-12-16), `cargo test --workspace`
+gives 960 passed, 0 failed, 23 ignored (the sum of its 89 "test result" lines), and the workspace
+also passes `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs
 Windows, AGENTS.md §3); no Windows test run has been done.
 ADR 0024 sets the flagship demo's scope (an owner instruction) and plan: milestone M3b, a playable
 building prototype, follows M3; M4b, an explorable destructible sandbox, follows M3b and M4; a
@@ -125,7 +133,7 @@ Risks recorded by ADRs. Each names the benchmark that decides it.
 | O7 smoothing may not show the look's 2–4 cm bevels (0.8–1.6 voxels) within its pre-registered rule | ADR 0023 §8 | B-SMOOTH with style scenes (M5); AD-8 |
 | Per-piece variation vs ME-3: a full masonry brick with 3–4 materials carries 2.2 B of payload per surface voxel before overhead, against 3.0 B [DERIVED ADR 0023] | ADR 0023 §7 | B-REP-MASONRY (M3b; complete by the M5 exit) |
 | Default-look content may widen O3's LOW gap (generation needs 35–39 core-ms against 8 [EST c-skep H2]); its cost is not measured | ADR 0023 §7 | B-STR-2 (M2) and its re-run with vx-build content (M3b) |
-| Vegetation stays chunky if B-VEG rejects both layers | ADR 0023 §9 (O14) | B-VEG (M5 counts, M8 ms) |
+| Vegetation stays chunky if B-VEG rejects all three candidates: (a) a shell layer, (b) instanced geometry and (c′) voxel leaf cards. (c′) is world state on every tier: at 200 trees per hectare (an assumed closed woodland), rings 0–2 of (c′) trees alone would take 46.5–51.3 % of LOW's world-geometry VRAM pool and add 11.0–12.7 B per 2.5 cm column [DERIVED R-OI §3.4]; whether ME-3's 16 B per column includes vegetation is not stated (AR-16) | ADR 0023 §9 (O14), Open items 13 | B-VEG (M5 counts and bytes, M8 ms); ADR 0027 (AR-16, before B-VEG) |
 | The golden-hour default makes the most expensive shadow case common: sun rays at 3° cost 1.6–4.8× the lane-steps of 35° [MEAS c-gpu E2]; if shadow cost scales with them, LOW's sun-shadow row grows to 0.96–3.36 ms [DERIVED ADR 0023] | ADR 0023 §6 item 13 | B-L8 (M5 counts); B-L6 (M8) |
 | PF-12: with r04's estimates, ADR 0023 §6.1's rows sum to 3.71–3.95 / 5.16–5.60 / 5.31–5.60 ms against 3.6 / 5.1 / 5.4 ms at noon [DERIVED ADR 0023]; the pre-registered degradation order (the low-sun fallbacks, then depth of field) may reduce LOW and MID | ADR 0023 §6.1 | B-L8 (M5 counts); B-L6 (M8) |
 | Vistas to 10 km: three extra rings put MID and HIGH over their world pools on 05's base [DERIVED ADR 0023]; the view distance is per tier | ADR 0023 §12 | B-RES, B-FAR (M2 counts); the M8 tier-preset ADR |

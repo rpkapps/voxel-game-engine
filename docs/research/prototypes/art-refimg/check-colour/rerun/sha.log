@@ -1,0 +1,9 @@
+ref1.webp: OK
+ref2.webp: OK
+ref3.webp: OK
+ref4.webp: OK
+c0b5f6a5c98259c29e8af93f98d22cee43c7bfb2dfcaf1e1619bd7d00e3d32fe  /tmp/claude-0/s/285910156668/scratchpad/art/stats.py
+d1048088444e46baac04733a16502d77eeb842a128a5801243ddc415be1a1225  /tmp/claude-0/s/285910156668/scratchpad/art/stats.json
+21d7f2849b67faa03d57bd2abd9791479955d33407c00209463d5f1368efb102  /tmp/claude-0/s/285910156668/scratchpad/refimg/colour/masks.json
+f2206557b5f15f5b3c308ba151659561edc2e4e056bd4a5ffea645f2295257fe  /tmp/claude-0/s/285910156668/scratchpad/refimg/colour/patches.json
+b473b2f2af6eb81b4310c73650b86d0f53f64f49f4901a71188677d8575ae9c8  /tmp/claude-0/s/285910156668/scratchpad/refimg/colour/edges.json

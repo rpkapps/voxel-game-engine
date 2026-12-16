@@ -387,8 +387,10 @@ never locked (PL-6 (iii)), and structures never overshoot (PL-3).
 - **Scale:** human scale. "Miniature diorama" is a look, not a scale. Doors, paths, stairs and
   streets are sized from the character record (§13); buildings follow ADR 0023 §13's human-scale
   grammar. The style must hold at eye level, from the builder view and across long vistas.
-  Tilt-shift depth of field is used in the overhead builder view only (owner item 5; ADR 0023
-  §5), never in the free, third-person or first-person cameras.
+  Tilt-shift depth of field is used in the overhead builder view only (owner item 5; ADR 0023 §5),
+  never in the free, third-person or first-person cameras; those two eye-level cameras may use a
+  subtle depth of field with an untilted focal plane (the owner's ruling of 2026-12-16, "eye-level
+  blur is fine, keep it subtle"; ADR 0023 §5).
 
 > Sub-features of items 1–5 have their home in ADR 0023 (§23.2); this ADR cross-references them
 > where the sandbox touches them: time of day (§13.1), wetness and soot (§10.2), smoke (§7), birds
@@ -424,7 +426,7 @@ Existing crates that gain duties:
 | vx-sim | stage 0 (§19): T1 Design and Edit commands, T2 stub, T3 apply on `VoxelWorld`, T8, T9; the full pipeline at M4; the character, its T7 depenetration and verify-then-place at M4b; the module `vx-sim::weather` (`SunState`, `WeatherState`, changed only by journaled Commands; §10.2) and the slow world processes (§7 rules 13, 15) on the M4b+ track. New edges: vx-voxel, vx-build, vx-character | M3b, M4, M4b, M4b+ |
 | vx-platform | window and input: winit 0.30 behind the platform trait (ADR 0003) | M3b |
 | vx-gpu | surface and swapchain presentation: format, present mode, resize, lost or outdated surface | M3b |
-| vx-render | P7 UI pass and a minimal display transform; a ghost overlay through P2's proxy path (M3b); P6 (M4b), holding build debris and puffs until vx-fx exists; P5 TAAU and P7 post: AgX, ADR 0023's look transform, depth of field (tilt-shift in the builder view only), bloom (M5); photo mode's path-tracer accumulation (§13.5) | M3b, M4b, M5 |
+| vx-render | P7 UI pass and a minimal display transform; a ghost overlay through P2's proxy path (M3b); P6 (M4b), holding build debris and puffs until vx-fx exists; P5 TAAU and P7 post: AgX, ADR 0023's look transform, depth of field (tilt-shift in the builder view only; a subtle untilted DoF in the eye-level views), bloom (M5); photo mode's path-tracer accumulation (§13.5) | M3b, M4b, M5 |
 | vxe | the interactive runner loop (platform thread, fixed 60 Hz ticks, interpolation, ≤ 4 ms main thread) as a library target that game crates use; the binary stays the headless and VXP runner | M3b |
 | vx-test | FLIP port and goldens (M3); BS1 session files replayed through vxe and replay verification (M3b); scenario runner and VXP sessions (M7) | M3, M3b, M7 |
 | vx-anim | rigid-parts character baseline (M4b); foot planting and leaning (M4b+), hands brushing walls (M9), presentation only (§13.4); bone fragments with a joint seam splat, r06's default (M9) | M4b, M4b+, M9 |
@@ -591,14 +593,26 @@ timelapse's finished village [READ R-TB §4]; the parameters are ours.
      face, against 17.2% for real brickwork [DERIVED DR §3d].
    - Mortar is its own material. Unit sizes and tints are style data (ADR 0023 §7); ADR 0023's
      requirements on vx-build (§22 point 7) apply.
-5. **Roofs:** a tower roof is a radial profile (a cone or another profile curve). A convex
-   footprint gets a hip roof whose height is slope × the minimum, over edges, of the distance to
-   the edge's line; for convex footprints this lower envelope of edge planes is the
-   straight-skeleton roof, cheap and exact (DR §2.2). Non-convex footprints get a straight-skeleton
-   roof with exact fixed-point predicates (Proposed until its rule tests pass); until then, in
-   M3b, a flat roof labelled `// STUB:`. Pitch ranges are style data (ADR 0023 §14). **Chimneys:**
-   one or two per house unit at a gable or party wall [READ R-TB §4], each with a smoke emitter
-   whose density is style data (ADR 0023 §10; sub-feature 4c).
+   - **Finishes and accents** (style data; sizes ADR 0023 §4, advisory from R-OI): plaster or render
+     over masonry, with exposed stone where wear would show it (a share of about 0.10–0.15 of the
+     finished face, gathered at the base and beside openings; no isolated stones high on a face by
+     default); quoins at corners (heights on the course lattice, 16–40 voxels; faces 22–32 voxels);
+     a string course of one 8-voxel course; voussoirs of 16–24 voxels on arches (rule 11). Every
+     quoin, voussoir and exposed stone is a piece with its own tint (ADR 0023 §7); finishes take ids
+     below what they cover (ADR 0023 §8). The exposed-stone region is a function of the design's
+     finish and opening regions, so it needs no search (ADR 0023 §7 content rule 2).
+5. **Roofs:** a tower roof is a radial profile (a cone or another profile curve). A convex footprint
+   gets a hip roof whose height is slope × the minimum, over edges, of the distance to the edge's
+   line; for convex footprints this lower envelope of edge planes is the straight-skeleton roof,
+   cheap and exact (DR §2.2). Non-convex footprints get a straight-skeleton roof with exact
+   fixed-point predicates (Proposed until its rule tests pass); until then, in M3b, a flat roof
+   labelled `// STUB:`. Pitch ranges are style data (ADR 0023 §14). **Tiles** (style data; ADR 0023
+   §4, §7): a running bond of pieces ≥ 2 voxels thick on a closed deck, with whole-voxel offset
+   jitter (±1 voxel), size jitter (CV 0.05–0.10) and rotation 0 until O7; about 12–14 courses on a
+   cottage slope; turret and cone roofs use tiles 1.2–1.5× the main roof's (advisory, R-OI).
+   **Chimneys:** one or two per house unit at a gable or party wall [READ R-TB §4]; each has a smoke
+   emitter whose density is style data (ADR 0023 §10; sub-feature 4c) and courses of 16 voxels, the
+   one course multiple of 8 in the advisory 30–45 cm, with two stones per course (advisory, R-OI).
 6. **Supports and footings:** footings fill from a wall's base down to the ground; piers and
    arches carry walls over gaps at spacing ≤ the style's maximum span; corbels, brackets or posts
    carry overhangs; raised elements get columns. Spacing comes from mechanics with an explicit
@@ -625,7 +639,10 @@ timelapse's finished village [READ R-TB §4]; the parameters are ours.
    (a path at the rural edge gets a fence, a water edge a railing, a stone terrace or bridge a
    parapet) follows the timelapse [READ R-TB §4]; spacings are ours. Data only.
 10. **Trees (6c):** an element placed in growth order: trunk by height, branches by distance from
-    the trunk, crown shells. The elastic overshoot is presentation (BF-4, §8.1; ADR 0023 §9).
+    the trunk, crown shells. The elastic overshoot is presentation (BF-4, §8.1; ADR 0023 §9). Crowns
+    are built from 3–6 rounded lobes, a leaf-cluster level of about 0.2–0.4 m (an inferred fourth
+    level, ADR 0023 §9) and leaves as the foliage volume's relief, or as voxel leaf cards of ≥ 6–12
+    voxels only if B-VEG adopts them; trunks widen continuously toward the base (style data).
 11. **Doors (9a):** where a path meets a wall at ground level (the path within one step height of
     the wall's base): where the path's centre curve crosses the wall's centre curve, or ends on
     the wall's footprint (owner item 9, "doors where paths meet walls"). Doors face their path
@@ -644,10 +661,12 @@ timelapse's finished village [READ R-TB §4]; the parameters are ours.
     M4b); the terrain profile used is captured into the record so that realisation stays pure (§5).
     PL-12.
 13. **Ivy (9c):** on hosts whose material has `ivy_host` (freeze item F7), placed as voxels by the
-    generator; growth over time by the slow-process scheduler (XC-6, §8.1). The keep-out volume
-    is each opening's clearance volume and every walkway: ivy may frame a door outside the
-    clearance, as climbers around doors in the timelapse do [READ R-TB §4]. The look is ADR 0023
-    §9's. PL-13.
+    generator; growth over time by the slow-process scheduler (XC-6, §8.1). The keep-out volume is
+    each opening's clearance volume and every walkway: ivy may frame a door outside the clearance,
+    as climbers around doors in the timelapse do [READ R-TB §4]. The look is ADR 0023 §9's.
+    **Climbing roses** and other flowering climbers follow the same rule with a flowering climber
+    material: stems ≥ 2 voxels (ADR 0023 §8 item 6) and flower heads of 6–16 voxels (advisory, R-OI;
+    ADR 0023 §4). PL-13.
 14. **Lanterns (9d):** a lantern beside a door with share p_lantern = 0.7 [ALLOC ADR 0024], taken
     from the 60–75 % of doors with lanterns in the timelapse [MEAS R-TB §11]; its height is
     seeded between the door's mid-height and the door top plus 0.4 DH [MEAS R-TB §11], its side
@@ -1050,8 +1069,8 @@ the time-of-day control of §13.1) and ride the epoch in the environment part re
 |---|---|---|---|
 | Builder (top-down) | orbit, tilt and zoom about a pivot; strokes projected by picking; tilt-shift depth of field from M5, in this mode only (owner item 5; ADR 0023 §5) | none: the committed stroke carries world coordinates | M3b |
 | Free camera | fly anywhere; render LOD only beyond the simulation window (ADR 0007 §4); no tilt-shift | none | M3b |
-| Third person | spring arm with presentation-side collision against the last epoch; occluding walls fade | none; the character entity is the active focus point by `SetFocus` | M4b |
-| First person | camera at the head bone, at the character record's eye height; the body is hidden; the character collides with built matter | as third person | M4b |
+| Third person | spring arm with presentation-side collision against the last epoch; occluding walls fade; from M5 a subtle depth of field with an untilted focal plane, focused on the character (ADR 0023 §5) | none; the character entity is the active focus point by `SetFocus` | M4b |
+| First person | camera at the head bone, at the character record's eye height; the body is hidden; the character collides with built matter; from M5 a subtle untilted depth of field focused at the depth under the screen centre or on the active tool target (ADR 0023 §5) | as third person | M4b |
 | Photo | a paused free camera with the optional path tracer (§13.5) | none: the tick is paused | M4b+ |
 
 - All four modes are presentation. The render camera is not an input to vx-sim (ADR 0007 §3),
@@ -1125,12 +1144,12 @@ Input and gestures, the swoop, juice, grounding and photo mode are §13.1 to §1
 
 ### 13.2 The signature swoop (item 11)
 
-- From the builder view to third person at the character's current position (an optional
-  journaled summon moves the character first). Our own curve: the camera follows a collision-free
-  path checked by CPU rays against the last epoch, with position and pitch driven by one ease
-  (0.4 s in, 2.1 s out, 2.5 s total [ALLOC ADR 0024], BF-8); tilt-shift fades out as the pitch
-  falls below θ_min (ADR 0023 §5); the swoop is skippable within one tick (17 ms). PL-17;
-  B-SWOOP-1.
+- From the builder view to third person at the character's current position (an optional journaled
+  summon moves the character first). Our own curve: the camera follows a collision-free path checked
+  by CPU rays against the last epoch, with position and pitch driven by one ease (0.4 s in, 2.1 s
+  out, 2.5 s total [ALLOC ADR 0024], BF-8); tilt-shift fades out as the pitch falls below θ_min and
+  the third-person eye-level DoF fades in (ADR 0023 §5); the swoop is skippable within one tick
+  (17 ms). PL-17; B-SWOOP-1.
 - **Listener:** the listener crossfades over the swoop from the builder view's ground focus point
   to the camera, with no added "whoosh" (§15).
 - First cut: the swoop to the free camera, a non-gating M3b item; into third person on the M4b+
@@ -1175,9 +1194,10 @@ Input and gestures, the swoop, juice, grounding and photo mode are §13.1 to §1
   (§24). GX-16 (ADR 0023): accumulation equals `render.pathtrace_ref` for the same seed and spp,
   hash lanes are unchanged, and resuming is bit-identical; GX-3 and GX-7 judge quality and
   convergence time.
-- Photo mode keeps the camera constraints and DoF rules of the view it is entered from;
-  tilt-shift only when entered from the builder view and only while the pitch is at least θ_min
-  (ADR 0023 §5; AD-1 (iv), AD-12).
+- Photo mode keeps the camera constraints and DoF rules of the view it is entered from; tilt-shift
+  only when entered from the builder view and only while the pitch is at least θ_min (ADR 0023 §5;
+  AD-1 (iv), AD-12). Entered from third or first person, its default lens is that view's subtle
+  eye-level preset; the user-tunable thin lens starts from it.
 - First cut on the M4b+ track; lavapipe correctness at M5; full at M8 (GX-7).
 
 ### 14. Save, load and replay
@@ -1299,7 +1319,7 @@ the existing criteria:
 | Build quota Q_b and verification quota Q_v (`SimProfile`, work units sized in LOW core-ms) | **TODO** (B-BUILD-2, B-BUILD-3); stage-0 Q_b in M3b | same (R1) | same (R1) | §6, §9 |
 | GPU: bodies and characters (P2; the ghost overlay included) | 1.0 ms | 1.0 ms | 0.8 ms | ARCHITECTURE §8.1 [ALLOC SYN §5.2] |
 | GPU: UI and debug (the sketch UI) | 0.2 ms | 0.2 ms | 0.2 ms | ARCHITECTURE §8.1 [ALLOC SYN §5.2] |
-| GPU: lighting, atmosphere and post (depth of field included: the builder view's tilt-shift and any subtle eye-level DoF, M5) | ≤ 3.6 ms | ≤ 5.1 ms | ≤ 5.4 ms; HIGH-120 ≤ 3.0 ms | PF-12; allocation per ADR 0023 §6.1; DoF never charged to the reserve. DoF cost not measured; no DoF on HIGH-120 until B-L6; DoF is cut first (ADR 0023 §16); PF-12 is checked at the golden-hour keyframe and on W-VISTA |
+| GPU: lighting, atmosphere and post (depth of field included: the builder view's tilt-shift and the subtle eye-level DoF, M5) | ≤ 3.6 ms | ≤ 5.1 ms | ≤ 5.4 ms; HIGH-120 ≤ 3.0 ms | PF-12; allocation per ADR 0023 §6.1; DoF never charged to the reserve. DoF cost not measured; no DoF on HIGH-120 until B-L6; DoF is cut first, the eye-level DoF before the builder's (ADR 0023 §6.1, §16); PF-12 is checked at the golden-hour keyframe and on W-VISTA |
 | Upload per frame; synchronous main-thread edit cost (DE-2) | ≤ 8 MB; ≤ 0.5 ms | ≤ 16 MB; same | ≤ 32 MB; same | DE-2 |
 | Bulk construction (DE-3): first visible change; convergence of ≤ 64 k bricks | ≤ 2 frames; ≤ 30 ticks, or each slice within 2 ticks of its declared schedule for paced construction (§8) | same | same | DE-3 and its note |
 | 100 animated characters, GPU (GM-2) | — | ≤ 1.5 ms | — | GM-2 |
@@ -1376,7 +1396,12 @@ M4b's SB-17, M5's AD-8 review of ADR 0023 §17, RV-1 and M9's SB-19), under
   - builder feel: is the ghost immediate; do walls, roofs and fences build up the way you want;
     are snapping and corners helpful; did anything need a menu; did anything fail or refuse;
   - look (from M5): light, atmosphere, materials, the living world; anything that reads as copied
-    from either reference (ADR 0023 AD-7 (iii));
+    from either reference or from the owner's reference images (ADR 0023 AD-7 (iii));
+  - eye-level depth of field (from M5): the sweep of frame caps 0.001, 0.002 and 0.003 of the screen
+    height with far asymptotes 0.001 and 0.002, and none (defaults in force: a cap of 0.003 and a
+    far asymptote of 0.001), with 0.004 and 0.007 as calibration points (ADR 0023 §5, B-DOF-EYE):
+    which strength, if any, the owner wants, and whether the background may soften behind a sharp
+    character;
   - pacing: any stutter during collapses, any visible pop-in (with the time), anything that felt
     like a loading screen;
   - sound (once M6 has delivered): rule 9's listening questions; never answered by agents;
@@ -1418,12 +1443,12 @@ included (AGENTS.md §3).
 
 | Path | Moment | Items | Earliest run | Owner review |
 |---|---|---|---|---|
-| HP-1 | Builder pass at golden hour: paths and bridges first, then houses over the hamlet, ending in the swoop; tilt-shift | 1a, 5c, 6, 11 | M5 | M5 |
-| HP-2 | Eye-level walk through a city street from day to night | 1f, 2b, 9d, 12 | RV-1 | RV-1 |
+| HP-1 | Builder pass at golden hour: paths and bridges first, then plastered, tile-roofed houses with climbing roses over the hamlet, ending in the swoop; tilt-shift, then the eye-level DoF | 1a, 5c, 6, 11 | M5 | M5 |
+| HP-2 | Eye-level walk through a city street from day to night, crossing a glade with large trees and rounded rocks (a pond only if O12 and Q2 allow water); the subtle eye-level DoF | 1f, 2b, 9d, 12 | RV-1 | RV-1 |
 | HP-3 | Vista from a castle wall walk to the tier's view distance | 2a–2e | M2 + M3 | RV-1 |
 | HP-4 | Castle wall collapse with dust; slow-motion replay from 2 angles | 1c, 13, 14, 17 | M4b | SB-17 |
 | HP-5 | Fire through a timber district in rain; soot and wet stone | 3d, 3e, 4c, 16 | M4b+ | RV-1 |
-| HP-6 | Time-of-day sweep from golden hour to night over the hamlet | 1b, 1f | M5 | M5 |
+| HP-6 | Time-of-day sweep from golden hour to night over the hamlet, ending with the camera turned toward a castle on a hill across the valley, its silhouette and lit openings at night in the vista preset (deep focus; the W-VISTA fixture castle until world castles exist) | 1b, 1f, 2c | M5 | M5 |
 | HP-7 | Flight at 40 m/s over the landscape | 2d, 2e, 17 | M2 + M3 | RV-1 |
 | HP-8 | Rubble greening time-lapse | 3c, 3f | RV-1 | RV-1 |
 | HP-9 | Photo-mode path-traced shot of the destroyed state | 15 | RV-1 | RV-1 |
@@ -1432,6 +1457,17 @@ included (AGENTS.md §3).
 - HP-1 and HP-2 follow the timelapse's two halves, a build and then an eye-level walk through day,
   dusk and night [MEAS R-TB §11]; HP-1's script builds paths and bridges first, as the timelapse's
   landscape-first order does [MEAS R-TB §0]. No terrain-sculpt tool is added for it.
+- **The owner's reference situations** (ADR 0023 R-OI; §17 item 6 there): HP-1 builds plastered,
+  tile-roofed houses at golden hour in the builder view; HP-2 crosses a glade at eye level, with a
+  pond only if water is in scope; HP-6 ends on a castle at night, seen across a valley in the vista
+  preset rather than from overhead; **HP-1w**, a winter variant of HP-1 (the same `HeroPath` with
+  journaled season and snowfall commands: static snow on built matter, falling snow, ending in the
+  swoop to a snowy hamlet street), runs once SC-ART-5's content exists. These are situations, never
+  compositions: every building, tree and camera is our own; no path frames a single cottage from a
+  low builder view at low sun, a castle from overhead at night, or a tower from a low camera in
+  snow, so none reproduces a reference image's subject, framing and time of day together; the
+  owner's originality review (AD-7 (iii)) covers them. Whether HP-1w counts as an eleventh path,
+  beyond the owner's 5–10, or replaces one is the owner's decision.
 - **M3** runs a traversal-lite path over the static W-TG-L fixture (horizon views, no streaming)
   with the HM-2 runner; **SB-16's paths are builder sessions on W-SB**. HP-3 and HP-7 run once M2
   and M3 are both done, with ST-1.
@@ -1559,10 +1595,16 @@ headless, testable here); surface presentation and the UI pass once vx-gpu exist
 15. PL-10: no failure over 10⁵ random gesture sequences (build mode, no physics).
 16. PL-11: doors at every path-wall crossing, slices within 10 ticks of contact.
 
-**ADR 0023's M3b items** (ADR 0023 Verification, "Automated checks and when they start"): the
-AD-4 lint; the AD-7 (i), (ii) and (iv) lints; the tint tests; B-REP-MASONRY with AD-5 and GX-4's
-leak check on vx-build v0's output; the B-STR-2 re-run if its condition holds. They run in M3b's
-CI and pass before its exit; ADR 0023 owns their thresholds.
+**ADR 0023's M3b items** (ADR 0023 Verification, "Automated checks and when they start"): the AD-4
+lint; the AD-7 (i), (ii) and (iv) lints; the tint tests; B-REP-MASONRY with AD-5 and GX-4's leak
+check on vx-build v0's output; the B-STR-2 re-run if its condition holds. They run in M3b's CI and
+pass before its exit; ADR 0023 owns their thresholds. The AD-4 lint covers ADR 0023 §4's revision-4
+rows (turret tiles, quoins, string courses, voussoirs, chimney courses, the exposed-stone share) for
+the pieces vx-build v0 realises, and B-REP-MASONRY's plastered-wall case reports its exposed-stone
+share. **Visual targets at M3b are form targets only** (no look item gates M3b; ADR 0023 §19): the
+M3b form review (AD-8) sees the roof and plastered-wall fixtures at 3 m and 10 m with their realised
+sizes beside ADR 0023 §4's ranges, as numbers; the owner's reference images are never shown from the
+repository.
 
 Gates 1–11 and 13–16 are agent gates. When they pass, the board shows M3b as "in progress: awaiting
 the owner playtest"; M3b is done when SB-16 is recorded. M3b is off the critical path, so waiting
@@ -1643,9 +1685,13 @@ demo world" becomes:
   work starts, its castle and vista part by M5 (§24); ADR 0023 §12 (castle typology, landforms,
   vista rings, landmark arithmetic, the tiled landform grid, the CI stand test and the LOD-direct
   report) is an input to it. Hero paths HP-1 to HP-10 run in it (§17.1).
-- **Look:** M5's lighting and atmosphere, P5 TAAU and P7 post, with ADR 0023's look; the name is
-  the owner's, and the UI and font come from a later ADR before M9 (ADR 0023 Open items; planned
-  ADR: UI and font, §24).
+- **Look:** M5's lighting and atmosphere, P5 TAAU and P7 post, with ADR 0023's look; the name is the
+  owner's, and the UI and font come from a later ADR before M9 (ADR 0023 Open items; planned ADR: UI
+  and font, §24). **Visual targets at M9:** ADR 0023's checks and the owner's final AD-8 review on
+  hero paths that include the four situations of the owner's reference images (§17.1): plastered,
+  tile-roofed houses at golden hour, an eye-level glade (a pond only if O12 and Q2 allow water), a
+  winter hamlet with falling snow, and a castle at night; each is our own content and composition
+  (ADR 0023 §17 item 6), and only the owner judges the look.
 - **Audio:** M6, with footsteps, and the construction event if ADR 0016's revision accepts it.
 - **Characters:** bone fragments with a joint seam splat (vx-anim, r06's default).
 - **Navigation:** vx-nav and vx-space for GM-1 (creatures or NPCs if the world plan has them;
@@ -1684,7 +1730,7 @@ Every sub-feature's first cut and full milestone are in §23.2.
 | M4 | Destruction and physics | vx-struct, vx-rigid, vx-fields, vx-sim (full pipeline); the G-D4 and G-D8 thresholds (ADR 0019 L26); `Masonry` semantics in vx-struct (the masonry ADR); N4 impulses as transient loads; the soot and age planes written; the fire field | (1) B-CONN-1; (2) B-ST-1, B-ST-5, B-ST-6 and ADR 0012; (3) B-RB-1..3 and B-CCD-1; (4) B-DET-2 over DS1–DS10 at 1, 2, 3 and 7 workers; (5) PH-1 = 0 over 10⁵ ticks; (6) B-TICK; (7) B-BAKE+ (O10); (8) B-MM-1, B-FL-1 (O12) and ADR 0013; added: (9) the attribute planes (freeze item F5) persist exactly across a checkpoint round trip, including the age saturation sweep at a tick beyond the wrap; (10) L2 publishes per-bond damage rates before commit on the reference slow-failure scene | M2 | **M4b**, M7, the M4b+ track | not started |
 | **M4b** | **Explorable destructible sandbox** | §20: the sandbox on vx-world and vx-io under physics; verify-then-place; joint fracture on built structures; the hammer and demolition; rubble; the character; third-person and first-person cameras; P6 | §20 gates 1–11 (SB-11 to SB-15, SB-17 with HM-7 recorded on HP-4; determinism, ledger, DE-5 and meters on BS2) | M3b, M4 | M9, RV-1 | not started |
 | M4b+ | Feature track (non-gating) | §20's list of items | none of its own: each item's PL gate passes by M9 gate 6 | M3b and the needed M4 gates; each item's planned ADR (§24) | M9 gate 6 | not started |
-| M5 | Lighting and atmosphere | vx-light; P5 TAAU; P7 post (AgX, ADR 0023's look transform, depth of field with tilt-shift in the builder view only, bloom); the look of items 1–5 (ADR 0023) | SYN §6: (1) furnace and energy within ≤ 5% of the path-traced reference; (2) GX-5 frame counts on lavapipe; (3) B-L5, B-L8, B-L14 (O8, O9); B-L4+ (ADR 0019 L4) and B-L7 (ADR 0022 L38); (4) B-HIST-1, B-SMOOTH (O6, O7); added: (5) GX-2 goldens of P5 and P7 post on SC1–SC5; (6) ADR 0023's M5 items as its milestone table lists them (AD-1, AD-2, AD-3's schema, reload and replay, AD-6, B-SMOOTH with style scenes, B-VEG, B-L8 vista counts); the first full AD-8 and AD-7 (iii) are reviews at M5's exit, not gates (ADR 0023 §17); (7) GX-12 to GX-16, AD-9 and AD-11 to AD-13 on lavapipe; (8) ADR 0023 §6.1's PF-12 allocation with lavapipe ray and step counts at noon and golden hour (B-L8 counts) and the degradation order implemented; (9) GX-13's detector calibrated by B-LOD-POP; (10) HM-7 recorded on HP-1 and HP-6 | M3; the weather ADR before cloud coverage | M8, M9, RV-1 | not started |
+| M5 | Lighting and atmosphere | vx-light; P5 TAAU; P7 post (AgX, ADR 0023's look transform, depth of field with tilt-shift in the builder view only and a subtle untilted DoF at eye level, bloom); the look of items 1–5 (ADR 0023) | SYN §6: (1) furnace and energy within ≤ 5% of the path-traced reference; (2) GX-5 frame counts on lavapipe; (3) B-L5, B-L8, B-L14 (O8, O9); B-L4+ (ADR 0019 L4) and B-L7 (ADR 0022 L38); (4) B-HIST-1, B-SMOOTH (O6, O7); added: (5) GX-2 goldens of P5 and P7 post on SC1–SC5; (6) ADR 0023's M5 items as its milestone table lists them (AD-1, AD-2, AD-3's schema, reload and replay, AD-6, B-SMOOTH with style scenes, B-VEG with its memory leg, B-DOF-EYE's sweep captures, B-L8 vista counts); the first full AD-8 and AD-7 (iii) are reviews at M5's exit, not gates (ADR 0023 §17); (7) GX-12 to GX-16, AD-9 and AD-11 to AD-13 on lavapipe; (8) ADR 0023 §6.1's PF-12 allocation with lavapipe ray and step counts at noon and golden hour (B-L8 counts) and the degradation order implemented; (9) GX-13's detector calibrated by B-LOD-POP; (10) HM-7 recorded on HP-1 and HP-6 | M3; the weather ADR before cloud coverage | M8, M9, RV-1 | not started |
 | RV-1 | Owner review point (not a milestone) | HP-2, HP-8, HP-9 (and HP-3, HP-5, HP-7 once runnable); SC-ART-11 to SC-ART-13; AD-10's rubble, fire and wetness fixtures; HM-7 on these paths | the owner's verdicts recorded; every "revise" becomes a task that closes before M9 | M4b, M5 | tasks before M9 | not started |
 | M6 | Physically based audio | vx-audio-synth, vx-audio-prop, vx-audio-out, vx-audio, vx-audio-qa; vx-space (air graph); Appendix A's classes; phase A1 (contact and impact synthesis and the `construction` event) before SB-16 where the track allows | (1) B-AUD-OBJ; (2) B-AUD-CPU; (3) WAVs and objective reports under `docs/audio/`; (4) patent review; (5) recording programme started; B-2AFC deferred; added: (6) the AU-3 additions pass on B-AUD-OBJ's scenes and on a construction scene, with WAVs of construction, debris and the three named sounds under `docs/audio/` for the owner's listening pass | M1 (parallel) | M9 | not started; owner recordings needed |
 | M7 | AI-native tooling | vx-ctl, vxctl, vx-mcp, the vx-test scenario runner (its FLIP port and replay verification come in M3 and M3b); VXP `replay.seek` (PL-21) | (1) a VXP JSONL session replays DS4 with identical hashes; (2) hash-lane bisection; (3) every criterion with Where = c in CI with work meters (AI-8); added: (4) the hero suite runs from vx-test with the same results as M3's runner | M2, M4 | M9 | not started |
@@ -1725,8 +1771,9 @@ Until both are accepted:
    as ADR 0023 §17 and §19 say. The first full AD-8 review is at M5's exit, then RV-1; the final
    AD-8 and AD-7 (iii) are inside SB-19 (M9). None is an exit gate before M9; a "revise" verdict
    creates work items.
-4. **Tilt-shift** is used in the overhead builder view only (owner item 5; §3, §13), as ADR 0023
-   §5 says.
+4. **Tilt-shift** is used in the overhead builder view only (owner item 5; §3, §13), as ADR 0023 §5
+   says. The third-person and first-person views may use a subtle untilted depth of field (the
+   owner's ruling of 2026-12-16; ADR 0023 §5).
 5. **Human-scale constants** (doors, stairs, streets, wall walks, railings) come from this ADR's
    character record and style data (§7, §13), with ADR 0023 §13's door-height grammar; the stair
    riser is the character record's (§7 rule 12).
@@ -2256,6 +2303,15 @@ kept; its §12 is now `docs/adr/README.md`, "Amendment requests to ADRs in prepa
   (Supersedes intro, Follow-ups 1 and 9), the amendment requests moved to `docs/adr/README.md`, the
   size label, "(Here N)" removed, the PF-12 row's DoF wording after the owner's eye-level ruling
   (AGENTS.md §1). Still not independently verified as a whole.
+- **Revision 3, alignment with ADR 0023 revision 4 (2026-12-16).** The owner's eye-level ruling
+  (AGENTS.md §1) and ADR 0023 revision 4, which draws on the study of the owner's four reference
+  images (R-OI; the images are never committed): a subtle untilted depth of field in the
+  third-person and first-person views (§3, §4's vx-render row, §13, §13.2, §13.5, §16's PF-12 row,
+  §22's M5 row and coordination point 4); finishes and accents, roof tiles and chimneys, tree form
+  and climbing roses with ADR 0023 §4's advisory sizes (§7 rules 4, 5, 10 and 13); the eye-level DoF
+  sweep on the owner checklist (§17); the owner's reference situations in HP-1, HP-2 and HP-6 and a
+  winter variant HP-1w (§17.1); form targets at M3b (§19) and visual targets at M9 (§21). §23.2 and
+  `tools/progress/features.json` are unchanged. Not yet independently verified.
 
 ## Appendix A. Sound classes: principles, synthesis and gates
 
