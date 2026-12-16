@@ -600,6 +600,12 @@ lock.
   camera eye. **Literature:** the Aokana and Hybrid
   Voxel Formats numbers were found where cited (PDF SHA-256 `ba4bef5f…f04631` and
   `cb21c7ce…8d99`); RV3 adds two sources.
+- **Goldens and gates on the review's code** (commit `3a19446`, clean tree; the commit after it
+  changes only this record and its raw data; 17:00–17:09 UTC, 1-minute load 2.48–2.85: context): `VX_W_LIT_DIR=$D cargo test --release -p vx-fixtures --test
+  w_lit_pbrt -- --ignored --test-threads 1` under `$L`: 2 passed (W-LIT-BISTRO VmHWM
+  2,639,769,600 B); the glTF W-LIT goldens (`--test w_lit`, same voxeliser): 4 passed;
+  `cargo test --workspace`: 1,026 passed, 0 failed, 29 ignored; fmt, clippy `-D warnings` and
+  the `x86_64-pc-windows-gnu` check pass.
 - **Not reviewed:** Tables 7 and 8 against a re-run of the author's checks; the solidification
   beyond the boxes (the author's BFS covers whole domains); Blend Swap's page.
 

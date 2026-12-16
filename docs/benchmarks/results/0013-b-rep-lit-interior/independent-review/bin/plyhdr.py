@@ -54,5 +54,5 @@ for folder in ("bistro/geometry", "contemporary-bathroom/geometry"):
         stats["degenerate_index_faces"] += degenerate
         stats["comments"] += sum(1 for l in lines if l.startswith("comment"))
 for (folder, k), c in sorted(variants.items()):
-    print(folder, c, k.replace("|", " / "))
+    print(folder, c, k.replace("|", " / ").rstrip())
 print(dict(stats))
