@@ -420,6 +420,127 @@ fn nine_digit_decimals_at_f64_midpoints_round_like_parse_f32() {
     }
 }
 
+/// Documented edge cases from the merge review: the integer token `-0` is the integer 0 in
+/// vx_json and reads as +0.0, while `-0.0` keeps its sign; a 17-digit decimal just below
+/// F32_OVERFLOW whose nearest f64 is F32_OVERFLOW is out of range, while the nearest 16-digit
+/// decimals below it read as f32::MAX.
+#[test]
+fn signed_zero_and_overflow_edge_documented() {
+    assert_eq!(f32::from_json(&parse("-0").unwrap()).unwrap().to_bits(), 0);
+    assert_eq!(f32::from_json(&parse("-0.0").unwrap()).unwrap().to_bits(), 0x8000_0000);
+    assert_eq!(format!("{:e}", vx_reflect::F32_OVERFLOW), "3.4028235677973366e38");
+    for text in ["3.4028235677973366e38", "-3.4028235677973366e38"] {
+        assert_eq!(parse(text).unwrap().as_f64().unwrap().abs(), vx_reflect::F32_OVERFLOW);
+        assert!(text.parse::<f32>().unwrap().is_finite(), "{text}");
+        assert!(matches!(kind::<f32>(parse(text).unwrap()), ReflectErrorKind::OutOfRange { .. }), "{text}");
+    }
+    // 16 digits: the nearest f64 is below F32_OVERFLOW, so it reads as f32::MAX like parse does.
+    let text = "3.402823567797336e38";
+    assert!(parse(text).unwrap().as_f64().unwrap() < vx_reflect::F32_OVERFLOW);
+    assert_eq!(f32::from_json(&parse(text).unwrap()).unwrap(), f32::MAX);
+    assert_eq!(text.parse::<f32>().unwrap(), f32::MAX);
+}
+
+/// Merge-review finding: no test reached a decimal with 10 or 11 significant digits whose
+/// nearest f64 is an f32 midpoint where ties-to-even picks the wrong neighbour, although the
+/// shortest-decimal rule was kept because it also covers 10 to 15 digits (a 9-digit rule, or a
+/// rule that only works up to 9 digits, misreads all of these). Found by the review's exhaustive
+/// scan (see `f32_fifteen_digit_decimals_at_midpoints_exhaustive`).
+#[test]
+fn ten_and_eleven_digit_decimals_at_f64_midpoints_round_like_parse_f32() {
+    for digits in
+        ["1.490207984e-31", "3.185368809e-11", "3.264619651e-11", "1.1383406772e-31", "3.1536684722e-11"]
+    {
+        for text in [digits.to_string(), format!("-{digits}")] {
+            let v = parse(&text).unwrap();
+            let x = v.as_f64().unwrap();
+            // The f64 is exactly an f32 midpoint...
+            let y = x as f32;
+            let other = if f64::from(y).abs() < x.abs() {
+                f32::from_bits(y.to_bits() + 1)
+            } else {
+                f32::from_bits(y.to_bits() - 1)
+            };
+            assert_eq!((f64::from(y) + f64::from(other)) / 2.0, x, "{text}");
+            // ...plain `as f32` is wrong, and so is a rule limited to 9 significant digits...
+            let correct = text.parse::<f32>().unwrap();
+            assert_ne!(y.to_bits(), correct.to_bits(), "{text}");
+            let nine = format!("{x:.8e}");
+            assert_ne!(nine.parse::<f64>().unwrap().to_bits(), x.to_bits(), "{text}: {nine}");
+            // ...and from_json is correct.
+            assert_eq!(f32::from_json(&v).unwrap().to_bits(), correct.to_bits(), "{text}");
+        }
+    }
+}
+
+/// The 15-digit claim, checked exhaustively: at most one decimal with 15 or fewer significant
+/// digits rounds to a given f32 midpoint m in f64 (such decimals near m are more than about
+/// 1e-15 * |m| apart, while f64 rounding moves a value by at most 2^-53 * |m|), and if one does,
+/// it is the 15-digit decimal nearest to m, which `format!("{m:.14e}")` produces. So checking that
+/// one decimal per midpoint, in both signs, covers every decimal with at most 15 significant
+/// digits that lands on a midpoint. 2,139,095,039 positive midpoints; run with
+/// `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture
+/// f32_fifteen_digit_decimals_at_midpoints_exhaustive`.
+#[test]
+#[ignore]
+fn f32_fifteen_digit_decimals_at_midpoints_exhaustive() {
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()) as u64;
+    let end = 0x7F7F_FFFFu64;
+    let chunk = end.div_ceil(threads);
+    let handles: Vec<_> = (0..threads)
+        .map(|t| {
+            std::thread::spawn(move || {
+                // hits; positive decimals where ties-to-even is wrong, by significant-digit count.
+                let (mut hits, mut tie_wrong) = (0u64, [0u64; 16]);
+                let mut text = String::new();
+                for bits in t * chunk..((t + 1) * chunk).min(end) {
+                    let c = f32::from_bits(bits as u32);
+                    let m = (f64::from(c) + f64::from(c.next_up())) / 2.0;
+                    text.clear();
+                    std::fmt::Write::write_fmt(&mut text, format_args!("{m:.14e}")).unwrap();
+                    let x: f64 = text.parse().unwrap();
+                    if x.to_bits() != m.to_bits() {
+                        continue;
+                    }
+                    hits += 1;
+                    let correct: f32 = text.parse().unwrap();
+                    assert_eq!(
+                        f32::from_json(&Value::from(x)).unwrap().to_bits(),
+                        correct.to_bits(),
+                        "{text}"
+                    );
+                    let neg = format!("-{text}");
+                    let correct_neg: f32 = neg.parse().unwrap();
+                    assert_eq!(
+                        f32::from_json(&Value::from(-x)).unwrap().to_bits(),
+                        correct_neg.to_bits(),
+                        "{neg}"
+                    );
+                    if (m as f32).to_bits() != correct.to_bits() {
+                        let mantissa = text.split('e').next().unwrap().replace('.', "");
+                        tie_wrong[mantissa.trim_end_matches('0').len()] += 1;
+                    }
+                }
+                (hits, tie_wrong)
+            })
+        })
+        .collect();
+    let (mut hits, mut tie_wrong) = (0u64, [0u64; 16]);
+    for h in handles {
+        let (c, w) = h.join().unwrap();
+        hits += c;
+        for (a, b) in tie_wrong.iter_mut().zip(w) {
+            *a += b;
+        }
+    }
+    // The 9-digit part must agree with the 9-digit exhaustive tests: 51 decimals.
+    assert_eq!(tie_wrong[..=9].iter().sum::<u64>(), 51, "{tie_wrong:?}");
+    println!(
+        "{hits} positive midpoints have a <= 15-digit decimal rounding to them in f64; all correct in both signs; \
+         ties-to-even wrong by digit count (index = digits): {tie_wrong:?}"
+    );
+}
+
 /// Every decimal with at most 9 significant digits reads back like `str::parse::<f32>`
 /// (correct rounding). Only decimals whose nearest `f64` is exactly halfway between two adjacent
 /// `f32` values can differ (elsewhere one rounding through `f64` is exact), and among decimals

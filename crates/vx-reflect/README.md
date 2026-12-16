@@ -59,7 +59,7 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
 | `i8`..`i64`, `u8`..`u64`, `isize`, `usize` | integer. An integral float such as `3.0` is accepted, which matches JSON Schema's definition of integer. | `integer` with exact `minimum`/`maximum` |
 | `i128`, `u128` | An integer when it fits in 64 bits, otherwise a decimal string. Both forms are accepted. | `anyOf` of an exactly bounded integer and a decimal-string `pattern` |
 | `f64` | number (finite only) | `{"type":"number"}` |
-| `f32` | number (finite, and smaller in magnitude than `F32_OVERFLOW`) | `number` with `exclusiveMinimum`/`exclusiveMaximum` set to ±`F32_OVERFLOW` |
+| `f32` | number (finite, and its nearest `f64` smaller in magnitude than `F32_OVERFLOW`) | `number` with `exclusiveMinimum`/`exclusiveMaximum` set to ±`F32_OVERFLOW` |
 | `String` | string | `{"type":"string"}` |
 | `Vec<T>` | array | `{"type":"array","items":...}` |
 | `[T; N]` | an array of exactly N elements | `items`, `minItems` = `maxItems` = N |
@@ -109,8 +109,9 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   round-trip decimal (Rust's `{:e}`) straight to `f32`. So for every finite `f64` in range the
   result equals the correctly rounded `f32` of that shortest decimal. As a result:
   * Every decimal whose value can be written with at most 15 significant digits reads as
-    correctly rounded decimal-to-`f32` conversion. Two such decimals differ by more than
-    1e-15 times the smaller one, and all decimals that parse to one `f64` lie in an interval
+    correctly rounded decimal-to-`f32` conversion, up to the sign of zero: the integer token
+    `-0` is the integer 0 in `vx_json` and reads as `+0.0` (`-0.0` reads as `-0.0`). Two such
+    decimals differ by more than 1e-15 times the smaller one, and all decimals that parse to one `f64` lie in an interval
     no wider than 2^-52 times its magnitude, so such a text is the `f64`'s shortest decimal.
     This covers the shortest decimal of every `f32` and integers outside the `i64`/`u64`
     range (which `vx_json` parses as floats) with at most 15 significant digits. Text written
@@ -125,7 +126,14 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
     `f32_nine_digit_decimals_at_midpoints_exhaustive` checks the same decimals and their
     negations by a second enumeration (the 9-digit decimal nearest to each midpoint). Plain
     `as f32` (ties-to-even) gets 51 of them wrong (and their negatives), for example
-    `4.37236101e-35` and `9.3137999e-33`.
+    `4.37236101e-35` and `9.3137999e-33`. The ignored test
+    `f32_fifteen_digit_decimals_at_midpoints_exhaustive` extends this to 15 significant
+    digits: for every positive midpoint it takes the 15-digit decimal nearest to it and, when
+    that decimal's nearest `f64` is the midpoint, checks `from_json` in both signs. 413,313,177
+    midpoints qualify and all are read correctly; ties-to-even `as f32` would get 51,447,549
+    of them wrong (by significant digits: 7: 1, 8: 8, 9: 42, 10: 414, 11: 4,348, 12: 43,701,
+    13: 441,885, 14: 4,532,632, 15: 46,424,518). A regular test checks five 10- and 11-digit
+    decimals of this kind in both signs.
   * Review findings: an earlier rule only fixed the shortest decimals of `f32` values and
     misread the other 50 by one ulp. Two independent reviews found them (2026-12-15 and
     2026-12-16). The first replaced the rule with the shortest-decimal rule above, the
@@ -142,6 +150,12 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
     The 88-digit exact expansion of the midpoint next to `7.038531e-26` correctly ties to the
     even neighbour, and this crate gives `7.038531e-26`. The original text is not available
     after `vx_json` parsing, so this cannot be fixed here.
+  * Near the overflow threshold the same applies to the range check, which also looks at the
+    parsed `f64`: a decimal just below `F32_OVERFLOW` whose nearest `f64` is `F32_OVERFLOW`
+    itself is rejected as out of range, although `str::parse::<f32>` gives `f32::MAX`. All
+    such decimals have at least 17 significant digits (the nearest 16-digit decimals are more
+    than half an `f64` ulp away), for example `3.4028235677973366e38`, which is how Rust prints
+    the `f64` `F32_OVERFLOW`. The schema's `exclusiveMaximum` agrees when compared as an `f64`.
 * Integers in the `i64`/`u64` range are converted to `f32` with a single rounding. Larger
   integer literals are stored by `vx_json` as the nearest `f64` and follow the rules above.
 
@@ -176,8 +190,9 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   200,000 random `f64` values near `f32` midpoints match the shortest-decimal reference.
   Also covered: strings, `Option`, `Box`, `Vec`, arrays, `BTreeMap` and glam types (with
   component paths), and `Value` as an escape hatch. `f32_shortest_decimal_exhaustive`,
-  `f32_short_decimals_at_f32_midpoints_exhaustive` and
-  `f32_nine_digit_decimals_at_midpoints_exhaustive` are `#[ignore]`d. Run them with
+  `f32_short_decimals_at_f32_midpoints_exhaustive`,
+  `f32_nine_digit_decimals_at_midpoints_exhaustive` and
+  `f32_fifteen_digit_decimals_at_midpoints_exhaustive` are `#[ignore]`d. Run them with
   `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture`.
   All timings are wall clock in release mode on the shared 4-core machine, usually while
   other jobs were running, so they are not benchmarks.
@@ -192,6 +207,14 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
     of the 50 decimals listed in the tests.
   * `f32_nine_digit_decimals_at_midpoints_exhaustive` passed in 253 s on 2026-12-16 with the
     second review's 9-digit rule (load average about 12).
+  * On the merged code (commit d304e6c, 2026-12-16 01:51-02:06 UTC) the first three ignored
+    tests passed in one run of 894 s (load average 4.2 at the start, 8.1 at the end) and
+    printed the counts above: 72,881,414 nine-digit decimals all correct, ties-to-even wrong
+    for 51, and the two corrected `f32` values `0x15ae43fd` and `0x95ae43fd`.
+  * `f32_fifteen_digit_decimals_at_midpoints_exhaustive` passed in 318 s on 2026-12-16
+    (02:19-02:25 UTC, commit 3d9fe62 plus this test, load average 0.5 at the start and 2.7 at
+    the end). An earlier scratch version of the same scan, written by the merge review, gave
+    the same counts.
 * **`tests/records.rs`.** Declared defaults. 2,000 random nested records round-trip through
   text. JSON field order follows declaration order. Partial nested records use their own
   defaults. Unknown fields and type errors are reported with exact messages and paths, and

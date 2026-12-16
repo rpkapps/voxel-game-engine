@@ -62,10 +62,15 @@ let metrics = vx_trace::metrics_snapshot().to_json();      // vx_json::Value
   `if is_enabled()`. When recording is disabled, nothing else runs: no clock read, no
   thread-local access, no allocation and no call. I checked this by inspecting the assembly
   of a scratch crate built with `--release` against this crate:
-  * `counter_add` compiles to `movzbl` of the flag, then `testb`, then `je`, then `ret`.
+  * `counter_add` compiles to a `movq` of the flag's address, `movzbl` of the flag, then
+    `testb`, then `je`, then `ret`.
   * `span!` compiles to the same flag load and branch at entry. The guard holds a sentinel
-    start time when inactive; in the reviewer's re-check (below) LLVM folded the drop-time
-    check into the entry branch, so the disabled path was load, test, branch only.
+    start time when inactive. A re-check during the merge review (2026-12-16, merged tree;
+    `cargo rustc --release -p vx-trace --example <scratch> -- --emit asm` on an
+    `#[inline(never)]` function that contains only `span!("zz")`) found that LLVM folded the
+    drop-time check into the entry branch: the disabled path has no call, no clock read and no
+    drop-time check. Only the stack-frame setup, which depends on the caller, came before the
+    flag test.
 
   The timing test below measures these paths at the same cost as the bare loop.
 * **Thread safety.** Each thread records into its own `Mutex`-protected slot, which is only
