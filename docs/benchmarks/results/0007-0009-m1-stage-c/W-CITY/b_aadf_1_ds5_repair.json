@@ -1,0 +1,239 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_aadf_1_ds5_repair",
+  "gate": "B-AADF-1 (DS5 repair)",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-CITY",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [160,16,160],
+    "content_hash": "200e492d85ba8b6d",
+    "views": [
+      {
+        "name": "street_1.7m",
+        "eye": [4040.5,138.0,4040.5],
+        "yaw_deg": 225.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "aerial_23m",
+        "eye": [1280.5,1000.0,1280.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -30.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "long_street_1.7m",
+        "eye": [32.5,132.0,5120.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -2.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "window_1.7m",
+        "eye": [4320.5,139.0,4176.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "50225e67717c7e0165684d5bb46de7cdc99051fd",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T08:46:15Z",
+  "date_end": "2026-12-16T08:47:59Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/target/release/examples/m1_stage_c --world W-CITY --out /home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/docs/benchmarks/results/0007-0009-m1-stage-c",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [3.57,3.36,3.46],
+    "load_end": [1.91,2.89,3.29],
+    "steal_ticks": 154,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 103943.185314,
+    "cpu_ms": 103390
+  },
+  "reduced_parameters": [],
+  "params": {
+    "blasts": 600,
+    "radius_voxels": 40,
+    "square_voxels": 1024,
+    "seed": 1592593749,
+    "note": "carve-only: exercises the became-empty repair rules; core-ms of the repair are not separated from the apply (timing is the whole storm)"
+  },
+  "counters": {
+    "blasts_applied": 497,
+    "blasts_skipped_empty_column": 103,
+    "voxels_removed": 53939061,
+    "mode_b_work_meter_per_blast": {
+      "ops": {
+        "sum": 497,
+        "mean": 1.0,
+        "p99": 1,
+        "max": 1
+      },
+      "chunk_ops": {
+        "sum": 4567,
+        "mean": 9.189134808853119,
+        "p99": 18,
+        "max": 18
+      },
+      "voxels_tested": {
+        "sum": 98874381,
+        "mean": 198942.41649899396,
+        "p99": 353487,
+        "max": 366626
+      },
+      "bricks_materialized": {
+        "sum": 299033,
+        "mean": 601.6760563380282,
+        "p99": 993,
+        "max": 1095
+      },
+      "bricks_encoded": {
+        "sum": 176989,
+        "mean": 356.1146881287726,
+        "p99": 574,
+        "max": 585
+      },
+      "aadf_slab_tests": {
+        "sum": 32312114,
+        "mean": 65014.3138832998,
+        "p99": 1105508,
+        "max": 1114770
+      },
+      "aadf_entries_recomputed": {
+        "sum": 390676,
+        "mean": 786.0684104627767,
+        "p99": 13300,
+        "max": 13475
+      },
+      "sat_cells_updated": {
+        "sum": 2791350,
+        "mean": 5616.398390342052,
+        "p99": 105825,
+        "max": 110925
+      }
+    },
+    "mode_a_exact_repair_per_blast": {
+      "sectors_became_empty": {
+        "sum": 582,
+        "mean": 1.1710261569416498,
+        "p99": 4,
+        "max": 6
+      },
+      "sectors_became_nonempty": {
+        "sum": 0,
+        "mean": 0.0,
+        "p99": 0,
+        "max": 0
+      },
+      "sector_sat_cells": {
+        "sum": 276410726,
+        "mean": 556158.402414487,
+        "p99": 938525,
+        "max": 963072
+      },
+      "sector_entries": {
+        "sum": 40352375,
+        "mean": 81191.9014084507,
+        "p99": 118883,
+        "max": 119964
+      },
+      "sector_slab_tests": {
+        "sum": 6767640237,
+        "mean": 13616982.368209256,
+        "p99": 20021695,
+        "max": 20153381
+      },
+      "bricks_became_empty": {
+        "sum": 92627,
+        "mean": 186.37223340040242,
+        "p99": 300,
+        "max": 303
+      },
+      "bricks_became_nonempty": {
+        "sum": 0,
+        "mean": 0.0,
+        "p99": 0,
+        "max": 0
+      },
+      "brick_sat_cells": {
+        "sum": 14990448,
+        "mean": 30161.867203219317,
+        "p99": 50578,
+        "max": 58443
+      },
+      "brick_entries": {
+        "sum": 282755,
+        "mean": 568.9235412474849,
+        "p99": 994,
+        "max": 1113
+      },
+      "brick_slab_tests": {
+        "sum": 5855830,
+        "mean": 11782.354124748492,
+        "p99": 20626,
+        "max": 22773
+      },
+      "cell_masks": {
+        "sum": 84362,
+        "mean": 169.74245472837023,
+        "p99": 307,
+        "max": 317
+      },
+      "cell_mask_rank_rewrites": {
+        "sum": 590543,
+        "mean": 1188.215291750503,
+        "p99": 2416,
+        "max": 2509
+      }
+    },
+    "mode_a_repair_vs_rebuild": {
+      "sectors_compared": 3276800,
+      "sector_mismatches": 0,
+      "bricks_compared": 178570,
+      "brick_mismatches": 0
+    }
+  },
+  "verdicts": {
+    "verdict": "pass",
+    "rule": "mode A's exact repair equals SectorAccel::build after the storm",
+    "detail": 0
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-CITY: world built\nm1_stage_c: W-CITY: gate 2 view street_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view aerial_23m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view long_street_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view window_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 adversarial done\nm1_stage_c: W-CITY: B-AADF-1 steps done\nm1_stage_c: W-CITY: B-REP-1 done\nm1_stage_c: W-CITY: B-FMT-1 done\nm1_stage_c: W-CITY: B-ID-1 done\nm1_stage_c: W-CITY: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the Run stage with tools/m1/stage-c-fill.py when filing docs/benchmarks/0007-0009: exit_status 0 because the driver tools/m1/stage-c.sh (set -euo pipefail) went on after this process (to the next fixture or the instruction counts); stderr_tail is this process's 'm1_stage_c: <world>:' lines of run1.log, all of its stderr; artifact_exists true (this file exists)."
+}

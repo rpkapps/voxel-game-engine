@@ -218,6 +218,18 @@ Instruction counts are not CPU times.
 * CPU time per ray of any mode (the benchmark exists; no wall-time result is recorded here).
 * Memory of the C and A side structures, and their build time.
 * GPU behaviour of any kind (the GPU kernel is M3).
-* The ADR 0020 gate 2 runs on the fixtures (W-TG, W-RUB-M1, W-CITY, W-TG-L): the fixtures are
-  another crate; this crate's tests use their own synthetic worlds.
-* B-AADF-1 and B-FMT-1 step records on the fixtures.
+* The ADR 0020 gate 2 runs on the fixtures (W-TG, W-RUB-M1, W-CITY, W-TG-L), and B-AADF-1,
+  B-REP-1, B-FMT-1 and B-ID-1 records on them: the stage C harness below measures them; no
+  record is filed yet.
+
+## Stage C harness (example `m1_stage_c`)
+
+`examples/m1_stage_c/` builds one world (a fixture, a fixture sub-box or a synthetic world) and
+writes one JSON record per measurement: gate 2 and B-ORACLE-1, B-AADF-1 (steps, eff lane-steps,
+DS5 repair counts), B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). `tools/m1/stage-c.sh`
+drives it over the four fixtures; `tools/m1/README.md` defines every metric. vx-fixtures and
+vx-lod are dev-dependencies for it only (ADR 0003). Its tests (`test = true`) pin the metric
+definitions on hand-made worlds, check that every planted one-field fault (`t` ulp, `t` sign,
+face, voxel, hit/miss) in every mode fails gate 2's verdict and that reduced runs never pass,
+and include an independent review (`review.rs`) that recomputes the B-REP-1, B-FMT-1 storage and
+B-AADF-1 step and eff numbers from their definitions and compares them with the harness.

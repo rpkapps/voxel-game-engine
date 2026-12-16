@@ -61,7 +61,9 @@ version = "0.1.0"
 dependencies = [
  "vx-bench",
  "vx-core",
+ "vx-fixtures",
  "vx-jobs",
+ "vx-lod",
  "vx-voxel",
 ]
 

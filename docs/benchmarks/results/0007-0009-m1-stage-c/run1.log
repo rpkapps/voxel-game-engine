@@ -1,0 +1,131 @@
+stage-c: building the harness (release)
+   Compiling vx-raycast v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/crates/vx-raycast)
+    Finished `release` profile [optimized] target(s) in 15.96s
+m1_stage_c: W-TG: world built
+m1_stage_c: W-TG: gate 2 view grazing_1.7m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 view down45_3m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 view aerial_25m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 view rubble_1.7m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 adversarial done
+m1_stage_c: W-TG: B-AADF-1 steps done
+m1_stage_c: W-TG: B-REP-1 done
+m1_stage_c: W-TG: B-FMT-1 done
+m1_stage_c: W-TG: B-ID-1 done
+m1_stage_c: W-TG: DS5 done
+W-TG	gate 2 (modes == V)	pass
+W-TG	B-ORACLE-1	pass
+W-TG	B-AADF-1 steps (hits == V)	pass
+W-TG	B-REP-1 table_a_1_5x	pass
+W-TG	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-TG	B-REP-1 me3_bytes_per_column	FAIL
+W-TG	B-FMT-1 consistency	pass
+W-TG	B-ID-1 CPU part	pass
+W-TG	DS5 repair == rebuild	pass
+m1_stage_c: W-RUB-M1: world built
+m1_stage_c: W-RUB-M1: gate 2 view site_grazing_20m done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 view site_aerial_25m done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 view near_site_look_away done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 view far_from_site done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 adversarial done
+m1_stage_c: W-RUB-M1: B-AADF-1 steps done
+m1_stage_c: W-RUB-M1: B-REP-1 done
+m1_stage_c: W-RUB-M1: B-FMT-1 done
+m1_stage_c: W-RUB-M1: B-ID-1 done
+m1_stage_c: W-RUB-M1: DS5 done
+W-RUB-M1	gate 2 (modes == V)	pass
+W-RUB-M1	B-ORACLE-1	pass
+W-RUB-M1	B-AADF-1 steps (hits == V)	pass
+W-RUB-M1	B-REP-1 table_a_1_5x	pass
+W-RUB-M1	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-RUB-M1	B-REP-1 me3_bytes_per_column	FAIL
+W-RUB-M1	B-FMT-1 consistency	pass
+W-RUB-M1	B-ID-1 CPU part	pass
+W-RUB-M1	DS5 repair == rebuild	pass
+stage-c: W-CITY: waiting for /tmp/claude-0/s/285910156668/scratchpad/locks/big-fixture.lock
+m1_stage_c: W-CITY: world built
+m1_stage_c: W-CITY: gate 2 view street_1.7m done (0 mismatches)
+m1_stage_c: W-CITY: gate 2 view aerial_23m done (0 mismatches)
+m1_stage_c: W-CITY: gate 2 view long_street_1.7m done (0 mismatches)
+m1_stage_c: W-CITY: gate 2 view window_1.7m done (0 mismatches)
+m1_stage_c: W-CITY: gate 2 adversarial done
+m1_stage_c: W-CITY: B-AADF-1 steps done
+m1_stage_c: W-CITY: B-REP-1 done
+m1_stage_c: W-CITY: B-FMT-1 done
+m1_stage_c: W-CITY: B-ID-1 done
+m1_stage_c: W-CITY: DS5 done
+W-CITY	gate 2 (modes == V)	pass
+W-CITY	B-ORACLE-1	pass
+W-CITY	B-AADF-1 steps (hits == V)	pass
+W-CITY	B-REP-1 table_a_1_5x	FAIL
+W-CITY	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-CITY	B-REP-1 me3_bytes_per_column	pass
+W-CITY	B-FMT-1 consistency	pass
+W-CITY	B-ID-1 CPU part	pass
+W-CITY	DS5 repair == rebuild	pass
+stage-c: W-TG-L: waiting for /tmp/claude-0/s/285910156668/scratchpad/locks/big-fixture.lock
+m1_stage_c: W-TG-L: world built
+m1_stage_c: W-TG-L: gate 2 view grazing_1.7m done (0 mismatches)
+m1_stage_c: W-TG-L: gate 2 view down45_3m done (0 mismatches)
+m1_stage_c: W-TG-L: gate 2 view aerial_25m done (0 mismatches)
+m1_stage_c: W-TG-L: gate 2 view rubble_1.7m done (0 mismatches)
+m1_stage_c: W-TG-L: gate 2 adversarial done
+m1_stage_c: W-TG-L: B-AADF-1 steps done
+m1_stage_c: W-TG-L: B-REP-1 done
+m1_stage_c: W-TG-L: B-FMT-1 done
+m1_stage_c: W-TG-L: B-ID-1 done
+m1_stage_c: W-TG-L: DS5 done
+W-TG-L	gate 2 (modes == V)	pass
+W-TG-L	B-ORACLE-1	pass
+W-TG-L	B-AADF-1 steps (hits == V)	pass
+W-TG-L	B-REP-1 table_a_1_5x	FAIL
+W-TG-L	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-TG-L	B-REP-1 me3_bytes_per_column	FAIL
+W-TG-L	B-FMT-1 consistency	pass
+W-TG-L	B-ID-1 CPU part	pass
+W-TG-L	DS5 repair == rebuild	pass
+stage-c: Valgrind instruction counts per mode (synthetic:hills, 20,000 rays)
+[
+  {"mode": "V", "world": "synthetic:hills", "rays": 20000, "steps": 4730249, "ir_traversal": 1232586666, "ir_per_ray": 61629.33, "ir_per_step": 260.575, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "T1", "world": "synthetic:hills", "rays": 20000, "steps": 837585, "ir_traversal": 701991739, "ir_per_ray": 35099.59, "ir_per_step": 838.114, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "B", "world": "synthetic:hills", "rays": 20000, "steps": 474697, "ir_traversal": 358512946, "ir_per_ray": 17925.65, "ir_per_step": 755.246, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "C", "world": "synthetic:hills", "rays": 20000, "steps": 474697, "ir_traversal": 358552946, "ir_per_ray": 17927.65, "ir_per_step": 755.330, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "A", "world": "synthetic:hills", "rays": 20000, "steps": 303143, "ir_traversal": 228782865, "ir_per_ray": 11439.14, "ir_per_step": 754.703, "note": "context only; B-ISA instructions per step are M3"}
+]
+stage-c: verdicts (world, gate, verdict):
+W-TG	gate 2 (modes == V)	pass
+W-TG	B-ORACLE-1	pass
+W-TG	B-AADF-1 steps (hits == V)	pass
+W-TG	B-REP-1 table_a_1_5x	pass
+W-TG	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-TG	B-REP-1 me3_bytes_per_column	FAIL
+W-TG	B-FMT-1 consistency	pass
+W-TG	B-ID-1 CPU part	pass
+W-TG	DS5 repair == rebuild	pass
+W-RUB-M1	gate 2 (modes == V)	pass
+W-RUB-M1	B-ORACLE-1	pass
+W-RUB-M1	B-AADF-1 steps (hits == V)	pass
+W-RUB-M1	B-REP-1 table_a_1_5x	pass
+W-RUB-M1	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-RUB-M1	B-REP-1 me3_bytes_per_column	FAIL
+W-RUB-M1	B-FMT-1 consistency	pass
+W-RUB-M1	B-ID-1 CPU part	pass
+W-RUB-M1	DS5 repair == rebuild	pass
+W-CITY	gate 2 (modes == V)	pass
+W-CITY	B-ORACLE-1	pass
+W-CITY	B-AADF-1 steps (hits == V)	pass
+W-CITY	B-REP-1 table_a_1_5x	FAIL
+W-CITY	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-CITY	B-REP-1 me3_bytes_per_column	pass
+W-CITY	B-FMT-1 consistency	pass
+W-CITY	B-ID-1 CPU part	pass
+W-CITY	DS5 repair == rebuild	pass
+W-TG-L	gate 2 (modes == V)	pass
+W-TG-L	B-ORACLE-1	pass
+W-TG-L	B-AADF-1 steps (hits == V)	pass
+W-TG-L	B-REP-1 table_a_1_5x	FAIL
+W-TG-L	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-TG-L	B-REP-1 me3_bytes_per_column	FAIL
+W-TG-L	B-FMT-1 consistency	pass
+W-TG-L	B-ID-1 CPU part	pass
+W-TG-L	DS5 repair == rebuild	pass
+driver exit 1

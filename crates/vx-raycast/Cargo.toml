@@ -16,8 +16,20 @@ vx-jobs = { path = "../vx-jobs" }
 
 [dev-dependencies]
 vx-bench = { path = "../vx-bench" }
+# The M1 stage C harness (example `m1_stage_c`) builds the fixtures and reads the LOD 0 window;
+# ADR 0003 allows vx-fixtures only as a dev-dependency.
+vx-fixtures = { path = "../vx-fixtures" }
+vx-lod = { path = "../vx-lod" }
 
 # Mode V vs mode B on a synthetic world (vx-bench harness; steps per ray recorded as params).
 [[bench]]
 name = "raycast"
 harness = false
+
+# M1 stage C harness: gate 2, B-AADF-1, B-REP-1, B-FMT-1 and B-ID-1 on one world per run
+# (tools/m1/stage-c.sh drives it). `test = true`: its metric-definition tests run with
+# `cargo test -p vx-raycast`.
+[[example]]
+name = "m1_stage_c"
+path = "examples/m1_stage_c/main.rs"
+test = true
