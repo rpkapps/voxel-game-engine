@@ -99,14 +99,29 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
 ```
 AGENTS.md            this file
 CLAUDE.md            imports this file for Claude-based agents
+Cargo.toml           workspace (members = crates/*); rust-toolchain.toml pins the toolchain
+.cargo/config.toml   target-cpu=x86-64-v3 baseline (ADR 0019 L20)
+crates/              engine crates (each has a README with its contract, tests and limitations)
+  vx-core            deterministic math (dmath), fixed point, RNG, hashing, pools, bit sets, Morton
+  vx-json            std-only JSON: Value model, strict parser, writer
+  vx-reflect         declarative records and schemas for settings, assets and tool protocols
+  vx-trace           spans, counters, gauges; Chrome-trace export
+  vx-image           PNG (own DEFLATE), PPM/PFM codecs            (in review; skeleton on main)
+  vx-wav             WAVE I/O                                      (in review; skeleton on main)
+  vx-jobs            deterministic job system                      (in review; skeleton on main)
+  vx-bench           benchmark harness and regression gate         (in review; skeleton on main)
 docs/
-  research/          domain research reports and cross-critiques (phase 1)
+  research/          domain research reports, cross-critiques (critiques/), SYNTHESIS.md, and
+                     prototypes/ (throwaway research code: not workspace members, not engine code)
   adr/               architecture decision records
   benchmarks/        benchmark methodology and recorded results
+  audio/             rendered .wav examples for human listening review
   ACCEPTANCE.md      measurable acceptance criteria
   ARCHITECTURE.md    current architecture overview and subsystem contracts
   STATUS.md          implementation status and remaining tasks
   DEPENDENCIES.md    third-party dependency justifications
+tools/
+  progress/          progress board (git + workflow journals -> JSON/HTML/PNG; milestones.json)
 ```
 
 ## 5. Working rules for agents
