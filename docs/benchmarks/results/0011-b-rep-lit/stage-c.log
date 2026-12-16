@@ -1,6 +1,8 @@
 stage-c: building the harness (release)
-   Compiling vx-raycast v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-1/crates/vx-raycast)
-    Finished `release` profile [optimized] target(s) in 17.10s
+   Compiling vx-bench v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/crates/vx-bench)
+   Compiling vx-raycast v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/crates/vx-raycast)
+   Compiling vx-lod v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/crates/vx-lod)
+    Finished `release` profile [optimized] target(s) in 52.48s
 m1_stage_c: W-LIT-FORT: world built
 m1_stage_c: W-LIT-FORT: B-REP-1 done
 m1_stage_c: W-LIT-FORT: B-FMT-1 done

@@ -4,8 +4,8 @@
   "complete": false,
   "only": ["rep","fmt"],
   "reduced_parameters": [],
-  "date": "2026-12-16T11:46:09Z",
-  "peak_rss_bytes": 263766016,
+  "date": "2026-12-16T12:50:28Z",
+  "peak_rss_bytes": 252764160,
   "gates": [
     {
       "gate": "B-REP-1 table_a_1_5x",

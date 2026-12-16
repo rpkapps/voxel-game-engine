@@ -79,12 +79,12 @@
     }
   },
   "git": {
-    "commit": "c7afd52dfb885e2d8c6502af4039e81ff949ef98",
+    "commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
     "dirty": false
   },
-  "date_start": "2026-12-16T11:44:18Z",
-  "date_end": "2026-12-16T11:44:18Z",
-  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-1/target/release/examples/m1_stage_c --world W-LIT-CLIFF --out /tmp/claude-0/s/285910156668/scratchpad/run0011/stage-c --only rep,fmt",
+  "date_start": "2026-12-16T12:48:36Z",
+  "date_end": "2026-12-16T12:48:36Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/target/release/examples/m1_stage_c --world W-LIT-CLIFF --out /tmp/claude-0/s/285910156668/scratchpad/run0011r/stage-c --only rep,fmt",
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cpu_id": "6/207/2",
@@ -109,8 +109,8 @@
     "lto": null
   },
   "env": {
-    "load_start": [6.92,7.29,6.76],
-    "load_end": [6.92,7.29,6.76],
+    "load_start": [10.34,12.9,11.38],
+    "load_end": [10.34,12.9,11.38],
     "steal_ticks": 0,
     "pinned_cpu": null,
     "cpus_allowed": "0-3",
@@ -119,7 +119,7 @@
   },
   "timing": {
     "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
-    "wall_ms": 57.18338,
+    "wall_ms": 70.216683,
     "cpu_ms": 70
   },
   "reduced_parameters": [],
@@ -136,5 +136,5 @@
   "exit_status": 0,
   "stderr_tail": "m1_stage_c: W-LIT-CLIFF: world built\nm1_stage_c: W-LIT-CLIFF: B-REP-1 done\nm1_stage_c: W-LIT-CLIFF: B-FMT-1 done",
   "artifact_exists": true,
-  "provenance_note": "Filed by the B-REP-LIT run (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+  "provenance_note": "Filed by the B-REP-LIT re-run after the review's fix (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
 }

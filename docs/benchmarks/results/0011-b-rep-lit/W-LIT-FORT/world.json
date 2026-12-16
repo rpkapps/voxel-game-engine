@@ -8,7 +8,7 @@
     "seed": null,
     "extent_min_chunk": [0,0,0],
     "extent_size_chunks": [27,9,45],
-    "content_hash": "4ba9fa20ae691c0a",
+    "content_hash": "24c9c5697c1cab3f",
     "views": [
       {
         "name": "box_grazing_1.7m",
@@ -85,18 +85,18 @@
       "domain_columns": 4888890,
       "bounds_min_m": [10.000000476837158,-0.16934627294540405,-34.0],
       "bounds_max_m": [52.669880390167236,13.50274658203125,37.375298738479614],
-      "shell_voxels": 10426480,
-      "interior_voxels": 20515442,
-      "occupied_voxels": 30941922
+      "shell_voxels": 10442238,
+      "interior_voxels": 27850890,
+      "occupied_voxels": 38293128
     }
   },
   "git": {
-    "commit": "c7afd52dfb885e2d8c6502af4039e81ff949ef98",
+    "commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
     "dirty": false
   },
-  "date_start": "2026-12-16T11:43:11Z",
-  "date_end": "2026-12-16T11:43:22Z",
-  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-1/target/release/examples/m1_stage_c --world W-LIT-FORT --out /tmp/claude-0/s/285910156668/scratchpad/run0011/stage-c --only rep,fmt",
+  "date_start": "2026-12-16T12:46:44Z",
+  "date_end": "2026-12-16T12:47:10Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/target/release/examples/m1_stage_c --world W-LIT-FORT --out /tmp/claude-0/s/285910156668/scratchpad/run0011r/stage-c --only rep,fmt",
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cpu_id": "6/207/2",
@@ -121,9 +121,9 @@
     "lto": null
   },
   "env": {
-    "load_start": [4.76,7.14,6.68],
-    "load_end": [4.8,7.07,6.66],
-    "steal_ticks": 46,
+    "load_start": [14.39,14.01,11.49],
+    "load_end": [13.9,13.93,11.53],
+    "steal_ticks": 54,
     "pinned_cpu": null,
     "cpus_allowed": "0-3",
     "sched": "SCHED_OTHER nice=0",
@@ -131,15 +131,15 @@
   },
   "timing": {
     "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
-    "wall_ms": 11036.726981,
-    "cpu_ms": 10770
+    "wall_ms": 26360.517432999997,
+    "cpu_ms": 17110
   },
   "reduced_parameters": [],
   "params": {
     "workers": 2
   },
   "counters": {
-    "peak_rss_bytes": 722903040
+    "peak_rss_bytes": 723054592
   },
   "verdicts": {
     "verdict": "context",
@@ -148,5 +148,5 @@
   "exit_status": 0,
   "stderr_tail": "m1_stage_c: W-LIT-FORT: world built\nm1_stage_c: W-LIT-FORT: B-REP-1 done\nm1_stage_c: W-LIT-FORT: B-FMT-1 done",
   "artifact_exists": true,
-  "provenance_note": "Filed by the B-REP-LIT run (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+  "provenance_note": "Filed by the B-REP-LIT re-run after the review's fix (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
 }

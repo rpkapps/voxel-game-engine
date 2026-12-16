@@ -54,17 +54,17 @@
   },
   "content_hash": "a2a5d495ac263976",
   "timing": {
-    "load_and_voxelise_s": 5.204,
-    "generation_s": 4.983,
-    "counts_s": 0.279,
-    "content_hash_s": 0.005,
+    "load_and_voxelise_s": 15.103,
+    "generation_s": 13.964,
+    "counts_s": 0.458,
+    "content_hash_s": 0.019,
     "workers": 2,
     "threads": 3
   },
   "memory": {
-    "peak_rss_bytes_vmhwm": 465199104,
-    "rss_after_voxelise_bytes": 311705600,
-    "rss_after_build_bytes": 335368192
+    "peak_rss_bytes_vmhwm": 465059840,
+    "rss_after_voxelise_bytes": 311664640,
+    "rss_after_build_bytes": 336809984
   },
   "w_lit": {
     "asset": "coastal_cliff_04",
@@ -133,12 +133,12 @@
     ],
     "target_cpu": "x86-64-v3"
   },
-  "git_commit": "c7afd52dfb885e2d8c6502af4039e81ff949ef98",
-  "date_utc": "2026-12-16T11:42:47Z",
+  "git_commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
+  "date_utc": "2026-12-16T12:45:13Z",
   "machine": {
     "os": "linux",
     "logical_cpus": 4,
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-    "loadavg_at_end": "5.00 7.40 6.75"
+    "loadavg_at_end": "16.09 13.91 11.18"
   }
 }

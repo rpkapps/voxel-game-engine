@@ -8,7 +8,7 @@
     "seed": null,
     "extent_min_chunk": [0,0,0],
     "extent_size_chunks": [27,9,45],
-    "content_hash": "4ba9fa20ae691c0a",
+    "content_hash": "24c9c5697c1cab3f",
     "views": [
       {
         "name": "box_grazing_1.7m",
@@ -85,18 +85,18 @@
       "domain_columns": 4888890,
       "bounds_min_m": [10.000000476837158,-0.16934627294540405,-34.0],
       "bounds_max_m": [52.669880390167236,13.50274658203125,37.375298738479614],
-      "shell_voxels": 10426480,
-      "interior_voxels": 20515442,
-      "occupied_voxels": 30941922
+      "shell_voxels": 10442238,
+      "interior_voxels": 27850890,
+      "occupied_voxels": 38293128
     }
   },
   "git": {
-    "commit": "c7afd52dfb885e2d8c6502af4039e81ff949ef98",
+    "commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
     "dirty": false
   },
-  "date_start": "2026-12-16T11:43:23Z",
-  "date_end": "2026-12-16T11:43:23Z",
-  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-1/target/release/examples/m1_stage_c --world W-LIT-FORT --out /tmp/claude-0/s/285910156668/scratchpad/run0011/stage-c --only rep,fmt",
+  "date_start": "2026-12-16T12:47:10Z",
+  "date_end": "2026-12-16T12:47:10Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/target/release/examples/m1_stage_c --world W-LIT-FORT --out /tmp/claude-0/s/285910156668/scratchpad/run0011r/stage-c --only rep,fmt",
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cpu_id": "6/207/2",
@@ -121,9 +121,9 @@
     "lto": null
   },
   "env": {
-    "load_start": [4.8,7.07,6.66],
-    "load_end": [4.8,7.07,6.66],
-    "steal_ticks": 1,
+    "load_start": [13.9,13.93,11.53],
+    "load_end": [13.9,13.93,11.53],
+    "steal_ticks": 0,
     "pinned_cpu": null,
     "cpus_allowed": "0-3",
     "sched": "SCHED_OTHER nice=0",
@@ -131,101 +131,102 @@
   },
   "timing": {
     "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
-    "wall_ms": 47.780501,
-    "cpu_ms": 30
+    "wall_ms": 71.417418,
+    "cpu_ms": 50
   },
   "reduced_parameters": [],
   "params": null,
   "counters": {
     "surface_voxel_definition": "report 01 Table A: an occupied voxel with at least one empty 6-neighbour; neighbours outside the extent count as empty (proto-voxrep Grid::get returns 0 outside)",
-    "surface_voxels": 10060269,
-    "surface_voxels_outside_solid_variant": 10060269,
+    "surface_voxels": 9976662,
+    "surface_voxels_outside_solid_variant": 9976662,
     "chunks": 10935,
     "chunks_empty": 8735,
     "chunks_uniform": 0,
     "chunks_node": 2200,
-    "nonempty_bricks": 183447,
-    "node_uniform_bricks": 27916,
-    "payload_bricks_full_mixed": 2446,
-    "payload_bricks_partial": 153085,
+    "nonempty_bricks": 191851,
+    "node_uniform_bricks": 36317,
+    "payload_bricks_full_mixed": 2799,
+    "payload_bricks_partial": 152735,
     "raw_mode_bricks": 0,
-    "hidden_bricks": 28559,
-    "hidden_brick_share": 0.1556798421342404,
+    "hidden_bricks": 37177,
+    "hidden_brick_share": 0.1937805901454775,
     "hidden_brick_definition": "non-empty bricks (inline uniform and Uniform-chunk bricks included) without a Table A surface voxel, as B-0009's hidden-brick share",
     "palette_histogram_payload_bricks": {
-      "1": 125980,
-      "2": 29551
+      "1": 119963,
+      "2": 35413,
+      "3": 158
     },
     "distinct_materials_per_brick": {
-      "1": 153896,
-      "2": 29551,
-      "3-4": 0,
+      "1": 156280,
+      "2": 35413,
+      "3-4": 158,
       "5-8": 0,
       "9-16": 0,
       "17-255": 0,
       "256+": 0
     },
     "distinct_materials_per_payload_brick": {
-      "1": 125980,
-      "2": 29551,
-      "3-4": 0,
+      "1": 119963,
+      "2": 35413,
+      "3-4": 158,
       "5-8": 0,
       "9-16": 0,
       "17-255": 0,
       "256+": 0
     },
     "distinct_materials_note": "per_brick counts every non-empty brick (inline uniform and Uniform-chunk bricks in bucket 1); per_payload_brick counts mixed bricks only, as report 01 Table A's palette-size row (proto-voxrep palette_hist)",
-    "payload_bytes": 12097484,
-    "node_blob_bytes": 15086896,
-    "bytes_t_table_a_style": 13174212,
-    "bytes_r_resident": 15174376,
+    "payload_bytes": 12328428,
+    "node_blob_bytes": 15357856,
+    "bytes_t_table_a_style": 13438772,
+    "bytes_r_resident": 15445336,
     "columns": 4976640,
-    "t_bytes_per_surface_voxel": 1.3095288008700363,
-    "r_bytes_per_surface_voxel": 1.5083469438043853,
-    "t_bytes_per_column": 2.6472101658950615,
-    "r_bytes_per_column": 3.049120691872428,
-    "t_bytes_per_m2": 4235.536265432099,
-    "r_bytes_per_m2": 4878.593106995885,
-    "mean_payload_bytes_per_payload_brick": 77.78181841562132,
-    "t_bytes_per_nonempty_brick": 71.81481299775957,
-    "r_bytes_per_nonempty_brick": 82.71803845252307,
+    "t_bytes_per_surface_voxel": 1.3470208773234975,
+    "r_bytes_per_surface_voxel": 1.5481466646860442,
+    "t_bytes_per_column": 2.7003705311213992,
+    "r_bytes_per_column": 3.103567065329218,
+    "t_bytes_per_m2": 4320.592849794239,
+    "r_bytes_per_m2": 4965.707304526749,
+    "mean_payload_bytes_per_payload_brick": 79.26516388699577,
+    "t_bytes_per_nonempty_brick": 70.04796430563302,
+    "r_bytes_per_nonempty_brick": 80.50693506940281,
     "occupied_columns": {
       "columns_occupied": 1308178,
-      "t_bytes_per_occupied_column": 10.07065705125755,
-      "r_bytes_per_occupied_column": 11.59962635054251
+      "t_bytes_per_occupied_column": 10.272892526857966,
+      "r_bytes_per_occupied_column": 11.806754126731988
     },
     "table_a_context": [
       {
         "scene": "terrain_grass",
         "table_a_b_per_surf": 2.94,
-        "t_b_per_surf_ratio": 0.4454179594796042,
+        "t_b_per_surf_ratio": 0.4581703664365638,
         "table_a_kib_per_m2": 24.5,
         "table_a_b_per_column": 15.68,
-        "t_b_per_column_ratio": 0.16882717894738913
+        "t_b_per_column_ratio": 0.17221750836233413
       },
       {
         "scene": "buildings",
         "table_a_b_per_surf": 1.11,
-        "t_b_per_surf_ratio": 1.179755676459492,
+        "t_b_per_surf_ratio": 1.2135323219130607,
         "table_a_kib_per_m2": 11.3,
         "table_a_b_per_column": 7.232,
-        "t_b_per_column_ratio": 0.3660412286912419
+        "t_b_per_column_ratio": 0.3733919429094855
       },
       {
         "scene": "rubble",
         "table_a_b_per_surf": 1.74,
-        "t_b_per_surf_ratio": 0.7526027591207105,
+        "t_b_per_surf_ratio": 0.7741499294962629,
         "table_a_kib_per_m2": 14.8,
         "table_a_b_per_column": 9.472000000000001,
-        "t_b_per_column_ratio": 0.2794774246088536
+        "t_b_per_column_ratio": 0.2850897942484585
       },
       {
         "scene": "foliage",
         "table_a_b_per_surf": 1.72,
-        "t_b_per_surf_ratio": 0.7613539539942071,
+        "t_b_per_surf_ratio": 0.7831516728624985,
         "table_a_kib_per_m2": 20.3,
         "table_a_b_per_column": 12.992,
-        "t_b_per_column_ratio": 0.2037569401089179
+        "t_b_per_column_ratio": 0.20784871698902393
       }
     ],
     "lod0_window": {
@@ -240,10 +241,10 @@
           "ring_chunks_in_extent": 10530,
           "ring_inside_extent": false,
           "node_chunks": 2156,
-          "bytes_r": 14883376,
-          "mib_r": 14.193893432617188,
+          "bytes_r": 15154336,
+          "mib_r": 14.452301025390625,
           "columns_in_extent": 4792320,
-          "bytes_r_per_column": 3.1056724091880343,
+          "bytes_r_per_column": 3.1622128739316238,
           "ref_05_vram_lod0_mb": 56.0
         },
         {
@@ -255,10 +256,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 56.0
         },
         {
@@ -270,10 +271,10 @@
           "ring_chunks_in_extent": 7047,
           "ring_inside_extent": false,
           "node_chunks": 1512,
-          "bytes_r": 10585368,
-          "mib_r": 10.094993591308594,
+          "bytes_r": 10856328,
+          "mib_r": 10.353401184082031,
           "columns_in_extent": 3207168,
-          "bytes_r_per_column": 3.3005343031609193,
+          "bytes_r_per_column": 3.3850200550766285,
           "ref_05_vram_lod0_mb": 56.0
         },
         {
@@ -285,10 +286,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 56.0
         },
         {
@@ -300,10 +301,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 225.0
         },
         {
@@ -315,10 +316,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 225.0
         },
         {
@@ -330,10 +331,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 225.0
         },
         {
@@ -345,10 +346,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 225.0
         },
         {
@@ -360,10 +361,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 901.0
         },
         {
@@ -375,10 +376,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 901.0
         },
         {
@@ -390,10 +391,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 901.0
         },
         {
@@ -405,10 +406,10 @@
           "ring_chunks_in_extent": 10935,
           "ring_inside_extent": false,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406,
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844,
           "columns_in_extent": 4976640,
-          "bytes_r_per_column": 3.049120691872428,
+          "bytes_r_per_column": 3.103567065329218,
           "ref_05_vram_lod0_mb": 901.0
         }
       ],
@@ -419,40 +420,40 @@
           "focus_xz": [863,1439],
           "chunks": 10935,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844
         },
         {
           "focus": "eye_box_grazing_1.7m",
           "focus_xz": [107,1439],
           "chunks": 10935,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844
         },
         {
           "focus": "eye_box_down45",
           "focus_xz": [863,1439],
           "chunks": 10935,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844
         },
         {
           "focus": "eye_box_aerial",
           "focus_xz": [172,287],
           "chunks": 8505,
           "node_chunks": 1751,
-          "bytes_r": 12102632,
-          "mib_r": 11.541969299316406
+          "bytes_r": 12373592,
+          "mib_r": 11.800376892089844
         },
         {
           "focus": "eye_box_level",
           "focus_xz": [863,1439],
           "chunks": 10935,
           "node_chunks": 2200,
-          "bytes_r": 15174376,
-          "mib_r": 14.471412658691406
+          "bytes_r": 15445336,
+          "mib_r": 14.729820251464844
         }
       ]
     }
@@ -464,23 +465,23 @@
       "detail": {
         "scene": "buildings",
         "table_a_b_per_surf": 1.11,
-        "measured_t_b_per_surf": 1.3095288008700363,
-        "ratio": 1.179755676459492
+        "measured_t_b_per_surf": 1.3470208773234975,
+        "ratio": 1.2135323219130607
       }
     },
     "me3_bytes_per_surface_voxel": {
       "verdict": "pass",
       "rule": "ACCEPTANCE ME-3: <= 3.0 B per surface voxel (resident accounting R)",
-      "detail": 1.5083469438043853
+      "detail": 1.5481466646860442
     },
     "me3_bytes_per_column": {
       "verdict": "pass",
       "rule": "ACCEPTANCE ME-3: <= 16 B per 2.5 cm column (resident accounting R)",
-      "detail": 3.049120691872428
+      "detail": 3.103567065329218
     }
   },
   "exit_status": 0,
   "stderr_tail": "m1_stage_c: W-LIT-FORT: world built\nm1_stage_c: W-LIT-FORT: B-REP-1 done\nm1_stage_c: W-LIT-FORT: B-FMT-1 done",
   "artifact_exists": true,
-  "provenance_note": "Filed by the B-REP-LIT run (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+  "provenance_note": "Filed by the B-REP-LIT re-run after the review's fix (record 0011): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
 }

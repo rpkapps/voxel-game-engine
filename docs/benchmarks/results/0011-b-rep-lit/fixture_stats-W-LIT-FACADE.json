@@ -30,8 +30,8 @@
     "node_full_mixed": 17,
     "node_partial": 23450
   },
-  "payload_bytes": 1780984,
-  "node_blob_bytes": 2231968,
+  "payload_bytes": 1781136,
+  "node_blob_bytes": 2232240,
   "raw_mode_bricks": 0,
   "distinct_materials_per_brick": [
     [
@@ -60,27 +60,27 @@
     "17-255": 0,
     "256+": 0
   },
-  "nonempty_voxels": 1990895,
+  "nonempty_voxels": 1996195,
   "voxels_per_material": {
-    "3:stone_c": 189916,
-    "12:concrete": 138451,
+    "3:stone_c": 194713,
+    "12:concrete": 138538,
     "14:glass": 61502,
-    "20:steel": 554849,
-    "21:plaster": 1046177
+    "20:steel": 554953,
+    "21:plaster": 1046489
   },
-  "content_hash": "ea3906e6c4948265",
+  "content_hash": "bbd002e55269afe9",
   "timing": {
-    "load_and_voxelise_s": 1.055,
-    "generation_s": 1.14,
-    "counts_s": 0.069,
-    "content_hash_s": 0.001,
+    "load_and_voxelise_s": 3.277,
+    "generation_s": 2.611,
+    "counts_s": 0.139,
+    "content_hash_s": 0.002,
     "workers": 2,
     "threads": 3
   },
   "memory": {
-    "peak_rss_bytes_vmhwm": 115728384,
-    "rss_after_voxelise_bytes": 81698816,
-    "rss_after_build_bytes": 90488832
+    "peak_rss_bytes_vmhwm": 115720192,
+    "rss_after_voxelise_bytes": 81682432,
+    "rss_after_build_bytes": 90468352
   },
   "w_lit": {
     "asset": "modular_urban_apartments_facade",
@@ -154,9 +154,9 @@
       15.000000476837158,
       0.42500004172325134
     ],
-    "shell_voxels": 1902500,
-    "interior_voxels": 88395,
-    "occupied_voxels": 1990895,
+    "shell_voxels": 1907949,
+    "interior_voxels": 88246,
+    "occupied_voxels": 1996195,
     "shell_bricks_domain_grid": 23467
   },
   "build": {
@@ -173,12 +173,12 @@
     ],
     "target_cpu": "x86-64-v3"
   },
-  "git_commit": "c7afd52dfb885e2d8c6502af4039e81ff949ef98",
-  "date_utc": "2026-12-16T11:42:49Z",
+  "git_commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
+  "date_utc": "2026-12-16T12:45:45Z",
   "machine": {
     "os": "linux",
     "logical_cpus": 4,
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-    "loadavg_at_end": "5.00 7.40 6.75"
+    "loadavg_at_end": "15.77 14.07 11.33"
   }
 }

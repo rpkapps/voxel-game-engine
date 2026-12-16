@@ -1,0 +1,184 @@
+{
+  "fixture": "W-LIT-FACADE",
+  "extent": {
+    "min_voxel": [
+      0,
+      0,
+      0
+    ],
+    "size_voxels": [
+      2112,
+      704,
+      320
+    ],
+    "size_chunks": [
+      33,
+      11,
+      5
+    ],
+    "chunks": 1815
+  },
+  "chunks": {
+    "empty": 1262,
+    "uniform": 0,
+    "node": 553
+  },
+  "bricks": {
+    "nonempty": 23478,
+    "in_uniform_chunks": 0,
+    "node_uniform": 11,
+    "node_full_mixed": 17,
+    "node_partial": 23450
+  },
+  "payload_bytes": 1781136,
+  "node_blob_bytes": 2232240,
+  "raw_mode_bricks": 0,
+  "distinct_materials_per_brick": [
+    [
+      1,
+      19072
+    ],
+    [
+      2,
+      4189
+    ],
+    [
+      3,
+      171
+    ],
+    [
+      4,
+      46
+    ]
+  ],
+  "distinct_materials_buckets": {
+    "1": 19072,
+    "2": 4189,
+    "3-4": 217,
+    "5-8": 0,
+    "9-16": 0,
+    "17-255": 0,
+    "256+": 0
+  },
+  "nonempty_voxels": 1996195,
+  "voxels_per_material": {
+    "3:stone_c": 194713,
+    "12:concrete": 138538,
+    "14:glass": 61502,
+    "20:steel": 554953,
+    "21:plaster": 1046489
+  },
+  "content_hash": "bbd002e55269afe9",
+  "timing": {
+    "load_and_voxelise_s": 3.128,
+    "generation_s": 2.795,
+    "counts_s": 0.19,
+    "content_hash_s": 0.006,
+    "workers": 0,
+    "threads": 1
+  },
+  "memory": {
+    "peak_rss_bytes_vmhwm": 115613696,
+    "rss_after_voxelise_bytes": 81575936,
+    "rss_after_build_bytes": 87699456
+  },
+  "w_lit": {
+    "asset": "modular_urban_apartments_facade",
+    "authors": "James Ray Cock",
+    "source": "Poly Haven (polyhaven.com), glTF 1k, geometry only",
+    "files": [
+      {
+        "name": "modular_urban_apartments_facade_1k.gltf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf",
+        "bytes": 270799,
+        "sha256": "1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb"
+      },
+      {
+        "name": "modular_urban_apartments_facade.bin",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_urban_apartments_facade/modular_urban_apartments_facade.bin",
+        "bytes": 8168772,
+        "sha256": "f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2"
+      }
+    ],
+    "triangles": 270045,
+    "materials": [
+      {
+        "gltf_index": 0,
+        "gltf_name": "modular_urban_apartments_facade_objects",
+        "material": 20,
+        "material_name": "steel"
+      },
+      {
+        "gltf_index": 1,
+        "gltf_name": "modular_urban_apartments_facade_glass",
+        "material": 14,
+        "material_name": "glass"
+      },
+      {
+        "gltf_index": 2,
+        "gltf_name": "modular_urban_apartments_facade_trim_01",
+        "material": 12,
+        "material_name": "concrete"
+      },
+      {
+        "gltf_index": 3,
+        "gltf_name": "modular_urban_apartments_facade_trim_02",
+        "material": 3,
+        "material_name": "stone_c"
+      },
+      {
+        "gltf_index": 4,
+        "gltf_name": "modular_urban_apartments_facade_plaster",
+        "material": 21,
+        "material_name": "plaster"
+      }
+    ],
+    "interior_material": 21,
+    "shift_voxels": [
+      -984.0,
+      -82.0,
+      -252.0
+    ],
+    "domain_voxels": [
+      2066,
+      684,
+      271
+    ],
+    "bounds_min_m": [
+      -24.52999696135521,
+      -2.0,
+      -6.240000009536743
+    ],
+    "bounds_max_m": [
+      27.000000119209304,
+      15.000000476837158,
+      0.42500004172325134
+    ],
+    "shell_voxels": 1907949,
+    "interior_voxels": 88246,
+    "occupied_voxels": 1996195,
+    "shell_bricks_domain_grid": 23467
+  },
+  "build": {
+    "profile": "release",
+    "target_arch": "x86_64",
+    "target_os": "linux",
+    "target_features": [
+      "sse4.2",
+      "popcnt",
+      "avx",
+      "avx2",
+      "bmi2",
+      "fma"
+    ],
+    "target_cpu": "x86-64-v3"
+  },
+  "git_commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
+  "date_utc": "2026-12-16T12:45:51Z",
+  "machine": {
+    "os": "linux",
+    "logical_cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "loadavg_at_end": "15.79 14.11 11.36"
+  }
+}

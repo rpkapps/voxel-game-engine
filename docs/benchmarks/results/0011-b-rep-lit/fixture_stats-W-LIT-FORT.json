@@ -24,53 +24,57 @@
     "node": 2200
   },
   "bricks": {
-    "nonempty": 183447,
+    "nonempty": 191851,
     "in_uniform_chunks": 0,
-    "node_uniform": 27916,
-    "node_full_mixed": 2446,
-    "node_partial": 153085
+    "node_uniform": 36317,
+    "node_full_mixed": 2799,
+    "node_partial": 152735
   },
-  "payload_bytes": 12097484,
-  "node_blob_bytes": 15086896,
+  "payload_bytes": 12328428,
+  "node_blob_bytes": 15357856,
   "raw_mode_bricks": 0,
   "distinct_materials_per_brick": [
     [
       1,
-      153896
+      156280
     ],
     [
       2,
-      29551
+      35413
+    ],
+    [
+      3,
+      158
     ]
   ],
   "distinct_materials_buckets": {
-    "1": 153896,
-    "2": 29551,
-    "3-4": 0,
+    "1": 156280,
+    "2": 35413,
+    "3-4": 158,
     "5-8": 0,
     "9-16": 0,
     "17-255": 0,
     "256+": 0
   },
-  "nonempty_voxels": 30941922,
+  "nonempty_voxels": 38293128,
   "voxels_per_material": {
-    "1:stone_a": 27795102,
+    "1:stone_a": 35144076,
     "2:stone_b": 2732246,
-    "21:plaster": 414574
+    "21:plaster": 416806
   },
-  "content_hash": "4ba9fa20ae691c0a",
+  "content_hash": "24c9c5697c1cab3f",
   "timing": {
-    "load_and_voxelise_s": 4.231,
-    "generation_s": 7.102,
-    "counts_s": 0.462,
-    "content_hash_s": 0.009,
+    "load_and_voxelise_s": 13.8,
+    "generation_s": 16.167,
+    "counts_s": 0.908,
+    "content_hash_s": 0.024,
     "workers": 2,
     "threads": 3
   },
   "memory": {
-    "peak_rss_bytes_vmhwm": 722481152,
-    "rss_after_voxelise_bytes": 550625280,
-    "rss_after_build_bytes": 583557120
+    "peak_rss_bytes_vmhwm": 722575360,
+    "rss_after_voxelise_bytes": 550662144,
+    "rss_after_build_bytes": 586199040
   },
   "w_lit": {
     "asset": "modular_fort_01",
@@ -132,10 +136,10 @@
       13.50274658203125,
       37.375298738479614
     ],
-    "shell_voxels": 10426480,
-    "interior_voxels": 20515442,
-    "occupied_voxels": 30941922,
-    "shell_bricks_domain_grid": 155594
+    "shell_voxels": 10442238,
+    "interior_voxels": 27850890,
+    "occupied_voxels": 38293128,
+    "shell_bricks_domain_grid": 155597
   },
   "build": {
     "profile": "release",
@@ -151,12 +155,12 @@
     ],
     "target_cpu": "x86-64-v3"
   },
-  "git_commit": "c7afd52dfb885e2d8c6502af4039e81ff949ef98",
-  "date_utc": "2026-12-16T11:42:36Z",
+  "git_commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
+  "date_utc": "2026-12-16T12:44:16Z",
   "machine": {
     "os": "linux",
     "logical_cpus": 4,
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-    "loadavg_at_end": "5.09 7.50 6.77"
+    "loadavg_at_end": "16.51 13.55 10.90"
   }
 }

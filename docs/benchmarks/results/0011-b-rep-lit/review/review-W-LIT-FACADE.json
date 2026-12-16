@@ -1,0 +1,36 @@
+{
+  "fixture": "W-LIT-FACADE",
+  "triangles": 270045,
+  "triangle_vertices_sha256": "04a3c8466b11ce65e1be121323ee0b195d506733f2bf2228abb7ec94e2187ccf",
+  "domain_voxels": [
+    2066,
+    684,
+    271
+  ],
+  "shell_voxels": 1907949,
+  "fixture_shell_voxels": 1907949,
+  "fixture_interior_voxels": 88246,
+  "face_planes": {
+    "both": 106034,
+    "below_only": 0,
+    "above_only": 0,
+    "neither": 0,
+    "centroid_on_cell_boundary_skipped": 38,
+    "shell_grid_voxels_missing": 0,
+    "first_example": {
+      "both": "triangle 666, axis 1, plane 82, below voxel [1209, 81, 235]",
+      "below_only": null,
+      "above_only": null,
+      "neither": null
+    }
+  },
+  "boxes_written": 8,
+  "bfs": {
+    "outside_voxels": 380965829,
+    "shell_voxels": 1907949,
+    "interior_voxels": 88246,
+    "mismatched_voxels": 0,
+    "first_mismatch": null,
+    "max_queue": 4304712
+  }
+}
