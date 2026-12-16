@@ -42,14 +42,18 @@ time below is context.
   Mark 1.0, with no licence file in the folder and no check against Blend Swap's page (not
   fetched). Whether this closes the interior part of gate 3 with that caveat is the lead's ruling
   (finding F1). **Published numbers:** no published SVDAG, SSVDAG, HashDAG, NAADF or Aokana size
-  for either scene was fetched in this run, and the ones fetched (other scenes) cannot be compared
-  like with like ("Literature"): c-skep M2's comparison stays open.
+  for either scene was fetched in the author's run; the review fetched one paper with Bistro
+  Exterior numbers (CGF 42(2), Table 1), but they are colour-array sizes of another voxelisation,
+  and none of the fetched numbers can be compared like with like ("Literature"): c-skep M2's
+  comparison stays open.
 - **Independent checks** (AGENTS.md rule 8): the voxel-space triangle lists hash bit for bit the
   same in Rust and in an independent Python reader on both scenes; 21 sub-boxes decided by exact
   rational clipping agree voxel for voxel (0 mismatches in 41,801 shell voxels); a voxel BFS
   agrees with the solidified fixtures on every voxel of both domains (76,854,960 and
   7,379,590,000 voxels; 0 mismatches); every new rule's mutation is caught by a test (25 of 25,
-  after two tests added in this record's run).
+  after two tests added in this record's run). A second agent's review ("Independent review")
+  repeated the hash match with its own reader and the exact rule on 15 new boxes (0 mismatches),
+  and found the Bistro's unit not established (RV1) and two published Bistro numbers (RV3).
 - **B-FMT-1 (M1 form):** every walk and layout check passes (0 hit mismatches); keep-or-drop is
   not decided (needs B-ISA, M3).
 
@@ -88,9 +92,14 @@ tables come from
 
 - **Source:** `github.com/mmp/pbrt-v4-scenes` at commit
   `30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572`, a partial sparse clone attached with the owner's
-  approval. `tools/m1/w-lit-pbrt.pins` pins 1,731 files (338,262,222 bytes): every `.pbrt` and
-  `.ply` file of the two folders, `README.md`, `bistro/LICENSE.txt` and `bistro/README.txt`, each
-  by size and SHA-256. No texture or image is pinned or fetched.
+  approval. `tools/m1/w-lit-pbrt.pins` pins 1,731 files (338,262,222 bytes): the files the reader
+  opens for the two scenes (6 `.pbrt` and 1,722 `.ply` files) plus `README.md`,
+  `bistro/LICENSE.txt` and `bistro/README.txt`, each by size and SHA-256. It does not pin every
+  scene file of the two folders (corrected in review, RV2): `bistro_vespa.pbrt`,
+  `bistro_boulangerie.pbrt` and 13 bathroom PLY files named only on commented-out lines of
+  `contemporary-bathroom/geometry.pbrt` (`mesh_00008`, `_00009`, `_00010`, `_00027`, `_00029`,
+  `_00035`, `_00038`, `_00067`, `_00868`, `_00869`, `_00878`, `_00879`, `_00880`) are not
+  pinned. No texture or image is pinned or fetched.
 - **The bathroom's licence** is recorded exactly as `README.md` states it (SHA-256
   `570b84a7b0e13b7d69aaf8417c63f6fa48ed15ca58ea585f4c38974a34f33b08`). The link text says "CC
   Zero" while the URL is the Public Domain Mark 1.0, which is a mark, not the CC0 dedication; the
@@ -100,9 +109,13 @@ tables come from
   `9a9ef3c33320eebe6126b0c7dc327885806bde242283bbe6e4ae77641ad703e4`) is the CC BY 4.0 text;
   `bistro/README.txt` (SHA-256 `392c16e2b12c5000a5f012f43fa4b39da8b8c0c12c63b7aad827865c06ba949d`)
   gives the citation used above and "Exterior: 2,799,704 unique, 2,832,120 total" triangles. CC BY
-  4.0 asks for the creator, a licence notice, a link and an indication of changes: the
-  `attribution` string (`PbrtLitScene::attribution`, in every `world.json`) carries them, and the
-  voxelisation is the change. Nothing of the scene is redistributed by this repository.
+  4.0 §3(a)(1) asks, of whoever shares the material, for the creator, a copyright notice, notices
+  that refer to the licence and to its disclaimer of warranties, a URI of the material, an
+  indication of changes, and the licence's text, URI or hyperlink (corrected in review, RV6: this
+  sentence first said a link and an indication of changes were all). The `attribution` string
+  (`PbrtLitScene::attribution`, in every `world.json`) carries the creator, the material's URI and
+  the change (the voxelisation); the `licence` field names CC BY 4.0 and `bistro/LICENSE.txt` but
+  gives no licence URI. Nothing of the scene is redistributed by this repository.
 
 ## Method
 
@@ -139,9 +152,26 @@ tables come from
 
 ### Units and scale
 
-Both scenes are in metres: the bathroom's floor lies at y −0.011 to −0.001 and its walls reach
-2.792 m, its bathtub is 1.65 m long; the Bistro's camera eyes are 2.5 to 3.9 m above the street.
-Scale: 40 voxels per scene unit (2.5 cm), as W-LIT (B-0011).
+Scale: 40 voxels per scene unit (2.5 cm if the unit is the metre), as W-LIT (B-0011).
+
+- **The bathroom** reads as metres: its floor lies at y −0.011 to −0.001 and its walls reach
+  2.792 m, its bathtub is 1.65 m long; from the camera eye the floor is 1.251 m below, the
+  ceiling 1.542 m above and the walls along ±x 2.5 m away each (review, `units-rays.json`).
+- **The Bistro's unit is not established** (corrected in review, RV1; this section first said
+  "the Bistro's camera eyes are 2.5 to 3.9 m above the street", and item 1 of
+  `decisions-before-voxelisation.txt` still reads "both scenes in metres"). The comments of
+  `bistro_cafe.pbrt` carry FBX metadata (`UnitScaleFactor : 100`, `OriginalUnitScaleFactor :
+  1`), but 3,864 of the 3,888 column norms of its 1,296 `Transform` matrices are 0.016 (to six
+  decimals), not 0.01 (`units-xf.json`). In scene units a `Paris_Table_Terrace` instance is 1.349
+  tall and 1.869 wide, a `Paris_Chair_01` instance 1.641 tall and the `Vespa` 2.06 tall
+  (`units-sizes.txt`). Read as metres, the table stands far above the most common table heights,
+  "18–30 inches (46–76 cm)" (Wikipedia, "Table (furniture)", fetched 2026-12-16). Read as
+  centimetre meshes (every table, chair and Vespa shape sits under a 0.016-scale transform,
+  `units-xf-furniture.json`, so the table's mesh is 1.349 / 0.016 = 84.3 units tall), the scene
+  unit is 0.625 m and a voxel 1.5625 cm relative to the objects. The cafe
+  camera eye (y = 2.5) is 2.203 units above the cobblestones below it, which lie at y ≈ 0.297,
+  not 0. Neither reading is proved here; the fixture keeps 40 voxels per scene unit. Elsewhere
+  in this record, metres and centimetres given for the Bistro are scene units (a unit is 40 voxels).
 
 ### Materials (provisional)
 
@@ -399,13 +429,36 @@ KiB; stage C (VmHWM) 258,322,432 B / 2,638,835,712 B.
   surface-voxel counts, so bytes per surface voxel cannot be derived from it.
 - **Hybrid Voxel Formats for Efficient Ray Tracing** (Arbore, Liu, Wefel, Gao, Shaffer; arXiv
   2410.14128v1, 18 Oct 2024): evaluates San Miguel, Hairball, Buddha and Sponza; **no Bistro**.
-- **Not fetched:** the Eurographics digital library (`diglib.eg.org`: HTTP 503 for a CGF 42(2)
-  paper that a search lists with a Bistro figure), the ACM digital library (HTTP 403 earlier in
-  this run), the TU Delft and Chalmers repositories (not in the session's allowed hosts). A search
-  snippet that quotes Bistro sizes was not used: its source was not fetched.
-- **Like with like:** none of the fetched numbers is for these scenes, this resolution (2.5 cm
-  over a 51.2 m region or an 11 m room), a voxel rule comparable to the conservative one here, or
-  bytes per surface voxel. **No comparison is made**; c-skep M2's items 1–2 stay open.
+- **Editing Compressed High-resolution Voxel Scenes with Attributes** (Molenaar, Eisemann;
+  Computer Graphics Forum 42(2), Eurographics 2023, pp. 235–243, DOI 10.1111/cgf.14757; fetched
+  in review from `diglib.eg.org`, HTTP 200, PDF SHA-256
+  `d6329f15c45fd4307622fe7fe01048a080f9799790668538152e5b30e110f543`; the author's run got HTTP
+  503). Table 1, page 243, gives "the size of the uncompressed colour array (24 bit per colour)"
+  of "voxelized versions of the ... Lumberyard Bistro Exterior ... scenes using diffuse textures
+  as voxel colours" (page 240): "Bistro Exterior (8K) 649MB" and "Bistro Exterior (16K) 2643MB",
+  with compression ratios, e.g. at 8K / 16K: HashDAG (lossless) 249.21% / 245.24%, Dado
+  (lossless) 74.95% / 69.91%, their lossy method 18.44% / 17.31%. These are **attribute**
+  (colour) sizes, not geometry; the paper gives no DAG size and no voxel count for the Bistro
+  in the text read, and the text read does not define the grid that "8K" and "16K" name; so no
+  bytes per surface voxel follow from it.
+- **A guide to fast voxel ray tracing using sparse 64-trees** (dubiousconst282, 2024-10-03;
+  report 01 §3.4 and reference 3 already cite it; fetched in review as the post's markdown source,
+  `raw.githubusercontent.com/dubiousconst282/dubiousconst282.github.io/master/_posts/`
+  `2024-10-03-voxel-ray-tracing.md`, SHA-256
+  `f3e6623c02246138bc96bacde5adf804cb6151e9166a30f0d8dbb425acebd173`; the author's run did not
+  list it): "Scene is Bistro voxelized at 8k-ish resolution with materials disabled. Tree has a
+  total of 358.33M voxels and takes 224.1MB, contains 1042.85k inner nodes, and 18545.01k leaf
+  nodes, for ~0.62 bytes per voxel. In comparison, the same ESVO tree takes 368.0MB and ~1.02
+  bytes per voxel." A geometry-only size of a Bistro voxelisation, but the post does not say
+  which Bistro (exterior, interior or both), the extent its "8k-ish" spans, or whether its voxels
+  are surface or solid voxels; B8P's T here includes materials. **Not compared** (RV3).
+- **Not fetched:** the ACM digital library (HTTP 403 earlier in the author's run), the TU Delft
+  and Chalmers repositories (not in the session's allowed hosts). A search snippet that quotes
+  Bistro sizes was not used: its source was not fetched.
+- **Like with like:** none of the fetched numbers is for this region of the Bistro or for the
+  bathroom, this resolution (2.5 cm over a 51.2 m region or an 11 m room, in scene units; RV1),
+  a voxel rule comparable to the conservative one here, or bytes per surface voxel. **No
+  comparison is made**; c-skep M2's items 1–2 stay open.
 
 ## Biases of these numbers (L55: lower bounds)
 
@@ -420,6 +473,8 @@ KiB; stage C (VmHWM) 258,322,432 B / 2,638,835,712 B.
 - **Planes on voxel faces** become 2 voxels thick (B-0011 measured this on its scenes, Table 8);
   not measured on these scenes.
 - **Glass, water and emissive shapes are solid voxels.**
+- **The Bistro's unit** (RV1): if its scene unit is 0.625 m, its voxels are 1.5625 cm relative to
+  the objects, not 2.5 cm; the effect on the bytes is not measured.
 
 ## Not measured
 
@@ -430,7 +485,9 @@ KiB; stage C (VmHWM) 258,322,432 B / 2,638,835,712 B.
 - The whole Bistro (refused by the 4 GiB budget) and the Bistro interior (not in this repository's
   pbrt copy).
 - The bathroom licence beyond `README.md` (Blend Swap's page not fetched).
-- Published sizes for these scenes (none fetched).
+- Published sizes for these scenes (the one fetched in review, CGF 42(2) Table 1, is a
+  colour-array size of the whole Bistro Exterior: not comparable).
+- B8P bytes of the Bistro region at 25 voxels per scene unit (RV1).
 
 ## What this decides and what it does not
 
@@ -447,9 +504,10 @@ KiB; stage C (VmHWM) 258,322,432 B / 2,638,835,712 B.
 - **F1 (L53, licence):** the interior is filed with the licence its repository states ("CC
   Zero" text, Public Domain Mark 1.0 link, no licence file, Blend Swap not fetched). Does this
   close the interior part of gate 3, or is a check of the original Blend Swap page needed?
-- **F2 (c-skep M2):** no published number for these scenes was fetched; the comparison stays open.
-  Hosts that could serve the papers (`diglib.eg.org`, `dl.acm.org`, `repository.tudelft.nl`,
-  `research.chalmers.se`) failed or are not allowed in this session.
+- **F2 (c-skep M2):** no comparable published number for these scenes was fetched; the
+  comparison stays open. `diglib.eg.org` served CGF 42(2) in review (colour arrays only,
+  "Literature"); `dl.acm.org`, `repository.tudelft.nl` and `research.chalmers.se` failed or are
+  not allowed in this session.
 - **F3 (L54):** the Bistro region is 91.4% occupied columns over a paved street, close to a filled
   world; R per occupied column is 16.20 B (above ME-3's 16 B), per extent column 14.82 B. L54
   makes both context. Should a W-LIT region with ground count as filled?
@@ -462,6 +520,88 @@ KiB; stage C (VmHWM) 258,322,432 B / 2,638,835,712 B.
   B-0011's filed records are unchanged; `stage-c-tables.py` prints the same tables for them
   (checked byte for byte on sections `rep`, `env`, `fmt`, `id`, `rep-materials`, `window`, `lit`).
 - **F6:** the records name scratch paths (as B-0011, its F6).
+
+Findings of the independent review (next section):
+
+- **RV1 (the Bistro's unit; medium):** "Both scenes are in metres" does not hold for the Bistro
+  as shown: its `Transform` matrices scale by 0.016, not 0.01, and its furniture is too large
+  for metres ("Units and scale"). If its meshes are centimetres, its scene unit is 0.625 m, the
+  region's voxels are 1.5625 cm relative to the objects and 25 voxels per scene unit would give
+  2.5 cm. The record's text and `lit_pbrt.rs` are corrected; the fixture is unchanged. Whether to
+  re-voxelise at another scale, or to keep 40 voxels per unit and name the voxel size in scene
+  units, is the lead's call; how the bytes change is not measured.
+- **RV2 (pins; low):** the record said the pins cover every `.pbrt` and `.ply` file of the two
+  folders; they cover the files the reader opens (corrected above). The pins file itself said so.
+- **RV3 (literature; low):** two published Bistro numbers exist that the author's run did not
+  report: CGF 42(2) Table 1 (colour arrays; `diglib.eg.org` answered in review) and the 64-tree
+  post that report 01 already cites (geometry, 0.62 B per voxel, materials disabled). Neither is
+  like with like ("Literature"); c-skep M2 stays open.
+- **RV4 (test gap; low, fixed):** no test told pbrt's `Transform` transpose apart from a
+  misreading of its linear part (every test matrix had a diagonal linear part), and none
+  covered state carried across `Include`. Added `transform_transposes_and_state_crosses_includes`
+  with answers derived by hand from pbrt-v4's source; three mutations (linear part read
+  row-major, `Scale` pre-multiplied, graphics state restored after an `Include`) each fail it.
+- **RV5 (nit, fixed):** the region `rule` string in W-LIT-BISTRO's `world.json` holds a run of 22
+  spaces (a source-line continuation); `worlds.rs` now builds it with `concat!`. The filed
+  `world.json` is left as run.
+- **RV6 (licence text; nit):** CC BY 4.0's conditions were summarised incompletely (corrected
+  above). The `licence` field gives no licence URI; nothing of the scene is shared, so no
+  condition applies yet; adding `https://creativecommons.org/licenses/by/4.0/` (the URL the
+  repository's `README.md` links) before anything derived is shared is proposed.
+
+## Independent review (AGENTS.md rule 8)
+
+A second agent reviewed commit `dc26614` (this record as first filed) on 2026-12-16, 16:21–16:50
+UTC, on the same container (cpu_id 6 / 207 / 2, 4 logical CPUs; 1-minute load 0.12–2.40: context
+only). Its scripts and outputs are in `independent-review/` (`bin/*.py`, Python 3 standard
+library; `rays.py` also needs numpy). Triangle dumps and voxel boxes derived from the assets are
+not committed. `$C` is the clone at `30cf4a0`, `$D` its parent directory, `$L` the big-fixture
+lock.
+
+- **Pins:** every one of the 1,731 pinned files recomputed against the clone, size and SHA-256:
+  0 mismatches (`pins-recomputed.json`). Fail closed, on a scratch source of 4 files: a file with
+  one byte appended was not kept, a source symbolic link was refused, a mismatched file already
+  in the destination was left untouched; both runs exited 1 (`fail-closed-run*.log`).
+- **PLY headers** (`plyhdr.py $C`): all 1,735 PLY files of the two folders have one of 3 headers
+  (850 Bistro: x y z nx ny nz u v; 92 and 793 bathroom: without and with u v), binary little
+  endian 1.0, `list uint8 int vertex_indices`; 3,330,423 faces, all triangles; 0 trailing bytes;
+  0 faces with a repeated index (`plyhdr.out`). The reader accepts all three.
+- **pbrt semantics** checked against pbrt-v4's source (`scene.cpp`, `parser.cpp`,
+  `loopsubdiv.cpp`, fetched from GitHub): `Transform` sets `Transpose(SquareMatrix<4>(tr))`;
+  `Rotate`, `Scale` post-multiply; `WorldBegin` resets the CTM; `Include` pushes a tokenizer only
+  and resolves against the search directory (F4 is right); `loopsubdiv` levels default to 3. RV4
+  adds the missing test.
+- **A second reader** (`myreader.py`, written from pbrt-v4's C++ source, not from this record's
+  code or oracle): the voxel-space triangle lists hash the same as the Rust reader's: bathroom
+  whole `35ae32a3…5975e` (601,642 triangles; 4.5 s), Bistro whole `a928bf48…72d4209` (2,832,120)
+  and region `2b344621…117e9c` (1,205,572 kept; anchor [2033, 3780], lo [1009, 293, 2756],
+  domain 2,050 × 1,756 × 2,050) (`my-*.json`; Bistro under `$L`, wall 50.0 s, peak RSS
+  2,090,364 KiB). This checks the PLY reader, `Transform` and `Include` handling, material order,
+  Loop subdivision and the region rule bit for bit.
+- **Voxel rule on new boxes:** 15 boxes of 16³ (14 distinct: both `loopsubdiv` picks fall in one
+  box) that overlap none of the author's 21 (`*.boxes`; rule in `exactbox.py`: 5 at random
+  triangles per scene, plus the bathroom's two `loopsubdiv` shapes and its first area light, and
+  the Bistro's x = 0 and z = 0 region sides), dumped by
+  `w_lit_pbrt_review <scene> --assets $D --boxes FILE --out DIR` (Bistro under `$L`: 70.5 s,
+  2,709,836 KiB) and compared with an exact integer separating-axis test that applies the
+  fixture's pad-1 clip: shell voxels agree on every voxel of every box (bathroom 4,510 counting
+  the repeated box twice, Bistro 9,612; 0 mismatches; 238 voxels within 2^-30 voxel of a tie,
+  0 of them differing) (`exact-*.json`). A first run without the
+  clip differed only on the pad layer, which the fixture leaves empty by design. In the solid
+  boxes no interior voxel touches an empty one and every interior voxel has the scene's interior
+  material, 101 or 143 (`solidlocal-*.json`).
+- **Numbers:** Tables 1–6 re-derived from the raw JSON by `stage-c-tables.py` and by hand
+  (ratios, shares, vote sums, material ids): no difference. Table A's buildings row (report 01
+  §4.2: 1.11 B per surface voxel) and L52's band (ADR 0028 at `8eeb0e0`) are applied as stated.
+- **Units:** RV1. Commands: `python3 -I bin/xfscale.py $C/bistro`, `python3 -I
+  bin/xffurniture.py $C/bistro`, `SEL=chair,table,vespa,bollard,door,lantern,bench python3 -I
+  bin/sizes.py $C bistro/bistro_cafe.pbrt`, and `rays.py` on the reader's triangle dumps
+  (`DUMP=FILE python3 -I bin/myreader.py $C <top> [region 32]`) with each dump's shift and the
+  camera eye. **Literature:** the Aokana and Hybrid
+  Voxel Formats numbers were found where cited (PDF SHA-256 `ba4bef5f…f04631` and
+  `cb21c7ce…8d99`); RV3 adds two sources.
+- **Not reviewed:** Tables 7 and 8 against a re-run of the author's checks; the solidification
+  beyond the boxes (the author's BFS covers whole domains); Blend Swap's page.
 
 ## Filing
 

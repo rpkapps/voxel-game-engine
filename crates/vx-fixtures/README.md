@@ -29,7 +29,7 @@ section [W-LIT pbrt](#w-lit-pbrt-w-lit-bath-w-lit-bistro)), read by a pbrt-v4 su
 | Fixture | `PbrtLitScene` | Domain (voxels) | Chunks | Content |
 |---|---|---|---|---|
 | W-LIT-BATH | `Bath` | 455 × 306 × 552 | 8 × 5 × 9 | `contemporary-bathroom`: a bathroom **interior** by Mareck via Blend Swap; "CC Zero (Public Domain)" as the repository states it (stated, not independently verified) |
-| W-LIT-BISTRO | `Bistro` | 2,050 × 1,756 × 2,050 | 32 × 28 × 32 | `bistro/bistro_cafe.pbrt`: a 51.2 m square column region of Amazon Lumberyard's Bistro **exterior** (ORCA), CC BY 4.0 |
+| W-LIT-BISTRO | `Bistro` | 2,050 × 1,756 × 2,050 | 32 × 28 × 32 | `bistro/bistro_cafe.pbrt`: a square column region, 51.2 scene units wide (metres not established: record 0013, RV1), of Amazon Lumberyard's Bistro **exterior** (ORCA), CC BY 4.0 |
 
 ## Who may depend on it
 
@@ -435,7 +435,8 @@ PLY layout is a typed error with file and line (`PbrtError`), never a panic. Are
 voxelised with their material; alpha textures are ignored (whole triangles); both are counted
 (`PbrtInfo`).
 
-**Voxelisation.** 40 voxels per metre (2.5 cm) as the other W-LIT scenes, the same conservative
+**Voxelisation.** 40 voxels per scene unit (2.5 cm where the unit is the metre; the Bistro's
+unit is not established: record 0013, RV1) as the other W-LIT scenes, the same conservative
 voxeliser, with two additions (`voxelize.rs`, "Air seeds and the interior rule"): the camera
 eye's voxel seeds the outside as well as the domain boundary (the bathroom is closed), and the
 interior material is the fixture material with the most shell voxels next to a cavity (ties:
@@ -446,7 +447,7 @@ the smaller id). One fixture material per `MakeNamedMaterial`, id `MATERIAL_BASE
 4 GiB build budget, so W-LIT-BISTRO is a square column region centred on the
 `bistro_cafe.pbrt` eye column, side the largest of 128, 64, 32, … chunks whose static build
 bytes fit half the budget (`choose_region`; the rule was written down before any voxelisation):
-32 chunks (51.2 m), 1,205,572 of 2,832,120 triangles kept, clipped at the region's sides.
+32 chunks (51.2 scene units), 1,205,572 of 2,832,120 triangles kept, clipped at the region's sides.
 Buildings cut by the region's sides are open there, so their insides are not filled.
 
 | | W-LIT-BATH | W-LIT-BISTRO |

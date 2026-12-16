@@ -1,0 +1,7 @@
+fetch-w-lit-pbrt: /tmp/claude-0/s/285910156668/scratchpad/rev13/failclosed/src is at 'unknown', not 30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572; checking contents anyway
+fetch-w-lit-pbrt: bistro/bistro_cafe.pbrt present but size 8, pinned 839 (not replaced; delete it to fetch again)
+fetch-w-lit-pbrt: FAILED: some of the 1731 pinned files are missing or do not match
+fetch-w-lit-pbrt: bistro/geometry.pbrt missing or not a regular file in /tmp/claude-0/s/285910156668/scratchpad/rev13/failclosed/src
+fetch-w-lit-pbrt: bistro/geometry/mesh_00001.ply missing or not a regular file in /tmp/claude-0/s/285910156668/scratchpad/rev13/failclosed/src
+fetch-w-lit-pbrt: bistro/geometry/mesh_00002.ply missing or not a regular file in /tmp/claude-0/s/285910156668/scratchpad/rev13/failclosed/src
+[trimmed by the reviewer: 1727 lines 'missing or not a regular file' in all, 3 shown]

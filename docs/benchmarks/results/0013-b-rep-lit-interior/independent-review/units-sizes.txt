@@ -1,0 +1,15 @@
+Bollards 4 median dx,dy,dz,ymin: (1.063, 0.974, 1.063, 0.357) max: (1.063, 0.974, 1.063, 0.357)
+LanternEmissive 5 median dx,dy,dz,ymin: (0.214, 1.033, 0.223, 4.071) max: (0.263, 1.033, 0.215, 4.036)
+MASTER_Bistro_Main_Door 8 median dx,dy,dz,ymin: (5.038, 4.028, 8.805, 0.64) max: (1.578, 4.411, 3.117, 0.502)
+MASTER_Doors 14 median dx,dy,dz,ymin: (2.042, 4.801, 2.521, 0.749) max: (9.281, 5.902, 10.442, 0.347)
+MASTER_Rollup_Door 1 median dx,dy,dz,ymin: (5.701, 4.163, 10.392, 1.899) max: (5.701, 4.163, 10.392, 1.899)
+Paris_Chair_01 22 median dx,dy,dz,ymin: (1.216, 1.641, 1.274, 0.371) max: (1.236, 1.641, 1.157, 0.371)
+Paris_Table_Terrace 11 median dx,dy,dz,ymin: (1.869, 1.349, 1.869, 0.371) max: (1.862, 1.349, 1.862, 0.371)
+Vespa 1 median dx,dy,dz,ymin: (2.061, 2.06, 2.259, 0.375) max: (2.061, 2.06, 2.259, 0.375)
+Vespa_Headlight 1 median dx,dy,dz,ymin: (0.119, 0.198, 0.164, 2.037) max: (0.119, 0.198, 0.164, 2.037)
+Vespa_Odometer 1 median dx,dy,dz,ymin: (0.113, 0.053, 0.131, 2.105) max: (0.113, 0.053, 0.131, 2.105)
+Vespa_Odometer_Glass 1 median dx,dy,dz,ymin: (0.113, 0.061, 0.132, 2.102) max: (0.113, 0.061, 0.132, 2.102)
+
+real	0m2.527s
+user	0m2.357s
+sys	0m0.122s

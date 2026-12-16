@@ -1,0 +1,1 @@
+{"pinned_files": 1731, "mismatches": 0, "clone_head": "30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572", "command": "for each 'file P B H' line of tools/m1/w-lit-pbrt.pins: stat -c %s P == B and sha256sum < P == H, in the clone"}

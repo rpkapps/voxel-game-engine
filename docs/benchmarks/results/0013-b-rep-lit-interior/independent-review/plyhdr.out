@@ -1,0 +1,8 @@
+bistro 850 ply / format binary_little_endian 1.0 / element vertex N / property float x / property float y / property float z / property float nx / property float ny / property float nz / property float u / property float v / element face N / property list uint8 int vertex_indices / end_header / 
+contemporary-bathroom 92 ply / format binary_little_endian 1.0 / element vertex N / property float x / property float y / property float z / property float nx / property float ny / property float nz / element face N / property list uint8 int vertex_indices / end_header / 
+contemporary-bathroom 793 ply / format binary_little_endian 1.0 / element vertex N / property float x / property float y / property float z / property float nx / property float ny / property float nz / property float u / property float v / element face N / property list uint8 int vertex_indices / end_header / 
+{'files': 1735, 'trailing_bytes_files': 0, 'arity_3': 3330423, 'degenerate_index_faces': 0, 'comments': 0}
+
+real	0m2.675s
+user	0m2.499s
+sys	0m0.151s

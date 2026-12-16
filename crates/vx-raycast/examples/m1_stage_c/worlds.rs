@@ -256,9 +256,11 @@ pub fn lit_pbrt_json(f: &LitFixture) -> Json {
         (Some((tried, chunks)), Some(r)) => ObjBuilder::new()
             .put(
                 "rule",
-                Json::str(
-                    "square of columns centred on the camera eye's column; side: the largest of 128, 64, 32, ...                      chunks whose static build bytes fit half of the 4 GiB budget; all heights",
-                ),
+                Json::str(concat!(
+                    "square of columns centred on the camera eye's column; side: the largest of ",
+                    "128, 64, 32, ... chunks whose static build bytes fit half of the 4 GiB budget; ",
+                    "all heights",
+                )),
             )
             .put(
                 "tried_chunks_and_static_build_bytes",
@@ -270,7 +272,10 @@ pub fn lit_pbrt_json(f: &LitFixture) -> Json {
             .put("anchor_column_whole_placement", Json::Arr(r.anchor.iter().map(|&x| Json::i64(x)).collect()))
             .put("lo_voxel_whole_placement", Json::Arr(r.lo.iter().map(|&x| Json::i64(x)).collect()))
             .put("whole_shift_voxels", f3(r.full_shift))
-            .put("whole_domain_voxels", Json::Arr(r.full_domain.iter().map(|&x| Json::u64(x as u64)).collect()))
+            .put(
+                "whole_domain_voxels",
+                Json::Arr(r.full_domain.iter().map(|&x| Json::u64(x as u64)).collect()),
+            )
             .put("whole_triangles", Json::u64(f.triangles() as u64))
             .put("kept_triangles", Json::u64(r.triangles as u64))
             .build(),

@@ -1,0 +1,1 @@
+{"argv": ["python3", "-I", "/tmp/claude-0/s/285910156668/scratchpad/rev13/bin/myreader.py", "/home/user/mmp/pbrt-v4-scenes", "bistro/bistro_cafe.pbrt", "region", "32"], "exit": 0, "wall_s": 50.0, "ru_maxrss_kib": 2090364, "cpu_s": 49.4, "loadavg_end": [2.404296875, 1.46875, 1.45068359375]}

@@ -1,0 +1,1 @@
+{"argv": ["target/release/examples/w_lit_pbrt_review", "W-LIT-BISTRO", "--assets", "/home/user/mmp", "--boxes", "/tmp/claude-0/s/285910156668/scratchpad/rev13/bistro.boxes", "--out", "/tmp/claude-0/s/285910156668/scratchpad/rev13/bistrodump"], "exit": 0, "wall_s": 70.5, "ru_maxrss_kib": 2709836, "cpu_s": 69.9, "loadavg_end": [1.5859375, 1.7900390625, 1.61767578125]}

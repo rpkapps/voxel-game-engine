@@ -1,0 +1,138 @@
+[
+ {
+  "box": [
+   219,
+   177,
+   416,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 6231,
+  "fixture_shell_voxels": 760,
+  "exact_shell_voxels": 760,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   199,
+   239,
+   395,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 4648,
+  "fixture_shell_voxels": 383,
+  "exact_shell_voxels": 383,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   259,
+   175,
+   411,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 122435,
+  "fixture_shell_voxels": 653,
+  "exact_shell_voxels": 653,
+  "tie_zone_voxels": 6,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   214,
+   234,
+   434,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 21604,
+  "fixture_shell_voxels": 479,
+  "exact_shell_voxels": 479,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   199,
+   258,
+   371,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 7214,
+  "fixture_shell_voxels": 751,
+  "exact_shell_voxels": 751,
+  "tie_zone_voxels": 232,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   247,
+   175,
+   421,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 7074,
+  "fixture_shell_voxels": 614,
+  "exact_shell_voxels": 614,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   247,
+   175,
+   421,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 7074,
+  "fixture_shell_voxels": 614,
+  "exact_shell_voxels": 614,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   187,
+   212,
+   396,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 2,
+  "fixture_shell_voxels": 256,
+  "exact_shell_voxels": 256,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ }
+]

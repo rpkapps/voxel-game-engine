@@ -1254,6 +1254,68 @@ Shape "trianglemesh" "point3 P" [ 1 1 1 0 0 0 1 0 0 ]
         assert_eq!(parse("b.pbrt", &fs).unwrap().mesh.positions[0], [1.0, 1.0, 1.0]);
     }
 
+    /// Review of B-0013: answers derived by hand from pbrt-v4's source, not from this parser.
+    /// `BasicSceneBuilder::Transform` sets the CTM to `Transpose(SquareMatrix<4>(tr))`, so
+    /// `M[i][j] = tr[4j + i]`: the translation is `tr[12..15]` and a non-symmetric linear part
+    /// tells the transpose from a misreading of either half. `Rotate` and `Scale` post-multiply.
+    /// `Include` pushes a tokenizer only (`parser.cpp`), so the graphics state, AttributeBegin's
+    /// stack included, carries across files.
+    #[test]
+    fn transform_transposes_and_state_crosses_includes() {
+        let fs = files(&[(
+            "a.pbrt",
+            br#"WorldBegin
+MakeNamedMaterial "m" "string type" "diffuse"
+NamedMaterial "m"
+Transform [ 1 2 3 0  4 5 6 0  7 8 10 0  1 2 3 1 ]
+Shape "trianglemesh" "point3 P" [ 1 0 0  0 1 0  0 0 1 ]
+Transform [ 1 0 0 0  0 1 0 0  0 0 1 0  0 0 0 1 ]
+Rotate 90 0 0 1
+Scale 2 1 1
+Shape "trianglemesh" "point3 P" [ 1 0 0  0 1 0  0 0 0 ]
+"#,
+        )]);
+        let s = parse("a.pbrt", &fs).unwrap();
+        // Columns of the linear part are (1 2 3), (4 5 6), (7 8 10), plus (1 2 3).
+        assert_eq!(s.mesh.positions[0], [2.0, 4.0, 6.0]);
+        assert_eq!(s.mesh.positions[1], [5.0, 7.0, 9.0]);
+        assert_eq!(s.mesh.positions[2], [8.0, 10.0, 13.0]);
+        // R·S: (1, 0, 0) is scaled to (2, 0, 0), then rotated to (0, 2, 0); S·R would give
+        // (0, 1, 0). (0, 1, 0) goes to (-1, 0, 0) either way.
+        let close = |p: [f64; 3], q: [f64; 3]| (0..3).all(|k| (p[k] - q[k]).abs() < 1e-15);
+        assert!(close(s.mesh.positions[3], [0.0, 2.0, 0.0]), "{:?}", s.mesh.positions[3]);
+        assert!(close(s.mesh.positions[4], [-1.0, 0.0, 0.0]), "{:?}", s.mesh.positions[4]);
+
+        // State set in an included file stays set; an AttributeEnd in another included file
+        // closes the top file's AttributeBegin.
+        let fs = files(&[
+            (
+                "d/top.pbrt",
+                br#"WorldBegin
+MakeNamedMaterial "a" "string type" "diffuse"
+MakeNamedMaterial "b" "string type" "conductor"
+NamedMaterial "a"
+AttributeBegin
+Include "inner.pbrt"
+Shape "trianglemesh" "point3 P" [ 1 0 0  0 1 0  0 0 1 ]
+Include "close.pbrt"
+Shape "trianglemesh" "point3 P" [ 1 0 0  0 1 0  0 0 1 ]
+"#,
+            ),
+            ("d/inner.pbrt", b"Scale 3 3 3\nNamedMaterial \"b\"\n"),
+            ("d/close.pbrt", b"AttributeEnd\n"),
+        ]);
+        let s = parse("d/top.pbrt", &fs).unwrap();
+        assert_eq!(s.mesh.positions[0], [3.0, 0.0, 0.0]);
+        assert_eq!(s.mesh.positions[3], [1.0, 0.0, 0.0]);
+        let mats: Vec<_> = s.shapes.iter().map(|x| x.material).collect();
+        assert_eq!(mats, [1, 0]);
+        // Unbalanced across the files: the end of input still sees the open AttributeBegin.
+        let mut fs2 = fs.clone();
+        fs2.insert("d/close.pbrt".into(), b"# nothing\n".to_vec());
+        assert!(matches!(kind("d/top.pbrt", &fs2), PbrtErrorKind::Nesting(_)));
+    }
+
     #[test]
     fn rotate_matches_pbrt_matrices() {
         let r = rotate_matrix(90.0, [0.0, 0.0, 2.0]).unwrap();

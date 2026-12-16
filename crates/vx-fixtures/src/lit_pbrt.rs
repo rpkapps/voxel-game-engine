@@ -29,9 +29,11 @@
 //! # From pbrt to voxels
 //!
 //! `crate::pbrt` reads the scene (its subset: PLY meshes, triangle meshes, Loop subdivision
-//! surfaces, transforms, named materials); units are metres (record 0013: the bathroom's
-//! ceiling is at 2.79 m, the Bistro's FBX unit scale factor is 100 with centimetre meshes under
-//! 0.01-scale transforms), so the scale stays 40 voxels per unit. Area lights (emissive shapes)
+//! surfaces, transforms, named materials); the scale stays 40 voxels per scene unit, which is
+//! 2.5 cm if the unit is the metre. The bathroom reads as metres (record 0013: its ceiling is at
+//! 2.79 m). The Bistro's unit is not established (record 0013, "Units and scale", RV1): its
+//! FBX metadata says `UnitScaleFactor : 100`, but its `Transform` matrices scale by 0.016, not
+//! 0.01, and a terrace table is 1.35 units tall. Area lights (emissive shapes)
 //! are voxelised like any shape with their material; alpha textures are ignored (whole
 //! triangles); both are counted ([`PbrtInfo`]). `crate::voxelize` then places, voxelises and
 //! solidifies with two additions for these scenes (its documentation): the camera eye seeds the
