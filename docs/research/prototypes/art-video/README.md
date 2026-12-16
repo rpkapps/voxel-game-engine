@@ -91,7 +91,7 @@ file's original size and SHA-256 (the blob at `8eeb0e0`; for the files under `ar
   `video-audio.md`, `techniques.md` and `world-reference.md`. They hold timings, counts, rates,
   colour and audio statistics, frame sizes and time windows, but no frame position.
 
-### Kept as aggregates (judgements, open for review)
+### Kept as aggregates (judgements, reviewed; RV-8 decided by the lead)
 
 - **Relative series per sample column or patch** (`dtop`, `dbot` in `bldg_place.txt`,
   `c1_height_bldg.txt`, `terrain.txt`, `plateau.txt`, `flowerpatch.txt`, `c1_ext_top.txt`,
@@ -116,17 +116,20 @@ file's original size and SHA-256 (the blob at `8eeb0e0`; for the files under `ar
   height of about 1.0 DH says that a door top lies near the horizon. `f_0078`'s distances (its
   alley and its door top) stay in pixels: its camera is pitched and its vanishing-point row is
   not committed, so they fix no row.
-- **Cone and spire slopes in R-TB §5.1 (for the lead to confirm):** the cone's apex-to-eave rise
-  and half-span (80.5 px and 77 px) and the spire's two silhouette points as offsets from its apex
-  (105 px down by 23 px left; 85 px down by 17 px right): the sizes and slopes behind the cited
-  angles, with no position in the frame. With the apex, each gives a three-point outline relative
-  to the apex: the cone's rise and half-span, and the spire's two points (review finding RV-8). If
-  the lead rejects that, only the angles stay (cone 46°, 43° and 52°; spire 78° and 79°).
-- **Paths of UI input (for the lead to confirm):** the cursor's relative centroid series in
-  `data/cursor3.txt` and `data/terrain.txt` and the brush ring's in `data/flowers.txt` follow
-  the time-series rule, but over a stroke they trace its shape (review finding RV-8). They are
-  the player's input, not scene geometry. If the lead rejects them, per-stroke aggregates (path
-  length, extent, duration) would replace them.
+- **Cone and spire in R-TB §5.1 (angles only; lead decision on review finding RV-8):** the cone's
+  apex-to-eave rise and half-span and the spire's two silhouette points, as offsets from its apex,
+  gave three-point outlines relative to the apex. As with ref3's trunk (finding F1 in
+  [`../art-refimg/README.md`](../art-refimg/README.md)), they are removed; only the angles stay
+  (cone 46°, 43° and 52°; spire 78° and 79°).
+- **Paths of UI input (kept; lead decision on review findings RV-8 and RV-8a):** relative series
+  of things the player drags or that follow the cursor: the cursor in `data/cursor3.txt` and
+  `data/terrain.txt`, the brush ring in `data/flowers.txt` and `data/c4_ring.txt`, the stair knob
+  in `data/c5_knob.txt` and `check-data/c5_knob_step.txt`, the ghost footprint in
+  `data/c1_ghost1.txt`, the hand series in `data/heart.txt` and the handles in
+  `data/c1_height_handle.txt`, `data/c1_len_handle.txt` and `data/c1_rot_handle.txt`. Each is
+  relative to its own first value. Over a stroke such a path traces the player's gesture, not the
+  layout, shape, outline or silhouette of anything in the frame, so the time-series rule keeps
+  it.
 
 ### Audio outputs (kept; doubtful items)
 
@@ -141,8 +144,9 @@ spectral, decay and stereo features), `video-audio/data/featured_hf.json` and `g
 (711 and 727 rows per 0.1 s, each with two band levels, a flatness and a stereo correlation),
 `timelapse-audio/data/repeatmap_A_A1s.json` and `repeatmap_B_H.json` (1,347 and 467 rows of query
 time, best-match time and correlation) and `timelapse-check/data/tonal.json` (318 windows of
-three tonal statistics). None of them can resynthesise a recording; whether the 0.1 s rows are
-too dense is left to the lead.
+three tonal statistics). None of them can resynthesise a recording. The lead's decision (review
+finding RV-8): all of them are kept, the 0.1 s rows included; two band levels, a flatness and a
+stereo correlation per 0.1 s are an envelope, not a signal.
 
 ### Re-running after the ruling
 
@@ -233,7 +237,7 @@ Paths are JSON paths: `[]` stands for every array element. The file keeps its fo
 
 | File (under `docs/research/`) | Original bytes | Original SHA-256 | Committed SHA-256 | What was removed |
 |---|---|---|---|---|
-| `art/timelapse-build.md` | 56,624 | `e4870f4b91854218dcd1722529775228551dd016f52ab10962c0d6f2704c0b7f` | `8a0b7cf736495a9fc8b3d7f8915a20edbc403768988b400dd57f3481a85300eb` | R-TB: in §5.1 the horizon row, the door, sill, waterline, eave and ridge rows and the door's columns; the features whose eye height was measured in a level frame (two doors, the passage, the bridge deck and the merlon) now give ratios only, the others sizes; the cone's apex and eave points (its sizes kept) and the spire's points, now offsets from the apex; in §10 (C10, C11) command-line boxes and crops read `[removed]`; in §11.1 K5's box reads `[removed]`, and K5's and K6's readings of the same doors and deck are ratios only |
+| `art/timelapse-build.md` | 56,624 | `e4870f4b91854218dcd1722529775228551dd016f52ab10962c0d6f2704c0b7f` | `93d4efd1c09c111151d61f74225a7d70ab06d94146cfa620d516e33515ca24e3` | R-TB: in §5.1 the horizon row, the door, sill, waterline, eave and ridge rows and the door's columns; the features whose eye height was measured in a level frame (two doors, the passage, the bridge deck and the merlon) now give ratios only, the others sizes; the cone's and the spire's points and sizes (angles only, RV-8); in §10 (C10, C11) command-line boxes and crops read `[removed]`; in §11.1 K5's box reads `[removed]`, and K5's and K6's readings of the same doors and deck are ratios only |
 | `art/video-builder.md` | 46,154 | `41b79185d35dbf8d2895be528945e0e920fd0595dccdcc862084f63380fbf6c2` | `acbfc7e34026d15de9f2cae8aa0947e122b91c906e1e8d67662f884f7e8dbe60` | R-VB: one crop in "Scripts" reads `[removed]`; the pen tip's path (§3.1), the roof's row bands (§3.5), the tree's canopy edges (§3.11), the castle roof top and handle (§3.21) and the falling tile cloud (§3.24), now displacements from a stated reference |
 | `art/video-store-clips.md` | 50,090 | `7767bd61099e930f0d1d23951ae88893b4d644e58f44c953ddac864a607172c8` | `7b2a3578430cf563f4461e2e0f548af5f1f4e32b9410850dee9b5e9db5e144af` | R-VX: in the clip tables, building tops, handle, hand, cursor, plateau, ring, window and patch positions, now displacements from their first value; in §8 and §9.4 command-line boxes, crops, rows and the `$P` centres read `[removed]`; in §9.1 and §9.2 the same positions, made relative |
 

@@ -27,13 +27,14 @@ aggregate numbers only, with no masks, boxes, traces or other reference-frame ge
 aggregate or relative frame data, and 26 scripts read their frame coordinates from a file outside
 the repository (`docs/research/prototypes/art-video/README.md`, `art-stats/README.md`). An
 independent review of that change found ten items: nine are fixed and the fixes were checked
-independently; one (RV-8: relative outlines and input paths) is the lead's to decide. Revision 4 is
-not yet independently verified. The owner's questions from that study (ADR 0023 Open items 12:
-eye-level blur strength and its ceiling, background softening behind the character, vista sharpness,
-the night and accent hues, day mid-tones, aerial perspective at eye level, leaf-scale foliage
-against memory, oversizing, roof-tile size, tower courses, tile jitter, water, the winter hero path)
-are pending; the defaults are in force (eye-level frame cap 0.003 of the screen height, far
-asymptote 0.001). AGENTS.md rule 10 (the visual quality bar, ADR 0023 A2, text in its §20.2) and
+independently; the lead decided the tenth (RV-8): the cone and spire outlines keep only their
+angles, while the relative paths of dragged UI elements and the per-event audio features stay.
+Revision 4 is not yet independently verified. The owner's questions from that study (ADR 0023 Open
+items 12: eye-level blur strength and its ceiling, background softening behind the character, vista
+sharpness, the night and accent hues, day mid-tones, aerial perspective at eye level, leaf-scale
+foliage against memory, oversizing, roof-tile size, tower courses, tile jitter, water, the winter
+hero path) are pending; the defaults are in force (eye-level frame cap 0.003 of the screen height,
+far asymptote 0.001). AGENTS.md rule 10 (the visual quality bar, ADR 0023 A2, text in its §20.2) and
 G-G8's wording await the owner's confirmation. M0 (foundations) has met its exit gates on this Linux
 VM, each gate independently reviewed: gate 1 (workspace tests and clippy) passes; gate 2, the dmath,
 RNG and hash goldens, is exact across the x86-64, x86-64-v3, x86-64-v4 (AVX-512) and native builds

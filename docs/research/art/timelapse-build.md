@@ -277,8 +277,8 @@ camera is pitched: its horizon is taken from the alley's vanishing point.
 | Bridge deck between parapets | ≈ 2.15 eye heights | `f_0103`: ≈ 2.15 eye heights at its row |
 | Parapet merlon block | ≈ 0.36 eye heights | `f_0103`: block 0.36 eye heights wide at its row |
 | Gable roof pitch | 35°, 42°, 48°, 51°, 62° | `f_0117` (587.5 s): 5 near-frontal gables, from apex rise over half-span |
-| Conical tower cap | apparent ≈ 45–50° | One round tower in `f_0117` (`crops/cone_0117_x4.png`, 4x zoom with a 10 px grid): apex and eave extremes read by eye ([removed]). Slope from the apex to the mid-eave is 80.5 px over a 77 px half-span (46°); silhouette slopes near the apex are 43° (left) and 52° (right). The camera looks up from below, which flattens the apparent slope, so the true pitch is probably steeper (**not measured**) |
-| Spire | apparent ≈ 78° | `f_0117` (`crops/spire_0117_x4.png`): a left-silhouette point 105 px below and 23 px left of the apex gives 78°; a right one 85 px below and 17 px right of it gives 79° |
+| Conical tower cap | apparent ≈ 45–50° | One round tower in `f_0117` (`crops/cone_0117_x4.png`, 4x zoom with a 10 px grid): apex and eave extremes read by eye ([removed]). Slope from the apex to the mid-eave is 46°; silhouette slopes near the apex are 43° (left) and 52° (right) (the rise, half-span and points behind them are removed under ruling R-F12, lead decision on review finding RV-8). The camera looks up from below, which flattens the apparent slope, so the true pitch is probably steeper (**not measured**) |
+| Spire | apparent ≈ 78° | `f_0117` (`crops/spire_0117_x4.png`): a left-silhouette point gives 78° and a right one 79°, each measured from the apex (the points are removed under ruling R-F12, lead decision on review finding RV-8) |
 
 Under ruling R-F12 the readings of the features whose eye height was measured in a level frame
 (the doors in `f_0067` and `f_0099`, the passage, the bridge deck and the merlon, and the check's
