@@ -1,0 +1,15 @@
+[package]
+name = "vx-lod"
+description = "Contract crate: LodPolicy and hand-off distances, clipmap rings, focus points, simulation windows (ADR 0007, ADR 0020 §12)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# ARCHITECTURE §3 crate table: vx-lod depends on vx-core only. It never depends on a render,
+# GPU, platform or camera crate (ADR 0002 §6, ADR 0003); `tests::crate_graph` checks this list.
+[dependencies]
+vx-core = { path = "../vx-core" }
