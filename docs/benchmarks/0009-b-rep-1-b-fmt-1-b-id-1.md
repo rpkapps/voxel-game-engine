@@ -31,7 +31,10 @@ W-TG-L** and pass on W-CITY. No brick is in raw mode and no chunk is Uniform on 
 layout checks passing (pass); the keep-or-drop rule needs B-ISA's instructions per step (M3), so no
 aid is enabled or dropped here. **B-ID-1 (M1 form):** id and generation memory recorded; 0 ids in
 Uniform chunks (there are none); history rejection under a static camera stays within the changed
-bricks plus one brick (pass). **B-REP-LIT: not measured** (W-LIT does not exist).
+bricks plus one brick (pass), but with carve-only edits that count is 0 by construction, so the
+allowed-area rule itself is **not tested** here (it needs insert traces, M4/M5); the discriminating
+results are 0 unstable ids of unchanged bricks and the whole-chunk comparison ("B-ID-1 (CPU part)"
+below). **B-REP-LIT: not measured** (W-LIT does not exist).
 
 **Date:** 2026-12-16. Record run (run 1): 08:17:09 to 09:29:28 UTC.
 
@@ -40,9 +43,9 @@ x86-64-v3; commit `50225e67717c7e0165684d5bb46de7cdc99051fd`, `dirty: false` in 
 
 ## Read first: the VM was loaded
 
-The 1-minute load average was 1.64–5.84 during run 1 (B-0007's "Run environment" table), above ADR
-0004 §5's idle limit of 1.5. Nothing in this record is a timing; all results are counters, which do
-not depend on load.
+The 1-minute load average was 1.64–5.84 at the start and end of the run 1 records (B-0007's "Run
+environment" table), above ADR 0004 §5's idle limit of 1.5. Nothing in this record is a timing; all
+results are counters, which do not depend on load.
 
 ## Method
 
@@ -67,10 +70,14 @@ bottom and side walls) is printed as context only.
 - **T (Table A style):** the accounting of `proto-voxrep`'s `analyze` for Table A's "B8P palette,
   rank-compacted indices" row (`proto-voxrep` lines 611 and 652): payload bytes (ADR 0020 §3
   lengths, 4-byte aligned, no granule padding) + 4 B per chunk of the whole extent + per Node chunk
-  8 + 64 + 64 + 4 B per non-empty brick. Table A's 1.5× rule is judged on T, per surface voxel:
-  W-TG, W-RUB-M1 and W-TG-L against Table A's terrain scene (2.94 B), W-CITY against its buildings
-  scene (1.11 B). W-RUB-M1 is mostly W-TG's terrain with one 10 m pile, so terrain is its scene;
-  Table A's rubble row (1.74 B) is printed as context.
+  8 + 64 + 64 + 4 B per non-empty brick. Table A's 1.5× rule is judged on T, per surface voxel
+  (Table A's primary unit; ADR 0005 and ACCEPTANCE ME-3 say "within 1.5× of 01 Table A" without
+  naming the unit): W-TG, W-RUB-M1 and W-TG-L against Table A's terrain scene (2.94 B), W-CITY
+  against its buildings scene (1.11 B). Per column (Table A's KiB per m²) T is within 1.5× on every
+  fixture (Table 1), so the two failures depend on this choice of unit. W-RUB-M1 is mostly W-TG's
+  terrain with one 10 m pile, so terrain is its scene; Table A's rubble row (1.74 B) is printed as
+  context. The verdicts on ME-3's targets are the same under T and R (Table 1: T is also above
+  3.0 B per surface voxel and 16 B per column on the W-TG family and below both on W-CITY).
 - **R (resident M1 store):** 8 B per chunk entry of the extent + the serialised node blobs (ADR 0020
   §4: 16 B header, 128 B masks, 4 B `brick_ref` and 4 B `brick_id` per non-empty brick, 16-byte
   granule padding, payloads). ME-3 ("resident geometry + material") is checked on R.
@@ -157,6 +164,13 @@ inner, where a cell step counts as an inner step.
   Chebyshev distance 1 (bricks) of a changed brick. Verdict: 0 rejected pixels outside the allowed
   area and 0 unstable ids of unchanged bricks. The whole-chunk scheme (every brick of a touched
   chunk gets a new id) is printed as context.
+- **Check strength (the harness's `params.check_strength` in `b_id_1.json`; `tools/m1/README.md`):**
+  carves only remove voxels, so a pixel whose brick is unchanged sees the same voxel afterwards. A
+  rejected pixel's before-brick is therefore a changed brick unless an id is unstable, and "0
+  rejected outside the allowed area" then holds **by construction**: under carve-only edits it
+  cannot fail. The discriminating check here is "0 unstable ids of unchanged bricks"; the allowed
+  area itself needs insert traces (bake-back, granular write-back, construction), which need M4/M5
+  simulation (`params.deferred_edit_traces`).
 
 ### Commands
 
@@ -425,7 +439,8 @@ docs/benchmarks/results/0007-0009-m1-stage-c <section>` with sections `rep`, `re
 | B-REP-1: bytes at the LOD 0 window | all | recorded | Table 3 (bytes per column of ring 0 per tier) |
 | B-FMT-1 (M1 form): bytes, steps per ray and bytes per ray per aid; checks: base walk == mode B, cell walks return B's hits, modelled layout == blobs | all | pass (checks); keep/drop **not decided** (needs B-ISA, M3) | Tables 4–6 |
 | B-ID-1 (M1 form): id and generation memory; ids of Uniform-chunk interior bricks | all | recorded | W-TG 6,270,476 ids, 0 in Uniform chunks, W-RUB-M1 6,301,269 ids, 0 in Uniform chunks, W-CITY 16,236,831 ids, 0 in Uniform chunks, W-TG-L 101,220,178 ids, 0 in Uniform chunks (Table 7) |
-| B-ID-1 (c-gpu F2, CPU half): history-rejected pixels within the changed bricks' area plus one brick (static camera) | all | pass | W-TG 0, W-RUB-M1 0, W-CITY 0, W-TG-L 0 rejected pixels outside the allowed area (Table 7) |
+| B-ID-1 (c-gpu F2, CPU half): history-rejected pixels within the changed bricks' area plus one brick (static camera) | all | pass, but **not discriminating**: with carve-only edits the count is 0 by construction ("Check strength"); the area rule needs insert traces (M4/M5) | W-TG 0, W-RUB-M1 0, W-CITY 0, W-TG-L 0 rejected pixels outside the allowed area (Table 7) |
+| B-ID-1 (CPU half): ids of unchanged bricks stay stable across edits (the discriminating check under carve-only edits) | all | pass | W-TG 0, W-RUB-M1 0, W-CITY 0, W-TG-L 0 unstable ids of unchanged bricks (Table 7) |
 | B-REP-LIT (SYNTHESIS §6 M1 (3)) | - | **not measured** | W-LIT does not exist |
 
 ## Not measured
@@ -441,6 +456,10 @@ docs/benchmarks/results/0007-0009-m1-stage-c <section>` with sections `rep`, `re
   the coverage byte and the brick summary are far-LOD aids whose benefit is not measurable at LOD 0.
 - **B-ID-1's GPU half** (M3): reprojection under camera motion, VSRC tile resets, upload bytes and
   allocator operations per frame; sustained edit traces (M4/M5); generation wrap-around.
+- **B-ID-1's allowed-area rule under inserts:** only carves run here, under which the rule cannot
+  fail ("Check strength"); inserts (bake-back, granular write-back, construction) need M4/M5.
+- **SYNTHESIS §3.2's "vs 02's format" column of B-REP-1:** 02's sector/brick record was not built;
+  ADR 0005 rejected it as the base record (≈ 230 B per brick [EST r02]), so it is not compared.
 - Other seeds, and W-RUB's DS4 debris (M4).
 
 ## What this decides and what it does not
@@ -496,16 +515,18 @@ docs/benchmarks/results/0007-0009-m1-stage-c <section>` with sections `rep`, `re
   holds 3% pebble voxels), so the ids of interior bricks of Uniform chunks that ADR 0020's
   Consequences worried about are 0 here; the ids go instead to the inline uniform and payload bricks
   of Node chunks, and an "ids only for exposed bricks" policy would save 30.8 MB on W-TG and 513.7
-  MB on W-TG-L (input for M2, per ADR 0020). Per-brick ids keep the history rejection inside the
-  changed bricks plus one brick on every fixture, while the whole-chunk scheme rejects 1.64–2.58× as
-  many pixels: the CPU half of B-ID-1 supports ADR 0006's per-brick identity.
+  MB on W-TG-L (input for M2, per ADR 0020). Per-brick ids keep the ids of unchanged bricks stable
+  (0 unstable ids on every fixture), and the whole-chunk scheme rejects 1.64–2.58× as many pixels:
+  the CPU half of B-ID-1 supports ADR 0006's per-brick identity. Its allowed-area count (0 outside
+  the changed bricks plus one brick) cannot fail under carve-only edits ("Check strength"), so the
+  allowed-area rule itself is still untested; it needs insert traces (M4/M5).
 - **Does not decide:** GPU VRAM (no GPU in M1), B-REP-LIT, N1 or dedup, the adoption of any aid
   (M3), `BrickId` placement beyond M1 (B-COW-1), or final content: the materials are provisional
   (the `vx-material` schema, ADR 0025, is pending), so B-REP-1 should be re-run when it lands.
 
 ## Filing
 
-How the raw results of B-0007, B-0008 and B-0009 were filed (one run, run 1):
+How the raw results of B-0007, B-0008 and B-0009 were filed (the results are run 1's):
 
 - The driver wrote every record of run 1 into
   `docs/benchmarks/results/0007-0009-m1-stage-c/<fixture>/` and the instruction counts into
@@ -515,7 +536,9 @@ How the raw results of B-0007, B-0008 and B-0009 were filed (one run, run 1):
   fixture's verdict lines, the instruction counts and its verdict summary; it exited with status 1
   because `verdicts.tsv` contains `FAIL` lines (B-REP-1's Table A and ME-3 criteria), which is how
   `stage-c.sh` reports a failed criterion, not a failed process (start and end times and `uptime`
-  from the launch wrapper, which logged "driver exit 1").
+  from the launch wrapper, which logged "driver exit 1"; the wrapper is `run1-launch.sh` and its
+  `date -u` and `uptime` output is `run1-start-end.txt`, both copied verbatim into the results
+  directory by the auditor, as `run1.log` was by the Run stage).
 - The ADR 0004 §9 fields that the harness writes as `null` were filled with
   `tools/m1/stage-c-fill.py <fixture dir> run1.log 0 "<note>"`, one call per fixture: `exit_status`
   0 (the driver runs under `set -euo pipefail`, so a non-zero exit of a fixture's pipeline would
@@ -526,6 +549,12 @@ How the raw results of B-0007, B-0008 and B-0009 were filed (one run, run 1):
 - Run 0's files (commit `139ab9f`, W-TG and W-RUB-M1 only, superseded; see B-0007's "Run history")
   are kept in `run0-139ab9f/` with its log; their `exit_status` is 0 for W-TG (the driver went on to
   W-RUB-M1) and `null` for W-RUB-M1 (the driver had been stopped, so its exit was not observed).
+- The auditor's re-run (run 2, commit `50225e6`, W-TG, W-RUB-M1 and W-CITY; B-0007's "Run
+  history") is kept in `run2-audit-50225e6/` with its wrapper, log, verdict lines, both
+  comparisons (`compare.txt`) and the Valgrind check of mode B (`icount-B-check.txt`). Its §9
+  fields were filled the same way with `run2.log`: `exit_status` 0 for each fixture (the driver
+  went on after W-TG and W-RUB-M1 and printed its verdict summary after W-CITY). No result is
+  taken from run 2; it only confirms run 1's counters.
 - Every committed result file is text and under 5 MB (the largest:
   `run0-139ab9f/W-RUB-M1/b_aadf_1_steps.json`, 45,284 bytes); the harness writes per-view and
   per-blast statistics (sums, means, percentiles, histograms), not per-ray data.

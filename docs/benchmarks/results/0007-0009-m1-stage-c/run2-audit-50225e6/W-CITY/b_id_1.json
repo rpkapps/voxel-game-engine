@@ -1,0 +1,139 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_id_1",
+  "gate": "B-ID-1 (M1 form)",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-CITY",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [160,16,160],
+    "content_hash": "200e492d85ba8b6d",
+    "views": [
+      {
+        "name": "street_1.7m",
+        "eye": [4040.5,138.0,4040.5],
+        "yaw_deg": 225.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "aerial_23m",
+        "eye": [1280.5,1000.0,1280.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -30.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "long_street_1.7m",
+        "eye": [32.5,132.0,5120.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -2.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "window_1.7m",
+        "eye": [4320.5,139.0,4176.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "50225e67717c7e0165684d5bb46de7cdc99051fd",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T10:31:44Z",
+  "date_end": "2026-12-16T10:32:02Z",
+  "command": "/tmp/claude-0/s/285910156668/scratchpad/audit-357-4/wt/target/release/examples/m1_stage_c --world W-CITY --out /tmp/claude-0/s/285910156668/scratchpad/audit-357-4/out",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [6.15,7.26,11.89],
+    "load_end": [5.19,6.97,11.7],
+    "steal_ticks": 39,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 18143.014543,
+    "cpu_ms": 37760
+  },
+  "reduced_parameters": [],
+  "params": {
+    "blasts": "per view up to 4 carves of radius 40 voxels (1 m) at the voxels seen by pixels (W/2,H/2), (W/4,H/2), (3W/4,H/2), (W/2,3H/4); mode B renders before and after",
+    "deferred_to_gpu": "reprojection under camera motion, VSRC tiles reset, upload bytes and allocator operations per frame (c-gpu F2), M3",
+    "deferred_edit_traces": "c-gpu F2's sustained simulation edits are not exercised: fire at 15 Hz on 2,000 bricks, granular write-back at 30 Hz and fragment bake-back (inserts) need M4/M5 simulation; only carves (1 m blasts) run here",
+    "check_strength": "carves only remove voxels, so a pixel whose brick is unchanged sees the same voxel afterwards: a rejected pixel's before-brick is a changed brick unless an id is unstable, and rejected_outside = 0 then holds by construction; unstable_ids (unchanged bricks keep their id) is the discriminating check, and insert traces (deferred_edit_traces) are needed to test the allowed area itself"
+  },
+  "counters": {
+    "memory": {
+      "ids": 16236831,
+      "id_bytes": 64947324,
+      "id_bytes_in_node_side_arrays": 64947324,
+      "ids_in_uniform_chunks": 0,
+      "ids_in_uniform_chunk_interior_bricks": 0,
+      "id_high_water_mark_observed": 16236831,
+      "generation_bytes": 32473662,
+      "generation_bytes_in_uniform_chunks": 0,
+      "unexposed_bricks_holding_ids": 10756494,
+      "ids_only_for_exposed_bricks_saving_bytes": 64538964,
+      "id_and_generation_bytes_per_surface_voxel": 0.23546132912736917
+    },
+    "history_rejection_static_camera": {
+      "blasts": 15,
+      "blasts_skipped": 1,
+      "pixels_compared": 7833600,
+      "changed_bricks": 2910,
+      "rejected_pixels": 359248,
+      "allowed_area_pixels": 445595,
+      "rejected_outside_allowed_area": 0,
+      "unstable_ids_of_unchanged_bricks": 0,
+      "whole_chunk_scheme_rejected_pixels": 588832
+    }
+  },
+  "verdicts": {
+    "verdict": "pass",
+    "rule": "history-rejected pixels lie within the screen area of the changed bricks plus one brick; ids of unchanged bricks are stable",
+    "detail": {
+      "blasts": 15,
+      "blasts_skipped": 1,
+      "pixels_compared": 7833600,
+      "changed_bricks": 2910,
+      "rejected_pixels": 359248,
+      "allowed_area_pixels": 445595,
+      "rejected_outside_allowed_area": 0,
+      "unstable_ids_of_unchanged_bricks": 0,
+      "whole_chunk_scheme_rejected_pixels": 588832
+    }
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-CITY: world built\nm1_stage_c: W-CITY: gate 2 view street_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view aerial_23m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view long_street_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view window_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 adversarial done\nm1_stage_c: W-CITY: B-AADF-1 steps done\nm1_stage_c: W-CITY: B-REP-1 done\nm1_stage_c: W-CITY: B-FMT-1 done\nm1_stage_c: W-CITY: B-ID-1 done\nm1_stage_c: W-CITY: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the auditor with tools/m1/stage-c-fill.py: exit_status 0 because the driver tools/m1/stage-c.sh (set -euo pipefail) went on after this process (to the next fixture or, after W-CITY, to its verdict summary); stderr_tail is this process's 'm1_stage_c: <world>:' lines of run2.log, all of its stderr; artifact_exists true (this file exists). Run 2 is the auditor's reproducibility re-run, not the record."
+}

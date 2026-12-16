@@ -32,9 +32,15 @@ counts; commit `50225e67717c7e0165684d5bb46de7cdc99051fd`, `dirty: false` in eve
 
 The 1-minute load average was 1.64–5.84 at the start and end of the run 1 records (B-0007's "Run
 environment" table lists every record), above ADR 0004 §5's idle limit of 1.5. Every B-AADF-1
-core-ms figure (traversal and repair) is therefore **not measured**. The deterministic counters
-below do not depend on load or on the worker count; run 0 reproduced them bit for bit (B-0007's "Run
-history").
+core-ms figure (traversal and repair) is therefore **not measured**. An idle VM alone would not
+supply them either: the harness times each record as a whole (one wall and CPU time for all five
+modes' primary and sun rays together, and one for the whole DS5 storm: A's initial build, B's
+applies with their AADF upkeep, A's repairs and the final rebuild check), never per mode or per
+blast; core-ms per mode and per repair need a separate timed benchmark in ADR 0004 §5's wall mode (N
+≥ 30 samples, P ≥ 5 invocations) on an idle VM. The deterministic counters below do not depend on
+load or on the worker count: on W-TG and W-RUB-M1 run 0 (commit `139ab9f`, another process)
+reproduced them bit for bit, and the auditor's re-run on W-TG, W-RUB-M1 and W-CITY reproduced them
+again (B-0007's "Run history"); W-TG-L's counters come from run 1 alone.
 
 ## Method
 
@@ -86,7 +92,10 @@ of each fixture with seed 0; every number below comes from that pass). Definitio
   s, r = 1 m: 600 sphere carves of radius 40 voxels (`MatFilter::Any`), one `VoxelWorld::apply` each
   (at 60 Hz a blast every 6 ticks). Blast i hits the topmost non-empty voxel of a column drawn
   uniformly (`Rng::new(0x5EED0D55, i, 0)`) from the 1024 × 1024 square at the extent's centre; a
-  column without a voxel is skipped. Per blast:
+  column without a voxel is skipped (the blast is not redrawn: Table 5's "skipped"). The storm runs
+  last in the process, on the fixture as B-0009's B-ID-1 left it (15–16 carves of r = 1 m at the
+  voxels seen by view pixels; B-0009 Table 7), not on the fixture as built; A's structures are
+  built from that world (`SectorAccel::build`) before the first blast. Per blast:
   - **B:** the `WorkMeter` of the apply (vx-voxel; the chunk AADF upkeep of ADR 0020 §5:
     `aadf_slab_tests`, `aadf_entries_recomputed`, `sat_cells_updated`, plus the edit's own
     counters).
@@ -377,7 +386,9 @@ rounded util, hence its eff column.
 
 synthetic:hills is `benches/raycast.rs`'s 8 × 2 × 8-chunk height field with towers; on so small a
 world B and C take the same steps, so their rows differ only by mode dispatch (2 instructions per
-ray). The counts are x86-64 instructions of the scalar CPU twin.
+ray). The counts are x86-64 instructions of the scalar CPU twin. The auditor re-measured mode B with
+run 2's binary (same commit; B-0007's "Run history") and got the same 358,512,946 instructions and
+474,697 steps (`run2-audit-50225e6/icount-B-check.txt`); the other modes were not re-measured.
 
 | mode | world | rays | steps | Ir (20,000-ray run minus 0-ray run) | Ir per ray | Ir per step |
 |---|---|---|---|---|---|---|
@@ -403,8 +414,10 @@ ray). The counts are x86-64 instructions of the scalar CPU twin.
 
 - **B-ISA instructions per step** (GPU ISA on Polaris, M3) and therefore ADR 0008's proxy itself;
   Table 7's x86-64 counts of the CPU twin are not a substitute (different ISA, scalar code).
-- **Core-ms** of traversal and of DS5 repair, and hence "repair ≤ 2 ticks": the VM was loaded (load
-  1.64–5.84); the per-record wall and CPU times are context only.
+- **Core-ms** of traversal and of DS5 repair (B's upkeep and A's repair), and hence "repair ≤ 2
+  ticks": the VM was loaded (load 1.64–5.84), and the harness's per-record wall and CPU times
+  (context only) cover all modes together and the whole storm, so they could not give per-mode or
+  per-repair core-ms even on an idle VM ("Read first").
 - **A after a reset** ("A steady and reset", SYNTHESIS §3.2's B-AADF-1 row; SYNTHESIS §2.1 measured
   1.7–2.0× worse than masks until repaired): the harness measures A steady (side structures built
   for the world as it is) and A's exact repair, not traversal over stale or reset structures.
@@ -430,9 +443,11 @@ ray). The counts are x86-64 instructions of the scalar CPU twin.
   A's slab tests come almost all from the sector level (every Empty sector entry within ±31 sectors
   of a sector that became empty is regrown with cap 31), and its SAT writes from the sector SAT
   (rewritten from the lowest changed sector corner) and the bricks' local windows. ADR 0008 plans
-  this repair "spread over ≤ 2 ticks". Whether that fits ≤ 2 ticks at 60 Hz needs core-ms on an idle
-  VM (or the M3/M8 GPU and CPU timings); it is not decided here. A narrower repair rule could cost
-  less; this record measures the rule as implemented.
+  this repair "spread over ≤ 2 ticks". Whether that fits ≤ 2 ticks at 60 Hz needs core-ms of the
+  repair alone, from a timed benchmark on an idle VM (this harness times only the whole storm) or
+  the M3/M8 GPU and CPU timings, and a work-meter cap for A's repair, which M1 does not define; it is
+  not decided here. A narrower repair rule could cost less; this record measures the rule as
+  implemented.
 - **Reproduces the prototypes:** on W-RUB-M1 the harness reproduces SYNTHESIS §2.1's A/B/C eff
   values (largest difference in Table 6), and on W-TG report 02 §4.2's T1 column, so the M1
   traversal code and the prototypes agree on these counters.

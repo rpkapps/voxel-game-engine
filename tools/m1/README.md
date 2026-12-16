@@ -100,7 +100,9 @@ Source: report 07 §2.1 (DS5), ADR 0020 §5 and Verification.
 
 * **Workload:** 600 sphere carves of radius 40 voxels (1 m), one apply each, at the topmost
   voxel of columns drawn with `Rng::new(seed, i, 0)` from the 1024 × 1024 square at the
-  extent's centre. Carve-only: only the "became empty" rules run.
+  extent's centre. Carve-only: only the "became empty" rules run. The storm is the last
+  measurement of a process, so it starts from the world as B-ID-1's blasts left it (up to 16
+  carves), not from the fixture as built.
 * **Mode B:** the `WorkMeter` of each apply (chunk AADF upkeep: SAT cells, entries recomputed,
   slab tests; edit counters). Sum, mean, p99 and max per blast.
 * **Mode A:** the exact repair of `SectorAccel`, counted per blast: sector SAT cells updated,

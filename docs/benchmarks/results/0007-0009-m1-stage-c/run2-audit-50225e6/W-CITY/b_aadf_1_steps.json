@@ -1,0 +1,1390 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_aadf_1_steps",
+  "gate": "B-AADF-1",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-CITY",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [160,16,160],
+    "content_hash": "200e492d85ba8b6d",
+    "views": [
+      {
+        "name": "street_1.7m",
+        "eye": [4040.5,138.0,4040.5],
+        "yaw_deg": 225.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "aerial_23m",
+        "eye": [1280.5,1000.0,1280.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -30.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "long_street_1.7m",
+        "eye": [32.5,132.0,5120.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -2.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "window_1.7m",
+        "eye": [4320.5,139.0,4176.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "50225e67717c7e0165684d5bb46de7cdc99051fd",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T10:28:45Z",
+  "date_end": "2026-12-16T10:31:11Z",
+  "command": "/tmp/claude-0/s/285910156668/scratchpad/audit-357-4/wt/target/release/examples/m1_stage_c --world W-CITY --out /tmp/claude-0/s/285910156668/scratchpad/audit-357-4/out",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [4.14,7.95,13.08],
+    "load_end": [8.04,7.7,12.21],
+    "steal_ticks": 432,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 146227.61155,
+    "cpu_ms": 341090
+  },
+  "reduced_parameters": [],
+  "params": {
+    "image": "960 x 544",
+    "sun_dir_f64": "normalize(0.35, 0.8, 0.25)",
+    "sun_dir_f32": [0.38533732295036316,0.8807709813117981,0.2752409279346466],
+    "waves": "SIMD32: 8 x 4 pixel tiles; adversarial: 32 consecutive rays",
+    "adversarial_rays": 10000,
+    "adversarial_seed": 1592590343
+  },
+  "counters": {
+    "views": {
+      "views": [
+        {
+          "view": "street_1.7m",
+          "pixels": 522240,
+          "sun_rays_cast": 328156,
+          "invalid_primary": 0,
+          "invalid_sun": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 2288.862997855392,
+                  "p99": 6482,
+                  "max": 7768
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 2288.862997855392,
+                  "p99": 6482,
+                  "max": 7768
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 2341.526593137255,
+                  "simd32_utilisation": 0.9775088630484857,
+                  "lane_steps": 1222838848,
+                  "steps": 1195335812,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 973.5851888020833,
+                  "p99": 1681,
+                  "max": 1681
+                },
+                "steps_cast_rays": {
+                  "count": 328156,
+                  "mean": 1549.4006783359134,
+                  "p99": 1681,
+                  "max": 1681
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 1002.5471200980393,
+                  "simd32_utilisation": 0.9711116507988934,
+                  "lane_steps": 523570208,
+                  "steps": 508445129,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "T1",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 291.0911745557598,
+                  "p99": 814,
+                  "max": 1389
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 291.0911745557598,
+                  "p99": 814,
+                  "max": 1389
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 300.613112745098,
+                  "simd32_utilisation": 0.9683249406441818,
+                  "lane_steps": 156992192,
+                  "steps": 152019455,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 122.18810317095588,
+                  "p99": 218,
+                  "max": 244
+                },
+                "steps_cast_rays": {
+                  "count": 328156,
+                  "mean": 194.45481722107778,
+                  "p99": 221,
+                  "max": 244
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 126.48627450980392,
+                  "simd32_utilisation": 0.9660186739193201,
+                  "lane_steps": 66056192,
+                  "steps": 63811515,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "B",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 11.774195772058823,
+                  "p99": 142,
+                  "max": 577
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 11.774195772058823,
+                  "p99": 142,
+                  "max": 577
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 16.05686274509804,
+                  "simd32_utilisation": 0.7332812118390524,
+                  "lane_steps": 8385536,
+                  "steps": 6148956,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 3.0008616727941178,
+                  "p99": 20,
+                  "max": 47
+                },
+                "steps_cast_rays": {
+                  "count": 328156,
+                  "mean": 4.7756859542412755,
+                  "p99": 22,
+                  "max": 47
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 4.003737745098039,
+                  "simd32_utilisation": 0.7495150441529821,
+                  "lane_steps": 2090912,
+                  "steps": 1567170,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "C",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 23.380464920343137,
+                  "p99": 157,
+                  "max": 610
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 23.380464920343137,
+                  "p99": 157,
+                  "max": 610
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 27.91862745098039,
+                  "simd32_utilisation": 0.837450371132844,
+                  "lane_steps": 14580224,
+                  "steps": 12210214,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 5.995946308210784,
+                  "p99": 25,
+                  "max": 51
+                },
+                "steps_cast_rays": {
+                  "count": 328156,
+                  "mean": 9.542178110410902,
+                  "p99": 26,
+                  "max": 51
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 7.058333333333334,
+                  "simd32_utilisation": 0.8494847189909022,
+                  "lane_steps": 3686144,
+                  "steps": 3131323,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "A",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 6.359533930759804,
+                  "p99": 77,
+                  "max": 443
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 6.359533930759804,
+                  "p99": 77,
+                  "max": 443
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 8.996752450980392,
+                  "simd32_utilisation": 0.7068699472848999,
+                  "lane_steps": 4698464,
+                  "steps": 3321203,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 1.7199812346813725,
+                  "p99": 16,
+                  "max": 39
+                },
+                "steps_cast_rays": {
+                  "count": 328156,
+                  "mean": 2.7372438718170624,
+                  "p99": 17,
+                  "max": 39
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 2.4709558823529414,
+                  "simd32_utilisation": 0.6960792974755741,
+                  "lane_steps": 1290432,
+                  "steps": 898243,
+                  "lanes": 522240
+                }
+              }
+            }
+          ]
+        },
+        {
+          "view": "aerial_23m",
+          "pixels": 522240,
+          "sun_rays_cast": 482458,
+          "invalid_primary": 0,
+          "invalid_sun": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 4362.088298483456,
+                  "p99": 15940,
+                  "max": 18465
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 4362.088298483456,
+                  "p99": 15940,
+                  "max": 18465
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 4497.586764705882,
+                  "simd32_utilisation": 0.969873073425569,
+                  "lane_steps": 2348819712,
+                  "steps": 2278056993,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 827.077916283701,
+                  "p99": 1681,
+                  "max": 1681
+                },
+                "steps_cast_rays": {
+                  "count": 482458,
+                  "mean": 895.2762126444167,
+                  "p99": 1681,
+                  "max": 1681
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 1027.326225490196,
+                  "simd32_utilisation": 0.8050781687083427,
+                  "lane_steps": 536510848,
+                  "steps": 431933171,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "T1",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 551.6081686580883,
+                  "p99": 1993,
+                  "max": 2352
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 551.6081686580883,
+                  "p99": 1993,
+                  "max": 2352
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 574.029044117647,
+                  "simd32_utilisation": 0.9609412177148241,
+                  "lane_steps": 299780928,
+                  "steps": 288071850,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 105.33258272058823,
+                  "p99": 221,
+                  "max": 248
+                },
+                "steps_cast_rays": {
+                  "count": 482458,
+                  "mean": 114.01798291250223,
+                  "p99": 222,
+                  "max": 248
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 134.1577818627451,
+                  "simd32_utilisation": 0.7851395666958215,
+                  "lane_steps": 70062560,
+                  "steps": 55008888,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "B",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 16.723575367647058,
+                  "p99": 78,
+                  "max": 225
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 16.723575367647058,
+                  "p99": 78,
+                  "max": 225
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 27.47671568627451,
+                  "simd32_utilisation": 0.6086453548013023,
+                  "lane_steps": 14349440,
+                  "steps": 8733720,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 5.490927542892157,
+                  "p99": 30,
+                  "max": 75
+                },
+                "steps_cast_rays": {
+                  "count": 482458,
+                  "mean": 5.943692507948878,
+                  "p99": 31,
+                  "max": 75
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 12.20827205882353,
+                  "simd32_utilisation": 0.4497710664076812,
+                  "lane_steps": 6375648,
+                  "steps": 2867582,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "C",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 24.40502259497549,
+                  "p99": 96,
+                  "max": 262
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 24.40502259497549,
+                  "p99": 96,
+                  "max": 262
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 35.698713235294115,
+                  "simd32_utilisation": 0.683638719247927,
+                  "lane_steps": 18643296,
+                  "steps": 12745279,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 7.949283854166667,
+                  "p99": 35,
+                  "max": 78
+                },
+                "steps_cast_rays": {
+                  "count": 482458,
+                  "mean": 8.604757305299113,
+                  "p99": 36,
+                  "max": 78
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 15.533946078431372,
+                  "simd32_utilisation": 0.5117362847811167,
+                  "lane_steps": 8112448,
+                  "steps": 4151434,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "A",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 10.455857460171568,
+                  "p99": 58,
+                  "max": 148
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 10.455857460171568,
+                  "p99": 58,
+                  "max": 148
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 17.63688725490196,
+                  "simd32_utilisation": 0.5928402959692045,
+                  "lane_steps": 9210688,
+                  "steps": 5460467,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 3.489797794117647,
+                  "p99": 22,
+                  "max": 60
+                },
+                "steps_cast_rays": {
+                  "count": 482458,
+                  "mean": 3.777555766512318,
+                  "p99": 22,
+                  "max": 60
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 7.849264705882353,
+                  "simd32_utilisation": 0.44460187353629976,
+                  "lane_steps": 4099200,
+                  "steps": 1822512,
+                  "lanes": 522240
+                }
+              }
+            }
+          ]
+        },
+        {
+          "view": "long_street_1.7m",
+          "pixels": 522240,
+          "sun_rays_cast": 427079,
+          "invalid_primary": 0,
+          "invalid_sun": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 1629.791578584559,
+                  "p99": 9135,
+                  "max": 15934
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 1629.791578584559,
+                  "p99": 9135,
+                  "max": 15934
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 1709.926593137255,
+                  "simd32_utilisation": 0.9531354065874431,
+                  "lane_steps": 892992064,
+                  "steps": 851142354,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 867.5589652267157,
+                  "p99": 1681,
+                  "max": 1681
+                },
+                "steps_cast_rays": {
+                  "count": 427079,
+                  "mean": 1060.8669449914419,
+                  "p99": 1681,
+                  "max": 1681
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 955.4823529411765,
+                  "simd32_utilisation": 0.9079801029879683,
+                  "lane_steps": 498991104,
+                  "steps": 453073994,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "T1",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 211.33732766544117,
+                  "p99": 1148,
+                  "max": 2021
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 211.33732766544117,
+                  "p99": 1148,
+                  "max": 2021
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 225.4813725490196,
+                  "simd32_utilisation": 0.937271781151219,
+                  "lane_steps": 117755392,
+                  "steps": 110368806,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 109.50774931066177,
+                  "p99": 219,
+                  "max": 248
+                },
+                "steps_cast_rays": {
+                  "count": 427079,
+                  "mean": 133.90807555510807,
+                  "p99": 221,
+                  "max": 248
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 121.80453431372548,
+                  "simd32_utilisation": 0.8990449323389592,
+                  "lane_steps": 63611200,
+                  "steps": 57189327,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "B",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 15.773594515931373,
+                  "p99": 152,
+                  "max": 851
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 15.773594515931373,
+                  "p99": 152,
+                  "max": 851
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 21.854963235294118,
+                  "simd32_utilisation": 0.7217396957437204,
+                  "lane_steps": 11413536,
+                  "steps": 8237602,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 3.768606387867647,
+                  "p99": 21,
+                  "max": 55
+                },
+                "steps_cast_rays": {
+                  "count": 427079,
+                  "mean": 4.608320708814997,
+                  "p99": 21,
+                  "max": 55
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 5.615625,
+                  "simd32_utilisation": 0.6710929572162755,
+                  "lane_steps": 2932704,
+                  "steps": 1968117,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "C",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 22.954015395220587,
+                  "p99": 159,
+                  "max": 900
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 22.954015395220587,
+                  "p99": 159,
+                  "max": 900
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 29.29515931372549,
+                  "simd32_utilisation": 0.7835429447371558,
+                  "lane_steps": 15299104,
+                  "steps": 11987505,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 6.57829159007353,
+                  "p99": 26,
+                  "max": 65
+                },
+                "steps_cast_rays": {
+                  "count": 427079,
+                  "mean": 8.044055081144238,
+                  "p99": 27,
+                  "max": 65
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 8.796200980392157,
+                  "simd32_utilisation": 0.7478559897320869,
+                  "lane_steps": 4593728,
+                  "steps": 3435447,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "A",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 9.114991191789215,
+                  "p99": 116,
+                  "max": 621
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 9.114991191789215,
+                  "p99": 116,
+                  "max": 621
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 13.160845588235293,
+                  "simd32_utilisation": 0.6925840084270317,
+                  "lane_steps": 6873120,
+                  "steps": 4760213,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 2.269791666666667,
+                  "p99": 14,
+                  "max": 44
+                },
+                "steps_cast_rays": {
+                  "count": 427079,
+                  "mean": 2.775542698189328,
+                  "p99": 15,
+                  "max": 44
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 3.491911764705882,
+                  "simd32_utilisation": 0.6500140380430968,
+                  "lane_steps": 1823616,
+                  "steps": 1185376,
+                  "lanes": 522240
+                }
+              }
+            }
+          ]
+        },
+        {
+          "view": "window_1.7m",
+          "pixels": 522240,
+          "sun_rays_cast": 507221,
+          "invalid_primary": 0,
+          "invalid_sun": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 441.75778952205883,
+                  "p99": 5868,
+                  "max": 10159
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 441.75778952205883,
+                  "p99": 5868,
+                  "max": 10159
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 490.8935049019608,
+                  "simd32_utilisation": 0.8999055500037322,
+                  "lane_steps": 256364224,
+                  "steps": 230703588,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 47.48794998468137,
+                  "p99": 1672,
+                  "max": 1681
+                },
+                "steps_cast_rays": {
+                  "count": 507221,
+                  "mean": 48.89408561554037,
+                  "p99": 1676,
+                  "max": 1681
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 66.29546568627451,
+                  "simd32_utilisation": 0.7163076613626239,
+                  "lane_steps": 34622144,
+                  "steps": 24800107,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "T1",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 58.76400314031863,
+                  "p99": 737,
+                  "max": 1563
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 58.76400314031863,
+                  "p99": 737,
+                  "max": 1563
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 66.27922794117647,
+                  "simd32_utilisation": 0.8866126683381453,
+                  "lane_steps": 34613664,
+                  "steps": 30688913,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 8.040728400735293,
+                  "p99": 210,
+                  "max": 246
+                },
+                "steps_cast_rays": {
+                  "count": 507221,
+                  "mean": 8.278817320260794,
+                  "p99": 210,
+                  "max": 246
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 10.901041666666666,
+                  "simd32_utilisation": 0.7376110143053877,
+                  "lane_steps": 5692960,
+                  "steps": 4199190,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "B",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 11.52085631127451,
+                  "p99": 83,
+                  "max": 481
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 11.52085631127451,
+                  "p99": 83,
+                  "max": 481
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 13.88265931372549,
+                  "simd32_utilisation": 0.8298738772537683,
+                  "lane_steps": 7250080,
+                  "steps": 6016652,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 3.7462833180147057,
+                  "p99": 26,
+                  "max": 57
+                },
+                "steps_cast_rays": {
+                  "count": 507221,
+                  "mean": 3.8572121422417447,
+                  "p99": 27,
+                  "max": 57
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 4.779656862745098,
+                  "simd32_utilisation": 0.7837975456386852,
+                  "lane_steps": 2496128,
+                  "steps": 1956459,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "C",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 12.805602787990196,
+                  "p99": 86,
+                  "max": 510
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 12.805602787990196,
+                  "p99": 86,
+                  "max": 510
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 15.371139705882353,
+                  "simd32_utilisation": 0.8330939040967563,
+                  "lane_steps": 8027424,
+                  "steps": 6687598,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 3.8586511948529414,
+                  "p99": 28,
+                  "max": 58
+                },
+                "steps_cast_rays": {
+                  "count": 507221,
+                  "mean": 3.9729072731610087,
+                  "p99": 28,
+                  "max": 58
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 4.960049019607843,
+                  "simd32_utilisation": 0.7779461814992341,
+                  "lane_steps": 2590336,
+                  "steps": 2015142,
+                  "lanes": 522240
+                }
+              }
+            },
+            {
+              "mode": "A",
+              "hit_mismatches_vs_v": 0,
+              "primary": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 5.735899203431373,
+                  "p99": 55,
+                  "max": 359
+                },
+                "steps_cast_rays": {
+                  "count": 522240,
+                  "mean": 5.735899203431373,
+                  "p99": 55,
+                  "max": 359
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 7.228002450980392,
+                  "simd32_utilisation": 0.7935663058129382,
+                  "lane_steps": 3774752,
+                  "steps": 2995516,
+                  "lanes": 522240
+                }
+              },
+              "sun": {
+                "steps_all_lanes": {
+                  "count": 522240,
+                  "mean": 2.8323988970588236,
+                  "p99": 16,
+                  "max": 40
+                },
+                "steps_cast_rays": {
+                  "count": 507221,
+                  "mean": 2.916267268113899,
+                  "p99": 17,
+                  "max": 40
+                },
+                "waves": {
+                  "eff_lane_steps_per_ray": 3.489889705882353,
+                  "simd32_utilisation": 0.8116012641559126,
+                  "lane_steps": 1822560,
+                  "steps": 1479192,
+                  "lanes": 522240
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "pooled_over_views": [
+        {
+          "mode": "V",
+          "primary": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 2180.6251661113665,
+              "p99": 12571,
+              "max": 18465
+            },
+            "steps_cast_rays": {
+              "count": 2088960,
+              "mean": 2180.6251661113665,
+              "p99": 12571,
+              "max": 18465
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 2259.983363970588,
+              "simd32_utilisation": 0.9648854946791304,
+              "lane_steps": 4721014848,
+              "steps": 4555238747,
+              "lanes": 2088960
+            }
+          },
+          "sun": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 678.9275050742954,
+              "p99": 1681,
+              "max": 1681
+            },
+            "steps_cast_rays": {
+              "count": 1744914,
+              "mean": 812.7921496417589,
+              "p99": 1681,
+              "max": 1681
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 762.9127910539215,
+              "simd32_utilisation": 0.8899149588728152,
+              "lane_steps": 1593694304,
+              "steps": 1418252401,
+              "lanes": 2088960
+            }
+          },
+          "primary_eff_vs_b": 114.03805346809862,
+          "sun_eff_vs_b": 114.69228820604701
+        },
+        {
+          "mode": "T1",
+          "primary": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 278.20016850490197,
+              "p99": 1573,
+              "max": 2352
+            },
+            "steps_cast_rays": {
+              "count": 2088960,
+              "mean": 278.20016850490197,
+              "p99": 1573,
+              "max": 2352
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 291.60068933823527,
+              "simd32_utilisation": 0.9540449617463362,
+              "lane_steps": 609142176,
+              "steps": 581149024,
+              "lanes": 2088960
+            }
+          },
+          "sun": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 86.26729090073529,
+              "p99": 217,
+              "max": 248
+            },
+            "steps_cast_rays": {
+              "count": 1744914,
+              "mean": 103.27667724598462,
+              "p99": 218,
+              "max": 248
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 98.33740808823529,
+              "simd32_utilisation": 0.8772581317511456,
+              "lane_steps": 205422912,
+              "steps": 180208920,
+              "lanes": 2088960
+            }
+          },
+          "primary_eff_vs_b": 14.714079551304547,
+          "sun_eff_vs_b": 14.783527661544202
+        },
+        {
+          "mode": "B",
+          "primary": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 13.948055491727942,
+              "p99": 117,
+              "max": 851
+            },
+            "steps_cast_rays": {
+              "count": 2088960,
+              "mean": 13.948055491727942,
+              "p99": 117,
+              "max": 851
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 19.817800245098038,
+              "simd32_utilisation": 0.7038145162038361,
+              "lane_steps": 41398592,
+              "steps": 29136930,
+              "lanes": 2088960
+            }
+          },
+          "sun": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 4.001669730392157,
+              "p99": 25,
+              "max": 75
+            },
+            "steps_cast_rays": {
+              "count": 1744914,
+              "mean": 4.790681947648996,
+              "p99": 25,
+              "max": 75
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 6.651822916666666,
+              "simd32_utilisation": 0.6015899371532664,
+              "lane_steps": 13895392,
+              "steps": 8359328,
+              "lanes": 2088960
+            }
+          },
+          "primary_eff_vs_b": 1.0,
+          "sun_eff_vs_b": 1.0
+        },
+        {
+          "mode": "C",
+          "primary": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 20.886276424632353,
+              "p99": 128,
+              "max": 900
+            },
+            "steps_cast_rays": {
+              "count": 2088960,
+              "mean": 20.886276424632353,
+              "p99": 128,
+              "max": 900
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 27.070909926470588,
+              "simd32_utilisation": 0.7715395042635508,
+              "lane_steps": 56550048,
+              "steps": 43630596,
+              "lanes": 2088960
+            }
+          },
+          "sun": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 6.09554323682598,
+              "p99": 29,
+              "max": 78
+            },
+            "steps_cast_rays": {
+              "count": 1744914,
+              "mean": 7.297406061272934,
+              "p99": 29,
+              "max": 78
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 9.087132352941177,
+              "simd32_utilisation": 0.6707884291850413,
+              "lane_steps": 18982656,
+              "steps": 12733346,
+              "lanes": 2088960
+            }
+          },
+          "primary_eff_vs_b": 1.3659896452517033,
+          "sun_eff_vs_b": 1.366111585768865
+        },
+        {
+          "mode": "A",
+          "primary": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 7.91657044653799,
+              "p99": 79,
+              "max": 621
+            },
+            "steps_cast_rays": {
+              "count": 2088960,
+              "mean": 7.91657044653799,
+              "p99": 79,
+              "max": 621
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 11.75562193627451,
+              "simd32_utilisation": 0.6734284659248613,
+              "lane_steps": 24557024,
+              "steps": 16537399,
+              "lanes": 2088960
+            }
+          },
+          "sun": {
+            "steps_all_lanes": {
+              "count": 2088960,
+              "mean": 2.5779923981311272,
+              "p99": 17,
+              "max": 60
+            },
+            "steps_cast_rays": {
+              "count": 1744914,
+              "mean": 3.086297089713304,
+              "p99": 18,
+              "max": 60
+            },
+            "waves": {
+              "eff_lane_steps_per_ray": 4.325505514705882,
+              "simd32_utilisation": 0.5959979450647911,
+              "lane_steps": 9035808,
+              "steps": 5385323,
+              "lanes": 2088960
+            }
+          },
+          "primary_eff_vs_b": 0.5931850049392985,
+          "sun_eff_vs_b": 0.6502737022460395
+        }
+      ]
+    },
+    "adversarial_t_max_inf": {
+      "rays": 10000,
+      "invalid": 0,
+      "modes": [
+        {
+          "mode": "V",
+          "steps_valid_rays": {
+            "count": 10000,
+            "mean": 90735.4926,
+            "p99": 3480917,
+            "max": 16788149
+          },
+          "waves_32_consecutive": {
+            "eff_lane_steps_per_ray": 2445321.3696,
+            "simd32_utilisation": 0.037105753758182834,
+            "lane_steps": 24453213696,
+            "steps": 907354926,
+            "lanes": 10000
+          }
+        },
+        {
+          "mode": "T1",
+          "steps_valid_rays": {
+            "count": 10000,
+            "mean": 246.0915,
+            "p99": 1632,
+            "max": 6842
+          },
+          "waves_32_consecutive": {
+            "eff_lane_steps_per_ray": 1469.3536,
+            "simd32_utilisation": 0.16748283054535001,
+            "lane_steps": 14693536,
+            "steps": 2460915,
+            "lanes": 10000
+          }
+        },
+        {
+          "mode": "B",
+          "steps_valid_rays": {
+            "count": 10000,
+            "mean": 9.2446,
+            "p99": 88,
+            "max": 4955
+          },
+          "waves_32_consecutive": {
+            "eff_lane_steps_per_ray": 122.1728,
+            "simd32_utilisation": 0.07566823384583148,
+            "lane_steps": 1221728,
+            "steps": 92446,
+            "lanes": 10000
+          }
+        },
+        {
+          "mode": "C",
+          "steps_valid_rays": {
+            "count": 10000,
+            "mean": 14.7425,
+            "p99": 139,
+            "max": 4962
+          },
+          "waves_32_consecutive": {
+            "eff_lane_steps_per_ray": 151.9936,
+            "simd32_utilisation": 0.09699421554591772,
+            "lane_steps": 1519936,
+            "steps": 147425,
+            "lanes": 10000
+          }
+        },
+        {
+          "mode": "A",
+          "steps_valid_rays": {
+            "count": 10000,
+            "mean": 5.7915,
+            "p99": 38,
+            "max": 3899
+          },
+          "waves_32_consecutive": {
+            "eff_lane_steps_per_ray": 69.0176,
+            "simd32_utilisation": 0.08391337861646884,
+            "lane_steps": 690176,
+            "steps": 57915,
+            "lanes": 10000
+          }
+        }
+      ]
+    }
+  },
+  "verdicts": {
+    "verdict": "pass",
+    "rule": "steps are reported only for hits equal to mode V's (consistency check)",
+    "detail": 0
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-CITY: world built\nm1_stage_c: W-CITY: gate 2 view street_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view aerial_23m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view long_street_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 view window_1.7m done (0 mismatches)\nm1_stage_c: W-CITY: gate 2 adversarial done\nm1_stage_c: W-CITY: B-AADF-1 steps done\nm1_stage_c: W-CITY: B-REP-1 done\nm1_stage_c: W-CITY: B-FMT-1 done\nm1_stage_c: W-CITY: B-ID-1 done\nm1_stage_c: W-CITY: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the auditor with tools/m1/stage-c-fill.py: exit_status 0 because the driver tools/m1/stage-c.sh (set -euo pipefail) went on after this process (to the next fixture or, after W-CITY, to its verdict summary); stderr_tail is this process's 'm1_stage_c: <world>:' lines of run2.log, all of its stderr; artifact_exists true (this file exists). Run 2 is the auditor's reproducibility re-run, not the record."
+}

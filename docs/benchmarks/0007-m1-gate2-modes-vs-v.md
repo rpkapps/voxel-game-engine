@@ -332,7 +332,8 @@ VM, kept as run context only. `gate2_modes` and `b_oracle_1` time the same inter
   printing every fixture's verdict lines, the instruction counts and its verdict summary; it exited
   with status 1 because `verdicts.tsv` contains `FAIL` lines (B-REP-1's Table A and ME-3 criteria),
   which is how `stage-c.sh` reports a failed criterion, not a failed process (start and end times
-  and `uptime` from the launch wrapper, which logged "driver exit 1").
+  and `uptime` from the launch wrapper, which logged "driver exit 1": `run1-launch.sh` and
+  `run1-start-end.txt` in the results directory).
 - **Reproducibility check:** `tools/m1/stage-c-compare.py
   docs/benchmarks/results/0007-0009-m1-stage-c/run0-139ab9f
   docs/benchmarks/results/0007-0009-m1-stage-c <fixture>` (from the repository root) compares the
@@ -340,10 +341,33 @@ VM, kept as run context only. `gate2_modes` and `b_oracle_1` time the same inter
   leaf by leaf: 2,465 leaves for each of W-TG and W-RUB-M1. All are equal except 18 per fixture,
   each expected: the four bytes- and loads-per-ray values of `cell_mask_replacing_blocks` in
   `b_fmt_1.json` (the fixed walk now counts its `occ` reads; W-TG primary bytes per ray 27.54 →
-  34.25), the twelve Table A context fields of `b_rep_1.json` (the unit fix; no verdict uses them)
-  and `peak_rss_bytes` of `world.json` and `tracer_build.json` (process memory, not a deterministic
-  counter). Every other step, hit, mismatch, tie, byte, id, pixel and repair counter reproduced
-  exactly across two processes, two commits and different load.
+  34.25), twelve Table A context leaves of `b_rep_1.json` (the unit fix: eight changed values and
+  four `table_a_kib_per_m2` fields that only run 1 has; no verdict uses them) and `peak_rss_bytes`
+  of `world.json` and `tracer_build.json` (process memory, not a deterministic counter). Every
+  other step, hit, mismatch, tie, byte, id, pixel and repair counter reproduced exactly across two
+  processes, two commits and different load.
+- **Run 2** (the auditor's re-run, 2026-12-16 09:42:45–10:33:53 UTC): W-TG, W-RUB-M1 and W-CITY at
+  commit `50225e6` in a clean detached worktree (`git status` listed 0 changes; between `50225e6`
+  and the commit of these records the harness changed only by a doc comment in `main.rs`), with
+  the command above and `--fixtures "W-TG W-RUB-M1 W-CITY"` without `--icount` (wrapper
+  `launch.sh` in `results/0007-0009-m1-stage-c/run2-audit-50225e6/`, with its log, verdicts and
+  records). Other agents' jobs loaded the VM: the 1-minute load was 3.00–34.64 at the start and
+  end of the records, so run 2 is a counter check, not a timing. The driver exited with status 1
+  for the same `FAIL` lines; every verdict line equals run 1's. `tools/m1/stage-c-compare.py
+  docs/benchmarks/results/0007-0009-m1-stage-c
+  docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6 <fixture>`: 2,469 leaves per
+  fixture, all equal except `peak_rss_bytes` of `world.json` and `tracer_build.json`. The
+  auditor's independent `run2-audit-50225e6/audit-compare.py` (every key of every record, `git`,
+  `machine`, `toolchain` and `summary.json` included, except dates, command, environment, timing
+  and the §9 fields): 3,092 leaves per fixture, all equal except the summary's date and three peak
+  RSS values (both outputs in `compare.txt`). Mode B's Valgrind count, re-measured with run 2's
+  binary, equals `icount.json`: 2,095,874,960 − 1,737,362,014 = 358,512,946 instructions for
+  474,697 steps (`icount-B-check.txt`). W-TG-L was not re-run (it is re-run only if a value looks
+  wrong, and none does): its content hashes and counts equal the `vx-fixtures` goldens, its
+  `down45_3m` primary rows in B-AADF-1 equal W-TG's (inside the 4096² area W-TG-L's voxels equal
+  W-TG's, `vx-fixtures` README, and that view looks down into it), and where its LOD 0 window and
+  simulation window hold as many node chunks as W-TG's, their bytes exceed W-TG's by exactly 8 B
+  per extra empty chunk entry in the extent.
 
 ## Not measured / not covered
 
@@ -385,3 +409,5 @@ record):
 - `exit_status`, `stderr_tail` and `artifact_exists` (ADR 0004 §9) are written by the harness as
   `null` (a record is written before its process exits) and were filled when filing (see B-0009's
   "Filing").
+- `run0-139ab9f/` and `run2-audit-50225e6/`: run 0 (superseded) and the auditor's re-run (Run
+  history); no result is taken from either.

@@ -1,0 +1,17 @@
+# Auditor's re-measurement of mode B's Valgrind instruction count (B-0008 Table 7), run 2 binary
+# (commit 50225e6, built by run 2's driver in a clean detached worktree; BIN=target/release/examples/m1_stage_c).
+# The two commands of tools/m1/stage-c.sh's ir() for mode B, with stdout and stderr kept:
+valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file=/dev/null $BIN --world synthetic:hills --icount-mode B --icount-rays 0 2>vg_B_0.err >probe_B_0.txt
+valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file=/dev/null $BIN --world synthetic:hills --icount-mode B --icount-rays 20000 2>vg_B_20000.err >probe_B_20000.txt
+
+## probe_B_0.txt
+{"mode":"B","rays":0,"steps":0,"hits":0}
+## vg_B_0.err (I refs line)
+==12302== I refs:        1,737,362,014
+## probe_B_20000.txt
+{"mode":"B","rays":20000,"steps":474697,"hits":11670}
+## vg_B_20000.err (I refs line)
+==12685== I refs:        2,095,874,960
+
+# 2,095,874,960 - 1,737,362,014 = 358512946 instructions for 20,000 rays and 474,697 steps;
+# icount.json (run 1) mode B: ir_traversal 358512946, steps 474697.

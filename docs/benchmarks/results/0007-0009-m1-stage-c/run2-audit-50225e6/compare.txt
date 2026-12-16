@@ -1,0 +1,69 @@
+$ python3 tools/m1/stage-c-compare.py docs/benchmarks/results/0007-0009-m1-stage-c docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6 W-TG
+W-TG/b_aadf_1_ds5_repair.json: 132 leaves compared, 0 differ
+W-TG/b_aadf_1_steps.json: 825 leaves compared, 0 differ
+W-TG/b_fmt_1.json: 268 leaves compared, 0 differ
+W-TG/b_id_1.json: 72 leaves compared, 0 differ
+W-TG/b_oracle_1.json: 170 leaves compared, 0 differ
+W-TG/b_rep_1.json: 332 leaves compared, 0 differ
+W-TG/gate2_modes.json: 545 leaves compared, 0 differ
+W-TG/surface_pass.json: 43 leaves compared, 0 differ
+W-TG/tracer_build.json: 41 leaves compared, 1 differ
+    counters/peak_rss_bytes: 637120512 -> 634212352
+W-TG/world.json: 41 leaves compared, 1 differ
+    counters/peak_rss_bytes: 570953728 -> 572489728
+W-TG: 2469 leaves compared, 2 differ
+
+$ python3 docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6/audit-compare.py docs/benchmarks/results/0007-0009-m1-stage-c docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6 W-TG
+W-TG files equal: True 11
+W-TG leaves compared (all keys but ['artifact_exists', 'command', 'date_end', 'date_start', 'env', 'exit_status', 'provenance_note', 'stderr_tail', 'timing'] ): 3092 differ: 4
+    summary.json/date: '2026-12-16T08:25:02Z' vs '2026-12-16T10:00:31Z'
+    summary.json/peak_rss_bytes: 858345472 vs 853270528
+    tracer_build.json/counters/peak_rss_bytes: 637120512 vs 634212352
+    world.json/counters/peak_rss_bytes: 570953728 vs 572489728
+
+$ python3 tools/m1/stage-c-compare.py docs/benchmarks/results/0007-0009-m1-stage-c docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6 W-RUB-M1
+W-RUB-M1/b_aadf_1_ds5_repair.json: 132 leaves compared, 0 differ
+W-RUB-M1/b_aadf_1_steps.json: 825 leaves compared, 0 differ
+W-RUB-M1/b_fmt_1.json: 268 leaves compared, 0 differ
+W-RUB-M1/b_id_1.json: 72 leaves compared, 0 differ
+W-RUB-M1/b_oracle_1.json: 170 leaves compared, 0 differ
+W-RUB-M1/b_rep_1.json: 332 leaves compared, 0 differ
+W-RUB-M1/gate2_modes.json: 545 leaves compared, 0 differ
+W-RUB-M1/surface_pass.json: 43 leaves compared, 0 differ
+W-RUB-M1/tracer_build.json: 41 leaves compared, 1 differ
+    counters/peak_rss_bytes: 656609280 -> 647405568
+W-RUB-M1/world.json: 41 leaves compared, 1 differ
+    counters/peak_rss_bytes: 592125952 -> 583098368
+W-RUB-M1: 2469 leaves compared, 2 differ
+
+$ python3 docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6/audit-compare.py docs/benchmarks/results/0007-0009-m1-stage-c docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6 W-RUB-M1
+W-RUB-M1 files equal: True 11
+W-RUB-M1 leaves compared (all keys but ['artifact_exists', 'command', 'date_end', 'date_start', 'env', 'exit_status', 'provenance_note', 'stderr_tail', 'timing'] ): 3092 differ: 4
+    summary.json/date: '2026-12-16T08:33:34Z' vs '2026-12-16T10:15:00Z'
+    summary.json/peak_rss_bytes: 877932544 vs 863453184
+    tracer_build.json/counters/peak_rss_bytes: 656609280 vs 647405568
+    world.json/counters/peak_rss_bytes: 592125952 vs 583098368
+
+$ python3 tools/m1/stage-c-compare.py docs/benchmarks/results/0007-0009-m1-stage-c docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6 W-CITY
+W-CITY/b_aadf_1_ds5_repair.json: 132 leaves compared, 0 differ
+W-CITY/b_aadf_1_steps.json: 825 leaves compared, 0 differ
+W-CITY/b_fmt_1.json: 268 leaves compared, 0 differ
+W-CITY/b_id_1.json: 72 leaves compared, 0 differ
+W-CITY/b_oracle_1.json: 170 leaves compared, 0 differ
+W-CITY/b_rep_1.json: 332 leaves compared, 0 differ
+W-CITY/gate2_modes.json: 545 leaves compared, 0 differ
+W-CITY/surface_pass.json: 43 leaves compared, 0 differ
+W-CITY/tracer_build.json: 41 leaves compared, 1 differ
+    counters/peak_rss_bytes: 1539756032 -> 1540059136
+W-CITY/world.json: 41 leaves compared, 1 differ
+    counters/peak_rss_bytes: 1330876416 -> 1336279040
+W-CITY: 2469 leaves compared, 2 differ
+
+$ python3 docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6/audit-compare.py docs/benchmarks/results/0007-0009-m1-stage-c docs/benchmarks/results/0007-0009-m1-stage-c/run2-audit-50225e6 W-CITY
+W-CITY files equal: True 11
+W-CITY leaves compared (all keys but ['artifact_exists', 'command', 'date_end', 'date_start', 'env', 'exit_status', 'provenance_note', 'stderr_tail', 'timing'] ): 3092 differ: 4
+    summary.json/date: '2026-12-16T08:47:59Z' vs '2026-12-16T10:33:53Z'
+    summary.json/peak_rss_bytes: 1744404480 vs 1747632128
+    tracer_build.json/counters/peak_rss_bytes: 1539756032 vs 1540059136
+    world.json/counters/peak_rss_bytes: 1330876416 vs 1336279040
+

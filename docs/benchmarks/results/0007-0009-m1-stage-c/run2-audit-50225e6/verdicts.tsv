@@ -1,0 +1,27 @@
+W-TG	gate 2 (modes == V)	pass
+W-TG	B-ORACLE-1	pass
+W-TG	B-AADF-1 steps (hits == V)	pass
+W-TG	B-REP-1 table_a_1_5x	pass
+W-TG	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-TG	B-REP-1 me3_bytes_per_column	FAIL
+W-TG	B-FMT-1 consistency	pass
+W-TG	B-ID-1 CPU part	pass
+W-TG	DS5 repair == rebuild	pass
+W-RUB-M1	gate 2 (modes == V)	pass
+W-RUB-M1	B-ORACLE-1	pass
+W-RUB-M1	B-AADF-1 steps (hits == V)	pass
+W-RUB-M1	B-REP-1 table_a_1_5x	pass
+W-RUB-M1	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-RUB-M1	B-REP-1 me3_bytes_per_column	FAIL
+W-RUB-M1	B-FMT-1 consistency	pass
+W-RUB-M1	B-ID-1 CPU part	pass
+W-RUB-M1	DS5 repair == rebuild	pass
+W-CITY	gate 2 (modes == V)	pass
+W-CITY	B-ORACLE-1	pass
+W-CITY	B-AADF-1 steps (hits == V)	pass
+W-CITY	B-REP-1 table_a_1_5x	FAIL
+W-CITY	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-CITY	B-REP-1 me3_bytes_per_column	pass
+W-CITY	B-FMT-1 consistency	pass
+W-CITY	B-ID-1 CPU part	pass
+W-CITY	DS5 repair == rebuild	pass
