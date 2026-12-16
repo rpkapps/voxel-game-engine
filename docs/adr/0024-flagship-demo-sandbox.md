@@ -1299,7 +1299,7 @@ the existing criteria:
 | Build quota Q_b and verification quota Q_v (`SimProfile`, work units sized in LOW core-ms) | **TODO** (B-BUILD-2, B-BUILD-3); stage-0 Q_b in M3b | same (R1) | same (R1) | §6, §9 |
 | GPU: bodies and characters (P2; the ghost overlay included) | 1.0 ms | 1.0 ms | 0.8 ms | ARCHITECTURE §8.1 [ALLOC SYN §5.2] |
 | GPU: UI and debug (the sketch UI) | 0.2 ms | 0.2 ms | 0.2 ms | ARCHITECTURE §8.1 [ALLOC SYN §5.2] |
-| GPU: lighting, atmosphere and post (the builder view's depth of field included, M5) | ≤ 3.6 ms | ≤ 5.1 ms | ≤ 5.4 ms; HIGH-120 ≤ 3.0 ms | PF-12; allocation per ADR 0023 §6.1; DoF never charged to the reserve. DoF cost not measured; no DoF on HIGH-120 until B-L6; DoF is cut first (ADR 0023 §16); PF-12 is checked at the golden-hour keyframe and on W-VISTA |
+| GPU: lighting, atmosphere and post (depth of field included: the builder view's tilt-shift and any subtle eye-level DoF, M5) | ≤ 3.6 ms | ≤ 5.1 ms | ≤ 5.4 ms; HIGH-120 ≤ 3.0 ms | PF-12; allocation per ADR 0023 §6.1; DoF never charged to the reserve. DoF cost not measured; no DoF on HIGH-120 until B-L6; DoF is cut first (ADR 0023 §16); PF-12 is checked at the golden-hour keyframe and on W-VISTA |
 | Upload per frame; synchronous main-thread edit cost (DE-2) | ≤ 8 MB; ≤ 0.5 ms | ≤ 16 MB; same | ≤ 32 MB; same | DE-2 |
 | Bulk construction (DE-3): first visible change; convergence of ≤ 64 k bricks | ≤ 2 frames; ≤ 30 ticks, or each slice within 2 ticks of its declared schedule for paced construction (§8) | same | same | DE-3 and its note |
 | 100 animated characters, GPU (GM-2) | — | ≤ 1.5 ms | — | GM-2 |
@@ -2002,11 +2002,9 @@ swoop data as style data (ADR 0023 §14); the identifiers of ACCEPTANCE §4.13 a
 
 **Follow-ups**
 
-1. Commit DR as `docs/research/11-sandbox-building-design.md` and PM as
-   `docs/research/12-milestone-plan-map.md`, with their scripts under
-   `docs/research/prototypes/proto-sandbox/`, their scratch paths rewritten to committed ones and
-   third-party downloads cited by URL, so that the DR and PM tags resolve (amendments §8, §11;
-   R2-8).
+1. Done at integration (commit `f734640`): DR is `docs/research/11-sandbox-building-design.md`,
+   PM is `docs/research/12-milestone-plan-map.md`, their scripts are under
+   `docs/research/prototypes/proto-sandbox/`, and third-party downloads are cited by URL (R2-8).
 2. Specify `EditOp::Place` (the `IfEquals` comparison over material and loose flag; the
    `ReplaceLoose` mode; slices never split): ADR 0020's revision before M1 gate 5, or a follow-up
    ADR (§8).
@@ -2025,9 +2023,10 @@ swoop data as style data (ADR 0023 §14); the identifiers of ACCEPTANCE §4.13 a
    the owner names the game and a later ADR decides its UI and font (ADR 0023 Open items;
    planned ADR: UI and font).
 9. Done at integration (revision 3, 2026-12-16, commit `f734640`): the amendments were applied
-   after ADR 0023's. After the independent verification only the header changes to "Accepted at
-   revision N", and the Proposed qualifiers in the status lines of ADRs 0010, 0012 and 0019 and in
-   ACCEPTANCE DE-3 are removed as their experiments pass.
+   after ADR 0023's. After the independent verification the header changes to "Accepted at revision
+   N", with the Date line, the "Proposed (lead decision)" cells of Options E and a Revision history
+   entry; the Proposed qualifiers in the status lines of ADRs 0010, 0012 and 0019, in their README
+   index rows and in ACCEPTANCE DE-3 are removed as their experiments pass.
 10. DEPENDENCIES.md: winit becomes Accepted in the commit that adds vx-platform (ADR 0019 L23),
     which may come before any milestone needed it.
 11. AGENTS.md §4: add vx-build, vx-character, game-sandbox and `tools/owner/` when they exist.
@@ -2188,6 +2187,9 @@ one), 0025 (number reserved for the vx-material schema).
 
 ## Revision history
 
+References below to "amendments §n" name sections of the working amendments file, which is not
+kept; its §12 is now `docs/adr/README.md`, "Amendment requests to ADRs in preparation".
+
 - **Revision 1 (2026-12-16).** First draft. Not independently verified.
 - **Revision 2 (2026-12-16).** Applies two independent reviews of revision 1: 31 findings (review
   1: 20, of which 7 high, 9 medium and 4 low; review 2: 11, of which 2 high, 4 medium and 5 low).
@@ -2241,10 +2243,16 @@ one), 0025 (number reserved for the vx-material schema).
      layouts after the M1 freeze need a superseding ADR (§22; amendments §12); AD-9 (ii) and AD-13
      (vi)–(viii) in §23.2 rows 2d, 3a, 3b and 4c; the vx-render and vx-test rows re-anchored on ADR
      0023 revision 3's A13, keeping ADR 0021's GPU-pool clause (amendments §2.4). The file is
-     203,363 B (`wc -c`), above the lead's aim of about 170 KB per ADR: the rest is decisions, the
-     plan in force (§22), the source of `features.json` (§23.2) and the experiments.
+     203,363 B (`wc -c`) at integration (`f734640`), above the lead's aim of about 170 KB per ADR:
+     the rest is decisions, the plan in force (§22), the source of `features.json` (§23.2) and the
+     experiments.
 
   Revision 3's checks were re-run at `e02129e` (Verification). Still not independently verified.
+- **Revision 3, integration fixes (2026-12-16, after `f734640`).** The integration review's R-02,
+  R-03, R-06 and R-07 and an independent check of those fixes (F-05, F-07, F-09, F-11): the
+  amendments' timing (Supersedes intro, Follow-ups 1 and 9), the amendment requests moved to
+  `docs/adr/README.md`, the size label, "(Here N)" removed, the PF-12 row's DoF wording after the
+  owner's eye-level ruling (AGENTS.md §1). Still not independently verified as a whole.
 
 ## Appendix A. Sound classes: principles, synthesis and gates
 

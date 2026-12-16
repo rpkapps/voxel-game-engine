@@ -34,7 +34,8 @@
   (README procedure).
 - **Repository path:** `docs/adr/0023-art-direction.md`.
 - **Amendments:** the exact texts for the living documents were applied in revision 3's integration
-  commit (`f734640`), before ADR 0024's (§20); the working file is not kept. The amendment requests
+  commit (`f734640`), before ADR 0024's (§20), except A2 and A3's `docs/art/` row (§20.2); the
+  working file is not kept. The amendment requests
   to ADR 0021 and ADR 0025 are in `docs/adr/README.md`, "Amendment requests to ADRs in preparation".
 
 ## Context
@@ -83,7 +84,7 @@ text that recorded each instruction is agents' wording and is quoted separately,
    > Actually, I take it back. We still want Elden Ring reference as the world. With castles and
    > amazing landscapes
 
-   Recorded in **ffdd4b8** (01:26:12), whose commit message paraphrases it. AGENTS.md §1 now has
+   Recorded in **ffdd4b8** (01:26:12), whose commit message paraphrases it. AGENTS.md §1 then had
    four bullets: **Look** (Tiny Glade-style; style parameters are data for tuning and hot
    reload), **World** (Elden Ring stays the reference for the world: "a vast open world with
    castles and amazing landscapes (grand vistas, ruins, dramatic terrain)"; "the lighting and
@@ -632,9 +633,11 @@ depth of field.
 
 **Owner ruling after revision 3** (2026-12-16; AGENTS.md §1): "eye-level blur is fine, keep it
 subtle". Eye-level presets (third person, first person) may use a subtle depth of field with an
-untilted focal plane; this overrides the third-person and first-person rows below and AD-1 (iii)
-and (iv) where they forbid it. Tilt-shift stays in the builder view only. Revision 4 sets the
-strength cap from the study of the owner's reference images (Open items 11).
+untilted focal plane; this overrides the first-person row's deep focus, the third-person row's
+"off by default", and AD-1 (iii)'s and AD-12's (§3.3) first-person limits. The character stays in
+focus (AD-1 (iii)), the vista and free-camera rows stay as written, and AD-1 (iv) (tilt 0 outside
+the builder view) is unchanged; tilt-shift stays in the builder view only. Revision 4 decides
+these rows with the strength cap (Open items 11).
 
 | View | DoF preset | Aerial perspective | Why |
 |---|---|---|---|
@@ -1622,15 +1625,17 @@ and the cold-start pipeline are first cuts on the M4b+ track (§21).
 
 ### 20. Amendments (applied at integration with revision 3, before ADR 0024's)
 
-The exact texts were applied in revision 3's integration commit (`f734640`); the working file is not
-kept. They were applied before ADR 0024's amendments, as ADR 0024's revision 2 plans (its §22,
-coordination point 6), so every anchor is quoted from the repository as it stands. ADR 0024's
-amendments then merge into the places both ADRs change: ARCHITECTURE §3's vx-gen, vx-render and
-vx-test rows, the §4 diagram, §5.4 (ADR 0024 changes its physics row), §10 and §11; ACCEPTANCE §2,
-§4.5, §6 and §7; STATUS's risks; the ADR README; and `milestones.json`. The G-G1 rows are this ADR's
-alone. Numbers at repository commits `0fb3317` and `e02129e`: ACCEPTANCE §4.11 and §7 items 20–22;
-ARCHITECTURE §11 items 22–25; README open questions 26–31; ADR 0024 continues from ACCEPTANCE §4.12,
-§7 item 23, ARCHITECTURE §11 item 26 and README open question 32. Summary:
+The exact texts were applied in revision 3's integration commit (`f734640`), except A2 (AGENTS.md
+rule 10, which waits for the owner's confirmation, Open items 2) and A3's `docs/art/` row (added
+with the first owner look review); their texts are in §20.2. The working file is not kept. They were
+applied before ADR 0024's amendments, as ADR 0024's revision 2 plans (its §22, coordination point
+6), so every anchor is quoted from the repository as it stands. ADR 0024's amendments then merge
+into the places both ADRs change: ARCHITECTURE §3's vx-gen, vx-render and vx-test rows, the §4
+diagram, §5.4 (ADR 0024 changes its physics row), §10 and §11; ACCEPTANCE §2, §4.5, §6 and §7;
+STATUS's risks; the ADR README; and `milestones.json`. The G-G1 rows are this ADR's alone. Numbers
+at repository commits `0fb3317` and `e02129e`: ACCEPTANCE §4.11 and §7 items 20–22; ARCHITECTURE §11
+items 22–25; README open questions 26–31; ADR 0024 continues from ACCEPTANCE §4.12, §7 item 23,
+ARCHITECTURE §11 item 26 and README open question 32. Summary:
 
 | # | Document and place | Change |
 |---|---|---|
@@ -1669,9 +1674,9 @@ The draft's A22 (flagship scope text for ADR 0024) is dropped: ADR 0024 §1–§
 the scope; the changes ADR 0024 needs from this ADR are listed for its author (cross-ADR list
 below, §20.1).
 
-Committed study scripts keep their scratch paths byte for byte: this ADR's Verification pins
-their SHA-256 values, and `docs/research/prototypes/README.md` maps the scratch directories.
-They are records of the runs, not scripts runnable from the repository as committed.
+Committed study scripts keep their scratch paths byte for byte, as records of the runs (`stats.py`'s
+SHA-256 is cited in the Context table and in R-VA); `docs/research/prototypes/README.md` maps the
+scratch directories. They are not runnable from the repository as committed.
 
 #### 20.1 Cross-ADR list: what ADR 0024 and other ADRs take from this ADR
 
@@ -1736,6 +1741,35 @@ Points added by revision 3:
     (`Masonry`) and F6 (versioned extension tables), and the `MaterialId` bands and order, tint
     variants sharing `phys_class` and ≤ 4 materials per brick (M1 gate 5); freeze item F7 (by
     M4b+); freeze item F8 (by M4b+, M5 and M6); the plane block layout and age sweep (by M4).
+
+#### 20.2 Texts not yet applied
+
+Two amendment texts wait, so they are kept here verbatim.
+
+**A2: AGENTS.md §2, rule 10** (waits for the owner's confirmation; Open items 2). Insert after the
+line `     human listening pass.`:
+
+```text
+10. **Visual quality bar (ADR 0023; feature-list item 20).** The look is verified by objective,
+    automated checks on our own generated reference scenes and fixtures (ACCEPTANCE §4.11: gates
+    AD-1 to AD-5 and AD-9 to AD-14, the advisory report AD-6 and AD-7's lints) **and** by the
+    owner's review of committed renders and a live run on the owner's RTX 4080, which is the
+    final judge (AD-8). The objective checks are necessary; the owner may reject what passes
+    them. A run on the integrated GPU is optional and informative.
+    - Agents can view images but cannot judge taste: never claim that the look "is cozy", "is
+      beautiful" or "looks like" a reference game; report the objective results and ask for the
+      owner's review. Agents never mark an owner review passed.
+    - Reference-game images and media derived from reference videos (frames, crops, audio) are
+      never committed, never used as golden images and never compared pixel by pixel. Every
+      image under `docs/art/` records its provenance.
+```
+
+**A3, second part: AGENTS.md §4 layout** (with the first owner look review, AD-8). Insert after the
+line `  audio/             rendered .wav examples for human listening review`:
+
+```text
+  art/               our own reference-scene renders and owner look-review records (ADR 0023)
+```
 
 ### 21. Owner feature list (2026-12-16T02:28:08Z): where each sub-feature lives
 
@@ -2028,13 +2062,13 @@ others stay in scratch and their outputs are quoted in the text.
    R-TA). The longer one would add uncut timing distributions, undo behaviour and long idle
    stretches (wind, water, clouds, birds); fetching it follows the same handling rules (scratch
    only, derived media never committed).
-10. **Size of this ADR:** about 199 KB, over the lead's aim of about 170 KB per ADR file (Revision
+10. **Size of this ADR:** about 200 KB, over the lead's aim of about 170 KB per ADR file (Revision
     history). The lead accepts it or orders §15 and §16 cut to cross-references.
 11. **Depth of field at eye level:** the owner ruled after revision 3 (2026-12-16; AGENTS.md
     §1): "eye-level blur is fine, keep it subtle". Revision 4 revises §5's third-person and
-    first-person rows and AD-1 (iii) and (iv), and sets the strength cap at or below the measured
-    eye-level blur of the owner's reference images (study R-OI, in progress; the images are never
-    committed). Tilt-shift stays builder-only.
+    first-person rows, AD-1 (iii) and AD-12, and sets the strength cap, informed by the study of
+    the owner's four reference images (in progress; the images are never committed). Tilt-shift
+    stays builder-only.
 
 ## Sources
 
@@ -2157,7 +2191,14 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
     tilt-shift only from the builder view (§5, §20.1 item 15); §12 item 6's tags; the checks name
     both commits; the amendment requests give ADR 0021's revision and the superseding-ADR route
     after the M1 freeze, and the debris classes requested of ADR 0025.
-  - **Size:** about 199 KB, over the lead's aim of about 170 KB per ADR file. §3.3's criteria and
-    §21's rows must equal ACCEPTANCE's and ADR 0024 §23.2's text, and §15 and §16 keep the crate,
-    milestone and budget-row assignment of each capability in one place; whether to cut §15 and
-    §16 to cross-references is the lead's decision (Open items).
+  - **Size:** about 199 KB at integration, over the lead's aim of about 170 KB per ADR file. §3.3's
+    criteria and §21's rows must equal ACCEPTANCE's and ADR 0024 §23.2's text, and §15 and §16 keep
+    the crate, milestone and budget-row assignment of each capability in one place; whether to cut
+    §15 and §16 to cross-references is the lead's decision (Open items).
+- **Revision 3, integration fixes (2026-12-16, after `f734640`).** The integration review's R-01
+  to R-10 (R-08 kept by decision) and an independent check of those fixes (F-01 to F-11): the A1
+  row, the §20 timing and §20.2 (A2 and A3's second part, not yet applied, kept verbatim), the
+  amendment requests moved to `docs/adr/README.md`, the research notes' line counts, K1–K14, the
+  scratch-path note. The owner's ruling after revision 3 (eye-level depth of field) is recorded as
+  an interim note in §5 and Open items 11; revision 4 applies it. Still not independently
+  verified as a whole.
