@@ -21,12 +21,16 @@
 //!   `1e-7 <= |x| < 1e21` or `x == 0` (`1.0`, `-0.0`, `0.001`), exponent form otherwise
 //!   (`1e21`, `2.5e-8`). NaN and infinities are a [`WriteError`].
 //! * Therefore `parse(&to_string(v)?)` returns a value [identical](Value::is_identical) to `v`
-//!   for every finite `v`: same kinds, same integers, same float bits (including `-0.0`), same
-//!   key order. This is checked by property tests and against Python's `json` module.
+//!   for every finite `v` nested no deeper than the parser's depth limit (128 by default; deeper
+//!   values, which can be built in code, need [`parse_with`] and a larger
+//!   [`ParseOptions::max_depth`]): same kinds, same integers, same float bits (including
+//!   `-0.0`), same key order. This is checked by property tests and against Python's `json`
+//!   module.
 //!
 //! # Parsing
 //!
-//! [`parse`] is strict RFC 8259: no comments, trailing commas, duplicate keys, byte order mark,
+//! [`parse`] is strict RFC 8259 (plus two choices the RFC leaves open: duplicate keys and a
+//! byte order mark are rejected): no comments, trailing commas, duplicate keys, byte order mark,
 //! leading zeros, `NaN`/`Infinity`, lone surrogates, invalid UTF-8 or unescaped control
 //! characters. [`parse_lenient`] accepts `//` and `/* */` comments, trailing commas, duplicate
 //! keys (last wins) and a leading BOM, but is otherwise identical. Both limit nesting to 128

@@ -77,7 +77,10 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
 
 * Wrong JSON types, non-integral numbers for integers, out-of-range values, non-finite
   numbers, wrong array lengths, unknown enum names and unknown record fields (unless `#[open]`)
-  are all errors. No value is silently coerced or truncated.
+  are all errors. Nothing is truncated or wrapped. The only conversions are the numeric ones
+  JSON implies: an integral float such as `3.0` is accepted as an integer, and a JSON integer
+  or float read into `f32`/`f64` is rounded to the nearest representable value (for example
+  `16777217` becomes `16777216.0_f32`, and integers above 2^53 lose precision in `f64`).
 * Missing record fields take the declared default. A field with no `= expr` uses
   `Default::default()`.
 * A nested record given partially takes its own defaults for its missing fields. Defaults do
@@ -89,8 +92,10 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
 ### Writing and round trips
 
 * `T::from_json(&x.to_json()) == x` for all values of the implemented types with finite
-  floats. The same holds through text (`vx_json::to_string` followed by `parse`): integers stay
-  integers and float bits are preserved. This is tested with random records.
+  floats, except `Option<Option<T>>` (see the limitations). The same holds through text
+  (`vx_json::to_string` followed by `parse`) as long as the JSON is nested no deeper than the
+  parser's depth limit (128 by default): integers stay integers and float bits are preserved.
+  This is tested with random records.
 * Output is deterministic. Records write fields in declaration order, `BTreeMap` writes in key
   order and schema `$defs` are sorted by name.
 
@@ -100,20 +105,39 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   `vx_json::Number::from_f32`).
 * `f32::from_json` rounds the parsed `f64` to `f32`. Converting a decimal to `f64` and then
   to `f32` can differ from converting it straight to `f32` only when the `f64` is exactly
-  halfway between two `f32` values. In that case `from_json` picks the neighbour whose shortest
-  decimal parses to that same `f64`, if exactly one does. As a result:
-  * The shortest decimal of every finite `f32` (as Rust's `{}`/`{:?}` print it) reads back as
-    that `f32`. The ignored test `f32_shortest_decimal_exhaustive` checks this for all
-    4,278,190,080 finite values. Its 2026-12-15 run passed and found exactly two values where
-    the correction was needed because plain `as f32` gives the neighbour: ±7.038531e-26 (bits
-    `0x15AE43FD` and `0x95AE43FD`). A regular test covers both.
-  * A decimal that is not an `f32`'s shortest form but whose nearest `f64` is exactly an `f32`
-    midpoint is resolved ties-to-even. It can therefore be one ulp from correctly rounded
-    decimal-to-`f32` conversion. An example, asserted in the tests, is
-    `1.00000005960464477539062501`: correct rounding gives `1.0000001`, and this crate gives
-    `1.0`. The decimal has to lie within half an `f64` ulp of an `f32` midpoint, so this case
-    is rare, but it has not been ruled out for short decimals.
-* Integers are converted to `f32` with a single rounding.
+  halfway between two `f32` values (a midpoint): there the side of the midpoint the decimal
+  was on is lost, and `as f32` breaks the tie to even. At a midpoint `x`, `from_json` formats
+  the decimal with 9 significant digits nearest to `x` (`format!("{x:.8e}")`). If that text
+  parses back to exactly `x`, it is the only decimal with at most 9 significant digits that
+  rounds to `x` (such decimals lie more than `1e-10 * |x|` apart, while rounding to `f64`
+  moves a value by at most about `1.1e-16 * |x|`), and it is converted straight to `f32` with
+  Rust's correctly rounded parser. Otherwise the tie goes to even. As a result:
+  * Every decimal with at most 9 significant digits gives the same `f32` as
+    `str::parse::<f32>` (correct rounding). This includes the shortest decimal of every finite
+    `f32`, so text written by `to_json` or by Rust's `{}`/`{:?}` reads back exactly.
+  * The ignored test `f32_nine_digit_decimals_at_midpoints_exhaustive` checks the nearest
+    9-digit decimal of each of the 2,139,095,039 positive midpoints, and its negation. In
+    the review run on 2026-12-16, 72,881,414 positive midpoints had a 9-digit decimal that
+    rounds to them in `f64`, and all of them, with both signs, read back like
+    `str::parse::<f32>`. The run took 253 s wall clock in release mode while another
+    exhaustive test was using the same 4 cores (load average about 12).
+  * Review finding, fixed: before that run the code picked a neighbour only when exactly one
+    neighbour's shortest decimal parsed to the midpoint. A scan of the same midpoints found
+    100 decimals (50 magnitudes, both signs) that it rounded one ulp away from
+    `str::parse::<f32>`, for example `4.37236101e-35` and `7.28956279e-31`. Plain `as f32`
+    gets 102 of the scanned decimals wrong. Seven of the 100 are in a regular test.
+  * The ignored test `f32_shortest_decimal_exhaustive` reads back the shortest decimal of all
+    4,278,190,080 finite values. Only two need the midpoint correction because plain `as f32`
+    gives the neighbour: ±7.038531e-26 (bits `0x15AE43FD` and `0x95AE43FD`). A regular test
+    covers both. The implementer's run on 2026-12-15 and the review's re-runs before and after
+    the fix passed and reported exactly these two.
+  * A decimal with 10 or more significant digits whose nearest `f64` is exactly a midpoint
+    still has its tie broken to even, so it can be one ulp from correctly rounded
+    decimal-to-`f32` conversion. Such a decimal has to lie within half an `f64` ulp of a
+    midpoint. An example, asserted in the tests, is `1.00000005960464477539062501`: correct
+    rounding gives `1.0000001`, and this crate gives `1.0`.
+* Integers that fit `i64` or `u64` are converted to `f32` with a single rounding. Larger
+  integer literals are stored by `vx_json` as the nearest `f64` and follow the rules above.
 
 ### Paths
 
@@ -142,11 +166,18 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   forms. Integral floats are accepted and fractional ones rejected. Non-finite and
   out-of-range floats are rejected, including the exact `F32_OVERFLOW` threshold. 200,000
   random `f32` bit patterns round-trip through text, both as `to_json` output and as Rust's
-  shortest decimal. The double-rounding midpoints are tested. Also covered: strings,
-  `Option`, `Box`, `Vec`, arrays, `BTreeMap` and glam types (with component paths), and
-  `Value` as an escape hatch. `f32_shortest_decimal_exhaustive` is `#[ignore]`d. Run it with
-  `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture`. Its
-  2026-12-15 run passed in 122 s on the shared 4-core machine.
+  shortest decimal. The double-rounding midpoints are tested: the two shortest decimals that
+  need the correction, seven 9-digit decimals that the pre-review code rounded one ulp wrong
+  (the test fails without the fix), ties-to-even for midpoints that no short decimal denotes,
+  and the documented long-decimal limitation. Also covered: strings, `Option`, `Box`, `Vec`,
+  arrays, `BTreeMap` and glam types (with component paths), and `Value` as an escape hatch.
+  `f32_shortest_decimal_exhaustive` and `f32_nine_digit_decimals_at_midpoints_exhaustive` are
+  `#[ignore]`d. Run them with
+  `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture`. The
+  implementer's 2026-12-15 run of the first passed in 122 s on the shared 4-core machine. The
+  review's runs, on the same kind of machine while other exhaustive tests were running at the
+  same time (load averages between about 7 and 16), took 550 s before the fix and 455 s after
+  it, and 253 s for the second test.
 * **`tests/records.rs`.** Declared defaults. 2,000 random nested records round-trip through
   text. JSON field order follows declaration order. Partial nested records use their own
   defaults. Unknown fields and type errors are reported with exact messages and paths, and
@@ -164,6 +195,10 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   JSON Schema 2020-12 validator in `tests/common` (written for these tests; it panics on any
   keyword it does not implement) must accept a corrupted document exactly when `from_json`
   does. More than 500 corrupted documents end up on each side.
+* **`tests/hygiene.rs`.** `record!`, `enum_str!` and `json!` expand and behave normally next
+  to constants, a static and a unit struct named like the bindings in the generated code
+  (`value`, `map`, `registry`, `path`, `f`, `object`, ...). Before the review fix these were
+  plain names, which such items turned into patterns, so the expansion did not compile.
 * **Unit tests and doctests.** Path splitting, error path accumulation, doc-comment
   normalisation, registry definition, name collisions and the crate and macro examples.
 

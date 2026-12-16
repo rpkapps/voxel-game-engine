@@ -27,14 +27,14 @@ let metrics = vx_trace::metrics_snapshot().to_json();      // vx_json::Value
 | Item | What it does |
 |---|---|
 | `is_enabled()`, `set_enabled(bool)` | The global switch: one relaxed `AtomicBool` load. Recording is off by default. |
-| `span!("name")`, `SpanGuard::enter(name)` | A span that covers the guard's lifetime and becomes a Chrome `X` event. A span started while recording is enabled is recorded when it ends, even if recording was disabled in between. A span started while disabled is never recorded. |
+| `span!("name")`, `SpanGuard::enter(name)` | A span that covers the guard's lifetime and becomes a Chrome `X` event. A span started while recording is enabled is recorded when it ends, even if recording was disabled in between. A span started while disabled is never recorded. The guard is neither `Send` nor `Sync` (a span is recorded on the thread that drops it, so moving a guard to another thread is a compile error rather than a span on the wrong timeline). |
 | `instant(name)` | A thread-scoped Chrome `i` event. |
 | `counter_add(name, u64)` | A saturating per-thread counter, summed over threads in the snapshot. Counters do not appear on the timeline. |
 | `gauge_set(name, f64)` | Records the latest value, which the snapshot reports as the value most recently set on any thread, ordered by a global sequence number. Each set also becomes a Chrome `C` event. Non-finite values are counted in `dropped_non_finite` instead of being recorded. |
 | `histogram_record(name, u64)` | Records a value in a `Histogram`: 65 fixed log2 buckets (bucket 0 = {0}, bucket k = [2^(k-1), 2^k - 1]), with exact `count`, `u128` `sum`, `min`, `max`, `mean`, `quantile_upper_bound` and `merge`. |
 | `take_trace() -> Trace` | Drains the buffered events of all threads, including threads that have exited. `Trace { pid, threads: Vec<ThreadTrace { tid, name, events }>, dropped_events }`, with `event_count()` and `to_chrome_json()`. |
-| `metrics_snapshot() -> MetricsSnapshot` | Aggregates counters, gauges and histograms over all threads without resetting them. `to_json()` gives `{"counters", "gauges", "histograms", "dropped_events", "dropped_non_finite"}` with keys sorted. |
-| `reset_metrics()` | Clears counters, gauges, histograms and drop statistics. Buffered events are kept. |
+| `metrics_snapshot() -> MetricsSnapshot` | Aggregates counters, gauges and histograms over all threads without resetting them. `to_json()` gives `{"counters", "gauges", "histograms", "dropped_events", "dropped_non_finite"}`, with the metric names inside each group sorted. |
+| `reset_metrics()` | Clears counters, gauges, histograms and the non-finite gauge count. Buffered events and the count of events dropped from full buffers are kept, because they belong to the next `take_trace`, which reports and resets them. |
 | `set_max_events_per_thread(n)` | Caps each thread's buffer (default `DEFAULT_MAX_EVENTS_PER_THREAD` = 2^20 events, 40 MiB). Events beyond the cap are counted as dropped. |
 | `now_ns()` | Monotonic nanoseconds since the trace epoch. |
 
@@ -63,8 +63,9 @@ let metrics = vx_trace::metrics_snapshot().to_json();      // vx_json::Value
   thread-local access, no allocation and no call. I checked this by inspecting the assembly
   of a scratch crate built with `--release` against this crate:
   * `counter_add` compiles to `movzbl` of the flag, then `testb`, then `je`, then `ret`.
-  * `span!` compiles to the same flag load and branch at entry. Its guard stores a sentinel,
-    and one more compare-and-branch runs at scope exit.
+  * `span!` compiles to the same flag load and branch at entry. The guard holds a sentinel
+    start time when inactive; in the reviewer's re-check (below) LLVM folded the drop-time
+    check into the entry branch, so the disabled path was load, test, branch only.
 
   The timing test below measures these paths at the same cost as the bare loop.
 * **Thread safety.** Each thread records into its own `Mutex`-protected slot, which is only
@@ -110,6 +111,34 @@ The disabled paths cannot be told apart from the baseline loop at this resolutio
 below about 2 CPU cycles. An enabled span is dominated by its two clock reads plus the
 per-thread mutex and buffer push.
 
+Independent review re-measurement, same command, 2026-12-16, 3 runs on the reviewed tree
+(commit 581d990 plus the review changes, which add a zero-sized marker to `SpanGuard` and do
+not touch the recording paths). The machine reported itself as `Intel(R) Xeon(R) Processor
+@ 2.10GHz` (4 cores, AVX-512), Linux 6.18.44, rustc 1.97.0. No other jobs were running, and
+the 1-minute load average was 1.7, still falling from earlier jobs. Ranges in ns per
+operation:
+
+| Operation | ns/op |
+|---|---|
+| empty loop (baseline) | 0.36 |
+| `is_enabled()` alone | 0.71 – 0.73 |
+| disabled `span!` | 0.43 – 0.44 |
+| disabled `counter_add` | 0.48 – 0.49 |
+| disabled `histogram_record` | 0.48 |
+| enabled `span!` | 106.8 – 107.9 |
+| enabled `counter_add` | 20.8 – 22.0 |
+| enabled `histogram_record` | 21.8 – 24.1 |
+| `now_ns()` | 35.7 – 36.9 |
+
+The baseline, `is_enabled()`, disabled `span!` and enabled `span!` figures fall inside the
+ranges above, and the disabled `counter_add` and `histogram_record` figures are below them.
+The enabled `counter_add`, `histogram_record` and `now_ns()` figures are higher than the top
+of those ranges by up to about 4 ns. The CPU here reports 2.10 GHz rather than the 2.30 GHz
+recorded above, so the two measurements may not come from the same host type. The review also
+ran the test 3 times on commit 581d990 itself, under a load average of 1.8 to 2.1. Those
+figures were within 0.1 ns of these for the disabled paths and within 2 ns for the enabled
+ones.
+
 ## Test coverage
 
 `tests/trace.rs` holds behaviour and thread-safety tests. They share process-global state, so
@@ -124,10 +153,16 @@ they are serialised by a test mutex.
 * 8 named threads × 10,000 iterations give exact counter, histogram (count, sum, min, max) and
   event totals. Exited threads are still reported. Distinct sorted `tid`s.
 * Calling `take_trace` 200 times while 4 threads record spans: drained plus dropped events
-  equal the number of spans recorded.
+  equal the number of spans recorded. The drain loop starts only after every worker has
+  recorded a span (review fix: on a heavily loaded machine the workers could still be
+  unscheduled when the loop ended, and the test failed spuriously).
 * Gauges report the globally latest value. Non-finite values are rejected and counted.
-* Full buffers drop and count events.
+* Full buffers drop and count events. `reset_metrics` keeps the drop count, also for an exited
+  thread, so the next trace reports it (review fix: it used to be cleared).
 * The snapshot JSON has an exact text form.
+* `Event` is 40 bytes on 64-bit targets, which the memory figures above rely on.
+* A `compile_fail` doctest on `SpanGuard` checks that a guard cannot be moved to another
+  thread.
 * `timing` (`#[ignore]`) prints the measurements above.
 * Unit tests in `src/histogram.rs` cover bucket boundaries at every power of two, merging,
   quantile bounds, the `u128` sum beyond `u64` and the JSON form.
@@ -138,7 +173,8 @@ they are serialised by a test mutex.
   spans) are not supported.
 * Events recorded while a thread's thread-local storage is being destroyed (from other
   thread-local destructors at thread exit) are discarded without being counted.
-* Counters are not exported to the timeline. Only gauges produce Chrome `C` events.
+* Counters are not exported to the timeline. The Chrome `C` ("counter") phase is used for
+  gauge samples only; `counter_add` totals appear only in the metrics snapshot.
 * Each thread buffers at most `set_max_events_per_thread` events, 2^20 by default, between
   drains. Beyond that, events are dropped and counted.
 * Every enabled record takes the thread's own mutex. The mutex is uncontended in steady state,

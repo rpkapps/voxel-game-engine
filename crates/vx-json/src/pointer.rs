@@ -107,13 +107,15 @@ pub fn parse_pointer(ptr: &str) -> Result<Vec<String>, PointerError> {
     Ok(tokenize(ptr)?.into_iter().map(|(t, _)| t).collect())
 }
 
-/// Parse an array index token: `0` or a decimal without leading zeros.
+/// Parse an array index token: `0` or a decimal without leading zeros. A well-formed index too
+/// large for `usize` saturates to `usize::MAX`, which is past the end of every array, so it is
+/// reported as [`PointerErrorKind::NotFound`] rather than as a syntax problem.
 fn parse_index(token: &str) -> Option<usize> {
     let bytes = token.as_bytes();
     if bytes.is_empty() || !bytes.iter().all(u8::is_ascii_digit) || (bytes.len() > 1 && bytes[0] == b'0') {
         return None;
     }
-    token.parse().ok()
+    Some(token.parse().unwrap_or(usize::MAX))
 }
 
 fn step<'v>(v: &'v Value, token: &str, at: &str) -> Result<&'v Value, PointerError> {
@@ -250,6 +252,14 @@ mod tests {
         assert_eq!(e.kind, PointerErrorKind::NotFound);
         let e = get(&doc, "/a/2").unwrap_err();
         assert_eq!(e.kind, PointerErrorKind::NotFound);
+        // A well-formed index too large for usize names a nonexistent element (RFC 6901 §4);
+        // it is not a syntax problem.
+        let huge = "/a/99999999999999999999999";
+        assert_eq!(get(&doc, huge).unwrap_err().kind, PointerErrorKind::NotFound);
+        let mut copy = doc.clone();
+        assert_eq!(get_mut(&mut copy, huge).unwrap_err().kind, PointerErrorKind::NotFound);
+        assert_eq!(set(&mut copy, huge, Value::Null).unwrap_err().kind, PointerErrorKind::NotFound);
+        assert_eq!(get(&doc, "/a/1x").unwrap_err().kind, PointerErrorKind::InvalidIndex);
         let e = get(&doc, "/s/0").unwrap_err();
         assert_eq!((e.kind, e.at.as_str()), (PointerErrorKind::NotAContainer, "/s/0"));
         assert_eq!(e.to_string(), "cannot index into a scalar value at JSON Pointer \"/s/0\"");

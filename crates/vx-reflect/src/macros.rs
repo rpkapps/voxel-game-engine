@@ -177,6 +177,10 @@ macro_rules! __record_open {
     };
 }
 
+// Bindings in generated code (here and in `enum_str!`) are prefixed with `__vx_`: hygiene keeps
+// them apart from the caller's local variables, but not from constants, statics or unit structs
+// with the same name, which would turn a plain `value` binding into a pattern
+// (`tests/hygiene.rs`).
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __record_impl {
@@ -213,26 +217,26 @@ macro_rules! __record_impl {
         #[allow(unused_mut, unused_variables)]
         impl $crate::Reflect for $name {
             fn to_json(&self) -> $crate::Value {
-                let mut map = $crate::Map::with_capacity(Self::FIELD_NAMES.len());
+                let mut __vx_map = $crate::Map::with_capacity(Self::FIELD_NAMES.len());
                 $(
-                    map.insert(
+                    __vx_map.insert(
                         $crate::__private::field_name(::core::stringify!($fname)),
                         $crate::Reflect::to_json(&self.$fname),
                     );
                 )*
-                $crate::Value::Object(map)
+                $crate::Value::Object(__vx_map)
             }
 
-            fn from_json(value: &$crate::Value) -> ::core::result::Result<Self, $crate::ReflectError> {
-                let map = $crate::__private::expect_object(value)?;
+            fn from_json(__vx_value: &$crate::Value) -> ::core::result::Result<Self, $crate::ReflectError> {
+                let __vx_map = $crate::__private::expect_object(__vx_value)?;
                 if !Self::OPEN {
-                    $crate::__private::check_unknown_fields(map, Self::FIELD_NAMES)?;
+                    $crate::__private::check_unknown_fields(__vx_map, Self::FIELD_NAMES)?;
                 }
                 ::core::result::Result::Ok(Self {
                     $(
-                        $fname: match map.get($crate::__private::field_name(::core::stringify!($fname))) {
-                            ::core::option::Option::Some(v) => <$fty as $crate::Reflect>::from_json(v).map_err(|e| {
-                                e.in_segment($crate::__private::field_name(::core::stringify!($fname)))
+                        $fname: match __vx_map.get($crate::__private::field_name(::core::stringify!($fname))) {
+                            ::core::option::Option::Some(__vx_v) => <$fty as $crate::Reflect>::from_json(__vx_v).map_err(|__vx_e| {
+                                __vx_e.in_segment($crate::__private::field_name(::core::stringify!($fname)))
                             })?,
                             ::core::option::Option::None => $crate::__record_default!($($fdef)?),
                         },
@@ -240,57 +244,57 @@ macro_rules! __record_impl {
                 })
             }
 
-            fn json_schema(registry: &mut $crate::SchemaRegistry) -> $crate::Value {
-                registry.define::<Self>(::core::stringify!($name), |registry| {
-                    let defaults = <Self as ::core::default::Default>::default();
-                    let mut properties = $crate::Map::with_capacity(Self::FIELD_NAMES.len());
+            fn json_schema(__vx_registry: &mut $crate::SchemaRegistry) -> $crate::Value {
+                __vx_registry.define::<Self>(::core::stringify!($name), |__vx_registry| {
+                    let __vx_defaults = <Self as ::core::default::Default>::default();
+                    let mut __vx_properties = $crate::Map::with_capacity(Self::FIELD_NAMES.len());
                     $(
-                        properties.insert(
+                        __vx_properties.insert(
                             $crate::__private::field_name(::core::stringify!($fname)),
                             $crate::__private::field_schema(
-                                <$fty as $crate::Reflect>::json_schema(registry),
+                                <$fty as $crate::Reflect>::json_schema(__vx_registry),
                                 &[$($fd),*],
-                                { let unit: &[&str] = &[$($fu),*]; unit.first().copied() },
-                                $crate::Reflect::to_json(&defaults.$fname),
+                                { let __vx_unit: &[&str] = &[$($fu),*]; __vx_unit.first().copied() },
+                                $crate::Reflect::to_json(&__vx_defaults.$fname),
                             ),
                         );
                     )*
-                    $crate::__private::record_schema(::core::stringify!($name), &[$($doc),*], properties, Self::OPEN)
+                    $crate::__private::record_schema(::core::stringify!($name), &[$($doc),*], __vx_properties, Self::OPEN)
                 })
             }
 
             fn get_path_segments(
                 &self,
-                path: &[&str],
+                __vx_path: &[&str],
             ) -> ::core::result::Result<$crate::Value, $crate::ReflectError> {
-                let ::core::option::Option::Some((first, rest)) = path.split_first() else {
+                let ::core::option::Option::Some((__vx_first, __vx_rest)) = __vx_path.split_first() else {
                     return ::core::result::Result::Ok($crate::Reflect::to_json(self));
                 };
                 $(
-                    if *first == $crate::__private::field_name(::core::stringify!($fname)) {
-                        return $crate::Reflect::get_path_segments(&self.$fname, rest)
-                            .map_err(|e| e.in_segment(first));
+                    if *__vx_first == $crate::__private::field_name(::core::stringify!($fname)) {
+                        return $crate::Reflect::get_path_segments(&self.$fname, __vx_rest)
+                            .map_err(|__vx_e| __vx_e.in_segment(__vx_first));
                     }
                 )*
-                ::core::result::Result::Err($crate::__private::unknown_field(first, Self::FIELD_NAMES))
+                ::core::result::Result::Err($crate::__private::unknown_field(__vx_first, Self::FIELD_NAMES))
             }
 
             fn set_path_segments(
                 &mut self,
-                path: &[&str],
-                value: &$crate::Value,
+                __vx_path: &[&str],
+                __vx_value: &$crate::Value,
             ) -> ::core::result::Result<(), $crate::ReflectError> {
-                let ::core::option::Option::Some((first, rest)) = path.split_first() else {
-                    *self = <Self as $crate::Reflect>::from_json(value)?;
+                let ::core::option::Option::Some((__vx_first, __vx_rest)) = __vx_path.split_first() else {
+                    *self = <Self as $crate::Reflect>::from_json(__vx_value)?;
                     return ::core::result::Result::Ok(());
                 };
                 $(
-                    if *first == $crate::__private::field_name(::core::stringify!($fname)) {
-                        return $crate::Reflect::set_path_segments(&mut self.$fname, rest, value)
-                            .map_err(|e| e.in_segment(first));
+                    if *__vx_first == $crate::__private::field_name(::core::stringify!($fname)) {
+                        return $crate::Reflect::set_path_segments(&mut self.$fname, __vx_rest, __vx_value)
+                            .map_err(|__vx_e| __vx_e.in_segment(__vx_first));
                     }
                 )*
-                ::core::result::Result::Err($crate::__private::unknown_field(first, Self::FIELD_NAMES))
+                ::core::result::Result::Err($crate::__private::unknown_field(__vx_first, Self::FIELD_NAMES))
             }
         }
     };
@@ -353,10 +357,10 @@ macro_rules! enum_str {
                 }
             }
 
-            /// The variant with JSON name `name`.
-            pub fn from_name(name: &str) -> ::core::option::Option<Self> {
+            /// The variant whose JSON name is the given string, if any.
+            pub fn from_name(__vx_name: &str) -> ::core::option::Option<Self> {
                 $(
-                    if name == $crate::__enum_name!($variant $(, $vname)?) {
+                    if __vx_name == $crate::__enum_name!($variant $(, $vname)?) {
                         return ::core::option::Option::Some(Self::$variant);
                     }
                 )+
@@ -377,8 +381,8 @@ macro_rules! enum_str {
         }
 
         impl ::core::fmt::Display for $name {
-            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                f.write_str(self.as_str())
+            fn fmt(&self, __vx_f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                __vx_f.write_str(self.as_str())
             }
         }
 
@@ -387,13 +391,13 @@ macro_rules! enum_str {
                 $crate::Value::from(self.as_str())
             }
 
-            fn from_json(value: &$crate::Value) -> ::core::result::Result<Self, $crate::ReflectError> {
-                let name = $crate::__private::expect_string(value)?;
-                Self::from_name(name).ok_or_else(|| $crate::__private::unknown_variant(name, Self::NAMES))
+            fn from_json(__vx_value: &$crate::Value) -> ::core::result::Result<Self, $crate::ReflectError> {
+                let __vx_name = $crate::__private::expect_string(__vx_value)?;
+                Self::from_name(__vx_name).ok_or_else(|| $crate::__private::unknown_variant(__vx_name, Self::NAMES))
             }
 
-            fn json_schema(registry: &mut $crate::SchemaRegistry) -> $crate::Value {
-                registry.define::<Self>(::core::stringify!($name), |_| {
+            fn json_schema(__vx_registry: &mut $crate::SchemaRegistry) -> $crate::Value {
+                __vx_registry.define::<Self>(::core::stringify!($name), |_| {
                     $crate::__private::enum_schema(
                         ::core::stringify!($name),
                         &[$($doc),*],

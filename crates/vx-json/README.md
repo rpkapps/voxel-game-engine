@@ -43,7 +43,9 @@ assert_eq!(v.pointer("/tags/0").and_then(|t| t.as_str()), Some("a"));
   as `3.0`, so it parses back as a float, not an integer. NaN and infinities are a
   `WriteError` that carries the JSON Pointer path of the offending value. On error, `write_to`
   restores the output buffer to its original length.
-* **Round trip.** For every finite `v`, `parse(&to_string_with(&v, opts)?)` is
+* **Round trip.** For every finite `v` nested at most 128 levels deep (the default depth
+  limit; deeper values built in code need `parse_with` with a larger `max_depth`),
+  `parse(&to_string_with(&v, opts)?)` is
   `is_identical` to `v` under all writer options except `sort_keys`, which reorders members.
   Identical means same kinds, same integers, same float bits (including `-0.0`) and the same
   key order. This is checked by property tests and against Python's `json` module.
@@ -58,12 +60,18 @@ assert_eq!(v.pointer("/tags/0").and_then(|t| t.as_str()), Some("a"));
   Its run on 2026-12-15 counted exactly 2 values where the shortest decimal double-rounds:
   ±7.038531e-26 (bits `0x15AE43FD` and `0x95AE43FD`). vx-reflect's exhaustive test lists the
   same two. The run took 1073 s wall clock and 30 CPU minutes in release mode on the shared
-  4-core machine, which other jobs were using at the same time. `vx-reflect`'s `f32::from_json`
-  also reads the shortest decimal of these two values correctly.
+  4-core machine, which other jobs were using at the same time. The independent review re-ran
+  it on 2026-12-16 with the same result (4,278,190,080 checked, 2 double-rounding) in 1603 s
+  wall clock and 43 CPU minutes, while other exhaustive tests and builds were running (load
+  average between about 3 and 12). `vx-reflect`'s `f32::from_json` also reads the shortest
+  decimal of these two values correctly.
 
 ### Parser
 
-* **Strict mode (`parse`).** Follows RFC 8259 exactly. It rejects comments, trailing commas,
+* **Strict mode (`parse`).** Follows the RFC 8259 grammar exactly, and also rejects two things
+  the RFC leaves to the implementation: duplicate object names (the RFC says names SHOULD be
+  unique; JSONTestSuite's `y_object_duplicated_key` expects acceptance) and a leading byte
+  order mark (which the RFC lets parsers ignore). It rejects comments, trailing commas,
   duplicate keys, a byte order mark, leading zeros, `+1`, `.123`, `1.`, `NaN` and `Infinity`,
   unescaped control characters, invalid escapes, lone surrogate escapes (including two high
   surrogates in a row), invalid UTF-8 (overlong forms, encoded surrogates, values above
@@ -111,7 +119,8 @@ assert_eq!(v.pointer("/tags/0").and_then(|t| t.as_str()), Some("a"));
 ### JSON Pointer
 
 * `get` and `get_mut` follow RFC 6901, including `~0`/`~1` unescaping. Array indexes must be
-  decimal without leading zeros. `-` is accepted only by `set`.
+  decimal without leading zeros (otherwise `InvalidIndex`). A well-formed index past the end,
+  including one too large for `usize`, is `NotFound`. `-` is accepted only by `set`.
 * `set` replaces an existing value, adds a missing key to an existing object, or appends to an
   array at index `len` or `-`. It never creates missing parents. Errors name the failing prefix
   (`at`).
@@ -126,7 +135,9 @@ thread scheduling.
 * **Unit tests (`src/`).** Number formatting edge cases, including the double-rounding
   regression, `Map` behaviour checked against a reference `Vec` model under random operations,
   `Value` accessors, parser error kinds, locations and paths, writer escapes and error paths,
-  pointer edge cases and the `json!` macro.
+  pointer edge cases (including an index too large for `usize`, which is `NotFound`) and the
+  `json!` macro (including a caller-scope `static object`, which the macro's internal binding
+  used to collide with).
 * **`tests/suite.rs`.** JSONTestSuite-style cases written for this crate: 95 documents that
   must be accepted, 149 that must be rejected and 18 invalid-byte documents, mostly invalid
   UTF-8. It also checks the error offsets for invalid UTF-8, each implementation-defined choice
@@ -136,8 +147,9 @@ thread scheduling.
 * **`tests/roundtrip.rs`.** 3,000 random documents each round-trip identically under five
   writer configurations. Canonical text does not depend on insertion order. 20,000 randomly
   mutated documents never cause a panic, and every one that strict mode accepts, lenient mode
-  accepts with the same value. Random ASCII garbage never causes a panic. The PRNG is a local
-  SplitMix64.
+  accepts with the same value. Random ASCII garbage never causes a panic. A value one level
+  deeper than the default depth limit is written but needs a larger `max_depth` to parse back.
+  The PRNG is a local SplitMix64.
 * **`tests/number_props.rs`.** 200,000 random `f64` bit patterns round-trip and are written
   with the shortest digits, cross-checked against Rust's `{:e}` digits. Also covered:
   boundary floats (subnormals, `f64::MAX`, the `1e-7`/`1e21` format switch), integers at the

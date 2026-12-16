@@ -150,18 +150,25 @@ impl Reflect for f64 {
 pub const F32_OVERFLOW: f64 = 340_282_356_779_733_661_637_539_395_458_142_568_448.0;
 
 /// Round a parsed `f64` (itself the correctly rounded value of some decimal text) to `f32`,
-/// avoiding the double-rounding error for decimals that are the shortest representation of an
-/// `f32`.
+/// avoiding the double-rounding error for every decimal with at most 9 significant digits.
 ///
 /// Rounding decimal -> `f64` -> `f32` can differ from rounding decimal -> `f32` directly only
 /// when the `f64` lands exactly on the midpoint between two adjacent `f32` values: midpoints
 /// are representable in `f64` and rounding is monotone, so any other `f64` lies strictly on the
 /// same side of every midpoint as the decimal did. At a midpoint the side of the original
-/// decimal is lost, and `as f32` breaks the tie to even. If exactly one of the two neighbours
-/// has a shortest decimal (Rust's `Display`) that parses to this very `f64`, that neighbour is
-/// what the text meant (for example `7.038531e-26`, the shortest decimal of the `f32` with bits
-/// `0x15AE43FD`, whose nearest `f64` is a midpoint and ties to the wrong neighbour).
-/// Otherwise the tie-to-even result is kept.
+/// decimal is lost, and `as f32` breaks the tie to even.
+///
+/// At most one decimal with 9 or fewer significant digits rounds to a given midpoint `x` in
+/// `f64`: near `x` such decimals are more than `1e-10 * |x|` apart (`1e-9 * |x|` away from a
+/// power of ten), while `f64` rounding moves a value by at most `2^-53 * |x|`, about
+/// `1.1e-16 * |x|`. If one does, it is the 9-digit decimal nearest to `x`, which
+/// `format!("{x:.8e}")` produces exactly, so when that text parses back to `x` it is
+/// (numerically) the decimal that was written, and it is rounded to `f32` directly with Rust's
+/// correctly rounded parser. This covers every `f32`'s shortest decimal (at most 9 digits), for
+/// example `7.038531e-26` (bits `0x15AE43FD`), and other short decimals such as
+/// `4.37236101e-35` that ties-to-even would round one ulp wrong (review finding; an exhaustive
+/// ignored test checks every midpoint). A longer decimal that lands on a midpoint keeps the
+/// ties-to-even result, which can be one ulp from correct rounding.
 pub(crate) fn f64_to_f32(x: f64) -> f32 {
     let y = x as f32;
     if !y.is_finite() || f64::from(y) == x {
@@ -173,8 +180,13 @@ pub(crate) fn f64_to_f32(x: f64) -> f32 {
     if x != mid || !other.is_finite() {
         return y;
     }
-    let parses_to_x = |c: f32| c.to_string().parse::<f64>().is_ok_and(|p| p.to_bits() == x.to_bits());
-    if !parses_to_x(y) && parses_to_x(other) { other } else { y }
+    let nearest_9_digits = format!("{x:.8e}");
+    if nearest_9_digits.parse::<f64>().is_ok_and(|p| p.to_bits() == x.to_bits())
+        && let Ok(r) = nearest_9_digits.parse::<f32>()
+    {
+        return r;
+    }
+    y
 }
 
 impl Reflect for f32 {
@@ -184,11 +196,12 @@ impl Reflect for f32 {
         Value::Number(Number::from_f32(*self))
     }
     /// Numbers that overflow `f32` when rounded (magnitude at least [`F32_OVERFLOW`]) are out
-    /// of range. Integers convert with one rounding. Floats are rounded from the parsed `f64`;
-    /// text written by [`Reflect::to_json`] and the shortest decimal of any `f32` read back
-    /// exactly, but a decimal whose nearest `f64` is exactly halfway between two `f32` values
-    /// can still be one ulp off correctly rounded decimal-to-`f32` conversion (see the crate
-    /// README).
+    /// of range. Integers convert with one rounding. Floats are rounded from the parsed `f64`
+    /// so that every decimal with at most 9 significant digits (which includes the shortest
+    /// decimal of any `f32`) gives the same `f32` as correctly rounded decimal-to-`f32`
+    /// conversion, and text written by [`Reflect::to_json`] reads back exactly. A longer decimal
+    /// whose nearest `f64` is exactly halfway between two `f32` values can be one ulp off (see
+    /// the crate README).
     fn from_json(v: &Value) -> Result<Self, ReflectError> {
         let Value::Number(n) = v else { return Err(wrong_type("number", v)) };
         let x = n.as_f64();
