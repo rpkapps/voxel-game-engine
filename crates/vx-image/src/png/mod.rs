@@ -10,8 +10,9 @@
 //!
 //! Rules enforced (each violation is an [`Error`], never a panic): signature; `IHDR` first with
 //! length 13 and a valid colour type / bit depth / compression / filter / interlace
-//! combination; dimensions 1..=2^31-1; `PLTE` placement, length and entry count; `tRNS` placement,
-//! length and value ranges; consecutive `IDAT` chunks; `IEND` present and empty; unknown
+//! combination; dimensions 1..=2^31-1; `PLTE` placement, length and entry count; `tRNS` placement
+//! and length (bits of a greyscale/truecolour key above the bit depth are masked to 0, as the
+//! specification requires of decoders); consecutive `IDAT` chunks; `IEND` present and empty; unknown
 //! critical chunks rejected, unknown ancillary chunks skipped; zlib stream valid, with exactly
 //! the expected amount of image data; valid filter types; palette indices within the palette.
 //! Bytes after `IEND` and after the end of the zlib stream inside `IDAT` are ignored.

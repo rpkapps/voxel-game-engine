@@ -118,22 +118,22 @@ pub fn decode_with(png: &[u8], opts: &DecodeOptions) -> Result<PngImage, Error> 
                     return Err(Error::Png("tRNS after IDAT"));
                 }
                 let d = c.data;
+                // Greyscale / truecolour keys: "decoders must mask the other bits to 0 before
+                // the value is used" (PNG specification, tRNS), so bits above the bit depth are
+                // cleared rather than rejected.
+                let key = |i: usize| u16::from_be_bytes([d[i], d[i + 1]]) & max_sample as u16;
                 let t = match color {
                     ColorType::Gray => {
                         if d.len() != 2 {
                             return Err(Error::Png("greyscale tRNS length is not 2"));
                         }
-                        Transparency::Gray(u16::from_be_bytes([d[0], d[1]]))
+                        Transparency::Gray(key(0))
                     }
                     ColorType::Rgb => {
                         if d.len() != 6 {
                             return Err(Error::Png("truecolour tRNS length is not 6"));
                         }
-                        Transparency::Rgb([
-                            u16::from_be_bytes([d[0], d[1]]),
-                            u16::from_be_bytes([d[2], d[3]]),
-                            u16::from_be_bytes([d[4], d[5]]),
-                        ])
+                        Transparency::Rgb([key(0), key(2), key(4)])
                     }
                     ColorType::Indexed => {
                         if !seen_plte {
@@ -148,14 +148,6 @@ pub fn decode_with(png: &[u8], opts: &DecodeOptions) -> Result<PngImage, Error> 
                         return Err(Error::Png("tRNS in an image with an alpha channel"));
                     }
                 };
-                let in_range = match &t {
-                    Transparency::Gray(g) => u32::from(*g) <= max_sample,
-                    Transparency::Rgb(rgb) => rgb.iter().all(|&s| u32::from(s) <= max_sample),
-                    Transparency::Palette(_) => true,
-                };
-                if !in_range {
-                    return Err(Error::Png("tRNS value exceeds the bit depth"));
-                }
                 transparency = Some(t);
             }
             kind => {

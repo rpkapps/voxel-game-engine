@@ -29,8 +29,9 @@
 //! length mismatches, block type 3 and truncated input are all errors. Decoding uses two-level
 //! lookup tables (10-bit primary for literal/length, 8-bit for distances).
 //!
-//! The decompressor never panics on any input and never allocates more than the caller's
-//! output limit (plus one block of bookkeeping).
+//! The decompressor never panics on any input. The output buffer's capacity never grows past
+//! its length on entry plus the caller's output limit (growth is geometric but capped at the
+//! limit); the decode tables add a few KiB.
 
 mod compress;
 mod huffman;

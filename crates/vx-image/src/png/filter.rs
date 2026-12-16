@@ -207,10 +207,11 @@ mod tests {
 
     #[test]
     fn paeth_matches_spec_exhaustively() {
+        // All 2^24 inputs (the name promises exhaustive; a strided loop skipped two thirds).
         for a in 0..=255u8 {
             for b in 0..=255u8 {
-                for c in (0..=255u8).step_by(3) {
-                    assert_eq!(paeth(a, b, c), paeth_spec(a, b, c));
+                for c in 0..=255u8 {
+                    assert_eq!(paeth(a, b, c), paeth_spec(a, b, c), "{a} {b} {c}");
                 }
             }
         }

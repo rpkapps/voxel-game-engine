@@ -430,3 +430,38 @@ fn truncation_anywhere_is_an_error() {
         }
     }
 }
+
+#[test]
+fn output_buffer_never_allocates_past_the_limit() {
+    // Regression: the output used to grow by `Vec`'s doubling, so a 600 000-byte limit could
+    // allocate a 1 060 864-byte buffer (1.77x) and hostile input could make any limit cost up to
+    // twice its size in memory.
+    let mut r = Lcg(9);
+    let corpora: [(Vec<u8>, u8); 3] = [
+        (vec![7u8; 600_000], 6),
+        ((0..600_000u32).map(|i| (i % 251) as u8).collect(), 0),
+        ((0..300_000).map(|_| (r.next() % 7) as u8).collect(), 1),
+    ];
+    for (data, level) in &corpora {
+        let c = compress(data, *level);
+        let n = data.len();
+        for limit in [n, n + 1, n * 3 / 2] {
+            let d = decompress(&c, limit).unwrap();
+            assert_eq!(&d.data, data);
+            assert!(
+                d.data.capacity() <= limit,
+                "level {level} limit {limit}: capacity {}",
+                d.data.capacity()
+            );
+        }
+        // Appending: the limit counts from the existing length.
+        let mut out = vec![1u8; 1000];
+        decompress_into(&c, &mut out, n, 0).unwrap();
+        assert_eq!(&out[1000..], &data[..]);
+        assert!(out.capacity() <= 1000 + n, "capacity {}", out.capacity());
+        // Over the limit: an error, and still no allocation past the limit.
+        let mut out = Vec::new();
+        assert!(matches!(decompress_into(&c, &mut out, n / 2, 0), Err(Error::LimitExceeded(_))));
+        assert!(out.capacity() <= n / 2, "capacity {}", out.capacity());
+    }
+}

@@ -227,7 +227,8 @@ pub(crate) fn inflate(
 ) -> Result<usize, Error> {
     let start = out.len();
     let reserve = size_hint.min(max_output).min(input.len().saturating_mul(MAX_EXPANSION).saturating_add(64));
-    out.reserve(reserve);
+    // `reserve_exact`, not `reserve`: amortised growth could allocate past the limit.
+    out.reserve_exact(reserve);
     let limit = start.saturating_add(max_output);
     let mut bits = Bits::new(input);
     let mut lit = Table::new(LIT_PRIMARY);
@@ -262,6 +263,18 @@ pub(crate) fn inflate(
     Ok(bits.consumed())
 }
 
+/// Makes room for `additional` more output bytes. Growth is geometric like `Vec`'s, but the
+/// capacity is never raised above `limit` (the caller has checked
+/// `out.len() + additional <= limit`), so a hostile stream cannot make the output buffer
+/// allocate more than the caller's limit.
+#[inline(always)]
+fn reserve_capped(out: &mut Vec<u8>, additional: usize, limit: usize) {
+    if out.capacity() - out.len() < additional {
+        let target = out.capacity().saturating_mul(2).max(out.len() + additional).max(256).min(limit);
+        out.reserve_exact(target - out.len());
+    }
+}
+
 fn stored_block(bits: &mut Bits<'_>, out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
     bits.align();
     let len = bits.take(16, "stored block length")?;
@@ -273,6 +286,7 @@ fn stored_block(bits: &mut Bits<'_>, out: &mut Vec<u8>, limit: usize) -> Result<
     if out.len().saturating_add(len) > limit {
         return Err(Error::LimitExceeded("decompressed size exceeds the output limit"));
     }
+    reserve_capped(out, len, limit);
     // Drain whole bytes still in the bit buffer, then copy straight from the input.
     while len > 0 && bits.n >= 8 {
         out.push(bits.buf as u8);
@@ -352,6 +366,9 @@ fn huffman_block(
             if out.len() >= limit {
                 return Err(Error::LimitExceeded("decompressed size exceeds the output limit"));
             }
+            if out.len() == out.capacity() {
+                reserve_capped(out, 1, limit);
+            }
             out.push(sym as u8);
             continue;
         }
@@ -376,6 +393,7 @@ fn huffman_block(
         if out.len() + len > limit {
             return Err(Error::LimitExceeded("decompressed size exceeds the output limit"));
         }
+        reserve_capped(out, len, limit);
         let from = out.len() - d;
         if d >= len {
             out.extend_from_within(from..from + len);

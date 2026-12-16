@@ -224,6 +224,10 @@ An earlier run at 1 000 000 found one debug-build overflow: legacy PCM with `wBi
 above 65528 overflowed the container-size computation. It was fixed, and a regression test was
 added in `tests/malformed.rs`.
 
+The independent review (2026-12-16) re-ran `VX_FUZZ_ITERS=10000000 cargo test -p vx-wav --release
+--test fuzz`: 10 000 000 inputs per test, no failures (2 269 448 mutated and 6 141 986 generated
+files accepted, 925 557 writer inputs written).
+
 ## Performance
 
 Not measured. Reading and writing are a single linear copy or conversion per sample.

@@ -326,3 +326,64 @@ fn many_small_idat_chunks_and_empty_idat() {
     push_chunk(&mut f, b"IEND", &[]);
     assert_eq!(png::decode(&f).unwrap().samples, Samples::U8(data));
 }
+
+/// Builds a non-interlaced PNG by hand (filter None on every row) with the given extra chunks
+/// between IHDR and IDAT.
+fn handmade_png(
+    w: u32,
+    h: u32,
+    depth: u8,
+    color: u8,
+    rows: &[Vec<u8>],
+    extra: &[(&[u8; 4], Vec<u8>)],
+) -> Vec<u8> {
+    let mut f = png::SIGNATURE.to_vec();
+    let mut ihdr = Vec::new();
+    ihdr.extend_from_slice(&w.to_be_bytes());
+    ihdr.extend_from_slice(&h.to_be_bytes());
+    ihdr.extend_from_slice(&[depth, color, 0, 0, 0]);
+    push_chunk(&mut f, b"IHDR", &ihdr);
+    for (k, d) in extra {
+        push_chunk(&mut f, k, d);
+    }
+    let raw: Vec<u8> = rows.iter().flat_map(|r| std::iter::once(0u8).chain(r.iter().copied())).collect();
+    push_chunk(&mut f, b"IDAT", &vx_image::zlib::compress(&raw, 6));
+    push_chunk(&mut f, b"IEND", &[]);
+    f
+}
+
+#[test]
+fn trns_key_bits_above_the_bit_depth_are_masked() {
+    // PNG specification, tRNS: "If the image bit depth is less than 16, the least significant
+    // bits are used. Encoders should set the other bits to 0, and decoders must mask the other
+    // bits to 0 before the value is used." Such files are valid and must decode.
+    //
+    // 2-bit greyscale, samples 0 1 2 3 (packed 0b00_01_10_11), key 0xFF02 -> 2.
+    let f = handmade_png(4, 1, 2, 0, &[vec![0b0001_1011]], &[(b"tRNS", vec![0xFF, 0x02])]);
+    let img = png::decode(&f).expect("tRNS key with high bits set must decode");
+    assert_eq!(img.transparency, Some(Transparency::Gray(2)));
+    assert_eq!(
+        img.to_rgba8().unwrap(),
+        [0, 0, 0, 255, 85, 85, 85, 255, 170, 170, 170, 0, 255, 255, 255, 255]
+    );
+    // The decoded image is valid and re-encodes with the masked (spec-conforming) key.
+    let re = png::encode(&img, &EncodeOptions::default()).unwrap();
+    assert_eq!(png::decode(&re).unwrap(), img);
+    // 8-bit truecolour, key (0x0101, 0x0A02, 0xFF03) -> (1, 2, 3).
+    let f = handmade_png(
+        2,
+        1,
+        8,
+        2,
+        &[vec![1, 2, 3, 1, 2, 4]],
+        &[(b"tRNS", vec![0x01, 0x01, 0x0A, 0x02, 0xFF, 0x03])],
+    );
+    let img = png::decode(&f).expect("tRNS key with high bits set must decode");
+    assert_eq!(img.transparency, Some(Transparency::Rgb([1, 2, 3])));
+    assert_eq!(img.to_rgba8().unwrap(), [1, 2, 3, 0, 1, 2, 4, 255]);
+    // 16-bit keys use every bit and are kept as stored.
+    let f = handmade_png(1, 1, 16, 0, &[vec![0xAB, 0xCD]], &[(b"tRNS", vec![0xAB, 0xCD])]);
+    let img = png::decode(&f).unwrap();
+    assert_eq!(img.transparency, Some(Transparency::Gray(0xABCD)));
+    assert_eq!(img.to_rgba16().unwrap(), [0xABCD, 0xABCD, 0xABCD, 0]);
+}
