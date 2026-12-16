@@ -10,9 +10,9 @@
   the cross-subsystem interfaces are in §6.
 - **Acceptance criteria** are in [ACCEPTANCE.md](ACCEPTANCE.md). Criterion ids (PF-1, DE-5, …) refer to it.
 - **Evidence tags** are as in ACCEPTANCE.md. All budgets in §8 are allocations [ALLOC] or estimates
-  [EST]/[ESTIMATE]. Measurements are the records in `docs/benchmarks/` (B-0001 to B-0009 and
-  B-0011), cited by ACCEPTANCE's Status cells. B-0001 is not a workspace measurement, and B-0002
-  calibrates the VM's noise; the engine's own measurements start with B-0003.
+  [EST]/[ESTIMATE]. Measurements are the records in `docs/benchmarks/` (B-0001 to B-0009, B-0011
+  and B-0012), cited by ACCEPTANCE's Status cells. B-0001 is not a workspace measurement, and
+  B-0002 calibrates the VM's noise; the engine's own measurements start with B-0003.
 - **TODO** marks anything the sources do not yet specify. Each TODO names the ADR or benchmark
   that must close it.
 - **Lead rulings on the open items** (L1–L30) are in
@@ -172,7 +172,7 @@ Legend:
 | L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting; the submitting thread helps execute its batch (ADR 0019 L6) | — (SYN §4.2: vx-core, vx-trace) | — | F | M0 | done |
 | L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | partial |
 | L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | done |
-| L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records | vx-core, vx-voxel (dev: vx-bench, vx-fixtures, vx-jobs) | — | C | M1 | partial (merged 321686a) |
+| L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3, whose tags are reserved), `EpochLog`, `EpochProducer`, merge, `Mirror`, event records (`BuildFx` from M3b, audio events from M4) | vx-core, vx-voxel (dev: vx-bench, vx-fixtures, vx-jobs) | — | C | M1 | partial (merged 321686a; ADR 0021 revision 7 in 3b6f844) |
 | L1 | vx-material | Material table (render, physics, acoustic), **schema (contract)** with `phys_class` and `MaterialId` bands (ADR 0023), hot reload, `material_lint` (id order and bands, emitter luminance) | vx-core, vx-reflect, vx-json | — | C (schema) | M1 (schema) | not started |
 | L1 | vx-raycast | CPU twin of every GPU traversal kernel; layout constants, tie-aware oracle, step counters; gameplay rays clamped to the simulation window (M2; not in M1) | vx-core, vx-voxel, vx-jobs (dev: vx-bench, vx-fixtures, vx-lod; SYN §4.2: vx-core, vx-voxel; ADR 0026 L50) | — | C | M1 | done for M1 (gate 2 passes, B-0007) |
 | L1 | vx-space | Free-space labelling for navigation, flight and the audio air graph | vx-core, vx-voxel, vx-jobs | — | 4 | M6 (audio air graph); M9 (navigation) | not started |
@@ -244,7 +244,8 @@ External dependency evidence:
   T6 vx-fields: granular, water, fire (integer), ledger check
   T7 vx-nav repairs, vx-anim poses; character depenetration after every voxel writer (M4b, ADR 0024 §11)
   T8 state-hash lanes, replay ring, work meters
-  T9 publish epoch E(N) (ADR 0021): voxel part; from M4 bodies, field slices, audio events
+  T9 publish epoch E(N) (ADR 0021): voxel part; from M3b BuildFx records;
+     from M4 bodies, field slices, audio events
                                                         |
                  +--------------------------------------+-----------------------------+
                  v                                                                    v
@@ -461,15 +462,21 @@ to the state at `to`: the tick epoch E(N), published once per tick (N − 1 → 
 
 | Part | Content | Milestone |
 |---|---|---|
-| voxel | `retired` (key, id); `changed` (key, id, generation, 4³-block change mask, `born`, content: a material or the canonical B8P payload); `kept` (key, id, generation, `EXPOSURE` and/or `REPRESENTATION`, with the brick's material for `REPRESENTATION`); `entries` (chunk key, logical entry). Each list is Morton-sorted. An image lists every chunk's entry and every non-empty brick of every Node chunk; a Uniform chunk's bricks are implied by its entry | M1 |
-| bodies | keyed by `BodyId`: per body alive at `to`, its pose at `to` − 1 and at `to`; the geometry of bodies born in the transition; the ids of bodies that died | M4 |
-| field slices | keyed per (field, tile), later-wins, dirty ranges ORed | M4, layout with O12 |
-| audio events | the typed records of §6.4, a stream in tick order | M4 produces, M6 consumes |
-| weather | a later-wins part only if the simulation computes it from simulation state or reads it; otherwise presentation computes it from `to` | M5, only if that rule requires it |
+| voxel (tag `0x56`) | `retired` (key, id); `changed` (key, id, generation, 4³-block change mask, `born`, content: a material or the canonical B8P payload); `kept` (key, id, generation, `EXPOSURE` and/or `REPRESENTATION`, with the brick's material for `REPRESENTATION`); `entries` (chunk key, logical entry). Each list is Morton-sorted. An image lists every chunk's entry and every non-empty brick of every Node chunk; a Uniform chunk's bricks are implied by its entry | M1 |
+| events (tag `0x41`) | audio events (the typed records of §6.4) and `BuildFx` records (`EventKind` 0x0100, ADR 0024 §8.1): a stream in tick order that a merge concatenates; images carry none | `BuildFx` M3b; audio events: M4 produces, M6 consumes |
+| bodies (tag `0x42`) | keyed by `BodyId`: per body alive at `to`, its pose at `to` − 1 and at `to`; the geometry of bodies born in the transition; the ids of bodies that died | M4 |
+| environment (tag `0x45`) | `SunState` and `WeatherState` (ADR 0023 §1.1, §6), later-wins; an image carries the state at `to`. Weather rides it only if the simulation computes it from simulation state or reads it; otherwise presentation computes it from `to` | layout by M4b |
+| field slices (tag `0x46`) | keyed per (field, tile), later-wins, dirty ranges ORed | M4, layout with O12 |
+| attribute planes (tag `0x50`) | deltas of soot, age, wetness, wear and the reserved growth plane (ADR 0023 §7.1), keyed per (plane, brick key), later-wins | layout by M4 |
 | light-change regions | never stored: `vx-light` derives them from the transition `vx-render` switches to | M5 |
 
-The camera, `LodPolicy`, residency, frame numbers, any time and bulk-edit progress are never
-parts. A part exists in code only from the milestone that produces it (ADR 0021 §3).
+The camera, `LodPolicy`, residency, frame numbers, any wall-clock or presentation time (α) and
+bulk-edit progress are never parts; simulation state that measures time, such as `SunState`'s time
+of day, rides the environment part. A part exists in code only from the milestone that produces
+it. Its tag, and `BuildFx`'s `EventKind` 0x0100, are reserved from M1; each later part follows the
+voxel part in ascending tag order, with its own layout version, and is written only if it carries
+something; no part raises the format number, and a decoder rejects a part whose layout it lacks,
+never skipping it (ADR 0021 §3, §10.2, §10.3, revision 7).
 
 **Publication and consumers** (ADR 0021 §5–§8):
 
@@ -491,7 +498,9 @@ parts. A part exists in code only from the milestone that produces it (ADR 0021 
 - Extraction and bake deltas outrank streaming uploads.
 - Ghost and hole voxels per frame: 0 (B-ATOM-1, DE-6; atomicity invariants in ADR 0021 §9).
 - Rendering interpolates E(N−1)..E(N) and may run at 120 Hz: bodies between the shown
-  transition's pose pair, while voxels change at the switch (ADR 0021 §7.3).
+  transition's pose pair, while voxels change at the switch. α is the presentation clock,
+  t = (N − 1 + α) / 60 s with N the shown transition's `to`; it never reaches the simulation, an
+  epoch or a digest (ADR 0021 §7.3).
 - Data flows simulation → epoch → presentation only.
 - A slice-group epoch is the tick epoch (ADR 0021 §11).
 - Every simulation → GPU stream has a work meter and a share of the upload µs budget (c-gpu M10,
@@ -620,7 +629,10 @@ Decided by [ADR 0011 §3](adr/0011-gpu-api-kernel-and-upload-rules.md),
 ### 6.4 Audio event records ([ADR 0016](adr/0016-audio-architecture.md); c-aud §7.3, §8.1)
 
 Physics emits typed events into a lock-free per-tick buffer, published with the epoch (§5.3).
-`EventKind` and the event records live in `vx-epoch` (ADR 0021 §3).
+`EventKind` and the event records live in `vx-epoch` (ADR 0021 §3). `EventKind` is a `u16`: 0 is
+never a kind, 0x0001–0x00FF are simulation events (assigned at M4 with the audio events' layout)
+and 0x0100–0x01FF construction and presentation records (`BuildFx` = 0x0100, reserved at M1, its
+payload by M3b). Every event record carries its kind and a payload version (ADR 0021 §3).
 
 ```rust
 pub struct AudioEvent {                 // impact; produced from physics, deterministic, timestamped

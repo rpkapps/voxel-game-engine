@@ -31,7 +31,7 @@ architect's rulings R1–R5.
 | [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted; M0 gate 3's wording amended by 0026 (L49) | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
 | [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open; L10, L17 and L1's "LOW speed cap last" superseded in part by 0022; L13 amended in part by 0024 for paced `Place` ops, Proposed until B-ANIM-PLACE and PL-2 (DE-3's paced-construction note) | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
 | [0020](0020-m1-voxel-contract-details.md) | M1 voxel contract details | Proposed; in force for M1, revisable until the M1 freeze | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, `content_hash`, traversal rule, `vx-lod` types; open question 23 | M1 gates 1–5 |
-| [0021](0021-presentation-epoch-record-and-retention.md) | Presentation epochs: record, byte ownership, retention and coalescing | Proposed; in force for M1, revisable until the M1 freeze | Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` | M1 gate 5 |
+| [0021](0021-presentation-epoch-record-and-retention.md) | Presentation epochs: record, byte ownership, retention and coalescing | Proposed; in force for M1, revisable until the M1 freeze; revision 7 answers AR-01 to AR-05 (reserved part tags, `BuildFx` = `EventKind` 0x0100, α as the presentation clock) | Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` | M1 gate 5 |
 | [0022](0022-lead-rulings-round-2.md) | Lead rulings, round 2 | Accepted; deferred item (L35) stays open | Open questions 22–24 below; ACCEPTANCE §7 items 4, 17, 18; ARCHITECTURE §11 items 1, 13, 21; follow-on points on L10, L13, L25, L28, L29 (L31–L41) | M4 (B-ST-5); M5 (L38, B-L14); M6 gate 2 (B-AUD-CPU); M8 (B-BIND) |
 | [0023](0023-art-direction.md) | Art direction and world reference | Owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed (voxel-only vegetation until B-VEG) | AGENTS.md §1 look and world; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; `phys_class` and `MaterialId` bands; O14; open questions 26–31 below; ACCEPTANCE §7 items 20–22; ARCHITECTURE §11 items 22–25; amendment requests to ADR 0021, ADR 0025 (freeze items F1–F8) and ADR 0027 (AR-16) | M1 (schema); M2 (W-VISTA, AD-14); M3 (B-LOD-MAT); M3b (B-REP-MASONRY, AD-8 form review); M4 (planes, ME-6); M5 (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16, B-VEG, B-DOF-EYE, first full AD-8 review); RV-1 (AD-10); M9 (final AD-8 within SB-19) |
 | [0024](0024-flagship-demo-sandbox.md) | Flagship demo: a cozy building-and-destruction sandbox | Owner scope and feature list Accepted as owner instruction; lead decisions Proposed at revision 3 until the independent verification; verify-then-place, construction order, masonry and the bond rule, the build and verification quotas, W_wait, the character controller, non-convex roofs, rubble baking, the rewind ring and the construction audio event Proposed until their experiments (its header) | Demo scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place` (specified by ADR 0020's revision or a follow-up); M3b, M4b, M9 redefined, track 6; milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform; ARCHITECTURE §11 item 14 | M3b gates 1–16; M4b gates 1–11; M9 gates 1–6 |
@@ -394,7 +394,10 @@ The plan in force is ADR 0024 §22. Earlier changes to individual gates are in A
 ## Amendment requests to ADRs in preparation
 
 Filed by ADRs 0023 and 0024 at revision 3 (2026-12-16; integration commit `f734640`). The text
-below is section 12 of ADR 0024's amendments file, which is not kept.
+below is section 12 of ADR 0024's amendments file, which is not kept. It stands as filed by ADR
+0024 revision 3 and ADR 0023 revision 4 (it names ADR 0021's revision 6, then in force), except
+the freeze table's rows F2, F4 and F5, which record ADR 0021 revision 7's answers; the answers
+are at the end of this section.
 
 ADR 0024 does not edit ADR 0021 (revision 6: in force for M1, revisable in place until the M1
 freeze) and does not write ADR 0025 (its number is reserved for the vx-material schema ADR, in
@@ -430,10 +433,10 @@ Freeze items (ADR 0024 §22):
 | Item | Field | Frozen at M1, or extension | Owning ADR | Requests |
 |---|---|---|---|---|
 | F1 | `phys_class: u16` per `MaterialId` | frozen | ADR 0025 | AR-06 |
-| F2 | `EventKind` id for `BuildFx` records; payload versioned | id frozen; payload by M3b | ADR 0021 | AR-01 |
+| F2 | `EventKind` id for `BuildFx` records; payload versioned | id frozen: 0x0100 in the event part `0x41` (ADR 0021 revision 7, §3); payload by M3b | ADR 0021 | AR-01 (accepted) |
 | F3 | `Masonry` fracture pattern value | frozen (reserved) | ADR 0025 | AR-07 |
-| F4 | environment epoch part (`SunState`, `WeatherState`), later-wins | id frozen; layout by M4b (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021 | AR-02 |
-| F5 | attribute-plane delta part; plane block layout | id frozen; layout by M4 (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021, ADR 0025 | AR-03, AR-11 |
+| F4 | environment epoch part (`SunState`, `WeatherState`), later-wins | id frozen: part tag `0x45` (ADR 0021 revision 7, §3); layout by M4b (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2), with its own layout version | ADR 0021 | AR-02 (accepted with one change: a layout version, not a format number) |
+| F5 | attribute-plane delta part; plane block layout | id frozen: part tag `0x50` (ADR 0021 revision 7, §3); layout by M4 (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021, ADR 0025 | AR-03 (accepted), AR-11 |
 | F6 | versioned extension-table mechanism | frozen | ADR 0025 | AR-08 |
 | F7 | simulation extension fields | extension by the M4b+ track | ADR 0025, ADR 0015 | AR-09 |
 | F8 | presentation and audio extension fields | extensions on the M4b+ track, at M5 and at M6 | ADR 0025, ADR 0016 | AR-10, AR-14 |
@@ -441,3 +444,31 @@ Freeze items (ADR 0024 §22):
 AR-04, AR-05, AR-12, AR-13, AR-15 and AR-16 are not freeze items. If ADR 0021's owner declines a
 request, ADR 0024's dependent decision (the sub-features of §23.2 that cite it) is revised in a new
 revision of ADR 0024 before the deadline; nothing is assumed accepted.
+
+**Answers from ADR 0021 revision 7** (2026-12-16; commit `3b6f844`, independent review
+`776246e`). ADR 0021 decides AR-01 to AR-05 in its own text: §3 ("Reserved at the M1 freeze"),
+§6 rule 8, §7.3 and Q15. None is declined, so ADR 0024 needs no revision for them.
+
+- **AR-01: accepted.** `EventKind` is a `u16`; 0 is never a kind; 0x0001–0x00FF are ADR 0016
+  §1's simulation events (assigned at M4 with the audio events' layout) and 0x0100–0x01FF
+  construction and presentation records. `BuildFx` is **0x0100**, frozen now
+  (`vx_epoch::reserved::EVENT_KIND_BUILD_FX`). Every event record carries its kind and a payload
+  version, so a change of `BuildFx`'s fields raises that version, never the id. The event part's
+  tag is `0x41`; its layout, with `BuildFx` records, comes by M3b. `BuildFx` records are stream
+  records, which a merge concatenates and never drops or deduplicates; images carry none.
+- **AR-02: accepted with one change.** The environment part (`SunState`, `WeatherState`,
+  later-wins; ADR 0021 §3's weather rule) has the tag `0x45`, frozen now; its layout comes by M4b
+  through a superseding ADR. It does not raise the format number: every later part is framed
+  with its own layout version (ADR 0021 §10.2 item 5), so no M1 stream or digest changes.
+- **AR-03: accepted.** The attribute-plane part has the tag `0x50`, frozen now: deltas keyed per
+  (plane, brick key), later-wins. Its layout ADR (by M4, with AR-11) states how plane deltas
+  compose with the voxel part's lifetimes, their bytes per tick and the retention re-size.
+- **AR-04: accepted with a clarification.** The line is a property of the log and of
+  publication, never of an epoch's bytes or digest, so the frozen format needs nothing for it.
+  The superseding ADR of the first reset path (M2's snapshot load, or player replay if it comes
+  first; at the latest before the M4b+ track's item 14) adds the line, the `Reset` outcome and
+  the producer reset. Consumers never merge epochs of two lines (ADR 0021 §6 rule 8, §12
+  item 13).
+- **AR-05: accepted.** α is the presentation clock: t = (N − 1 + α) / 60 s, where N is the shown
+  transition's `to`. Slow motion and replay scale the rate at which α advances. α and t never
+  reach the simulation, an epoch, a digest, a work meter or a hash lane (ADR 0021 §7.3).
