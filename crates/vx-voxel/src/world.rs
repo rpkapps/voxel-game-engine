@@ -14,7 +14,7 @@ use std::hash::Hasher;
 use crate::aadf::{Sat, grow, upkeep_set};
 use crate::brick::{EncodedBrick, encode_brick};
 use crate::edit::EditOp;
-use crate::entry::{ChunkEntry, EntryKind, EntryValue};
+use crate::entry::{ChunkEntry, EntryKind, EntryValue, LogicalEntry};
 use crate::extent::{Extent, VoxelBox};
 use crate::id::{BrickId, IdAllocator};
 use crate::key::{BrickKey, CHUNK_EDGE, ChunkKey, MaterialId};
@@ -102,6 +102,8 @@ pub struct VoxelWorld {
     nonempty: BTreeSet<ChunkKey>,
     ids: IdAllocator,
     sat: Sat,
+    /// Applies since the build (ADR 0021 §5): 0 for a built world, +1 per apply.
+    apply_seq: u64,
 }
 
 impl core::fmt::Debug for VoxelWorld {
@@ -155,6 +157,7 @@ impl VoxelWorld {
             nonempty: BTreeSet::new(),
             ids: IdAllocator::new(),
             sat: Sat::new(&vec![false; n], dims),
+            apply_seq: 0,
         };
         for key in extent.chunks_morton() {
             let ci = extent.chunk_index(key).expect("chunk of the extent");
@@ -609,6 +612,7 @@ impl VoxelWorld {
             .map(|&k| (k, self.brick_id(k).expect("exposure bricks are non-empty")))
             .collect();
         let retired: Vec<(BrickKey, BrickId)> = retire.iter().map(|&(k, id)| (k, BrickId(id))).collect();
+        self.apply_seq += 1;
         ApplyResult {
             report: EditReport {
                 tick,
@@ -618,6 +622,7 @@ impl VoxelWorld {
                 exposure_changed,
             },
             delta: PresentationDelta {
+                apply_seq: self.apply_seq,
                 changed: delta_changed,
                 retired,
                 allocated,
@@ -911,5 +916,44 @@ impl VoxelGridView for VoxelWorld {
 
     fn payload(&self, node_ref: u32, brick_ref: u32) -> crate::brick::BrickPayload<'_> {
         self.node_ref_node(node_ref).payload_at(brick_ref)
+    }
+}
+
+/// ADR 0021 §5, for `vx-epoch` only (see [`crate::epoch_view`]).
+impl crate::epoch_view::PresentationView for VoxelWorld {
+    #[inline]
+    fn apply_seq(&self) -> u64 {
+        self.apply_seq
+    }
+
+    #[inline]
+    fn extent(&self) -> Extent {
+        self.extent
+    }
+
+    fn entry(&self, chunk: ChunkKey) -> LogicalEntry {
+        let e = self.chunk_entry(chunk).unwrap_or_else(|| panic!("chunk {chunk:?} outside the extent"));
+        LogicalEntry::from_value(e.value()).expect("the M1 store has no not-resident entries")
+    }
+
+    fn brick(&self, key: BrickKey) -> Option<(BrickId, u16, NodeBrick<'_>)> {
+        let e = self.chunk_entry(key.chunk())?;
+        let i = key.n2_in_chunk();
+        match e.value() {
+            EntryValue::Uniform { material, base } => {
+                let id = base.0 + i as u32;
+                Some((BrickId(id), self.ids.generation(id), NodeBrick::Uniform(material)))
+            }
+            EntryValue::Node { node_ref } => {
+                let node = self.node_ref_node(node_ref);
+                if !node.masks().is_nonempty(i) {
+                    return None;
+                }
+                let rank = node.masks().rank(i);
+                let id = node.brick_ids()[rank];
+                Some((id, self.ids.generation(id.0), node.brick_at_rank(rank)))
+            }
+            _ => None,
+        }
     }
 }
