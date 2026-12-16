@@ -1,16 +1,16 @@
- 04:17:16 up  4:25,  0 user,  load average: 6.59, 5.76, 8.35
-Wed Dec 16 04:17:16 UTC 2026
+ 05:12:10 up  5:20,  0 user,  load average: 7.06, 7.62, 8.39
+Wed Dec 16 05:12:10 UTC 2026
 python 3.13.18 | mode: full
 xxh64: vx-core's 8 published vectors reproduced
 model world: 32 chunks, 256 brick keys, 8 voxels per brick; voxel-part bound of any transition: 17408 B
-exhaustive per-key: 87 net records; 7569 pairs (4264 merge errors, all sound); 13781 homomorphism checks; 658503 triples, 656607 equal, rest error on one side with no valid state (9.3 s)
+exhaustive per-key: 87 net records; 7569 pairs (4264 merge errors, all sound); 13781 homomorphism checks; 658503 triples, 656607 equal, rest error on one side with no valid state (11.2 s)
 draft B's extra rules (mask reset at a new lifetime, flags cleared by a change): IDENTICAL results on every pair and triple
 negative controls (single key): {'mask replaced instead of ORed': 'caught', 'born not ORed': 'caught', 'kept flags replaced instead of ORed': 'caught', 'earlier content kept over later content': 'caught', 'no lifetime check': 'caught', 'retirement dropped when a key is re-born': 'caught', 'mirror: retirement not recorded (revision 1 text)': 'caught'}
 P1 counterexample (x = changed (K1, 7, born), y = changed (K2, 7, born)): refused (MergeError id); no state applies x then y
-two-key check, generations mod 2: 204800 apply sequences (36450 distinct); 109350 windows (P2, P3 with effect, VR6), 36450 P6 ticks; same-apply id reuse in 17146 applies; 14068 windows retire an id at one key that is born at the other; 4420 REPRESENTATION and 3722 EXPOSURE records (32.9 s)
-two-key check, generations mod 4: 204800 apply sequences (36450 distinct); 109350 windows (P2, P3 with effect, VR6), 36450 P6 ticks; same-apply id reuse in 17146 applies; 14068 windows retire an id at one key that is born at the other; 4420 REPRESENTATION and 3722 EXPOSURE records (32.5 s)
+two-key check, generations mod 2: 204800 apply sequences (36450 distinct); 109350 windows (P2, P3 with effect, VR6), 36450 P6 ticks; same-apply id reuse in 17146 applies; 14068 windows retire an id at one key that is born at the other; 4420 REPRESENTATION and 3722 EXPOSURE records (40.6 s)
+two-key check, generations mod 4: 204800 apply sequences (36450 distinct); 109350 windows (P2, P3 with effect, VR6), 36450 P6 ticks; same-apply id reuse in 17146 applies; 14068 windows retire an id at one key that is born at the other; 4420 REPRESENTATION and 3722 EXPOSURE records (41.4 s)
 negative controls (two keys): {'retired (K1, x) dropped when x is born at K2': 'caught'}
-reference run: 2400 ticks in 23 s
+reference run: 2400 ticks in 33 s
    audio_event_gaps                     3
    audio_geo_coalesced                  146
    audio_geo_max_fold                   5
@@ -73,6 +73,7 @@ determinism vs reference [renderer and audio worker stall through the last tick]
    image requests: 3 images built; 1 deferred (E(tick) stashed or an image waiting); 1 served by the slot's image; 0 waiting images dropped with their continuation
    audio: 3539 delivered, 389 lost in 3 counted gaps, 0 dropped at a full ring
    end of the run: every consumer drained to S(2400) in 609 platform-loop iterations without a tick
+   after the last tick's T9 (flush and settle only): 1 images built, 1 requests served by the slot's image
    control, revision 2's producer: a consumer did not drain after the last tick
 determinism vs reference [ring of 14 records (2 x the most events in one tick)]: per-tick epoch digests, work meters and world projections IDENTICAL; resyncs render=0 audio=1; stash publishes 76, stash drops 0, gap clears 0, flush publishes 77, images built 1
    image requests: 1 images built; 0 deferred (E(tick) stashed or an image waiting); 0 served by the slot's image; 0 waiting images dropped with their continuation
@@ -109,7 +110,7 @@ stall  2.5 s: all epoch memory peak  51449 B; queue peak  49152 B; queue+stash p
 stall  5.0 s: all epoch memory peak  51449 B; queue peak  49152 B; queue+stash peak  55456 B (rule 4 asserted at every publish); render resyncs 1; render-held peak  11972 B; image peak  11073 B
 stall 10.0 s: all epoch memory peak  61092 B; queue peak  49152 B; queue+stash peak  55456 B (rule 4 asserted at every publish); render resyncs 1; render-held peak  13696 B; image peak  11962 B
 generation modulus 4: all checks pass; render switches 1096, resyncs 1, seq-equiv checks 554; resync diff: 0 bricks kept below the bound, 38 equal (key, id, gen) pairs beyond it, 10 of them with different content
-minimum window sweep (phases with a resync, of 1000): W = 1 / 2 / 4 / 8 (9 s)
+minimum window sweep (phases with a resync, of 1000): W = 1 / 2 / 4 / 8 (10 s)
    E(N) =  26.2 MB, on time                               0    0    0    0
    E(N) =  26.2 MB, one 2T frame                       1000    0    0    0
    E(N) =  26.2 MB, slow tick + catch-up                922  844    0    0
@@ -134,16 +135,17 @@ image rules (d): I(203) dropped with its continuation after 3 stash drops; nothi
 image while no tick runs [end of a run: Lagged after settle()]: served at paused iteration 1 (1 image built); revision 2's producer: not served in 1,000 iterations
 image while no tick runs [request deferred at the last tick (E(101) stashed), then a pause]: served at paused iteration 1 (1 image built); revision 2's producer: not served in 1,000 iterations
 image while no tick runs [request during a pause; the first paused flush meets a held lock]: served at paused iteration 2 (1 image built); revision 2's producer: not served in 1,000 iterations
+image while no tick runs [a consumer starts before tick 1, paused]: the consumer took I(0) from the slot at paused iteration 1, 0 images built, and followed ticks 1-3 from it; revision 3's reading (an empty queue does not continue the slot): no image taken in 100 iterations, 100 images built
 audio horizon (a) 20 events per tick, ring 64, real-time stall at ticks 50-350 of 450: dropped 5896, ring waits 299, resyncs 0, delivered 3104 of 9000; the check's proposal (idle while non-empty, or lag): dropped 5956, resyncs 0; revision 2's rule: dropped 5956, resyncs 0; never dropping (revision 1): resyncs 1
 audio horizon (b) one epoch of 10 events after 19 quiet ticks, ring 3: dropped 0, ring waits 3, resyncs 0, delivered 10 of 10; the check's proposal (idle while non-empty, or lag): dropped 0, resyncs 0; revision 2's rule: dropped 7, resyncs 0; never dropping (revision 1): resyncs 0
 audio horizon (c) 5 events after 5 quiet ticks, ring 3: dropped 0, ring waits 1, resyncs 0, delivered 5 of 5; the check's proposal (idle while non-empty, or lag): dropped 0, resyncs 0; revision 2's rule: dropped 2, resyncs 0; never dropping (revision 1): resyncs 0
 audio horizon (c') two 3-event epochs in one job after quiet ticks, ring 3: dropped 0, ring waits 1, resyncs 0, delivered 6 of 6; the check's proposal (idle while non-empty, or lag): dropped 0, resyncs 0; revision 2's rule: dropped 3, resyncs 0; never dropping (revision 1): resyncs 0
 audio horizon (c'') 1 event per tick, quiet ticks 21-25, then 5 events, ring 3: dropped 0, ring waits 1, resyncs 0, delivered 59 of 59; the check's proposal (idle while non-empty, or lag): dropped 0, resyncs 0; revision 2's rule: dropped 2, resyncs 0; never dropping (revision 1): resyncs 0
 audio horizon (e) 3 events per tick, ring 8, real-time thread drains at most 2 per tick: dropped 585, ring waits 595, resyncs 0, delivered 1215 of 1800; the check's proposal (idle while non-empty, or lag): dropped 585, resyncs 0; revision 2's rule: dropped 0, resyncs 3; never dropping (revision 1): resyncs 3
-ALL CHECKS PASSED (336 s)
+ALL CHECKS PASSED (409 s)
 
-real	5m36.330s
-user	5m21.287s
-sys	0m0.449s
- 04:22:52 up  4:31,  0 user,  load average: 3.82, 5.55, 7.55
-Wed Dec 16 04:22:52 UTC 2026
+real	6m48.859s
+user	5m23.269s
+sys	0m0.322s
+ 05:18:58 up  5:27,  0 user,  load average: 10.02, 10.31, 9.52
+Wed Dec 16 05:18:58 UTC 2026

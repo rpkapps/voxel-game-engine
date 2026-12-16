@@ -61,8 +61,10 @@
 ### 2. Threads
 
 - Platform/main thread: input, tick orchestration, interpolation, GPU submission; ≤ 4 ms per frame
-  (≤ 3 ms at 120 Hz), PF-3 (SYN §5.3). Amended by ADR 0021 §6 rule 2, §7.4: it calls `flush` once
-  per platform-loop iteration and runs the render consumer, whose merges and copies are jobs.
+  (≤ 3 ms at 120 Hz), PF-3 (SYN §5.3). Amended by ADR 0021 §6 rules 2 and 5, §7.4: it calls
+  `flush(&view)` once per platform-loop iteration, after that iteration's ticks and also when no
+  tick ran; `flush` publishes the stash and serves a pending image request, and an image built
+  there counts against PF-3. It runs the render consumer, whose merges and copies are jobs.
 - W = cores − 2 workers (SYN §5.1, 06 §6.3).
 - 2–4 blocking I/O threads that never compute (05 §6.9).
 - One real-time audio thread owned by `vx-audio` (ADR 0016).

@@ -261,7 +261,8 @@ each one; its ruling (L1–L30) is noted under each item, and the owning ADRs po
 18. **Benchmark plan.** B-ATOM-1, B-ID-1, B-FAR-DET-1, B-L4+ and B-COMP-2 come from the critiques
     and are not in SYN §3.2; they should be added to the plan.
     *Settled: ADR 0019 L4.* Added: B-COMP-2 (M0), B-ID-1 (M1), B-FAR-DET-1 (M2), B-ATOM-1 (M3),
-    B-L4+ (M5). ADR 0022 L38 adds B-L7 (r04 §7.2) to M5.
+    B-L4+ (M5). ADR 0022 L38 adds B-L7 (r04 §7.2) to M5. ADR 0021 §12 adds B-EPOCH-1 (M1; stages
+    in M2, M3 and M4).
 19. **PH-2 tolerance.** 03 §6.6 allows "no gain > 1% of system KE per simulated second";
     ACCEPTANCE PH-2 carries 07's ≤ 0.1%/s, and 07 §8 item 7 lists it as an owner question
     (ADR 0015 §4).
@@ -294,6 +295,16 @@ Found while applying ADR 0019 (settled by ADR 0020 §12 and ADR 0022):
     *Settled: ADR 0022 L33.* O13's default stands; 128 MiB is the segment size only on adapters
     that report wgpu's default (lavapipe, WebGPU conformance), a path CI tests.
 
+Found while writing ADR 0021 (open):
+
+25. **Ids outside the presentation delta.** ADR 0020 §8 keeps `BrickId`s and generations behind
+    `PresentationDelta`'s accessor for `vx-epoch`, enforced by a source scan, but `vx-voxel`'s
+    public GPU and disk forms also carry them: `ChunkEntry::value()` (also through
+    `VoxelGridView::entry`), `ChunkNode::brick_ids()` through `VoxelWorld::chunk_node()`, and the
+    bytes of `VoxelWorld::chunk_blob()`, which the scan does not cover
+    (`crates/vx-voxel/README.md`, Limitations; ADR 0021 Follow-ups). Whether to close these paths
+    before simulation crates exist (M2) is ADR 0020's question.
+
 ## Known corrections to SYNTHESIS
 
 SYNTHESIS.md carries an "Errata" note that points to this table and to ADR 0019 (L30); its body
@@ -307,3 +318,4 @@ is not rewritten.
 | D31 | "a statistical surface model is used … Its proxy bias is +17%" | +17% (median) is the inertia-matched box proxy's f₁ bias for fragments [MEAS c-aud §2.2], not a property of the statistical surface model |
 | §4.1 rule 1 | dependencies only on lower layers | the §4.2 table has intra-layer edges (open question 14); ADR 0019 L3: allowed if the crate graph stays acyclic and each edge is listed in ARCHITECTURE.md |
 | §2.7 | "01 N4 proposes a dual-grid trilinear surface" | the dual-grid trilinear iso-surface is 02 N4; 01 N4 is the opt-in SDF-residual edit plane (ADR 0005 §4) |
+| §6 M1 gate 5 | "(5) Contracts frozen: ADR 0005 voxel format (D11); 0006 `BrickId`, copy-on-write and epochs (D10, D12); 0007 `LodPolicy` and focus points (D20, D2)." | the gate also freezes ADR 0020 and ADR 0021, the `vx-voxel` and `vx-epoch` contract details: both are in force for M1 and become Accepted at the freeze (their headers) |

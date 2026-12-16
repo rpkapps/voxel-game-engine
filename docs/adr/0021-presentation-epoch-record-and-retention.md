@@ -3,8 +3,8 @@
 - **Status:** Proposed. In force for the M1 implementation of `vx-epoch`; revisable in place until
   the M1 freeze (like ADR 0020). Every revision is listed under "Revision history". At the freeze
   (SYN §6 M1 gate 5) it becomes Accepted; later changes need a superseding ADR (AGENTS.md rule 5,
-  ADR 0003 §2).
-- **Date:** 2026-12-16 (revision 3)
+  ADR 0003 §2). Its amendments of other documents are in force now ("Supersedes / Related").
+- **Date:** 2026-12-16 (revision 4)
 - **Decides:** what ADR 0006 §6, ADR 0020 §8 and the TODOs of ARCHITECTURE §5.3 and §6.4 leave to
   this ADR:
   - the epoch record, its types and its M1 subset (§1, §2);
@@ -30,8 +30,9 @@
   lifecycle's worst cases"), and an executable model of this decision (Verification, "Model").
   "Options considered" gives the judgement per question. Revision 2 resolves two adversarial
   reviews of revision 1, "contract" (21 findings) and "lifecycle" (9 findings). Revision 3
-  resolves the items that two independent checks of revision 2 left open. "Revision history"
-  lists what changed.
+  resolves the items that two independent checks of revision 2 left open. Revision 4 resolves
+  two checks of the committed revision 3, "content" and "integration", and applies the lead's
+  rulings on them. "Revision history" lists what changed.
 
 ## Context
 
@@ -129,8 +130,8 @@ from this ADR on (amendments table).
 
 **Memory and layering.**
 
-- ARCHITECTURE §8.3 has no row for epochs. The RAM reserve is 1.05 / 2.15 / 3.1 GB on LOW / MID /
-  HIGH [ALLOC SYN §5.4].
+- Before this ADR, ARCHITECTURE §8.3 had no row for epochs, and the RAM reserve was 1.05 / 2.15 /
+  3.1 GB on LOW / MID / HIGH [ALLOC SYN §5.4].
 - `vx-epoch` is a contract crate (ADR 0003 §2). Its planned dependents are `vx-world`, `vx-sim`,
   `vx-light`, `vx-render`, `vx-audio-synth`, `vx-audio-prop` and `vx-audio` (ARCHITECTURE §3), and
   by this ADR `vx-test`, `vxe` and `vx-ctl` (§10.4). None exists yet, so a change today rebuilds
@@ -205,8 +206,8 @@ Q13–Q14 are revision 3's, raised by the checks of revision 2.
 
 | Question | Options | Evidence | Verdict |
 |---|---|---|---|
-| Q13 An image request while no tick runs (both checks) | (a) revision 2: only `finish_tick` serves a request; (b) a separate `serve_image(&view)` that the driver calls after tick-free iterations and after `settle`; (c) **`flush(&view)` and `settle(&view)` serve a pending request after they publish, as `finish_tick` does** | With (a) a consumer that meets `Lagged` during a pause or after the last tick never restarts, and V14 cannot finish: in the model, three such cases stay unserved for 1,000 tick-free iterations. (c) serves each at the first or second tick-free `flush` (Verification, "Images while no tick runs"). (b) would too, but adds a call the driver must not forget; (c) needs none, because the driver already calls `flush` every iteration | **(c)** (§6 rules 2 and 5) |
-| Q14 When the audio worker drops records (lifecycle check) | (a) revision 2: after H jobs in which the real-time thread drained nothing, an empty ring included; (b) the same, counted only while the ring holds records, or a cursor more than H ticks behind; (c) **only a cursor more than H ticks behind the newest published epoch, with the ring full** | (a) drops bursts after quiet periods although the real-time thread is healthy, and a slow real-time thread never trips it, so the worker resyncs from an image. In the model (Verification, "Audio horizon"), (b) and (c) both drop nothing in the burst cases and resync in no case. (c) has one criterion, the one that bounds the worker's lag and so its retention, and needs no drain counter | **(c)** (§7.5) |
+| Q13 An image request while no tick runs (both checks) | (a) revision 2: only `finish_tick` serves a request; (b) a separate `serve_image(&view)` that the driver calls after tick-free iterations and after `settle`; (c) **`flush(&view)` and `settle(&view)` serve a pending request after they publish, as `finish_tick` does** | With (a) a consumer that meets `Lagged` during a pause or after the last tick never restarts, and V14 cannot finish: in the model, three such cases stay unserved for 1,000 tick-free iterations. (c) serves each at the first or second tick-free `flush` (Verification, "Images while no tick runs"). (b) would too, but adds a call the driver must not forget; (c) needs none, because the driver already calls `flush` every iteration. (b) and (c) both build on the platform loop: with (c), `flush` serves every request that `finish_tick` did not, also in the tick-free iterations of a running simulation (at 120 Hz, about every second frame), so with T9 off the main thread image builds move onto it (PF-3, §6 rule 2) | **(c)** (§6 rules 2 and 5) |
+| Q14 When the audio worker drops records (lifecycle check) | (a) revision 2: after H jobs in which the real-time thread drained nothing, an empty ring included; (b) the same, counted only while the ring holds records, or a cursor more than H ticks behind; (c) **only a cursor more than H ticks behind the newest published epoch, with the ring full** | (a) drops bursts after quiet periods although the real-time thread is healthy, and a slow real-time thread never trips it, so the worker resyncs from an image. In the model (Verification, "Audio horizon"), (b) and (c) both drop nothing in the burst cases and resync in no case. (c) has one criterion, which bounds the worker's lag, and with the pulled `Arc`s kept, its retention; it needs no drain counter | **(c)** (§7.5) |
 
 ## Decision
 
@@ -492,9 +493,12 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
   `None` for `NotResident`, which no M1 store produces.
 - `PresentationView`, a trait in `vx-voxel`'s module `epoch_view`, documented "for `vx-epoch`
   only". `lib.rs` does not re-export it (no `pub use`, no glob), so `use vx_voxel::*` cannot bring
-  it into scope, and a crate that calls its methods must name `PresentationView` or
-  `epoch_view`. ADR 0020 §8's source scan fails if a file outside its allow-list names either.
-  `VoxelWorld` implements it in M1 and `vx-world`'s store from M2 (§12 item 3). Methods:
+  it into scope, and `vx-epoch` does not re-export `PresentationView` or `epoch_view` either (its
+  API names the bound by path), so `use vx_epoch::*` cannot; a crate that calls its methods must
+  name `PresentationView` or `epoch_view`. ADR 0020 §8's source scan fails if a file outside its
+  allow-list names either. V16 also fails if any file under `crates/` contains a `pub use` whose
+  path names `PresentationView` or `epoch_view`. `VoxelWorld` implements it in M1 and
+  `vx-world`'s store from M2 (§12 item 3). Methods:
   - `apply_seq() -> u64` and `extent() -> Extent`;
   - `entry(ChunkKey) -> LogicalEntry`;
   - `brick(BrickKey) -> Option<(BrickId, u16, NodeBrick<'_>)>`, with `vx-voxel`'s existing
@@ -535,9 +539,10 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
      holder only clones `Arc`s, so the wait is one pull; and no tick is running, so waiting
      cannot influence the simulation.
    - If `vx-sim` runs T9 on the main thread (tick orchestration, ADR 0018 §2), the renderer's
-     pulls there never meet it, and `finish_tick` counts against PF-3: its payload copy alone is
-     ≈ 0.02–0.03 ms at the DE-3 rate and ≈ 2.4–3.7 ms on a B-FRAME-1 tick [DERIVED ADR 0021 from
-     EST c-gpu F4], plus building the records (not measured; B-EPOCH-1) and any image build.
+     pulls there never meet it, and `finish_tick` counts against PF-3 (≤ 4 ms per frame on LOW
+     and MID, ≤ 3 ms on HIGH and on MID at 120 Hz): its payload copy alone is ≈ 0.02–0.03 ms at
+     the DE-3 rate and ≈ 2.4–3.7 ms on a B-FRAME-1 tick [DERIVED ADR 0021 from EST c-gpu F4],
+     plus building the records (not measured; B-EPOCH-1) and any image build.
      Otherwise render pulls can also send E(N) to the stash, which `flush` publishes. M4's tick
      contract places T9 (§12 item 4). `flush` runs on the platform loop, so an image it builds
      counts against PF-3 as well.
@@ -566,8 +571,9 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
      records alone [DERIVED ADR 0021: 8.39 MB ÷ 1.47–1.57 MB; ÷ 0.36–0.26 MB], and the stash
      never keeps fewer than W. B-EPOCH-1 reports which limit binds.
    - 32 MiB is ≈ 3.2% of LOW's 1.05 GB RAM reserve, 1.6% of MID's and 1.1% of HIGH's
-     [DERIVED ADR 0021]. The value is the same on every tier: epochs do not depend on the tier's
-     renderer, and only consumer speed differs.
+     [DERIVED ADR 0021], the reserves of SYN §5.4 that ARCHITECTURE §8.3 now lowers by it. The
+     value is the same on every tier: epochs do not depend on the tier's renderer, and only
+     consumer speed differs.
 4. **The memory bound.**
    - The queue holds at most 24 MiB, or its newest W epochs if they alone hold more; the stash
      likewise with 8 MiB. While `publish` or `flush` runs, the epochs it evicts stay alive until
@@ -588,8 +594,9 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
    where it is I(t) for the last finished tick t, the state the view holds between ticks. It
    serves the request only if what it published reached the queue, so that the stash is empty,
    and no image waits in the stash:
-   - if the slot's image is still continued by the queue (the oldest retained `from` ≤ its
-     `to`), it clears the flag and builds nothing: the slot serves the request;
+   - if the slot's image is still continued by the queue (the queue is empty, which happens only
+     until the first tick epoch reaches it, or its oldest retained `from` ≤ the image's `to`), it
+     clears the flag and builds nothing: the slot serves the request;
    - else it clears the flag, builds the image and puts it in the slot with `try_lock` (`settle`:
      with `lock`). If a consumer took the lock meanwhile, the image waits in the stash, and the
      next `publish` or `flush` moves it to the slot.
@@ -610,7 +617,8 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
      retained epoch with `to > last_to`. If the oldest retained epoch's `from` is greater than
      `last_to`, it appends nothing and returns `Lagged { oldest_from }`.
    - `get(to)` returns one retained epoch; `image()` returns the slot's image while the queue
-     continues it; `request_image()`; `stats()` (§5 item 4).
+     continues it (rule 5; an empty queue continues it); `request_image()`; `stats()` (§5
+     item 4).
 7. **Overload.**
    - *Simulation overload:* ticks run late, so epochs are published late. Their contents do not
      change.
@@ -724,21 +732,22 @@ acoustic geometry and hands the events on, in lockstep:
 - **Handing on.** It converts each `vx-epoch` event record into `vx-audio`'s own ring record and
   copies it into a fixed-capacity SPSC ring created at start-up (ADR 0016 §5), one record at a
   time, in tick order and the producers' order within a tick.
-- **A full ring.** The worker keeps E(N)'s `Arc` and the index of its next record, leaves its
-  geometry at N, and resumes at its next job. A burst larger than the ring's free space, after a
-  quiet period or not, is thus delivered whole over several jobs while the worker stays within
-  the horizon below.
+- **A full ring.** The worker keeps E(N)'s `Arc`, the index of its next record and the `Arc`s of
+  the later epochs its pulls returned (C2), leaves its geometry at N, and resumes at its next
+  job. A burst larger than the ring's free space, after a quiet period or not, is thus delivered
+  whole over several jobs while the worker stays within the horizon below.
   - Only while the ring is full and the worker's cursor N is more than a horizon of H ticks
     behind the newest published epoch (the newest its pulls have returned; it pulls every job,
-    C2) does it drop the records that do not fit, and go on. An empty or a draining ring never
-    causes a drop: an idle real-time thread is not a stalled one. Drops are counted and logged as
-    a defect: this is c-aud §8.5's emergency path (real-time overload), and such events are more
-    than H ticks late and have missed AU-6 anyway.
-  - H is shorter than W ticks, so a stopped or a slow real-time thread delays the worker by at
-    most H ticks and never by itself pushes it out of retention. The same rule drops what does
-    not fit when the worker's own jobs ran late. The M6 ADR sets H and the ring's capacity,
-    which is at least the per-tick event cap so that a draining ring never limits throughput
-    (§12 item 8).
+    C2) does it drop the records that do not fit, and go on. An empty ring, or one with free
+    space, never causes a drop: an idle real-time thread is not a stalled one. Drops are counted
+    and logged as a defect: this is c-aud §8.5's emergency path (real-time overload), and such
+    events are more than H ticks late and have missed AU-6 anyway.
+  - H is shorter than W ticks. Because the worker keeps every `Arc` its pulls return, a stopped
+    or a slow real-time thread delays it by at most H ticks after each job and never by itself
+    pushes it out of retention; a worker that re-pulls from its cursor would also need H plus the
+    most ticks between two of its jobs to be at most W. The same rule drops what does not fit
+    when the worker's own jobs ran late. The M6 ADR sets H and the ring's capacity, which is at
+    least the per-tick event cap so that a draining ring never limits throughput (§12 item 8).
 - **Exactly once, in order.** Every event of every epoch reaches the ring exactly once, in order,
   except events dropped past the horizon and events lost to `Lagged`. On `Lagged` the worker
   restarts from an image I(t) (C6) and continues with E(t + 1). The events of ticks up to t that
@@ -1046,9 +1055,9 @@ code holds `Epoch` values to publish them.
 | 3 | `vx-world`'s store producing `PresentationDelta` and implementing `PresentationView` | M2 | a revision of ADR 0020 §8 (its allow-list gains `vx-world` for the `PresentationDelta` accessor and `PresentationView`); §10.4's allow-list is unchanged, because `vx-world` never reads epoch contents |
 | 4 | The renderer's CPU memory for frozen and pending transitions and staged copies; its GPU pool headroom for a frozen transition and for a resync (an image uploaded while the old state is shown, C6); A_max, the most applies per tick, which C6's upload skip needs; the thread that runs T9, and with it whether `finish_tick` counts against PF-3 (§6 rule 2) | M3; A_max and T9's thread with `vx-sim` (M4) | B-ATOM-1 and B-COW-1 on B-FRAME-1; the M4 tick contract |
 | 5 | Retention defaults (64 epochs; 24 + 8 MiB; W = 8) and the largest epoch of one tick. One B-FRAME-1 tick (34–47 MB, §4) exceeds the 24 MiB queue; W keeps a consumer up to W − 1 ticks behind out of `Lagged`, and W such ticks in a row hold W of them | M3; re-sized at M4 with field slices and fragment bodies | B-ATOM-1 on B-FRAME-1 at the per-tier caps: 0 resyncs; B-EPOCH-1 under stall scripts, on DS4 and B-FRAME-1 |
-| 6 | DE-3 during a backlog: an edit made during a B-FRAME-1 backlog on LOW appears only after it (6–16 frames [EST c-dest F3]), so DE-3's ≤ 2 frames cannot hold for it. Proposed condition: DE-3 measured with no concurrent backlog, plus a reported, not gated, latency under B-FRAME-1 | M3 | the lead; B-ATOM-1 |
+| 6 | DE-3 during a backlog: an edit made during a B-FRAME-1 backlog on LOW appears only after it (6–16 frames [EST c-dest F3]), so DE-3's ≤ 2 frames cannot hold for it. Proposed condition: DE-3 measured with no concurrent backlog, plus a reported, not gated, latency under B-FRAME-1 | M3 | the lead (ACCEPTANCE §7 item 19); B-ATOM-1 |
 | 7 | Body, field, audio-event and weather parts (§3), with their types (§3 "Types") | M4, M4 (O12), M4/M6, M5 | revisions of this ADR |
-| 8 | Audio event records, `EventId` order, the per-tick event cap, the audio worker's horizon H (< W ticks) and ring capacity (≥ the per-tick cap) (§7.5); the audio worker's held epochs and geometry, budgeted against AU-8 once measured | M4 (produce), M6 (consume) | G-SCHED, G-LOD-DET; the M6 audio ADR |
+| 8 | Audio event records, `EventId` order, the per-tick event cap, the audio worker's horizon H (< W ticks; at least the catch-up ticks that can follow the slowest tick the M4 tick contract allows, so that a worker whose jobs run on time does not drop after a slow tick) and the ticks between its jobs, and the ring's capacity (≥ the per-tick cap) (§7.5); the audio worker's held epochs and geometry, budgeted against AU-8 once measured | M4 (produce), M6 (consume) | G-SCHED, G-LOD-DET; the M6 audio ADR |
 | 9 | Partial switching under a backlog (bodies ahead of voxels, regional switches) | M3; M8 | B-ATOM-1, B-EPOCH-1, DE-3 data |
 | 10 | Switch-frame table-patch cost on real GPUs (C4) | M3; M8 | B-ATOM-1 (counts), B6 (ms) |
 | 11 | A coarser pending form (changed chunks instead of bricks) if per-brick transitions are too large under long stalls; or `REPRESENTATION` derived by each consumer from its own `from` state (the chunk's Uniform entry) instead of listed per brick | M3 | B-EPOCH-1 under stall scripts and on carving Uniform ground |
@@ -1102,24 +1111,27 @@ consumer fewer than W ticks behind gets `Lagged`.
 - Under overload, destruction appears late on screen, as ADR 0006 already accepts; DE-3 cannot
   hold for edits made during a backlog (§12 item 6). Body motion jumps once after a backlog.
 - An audio worker that falls past retention loses events, and one that falls more than H ticks
-  behind with a full ring (a stopped or slow real-time thread, or its own late jobs) drops them
-  (both counted); only offline consumers are lossless. Lockstep also means the worker cannot
-  coalesce geometry over epochs that carry events.
+  behind with a full ring (a stopped or slow real-time thread, its own late jobs, or more than
+  H + 1 catch-up ticks after a slow tick) drops them (both counted); only offline consumers are
+  lossless. Lockstep also means the worker cannot coalesce geometry over epochs that carry
+  events.
 - M2 must revise ADR 0020 §8 so that `vx-world` can produce presentation deltas and implement
   `PresentationView`.
 
 **Follow-ups**
 
-- Apply the amendments below; update STATUS.md (`vx-epoch` parts not implemented, by milestone).
-- Add B-EPOCH-1 to the benchmark plan (ADR 0019 L4) with its M1, M2, M3 and M4 stages.
-- Commit the model, the measurement scripts and their recorded outputs under
-  `docs/research/prototypes/proto-adr0021/` (AGENTS.md §4; the prototypes README keeps "source
-  code, scripts and raw outputs"), with the scripts' sha256 (Verification), so that every
+- Update STATUS.md (`vx-epoch` parts not implemented, by milestone; `vx-voxel`'s §5 additions
+  missing), which the lead maintains. The amendments below are applied (Supersedes / Related);
+  they add B-EPOCH-1 to the benchmark plan (ADR 0019 L4).
+- Done on commit: the model, the measurement scripts and their recorded outputs are committed
+  under `docs/research/prototypes/proto-adr0021/` (AGENTS.md §4; the prototypes README keeps
+  "source code, scripts and raw outputs"), with the scripts' sha256 (Verification), so that every
   [MEAS ADR 0021] number can be traced and its command re-run: `epoch_model.py`, `sizes.rs`,
   `lockhold.rs`, `aadf_entries.py`, `representation_records.py`, `full_run.txt`,
-  `sizes_out.txt`, `lockhold_out.txt`, `aadf_entries_out.txt` and `representation_out.txt`.
-- Raise against ADR 0020 §8, outside this ADR: ids also leave `vx-voxel` through its public
-  GPU and disk forms (`ChunkEntry::value()`, `ChunkNode::brick_ids()` through
+  `sizes_out.txt`, `lockhold_out.txt`, `aadf_entries_out.txt` and `representation_out.txt`, with
+  `SHA256SUMS` and a README that maps each figure to its output line.
+- Raised against ADR 0020 §8 as the ADR README's open question 25: ids also leave `vx-voxel`
+  through its public GPU and disk forms (`ChunkEntry::value()`, `ChunkNode::brick_ids()` through
   `VoxelWorld::chunk_node()`, the bytes of `VoxelWorld::chunk_blob()`), which the source scan
   does not cover. `crates/vx-voxel/README.md` lists this as a limitation; whether to close it
   before simulation crates exist (M2) is ADR 0020's question.
@@ -1185,7 +1197,8 @@ consumer fewer than W ticks behind gets `Lagged`.
   continuation, the flag set again, and the next image built by the `flush` that empties the
   stash. A request made while no tick runs, one deferred at the last tick before a pause, and
   one made after the last tick of a run are each served by the next `flush` that gets the
-  lock.
+  lock. A consumer that starts before the first tick, while no tick runs, takes I(0) from the
+  slot, and no image is built.
 - **V14 Stress.** One producer thread and three consumer threads (atomic, stream, lossy) with
   random delays and stalls, some beyond retention and some through the last tick. After the
   producer stops, `settle` runs, then `flush` after every round of consumer steps, until each
@@ -1199,7 +1212,8 @@ consumer fewer than W ticks behind gets `Lagged`.
   frame its mirror equals S(t) for its own t. It runs twice: with A_max unset, where every
   resync re-uploads the whole image (C6); and with A_max = 3, where the resyncs skip at least one
   brick and every brick skipped by C6 has the content of the image.
-- **V16 Access:** the source-scan test of §10.4.
+- **V16 Access:** the source-scan test of §10.4, and §5's check that no `pub use` under
+  `crates/` names `PresentationView` or `epoch_view`.
 - **V17 Allocation:** in steady state `publish` and `flush` allocate nothing and `finish_tick`
   allocates the new epoch's blocks only, at most six (counting allocator), reported against
   ME-5.
@@ -1210,15 +1224,19 @@ consumer fewer than W ticks behind gets `Lagged`.
 - An independent reviewer checks the crate against this ADR (AGENTS.md rule 8).
 
 **Model** (this ADR's evidence for §6–§8; not engine code). `epoch_model.py`, Python standard
-library only. Revision 3's file has sha256
-`faed66425fd03aa0467f66b9532492da06c79c7ef2aa5418c9500e3fb2ad588b`. It is revision 2's file
-(sha256 `b237d301e8d6cc1b10e09314a5c863e3f943b197a9e7b989c496d8f5c9714697`, kept unchanged) with
-revision 3's rules and the checks listed below; revision 2's file was revision 1's (sha256
+library only. Revision 4's file has sha256
+`7603eb200bf2bc65c6bacef79b2d6bc0fdc4ecd70e60c78ee63e4c6e1b08f1c1`. It is revision 3's file
+(sha256 `faed66425fd03aa0467f66b9532492da06c79c7ef2aa5418c9500e3fb2ad588b`, kept unchanged) with
+revision 4's rule (an empty queue continues the slot's image, §6 rule 5), its check and one more
+printed line; every other line of its full run equals revision 3's, apart from elapsed times.
+Revision 3's file was revision 2's (sha256
+`b237d301e8d6cc1b10e09314a5c863e3f943b197a9e7b989c496d8f5c9714697`) with revision 3's rules and
+checks, and revision 2's was revision 1's (sha256
 `d83f89c06485bd49d4845aa2e57c7ae2c051ba65986f5773f0a5f18104bf0774`) with revision 2's rules.
 Command: `python3 -I epoch_model.py` (full run; `--quick` for shorter runs), in
-`docs/research/prototypes/proto-adr0021/`, which also keeps revisions 1 and 2's files and full-run
-outputs under `history/` (its README maps each figure to its output). Python 3.13.18, the
-container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
+`docs/research/prototypes/proto-adr0021/`, which also keeps revisions 1, 2 and 3's files and
+full-run outputs under `history/` (its README maps each figure to its output). Python 3.13.18,
+the container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
 
 - **Scale.** 32 chunks of 2³ bricks of 2³ voxels; one voxel stands for one N2 block, so the
   8-bit mask is one bit per voxel. ADR 0020's apply rules at that scale: net diffs,
@@ -1226,13 +1244,16 @@ container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
   modulo 2¹⁶ (and 4 in one run), the conservative exposure rule, Empty entries with AADF-like
   values, 1–3 applies per tick (T3, T4, T6), sliced bulk edits, and model-only bodies (pose pair)
   and audio events. Byte counts use §2's measured record sizes. The log follows §6 (W = 8;
-  `flush` and `settle` publish and serve image requests, rule 5); the audio worker follows §7.5
-  with H = 2 ticks (it drops only while the ring is full and its cursor is more than 2 ticks
-  behind the newest epoch); renderers follow C6 with the upload skip checked against the true
-  apply count. After the last tick of every run with consumers, `settle()` and then `flush()`
-  run, once per round of consumer steps, until every consumer is at S(n) (V14). The model is
-  single-threaded: consumers and lock holds are interleaved by a seeded schedule. It checks the
-  algebra, the protocol and the bounds, not Rust's memory model (V13, V14 do).
+  `flush` and `settle` publish and serve image requests, and an empty queue continues the slot's
+  image, rule 5); the audio worker follows §7.5 with H = 2 ticks (it drops only while the ring
+  is full and its cursor is more than 2 ticks behind the newest epoch, which it reads from the
+  log); after a full ring it re-pulls from its cursor instead of keeping the pulled `Arc`s, so
+  its retention needs H plus the ticks between its jobs to be at most W (§7.5); renderers follow
+  C6 with the upload skip checked against the true apply count. After the last tick of every run
+  with consumers, `settle()` and then `flush()` run, once per round of consumer steps, until
+  every consumer is at S(n) (V14). The model is single-threaded: consumers and lock holds are
+  interleaved by a seeded schedule. It checks the algebra, the protocol and the bounds, not
+  Rust's memory model (V13, V14 do).
 - **Digest.** Its XXH64 reproduces `vx-core`'s 8 published vectors; §10.2's stream is hashed with
   it.
 - **Exhaustive per-key check (V4).** 87 distinct single-key transitions; 7,569 pairs, of which
@@ -1282,8 +1303,9 @@ container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
   - an offline run: `settle()` after every tick, and a reader of the log is at S(N) after all
     2,400 ticks; without `settle()` it would have waited on a stashed epoch at 75 ticks;
   - a renderer stall and an audio job stall that both last past the last tick: both consumers
-    meet `Lagged` after it, `flush` serves their images (one built, one request served by the
-    continued slot), and every consumer is at S(2,400) after 609 tick-free iterations. Control:
+    meet `Lagged` after it; after the last tick's T9, `flush` and `settle` build one image and
+    serve one request with the continued slot; and every consumer is at S(2,400) after 609
+    tick-free iterations. Control:
     with revision 2's producer (only `finish_tick` serves) the run fails with "a consumer did
     not drain after the last tick";
   - a ring of 14 records (2 × the most events in one tick): with jobs on time, no hold and no
@@ -1337,7 +1359,11 @@ container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
   pause (E(101) stashed); a request made during a pause whose first `flush` meets a held lock.
   The first, first and second tick-free `flush` serve them, with one image each, equal to the
   image built from the world at that tick. Revision 2's producer serves none of them in 1,000
-  tick-free iterations (asserted).
+  tick-free iterations (asserted). A fourth case, revision 4's: a consumer that starts before
+  tick 1 while no tick runs takes I(0) from the slot at the first paused iteration, with no
+  image built, and follows ticks 1–3 from it. With revision 3's model, which read an empty queue
+  as not continuing the slot, it takes no image in 100 paused iterations, and 100 images are
+  built (asserted).
 - **Audio horizon (Q14, §7.5).** A stub log whose epochs carry only events; one worker job and
   one real-time drain per tick unless stated; H = 2. Cases: (a) 20 events per tick, ring 64, a
   real-time stall at ticks 50–350 of 450; (b) 10 events after 19 quiet ticks, ring 3; (c) 5
@@ -1369,11 +1395,12 @@ container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
 - **Revision 3's checks would have caught the checkers' defects** in the same way: revision 2's
   producer (the three tick-free cases and the run with stalls past the last tick, which must
   fail to drain) and revision 2's horizon (drops in (b)–(c″) and resyncs in (e), which must be
-  above 0).
-- Run time: 5 min 36 s (`time`, real; 5 min 21 s user), 2026-12-16 04:17–04:22 UTC, while the
-  container's load average was ≈ 3.8–8.4 on 4 cores from other work, so the time is not
-  representative. Revision 2's file took 9 min 9 s and revision 1's 2 min 7 s, under other
-  loads.
+  above 0). Revision 4's check catches revision 3's reading of an empty queue (no image taken
+  and 100 built, asserted).
+- Run time: 6 min 49 s (`time`, real; 5 min 23 s user), 2026-12-16 05:12–05:18 UTC, while the
+  container's load average was ≈ 7.1–10.3 on 4 cores from other work, so the time is not
+  representative. Revision 3's file took 5 min 36 s, revision 2's 9 min 9 s and revision 1's
+  2 min 7 s, under other loads.
 - **Measurement scripts** behind Context's [MEAS ADR 0021] numbers, sha256:
   - `sizes.rs`: `de524746dda24c79f5ae167de68b7983961850b3315bd5f21bbffeefd0417371`
   - `lockhold.rs`: `90385414538b953b4c19eec95949bd2aa7d11c201f95edddbc3dc6a61f8f8d6a`
@@ -1396,39 +1423,46 @@ container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
 
 ## Supersedes / Related
 
-Amendments made by this ADR. They take effect when it is accepted. Quoted text is the exact
-replacement.
+Amendments made by this ADR. The ADR is in force for M1, like ADR 0020, so its amendments take
+effect now; they were applied in the commit that added it. A later revision of this ADR revises
+its amendments, and the amended text, in the same commit. In ADRs 0006, 0010, 0011, 0013, 0014,
+0016, 0018 and 0020 each amendment is a note "Amended by ADR 0021 §x: …" beside the text it
+amends, which stays as written; ADR 0019 gets a sentence after its table, as ADR 0022 L38 did.
+Elsewhere, quoted text is the replacement, with this ADR's section references written out as
+"ADR 0021 §x" where the target needs them.
 
 | Amended | Change |
 |---|---|
-| ADR 0006 §2 | Copy-on-write into the GPU pool (edit arena, deferred free, repack) is done by the renderer when it uploads a frozen transition (§7.4, C3, C4); the simulation's store does its own copy-on-write and never chooses GPU placement. Item 1 begins: "When the renderer uploads a frozen transition (ADR 0021 §7), it writes each changed brick's new payload into a free block (edit arena);" |
+| ADR 0006 §2 | A note at item 1: the renderer does items 1–4 (edit arena, staging, deferred frees, repack) when it uploads a frozen transition (§7.4, C3, C4); the simulation's store does its own copy-on-write and never chooses GPU placement |
 | ADR 0006 §3, §6 | The epoch record is §2's voxel part plus §3's later parts. Light-change regions are derived, not stored. Ownership, retention and coalescing are §4–§8 |
-| ADR 0010 §3 | The derived-work list reads "LOD parents and the SDF residual if that reserved plane is ever enabled": upload staging is the renderer's (§4 item 6), and lighting invalidation is `vx-light`'s, from the transition `vx-render` switches to (§3, C7). A "slice-group epoch" is the tick epoch (§11). Fragment ops are not split from their bodies (I7) |
+| ADR 0010 §3 | A note: a "slice-group epoch" is the tick epoch (§11); fragment ops are not split from their bodies (I7); the derived work there is LOD parents and, if enabled, the SDF residual; upload staging is the renderer's (§4 item 6), and lighting invalidation is `vx-light`'s, from the transition `vx-render` switches to (§3, C7) |
 | ADR 0010 §4 | A far edit's result appears in E(due), the epoch of the tick that applies it (§11) |
-| ADR 0011 §2, §5 | The renderer consumes transitions by §7: freeze, then switch only when resident. §5's first bullet begins: "Decoders and the renderer, from a frozen transition (ADR 0021 §7.4), write directly into a staging ring" |
+| ADR 0011 §2, §5 | Notes: at §2, the renderer freezes a transition and switches to it only when its uploads are resident (§7); at §5's first bullet, decoders and the renderer, from a frozen transition (§7.4), write into the staging ring |
 | ADR 0013 §2 | Field slices are a keyed part (§3); the layout comes with O12 |
 | ADR 0014 §2 | Light-change regions come from the transition `vx-render` switches to (C7) |
 | ADR 0016 §1, §5 | Event records and `EventKind` live in `vx-epoch`; the audio worker converts them into `vx-audio`'s ring records. The real-time thread never holds an epoch (C8). The worker's guarantees are §7.5's; its lockstep keeps §3's event-time geometry |
-| ADR 0018 §2, §3 | T9 is `finish_tick`: read content once, build E(N), publish without waiting, serve an image request. The platform loop calls `flush(&view)` once per iteration, after its ticks, also when no tick ran; `settle(&view)` runs only after the last tick and in offline runs; both publish the stash and then serve an image request (§6 rules 2 and 5). The render consumer runs on the main thread; its merges and copies are jobs (§7.4) |
-| ADR 0020 header | `GpuDelta` leaves the "leaves open" list: there is no such type (§7.4) |
+| ADR 0018 §2, §3 | T9 is `finish_tick`: read content once, build E(N), publish without waiting, serve an image request. The platform loop calls `flush(&view)` once per iteration, after its ticks, also when no tick ran; `settle(&view)` runs only after the last tick and in offline runs; both publish the stash and then serve an image request (§6 rules 2 and 5), and an image that `flush` builds counts against PF-3. The render consumer runs on the main thread; its merges and copies are jobs (§7.4) |
+| ADR 0019 L4 | A sentence after the benchmark table: "ADR 0021 §12 adds B-EPOCH-1, first run in M1, with stages in M2, M3 and M4." |
+| ADR 0020 header, Follow-ups and "Related" | A note under "It leaves open": there is no `GpuDelta`; the renderer derives its GPU work from the transition it froze (§7.4). The forward references read as done: "It does **not** decide the `vx-epoch` record and its retention: ADR 0021 does, and M1 gate 5 waits for both."; the follow-up reads "ADR 0021: the `vx-epoch` record and retention (M1 gate 5)."; "0021 (to come)" reads "0021" |
 | ADR 0020 §6 | "Holding reuse back while frames are in flight" is withdrawn; a hold-back, if any, is counted in ticks (§10.1) |
-| ADR 0020 §8 | `PresentationDelta` gains `apply_seq`. `vx-voxel` gains the trait `vx_voxel::epoch_view::PresentationView`, not re-exported at the crate root (with `extent()`, iteration over chunks in Morton order and over each chunk's non-empty bricks; `vx-epoch` orders a chunk's bricks by `BrickKey` Morton order, §5), for `vx-epoch` only: the source scan also fails if a file outside its allow-list names `PresentationView` or `epoch_view`. It gains the type `LogicalEntry` with `LogicalEntry::from_value` (§5) |
-| ADR 0020 "Related" | "0021 (to come)" reads "0021" |
+| ADR 0020 §8 | `PresentationDelta` gains `apply_seq`. `vx-voxel` gains the trait `vx_voxel::epoch_view::PresentationView`, re-exported neither at `vx-voxel`'s root nor by `vx-epoch` (with `extent()`, iteration over chunks in Morton order and over each chunk's non-empty bricks; `vx-epoch` orders a chunk's bricks by `BrickKey` Morton order, §5), for `vx-epoch` only: the source scan also fails if a file outside its allow-list names `PresentationView` or `epoch_view`. It gains the type `LogicalEntry` with `LogicalEntry::from_value` (§5) |
 | ARCHITECTURE §1 | G-P5 row, crates column: adds `vx-render`, which owns the GPU pool allocator (§7.4; ARCHITECTURE §3 row below) |
-| ARCHITECTURE §3 | `vx-epoch` row, contents: "**Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records"; dependencies stay `vx-core`, `vx-voxel`. `vx-world` row: "TLSF segments, brick copy-on-write and repack" reads "brick copy-on-write in its CPU store". `vx-render` row adds "GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021)". New edges, each listed when first used: `vx-test → vx-epoch` (the offline digest recorder, by M4), `vxe → vx-epoch` (M3), `vx-ctl → vx-epoch` (M7) |
+| ARCHITECTURE §3 | `vx-epoch` row, contents: "**Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records"; dependencies stay `vx-core`, `vx-voxel`. `vx-world` row: "TLSF segments, brick copy-on-write and repack" reads "brick copy-on-write in its CPU store". `vx-render` row adds "GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021)". New edges, each listed when first used: `vx-test → vx-epoch` (the offline digest recorder, by M4), `vxe → vx-epoch` (M3), `vx-ctl → vx-epoch` (M7). `vx-test` row, milestone: "M7 (created earlier as needed: the source scans from M2, ADR 0020 §8; the offline digest recorder by M4, ADR 0021 §10.3)" |
 | ARCHITECTURE §4 | T3 reads "vx-world apply: brick copy-on-write in the CPU store, masks, chunk distance field, mass ledger, EditReport". T9 reads "publish epoch E(N) (ADR 0021): voxel part; from M4 bodies, field slices, audio events". The audio column's header "[audio thread; constant latency]" reads "[audio worker jobs → SPSC ring → real-time audio thread (ADR 0021 §7.5, C8); constant latency]" |
 | ARCHITECTURE §5.1 | `fn gpu_delta(&mut self) -> GpuDelta;` is removed, and `GpuDelta` leaves the TODO of concrete types: the renderer derives its GPU work from the transition it froze (§7.4) |
-| ARCHITECTURE §5.3 | The contents table is replaced by §2–§3. The invariant "Bulk edits publish at slice-group epochs (ADR 0010)" reads "A slice-group epoch is the tick epoch (ADR 0021 §11)". Of the TODOs, ownership and retention (06 §6.3's triple buffer) and weather are closed by §4, §6 and §3; the field-slice layout (O12) stays a TODO |
-| ARCHITECTURE §6.2 | "Derived work" row: "LOD parents and SDF residual run as metered jobs off the dirty list; upload staging is the renderer's, from the transition it freezes, and lighting invalidation is `vx-light`'s, from the transition the renderer switches to (ADR 0021 §3, §4 item 6, C3, C7)" |
+| ARCHITECTURE §5.3 | The contents table is replaced by §2–§3. The invariant "Bulk edits publish at slice-group epochs (ADR 0010)" reads "A slice-group epoch is the tick epoch (ADR 0021 §11)". Of the TODOs, ownership and retention (06 §6.3's triple buffer) and weather are closed by §4, §6 and §3; the field-slice layout (O12) stays a TODO. A list "Publication and consumers" summarizes §5–§8, among them: "`EpochLog`'s queue keeps at most 64 epochs and 24 MiB, and the producer's private stash at most 64 epochs and 8 MiB; the newest W = 8 epochs of each are never evicted or dropped for bytes [ALLOC ADR 0021]" |
+| ARCHITECTURE §6.2 | "Derived work" row: "LOD parents and SDF residual run as metered jobs off the dirty list; upload staging is the renderer's, from the transition it freezes, and lighting invalidation is `vx-light`'s, from the transition the renderer switches to (ADR 0021 §3, §4 item 6, C3, C7)". "Output" row: "`EditReport` (§5.1); the apply's `PresentationDelta` (ADR 0020 §8), from which `EpochProducer` builds E(N) at T9 (§5.3; ADR 0021 §5)" |
 | ARCHITECTURE §6.4 | "read through a read-only snapshot (09 §4.1)" reads "kept by the audio worker as an epoch consumer, in lockstep with the events (ADR 0021 §7.5)". The TODO "Whether `EventKind` lives in `vx-epoch`" is removed (§3) |
-| ARCHITECTURE §8.3 | RAM table, a new row: "Epoch log (ADR 0021 §6): 24 MiB queue + 8 MiB stash \| 0.034 \| 0.034 \| 0.034 GB \| [ALLOC ADR 0021]; TODO (ADR 0021 §12 items 1, 4, 5 and 8): the newest 8 epochs beyond 32 MiB (272–376 MB for 8 B-FRAME-1 ticks, §6 rule 4), the image slot and the waiting image, and the epochs and transitions consumers hold (the renderer's and the audio worker's)"; the Reserve row becomes 1.02 / 2.12 / 3.07 GB |
+| ARCHITECTURE §6.6 | "Lighting input" row: the contract reads "`LightingFrameInput { camera, sun, atmosphere, weather, analytic_lights, transition: &Epoch, media, frame }`: `transition` is the one `vx-render` switches to in that frame, from which `vx-light` derives its light-change regions (`EditRegion`s; grouping is M5's)", and the source adds "ADR 0021 §3, C7" |
+| ARCHITECTURE §8.3 | RAM table, a new row: "Epoch log (ADR 0021 §6): 24 MiB queue + 8 MiB stash \| 0.034 \| 0.034 \| 0.034 GB \| [ALLOC ADR 0021]; TODO (ADR 0021 §12 items 1, 4, 5 and 8): the newest 8 epochs of the queue and the newest 8 of the stash, which stay beyond 24 and 8 MiB (8 B-FRAME-1 ticks hold 272–376 MB [DERIVED ADR 0021]; ADR 0021 §6 rule 4), the image slot and the waiting image, and the epochs and transitions consumers hold (the renderer's and the audio worker's)"; the Reserve row becomes 1.016 / 2.116 / 3.066 GB, so the rows still sum to the caps |
 | ARCHITECTURE §10 | Index row: "\| 0021 \| Presentation epochs: record, byte ownership, retention and coalescing (Proposed, in force for M1) \| D10 details: epoch record, ownership, retention, coalescing, consumers; §5.3 and §6.4 TODOs \| `[0021](adr/0021-presentation-epoch-record-and-retention.md)` \|" |
-| ACCEPTANCE DE-3 | A note pointing to §12 item 6 (DE-3 during a backlog) until the lead rules |
+| ACCEPTANCE PF-3 | Metric: "Main-thread CPU per frame, p99 (input, tick orchestration, interpolation, the epoch log's `flush` and the render consumer's pulls, freezes and switches (ADR 0021 §6 rule 2, §7.4), submission only; SYN §5.3)" |
+| ACCEPTANCE DE-3, §7 | A note pointing to §12 item 6 (DE-3 during a backlog) and to a new open item for the lead, §7 item 19, which states it |
 | ACCEPTANCE DE-6 | The oracle checks §9's invariants |
 | ACCEPTANCE DT-6, B-DET-2 | Per-tick epoch digests and the producer's per-tick work meters are compared next to the hash lanes |
 | ACCEPTANCE AU-6 | A note: an epoch stashed at T9 reaches the log at the first `flush` or `publish` after the lock is free, normally in the same platform-loop iteration; G-SCHED reports the count and the delay (§7.5) |
-| SYN §6 M1 gate 5 | Reads: "(5) Contracts frozen: ADR 0005 voxel format (D11); 0006 `BrickId`, copy-on-write and epochs (D10, D12); 0007 `LodPolicy` and focus points (D20, D2); 0020 and 0021 (the `vx-voxel` and `vx-epoch` contract details)." (ADR 0020 already states that the gate waits for 0020 and 0021) |
-| ADR README | Index row: "\| [0021](0021-presentation-epoch-record-and-retention.md) \| Presentation epochs: record, byte ownership, retention and coalescing \| Proposed; in force for M1, revisable until the M1 freeze \| Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` \| M1 gate 5 \|". Tag table, a new row: "\| `[ALLOC ADR NNNN]` \| A budget that ADR allocates: a number benchmarks are judged against, not a prediction (introduced by ADR 0021) \|". Decision map: D10's Secondary column reads "0021" |
+| ADR README, "Known corrections to SYNTHESIS" | A new row for SYN §6 M1 gate 5, which quotes the gate's text and corrects it: "the gate also freezes ADR 0020 and ADR 0021, the `vx-voxel` and `vx-epoch` contract details: both are in force for M1 and become Accepted at the freeze (their headers)". SYNTHESIS's body is not rewritten (ADR 0019 L30) |
+| ADR README | Index row: "\| [0021](0021-presentation-epoch-record-and-retention.md) \| Presentation epochs: record, byte ownership, retention and coalescing \| Proposed; in force for M1, revisable until the M1 freeze \| Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` \| M1 gate 5 \|". Tag table, a new row: "\| `[ALLOC ADR NNNN]` \| A budget that ADR allocates: a number benchmarks are judged against, not a prediction (introduced by ADR 0021) \|". Decision map: D10's Secondary column reads "0021". Open question 18's settlement adds "ADR 0021 §12 adds B-EPOCH-1 (M1; stages in M2, M3 and M4)." A new open question 25, "Ids outside the presentation delta" (Follow-ups) |
 | `docs/research/prototypes/README.md` | Path mapping, a new row: "\| `proto-adr0021` \| ADR 0021 (epoch model and measurement scripts) \|" |
 
 Related: 0002 (determinism, one-way flow), 0003 (contract crates), 0010 (slicing, far edits), 0011
@@ -1528,4 +1562,44 @@ reports are not rewritten, so 06 is not amended.
   - On commit (same day, no rule changes): the prototype directory is `proto-adr0021`, as the
     prototypes README names directories; the model's earlier revisions and their outputs are kept
     in its `history/`; a quoted link in the amendments table is code-formatted; Context's sentence
-    on the README's tag table reflects the applied amendment.
+    on the README's tag table reflects the applied amendment; the amendments were applied as
+    notes (Supersedes / Related).
+- **Revision 4 (2026-12-16).** Resolves two checks of the committed revision 3, "content"
+  (12 findings) and "integration" (16 findings and one deferred item), and applies the lead's
+  rulings on them. One rule is made explicit (the first item); no other rule changes:
+  - §6 rules 5 and 6, V13: an empty queue, which occurs only until the first tick epoch reaches
+    it, continues the slot's image, so a consumer that starts before tick 1 while no tick runs
+    takes I(0) and nothing is built (content 1). The model checks it, with revision 3's reading
+    as a control.
+  - §7.5, Q14, §12 item 8, Consequences: the audio worker keeps the `Arc`s its pulls return, so a
+    stopped or slow real-time thread cannot push it out of retention; a ring with free space
+    never causes a drop; more than H + 1 catch-up ticks after a slow tick also cause drops, and
+    the M6 ADR sizes H for them (content 2, 4, 6).
+  - §5, V16 and the ADR 0020 §8 row and note: `vx-epoch` does not re-export `PresentationView`
+    or `epoch_view`, and V16 checks that no `pub use` names them (content 3).
+  - Q13: image builds move onto the platform loop (content 5). §6 rule 2 and the ADR 0018 §2
+    note: PF-3's values, and an image that `flush` builds counts against PF-3 (content 11).
+  - Verification: the run that stalls through the last tick prints the requests served after
+    the last tick (content 7); the model is revision 4, re-run in full; revision 3's model and
+    run are kept in `history/rev3/`.
+  - Supersedes / Related: the amendments are in force now, and a revision of this ADR revises
+    them in the same commit; amendments to ADRs are "Amended by ADR 0021 §x" notes, and the rows
+    for ADR 0006 §2, ADR 0010 §3, ADR 0011 §2 and §5, ADR 0018 and ADR 0020 describe those notes
+    (content 8, integration 1 and 6).
+  - SYN §6 M1 gate 5 is corrected in the ADR README's "Known corrections to SYNTHESIS", because
+    SYNTHESIS is never rewritten (ADR 0019 L30) (content 9, integration 3).
+  - B-EPOCH-1 joins ADR 0019 L4, as a sentence after its table like ADR 0022 L38's B-L7, and the
+    ADR README's open question 18 (integration 4); the id paths outside the delta are the ADR
+    README's open question 25 (integration 16); DE-3 during a backlog is ACCEPTANCE §7 item 19
+    (integration 15).
+  - ARCHITECTURE §8.3: the reserve is 1.016 / 2.116 / 3.066 GB, so the rows sum to the caps, and
+    the epoch-log TODO names the newest W epochs of both the queue and the stash (integration 2
+    and 7). ARCHITECTURE §5.3's retention bullet and voxel row, §6.2's "Output" row, §6.6's
+    lighting input and §3's `vx-test` milestone (content 10, integration 8, 10, 11 and 12).
+    ACCEPTANCE PF-3 names the epoch work on the main thread (integration 9).
+  - Context and Follow-ups describe what the commit did (content 12); the prototype README gives
+    the wrappers that reproduce the recorded files' layout (integration 13);
+    `crates/vx-voxel/README.md` lists §5's missing additions (integration 5).
+  - Left to the lead, who maintains those files: STATUS.md (integration 5) and the progress board
+    (integration 14). The planned `vx-epoch` edges stay a note in ARCHITECTURE §3 until each
+    crate first uses `vx-epoch` (the deferred item).

@@ -380,7 +380,8 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     test excludes its own file), so new crates are covered without editing the test. The test
     lives in `vx-voxel` until `vx-test` exists (M2).
   - Amended by ADR 0021 §5: `PresentationDelta` gains `apply_seq`; `vx-voxel` gains
-    `LogicalEntry` and the trait `epoch_view::PresentationView`, which the source scan also covers.
+    `LogicalEntry` and the trait `epoch_view::PresentationView`, which neither `vx-voxel`'s root
+    nor `vx-epoch` re-exports and which the source scan also covers.
 - **`BrickView`** (§10) exposes no id, generation, offset or allocation data.
 - **`content_hash()`** is the XXH64 `StableHasher` of `vx_core`, seed 0 (`StableHasher::new()`),
   over a logical stream. Different

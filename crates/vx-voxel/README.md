@@ -314,7 +314,11 @@ whole-brick (rank) fast paths.
   `vx-epoch` accessor, but the §4 GPU/disk forms carry them by design: `ChunkEntry::value()`
   (a Uniform chunk's base id, also returned by `VoxelGridView::entry`), `ChunkNode::brick_ids()`
   (through `VoxelWorld::chunk_node()`) and the bytes of `VoxelWorld::chunk_blob()`. The
-  source-scan test covers only the accessor.
+  source-scan test covers only the accessor. Raised as the ADR README's open question 25.
+* **ADR 0021 §5 not implemented yet.** ADR 0021 (in force for M1) adds to this crate
+  `PresentationDelta::apply_seq`, `LogicalEntry` with `LogicalEntry::from_value`, and the trait
+  `epoch_view::PresentationView` (not re-exported; implemented by `VoxelWorld`), and extends the
+  source scan to `PresentationView` and `epoch_view`. None of these exists yet.
 * **No partial apply.** `apply` runs every op on every touched chunk and commits once; there is
   no public API to apply a batch to a subset of chunks (a Morton slice) and commit it, which
   M2's admission and slicing over ticks (`vx-world`) will need.

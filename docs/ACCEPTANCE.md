@@ -225,7 +225,7 @@ Columns:
 |---|---|---|---|---|---|---|---|---|---|---|
 | PF-1 | G-P1, G-P6 | Steady frame time on SC1–SC5: p50 / p99 / p99.9 / max | ≤ 0.75T / T / 1.25T / 2T at 1080p60 | same at 1440p60; same on the 120 Hz preset | same at 4K60; same at 1440p→4K 120 Hz | c | g | N | PF-1..5 (M8): PresentMon + timestamps, ≥ 5 replays, ≥ 18k pooled frames | not yet measured |
 | PF-2 | G-P1 | Frame pacing: p99 of \|Δ consecutive present interval\| | ≤ 2 ms | ≤ 2 ms (≤ 1 ms at 120 Hz) | ≤ 1 ms | c | g | N | PF-1..5 (M8) | not yet measured |
-| PF-3 | G-P1, G-P6 | Main-thread CPU per frame, p99 (input, tick orchestration, interpolation, submission only; SYN §5.3) | ≤ 4 ms | ≤ 4 ms (≤ 3 ms at 120 Hz) | ≤ 3 ms | a (Ir budget), c | c (Ir), g | P: Ir proxy here; ms unvalidated (CAL-1) | Ir budget in CI; PF-1..5 (M8) | not yet measured |
+| PF-3 | G-P1, G-P6 | Main-thread CPU per frame, p99 (input, tick orchestration, interpolation, the epoch log's `flush` and the render consumer's pulls, freezes and switches (ADR 0021 §6 rule 2, §7.4), submission only; SYN §5.3) | ≤ 4 ms | ≤ 4 ms (≤ 3 ms at 120 Hz) | ≤ 3 ms | a (Ir budget), c | c (Ir), g | P: Ir proxy here; ms unvalidated (CAL-1) | Ir budget in CI; PF-1..5 (M8) | not yet measured |
 | PF-4 | G-P1, G-P6 | Worker core-ms per 16.67 ms tick, p99, per subsystem; supersedes 07's ≈ 24 / 50 / 107 totals. Rows: physics, structure, fields; audio worker jobs only (ADR 0022 L32); nav, anim, gameplay, inspection; streaming target. Audio row and sums [DERIVED ADR 0022] | 8; 4.0; 3.0; 8 (sum 23.0 of 37.5) | 16; 9.6; 5.5; 16 (sum 47.1 of 87.5) | 40; 27.8; 10.5; 32 (sum 110.3 of 187.5) | a, b | c | P: unvalidated (CAL-1) | B-TICK, B-DEST-1+, B-AUD-CPU | not yet measured |
 | PF-5 | G-P1 | GPU time per pass against the [ALLOC] of ARCHITECTURE §8.1 (SYN §5.2) | ≤ alloc + 10% | same | same, incl. HIGH-120 | c | g | N | PF-1..5 (M8), timestamp queries | not yet measured |
 | PF-6 | G-P6 | Parallel efficiency with one core stolen by a spinner | ≥ 0.7 of 3-worker ideal | — (none set) | ≥ 0.7× linear, 8→16 cores | b | c (LOW); g (HIGH) | P: LOW only (4 vCPU) | B-PAR-1 (07), 4-thread affinity mask, 1 core stolen (c-eng E9) | not yet measured |
@@ -331,7 +331,7 @@ Notes:
   tick). ADR 0022 L39: this needs an edit budget of about 2.1–3.8 LOW core-ms per tick
   [DERIVED ADR 0022 from ESTIMATE c-eng E3], within PF-4's LOW headroom of 14.5. B-EDIT-SLICE
   sizes the default `SimProfile` edit budget to meet DE-3; if it cannot, DE-3 is revised by ADR.
-  **DE-3 during a backlog** (ADR 0021 §12 item 6, until the lead rules): an edit made during an
+  **DE-3 during a backlog** (ADR 0021 §12 item 6; §7 item 19): an edit made during an
   upload backlog appears only after it (6–16 frames on LOW for B-FRAME-1 [EST c-dest F3]), so
   DE-3's ≤ 2 frames cannot hold for it. Proposed there: DE-3 measured with no concurrent backlog,
   plus a reported, not gated, latency under B-FRAME-1.
@@ -708,3 +708,8 @@ item 4's N_L2 (L35).
     a 96 m radius, citing 05. 05 §4.6 uses 96 m as the side of a square window (96² m² × 1,600
     columns/m² × 9.5–16.9 B = 140–250 MB [EST r05 §4.6]), i.e. ±48 m. *Settled: ADR 0020 §12;
     ADR 0022 L31,* a square of side 96 m.
+19. **DE-3 during an upload backlog** (found by ADR 0021 §12 item 6). An edit made while the
+    renderer works through a B-FRAME-1 backlog appears only after it: 6–16 frames on LOW
+    [EST c-dest F3], so DE-3's ≤ 2 frames cannot hold for it. ADR 0021 proposes DE-3 measured
+    with no concurrent backlog, plus a reported, not gated, latency under B-FRAME-1 (B-ATOM-1,
+    M3). The lead rules.

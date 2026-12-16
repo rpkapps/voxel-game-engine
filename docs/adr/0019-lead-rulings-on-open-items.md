@@ -50,7 +50,8 @@ Each item below names its options in one line. The general options were:
   | B-FAR-DET-1 | c-dest F4 | M2 |
   | B-L4+ | c-dest F10 | M5 |
 
-  ADR 0022 L38 adds B-L7 (r04 §7.2), first run in M5.
+  ADR 0022 L38 adds B-L7 (r04 §7.2), first run in M5. ADR 0021 §12 adds B-EPOCH-1, first run
+  in M1, with stages in M2, M3 and M4.
 
 ### Simulation profile and capacity
 

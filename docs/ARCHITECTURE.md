@@ -181,7 +181,7 @@ Legend:
 | L2 pres | vx-audio | Mixer and LOD | vx-audio-synth, vx-audio-prop, vx-audio-out, vx-epoch, vx-jobs | — | 4 | M6 | not started |
 | L3 | vx-platform | winit adapter | vx-core | winit 0.30 | — | — | not started |
 | L3 | vx-ctl | VXP server | vx-json, vx-reflect, vx-trace | — | 5 | M7 | not started |
-| L3 | vx-test | Golden images (FLIP port), hash goldens, scenario runner, replay verification | vx-core, vx-json, vx-image, vx-wav, vx-trace | — | 5 | M7 | not started |
+| L3 | vx-test | Golden images (FLIP port), hash goldens, scenario runner, replay verification | vx-core, vx-json, vx-image, vx-wav, vx-trace | — | 5 | M7 (created earlier as needed: the source scans from M2, ADR 0020 §8; the offline digest recorder by M4, ADR 0021 §10.3) | not started |
 | L3 | vx-audio-qa | AR(32) click detector, loudness, mode fit (std only) | vx-core, vx-wav | — | 4 | M6 | not started |
 | L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | vx-core, vx-json, vx-trace | — | F / 5 | M0 | skeleton; in progress |
 | L4 | vxe | Engine runner: headless, VXP, replay | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | — | M3 (`--headless`) | not started |
@@ -423,7 +423,7 @@ to the state at `to`: the tick epoch E(N), published once per tick (N − 1 → 
 
 | Part | Content | Milestone |
 |---|---|---|
-| voxel | `retired` (key, id); `changed` (key, id, generation, 4³-block change mask, `born`, content: a material or the canonical B8P payload); `kept` (key, id, generation, `EXPOSURE` and/or `REPRESENTATION`); `entries` (chunk key, logical entry). Each list is Morton-sorted. An image lists every chunk's entry and every non-empty brick of every Node chunk; a Uniform chunk's bricks are implied by its entry | M1 |
+| voxel | `retired` (key, id); `changed` (key, id, generation, 4³-block change mask, `born`, content: a material or the canonical B8P payload); `kept` (key, id, generation, `EXPOSURE` and/or `REPRESENTATION`, with the brick's material for `REPRESENTATION`); `entries` (chunk key, logical entry). Each list is Morton-sorted. An image lists every chunk's entry and every non-empty brick of every Node chunk; a Uniform chunk's bricks are implied by its entry | M1 |
 | bodies | keyed by `BodyId`: per body alive at `to`, its pose at `to` − 1 and at `to`; the geometry of bodies born in the transition; the ids of bodies that died | M4 |
 | field slices | keyed per (field, tile), later-wins, dirty ranges ORed | M4, layout with O12 |
 | audio events | the typed records of §6.4, a stream in tick order | M4 produces, M6 consumes |
@@ -437,9 +437,9 @@ parts. A part exists in code only from the milestone that produces it (ADR 0021 
 
 - `EpochProducer` builds E(N) at T9 from the tick's `PresentationDelta`s, reads content once
   through `vx-voxel`'s `PresentationView`, and never waits on a consumer during a tick.
-- `EpochLog` keeps at most 64 epochs: 24 MiB in the queue and 8 MiB in a producer-private stash,
-  but the newest W = 8 epochs are never evicted or dropped for bytes [ALLOC ADR 0021]. A consumer
-  that falls past retention gets `Lagged` and restarts from an image.
+- `EpochLog`'s queue keeps at most 64 epochs and 24 MiB, and the producer's private stash at most
+  64 epochs and 8 MiB; the newest W = 8 epochs of each are never evicted or dropped for bytes
+  [ALLOC ADR 0021]. A consumer that falls past retention gets `Lagged` and restarts from an image.
 - Consumers pull every cycle and fold what they pulled with `merge`, which is associative and
   equals applying the epochs in order. The renderer freezes a transition and switches to it only
   when its uploads are resident; `vx-light` uses the same transition. The audio worker keeps
@@ -537,7 +537,7 @@ end of M1); table values hot-reload from JSON.
 | Far edits | Outside the simulation window: a fixed-latency job over the connected structure; a BCG flood treats non-resident chunks as "generate first", never as anchored. If late, the tick blocks and `sim_stall_ms` records it; the outcome is unchanged |
 | PENDING | Physics never reads a PENDING brick. Touching one forces deterministic generation first, which is metered |
 | Derived work | LOD parents and SDF residual run as metered jobs off the dirty list; upload staging is the renderer's, from the transition it freezes, and lighting invalidation is `vx-light`'s, from the transition the renderer switches to (ADR 0021 §3, §4 item 6, C3, C7) |
-| Output | `EditReport` (§5.1); the epoch dirty list (§5.3) |
+| Output | `EditReport` (§5.1); the apply's `PresentationDelta` (ADR 0020 §8), from which `EpochProducer` builds E(N) at T9 (§5.3; ADR 0021 §5) |
 
 TODO:
 
@@ -680,7 +680,7 @@ pub enum Command {
 | Ledger | `Ledger { per_material: BTreeMap<MaterialId, [i64; Bucket::COUNT]> /* world, fragments, fluid, particles, products */, energy_j }`. BCG ordering uses `(BrickKey Morton, comp)` | 03 §6.2 |
 | Persistence | World = (seed, `gen_hash`, world plan) + command journal + latest checkpoint. A journal record is written before its effects; checkpoints go through temp file, fsync, rename, directory fsync. Snapshots hold full simulation state: bodies, field planes, bond damage, pending fixed-latency jobs | D5, 05 §6.7, c-dest F7, ADR 0017 |
 | Generator | `ChunkGenerator::generate(key, scratch) -> ChunkBlob` is a pure function of (seed, `gen_hash`, world plan, key); occupancy and material decisions are integer-only | 05 §6.10, ADR 0009 |
-| Lighting input | `LightingFrameInput { camera, sun, atmosphere, weather, analytic_lights, edits: &[EditRegion], media, frame }` | 04 §6.7 |
+| Lighting input | `LightingFrameInput { camera, sun, atmosphere, weather, analytic_lights, transition: &Epoch, media, frame }`: `transition` is the one `vx-render` switches to in that frame, from which `vx-light` derives its light-change regions (`EditRegion`s; grouping is M5's) | 04 §6.7; ADR 0021 §3, C7 |
 | Uploads | Mapped staging ring (3 × the per-frame cap); one copy per contiguous block; payloads before table patches in the same submission; budget in µs of measured copy time; byte caps 8 / 16 / 32 MB as a second guard | D21, ADR 0011 §5 |
 
 ---
@@ -813,8 +813,8 @@ Under PF-5, each pass must stay ≤ its allocation + 10% [ALLOC r07].
 | Streaming I/O and decompression | 0.10 | 0.2 | 0.4 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Replay ring and inspection | 0.05 | 0.1 | 0.2 GB | [ALLOC r07]; not listed in SYN §5.4 |
 | Code, runtime, driver user mode, pipeline caches | 0.50 | 0.6 | 0.8 GB | [ESTIMATE r07]; not listed in SYN §5.4 |
-| Epoch log (ADR 0021 §6): 24 MiB queue + 8 MiB stash | 0.034 | 0.034 | 0.034 GB | [ALLOC ADR 0021]; TODO (ADR 0021 §12 items 1, 4, 5 and 8): the newest 8 epochs beyond 32 MiB (272–376 MB for 8 B-FRAME-1 ticks [DERIVED ADR 0021], ADR 0021 §6 rule 4), the image slot and the waiting image, and the epochs and transitions consumers hold (the renderer's and the audio worker's) |
-| Reserve | 1.02 | 2.12 | 3.07 GB | [ALLOC]; SYN §5.4's 1.05 / 2.15 / 3.1 less the epoch log (ADR 0021) |
+| Epoch log (ADR 0021 §6): 24 MiB queue + 8 MiB stash | 0.034 | 0.034 | 0.034 GB | [ALLOC ADR 0021]; TODO (ADR 0021 §12 items 1, 4, 5 and 8): the newest 8 epochs of the queue and the newest 8 of the stash, which stay beyond 24 and 8 MiB (8 B-FRAME-1 ticks hold 272–376 MB [DERIVED ADR 0021]; ADR 0021 §6 rule 4), the image slot and the waiting image, and the epochs and transitions consumers hold (the renderer's and the audio worker's) |
+| Reserve | 1.016 | 2.116 | 3.066 GB | [ALLOC]; SYN §5.4's 1.05 / 2.15 / 3.1 less the epoch log's 32 MiB (0.034 GB, ADR 0021) |
 
 - The rows marked "not listed in SYN §5.4" are taken from 07 §4.4. SYN's reserve values are 07's,
   which already account for these rows, so the rows sum to the caps within rounding. ADR 0022 L41

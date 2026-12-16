@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Executable model of ADR 0021 (vx-epoch): record, production, log, coalescing, consumers.
-Revision 3 of the model, for ADR 0021 revision 3 (revision 1: sha256 d83f89c0...0774; revision 2:
-sha256 b237d301...4697). Revision 3: the producer serves image requests from `flush` and `settle`
-as well as `finish_tick` (section 6 rule 5); the audio worker drops records only while the ring is
-full and its cursor is more than H ticks behind the newest published epoch (section 7.5); every
-consumer drains at the end of a run; new checks for both rules with controls.
+Revision 4 of the model, for ADR 0021 revision 4 (revision 1: sha256 d83f89c0...0774; revision 2:
+sha256 b237d301...4697; revision 3: sha256 faed6642...588b). Revision 3: the producer serves image
+requests from `flush` and `settle` as well as `finish_tick` (section 6 rule 5); the audio worker
+drops records only while the ring is full and its cursor is more than H ticks behind the newest
+published epoch (section 7.5); every consumer drains at the end of a run; new checks for both rules
+with controls. Revision 4: an empty queue (before the first epoch reaches it) continues the slot's
+image (section 6 rule 5), checked with a consumer that starts before tick 1 while no tick runs,
+with a control; the run that stalls through the last tick prints the image requests served after
+the last tick.
 
 Run with: python3 -I epoch_model.py            (full run, a few minutes)
           python3 -I epoch_model.py --quick    (shorter runs)
@@ -32,7 +36,8 @@ stall, (e) simulation outputs (epoch digests, work meters) independent of consum
 events exactly once and in order (or counted gaps and ring drops), plus image coherence,
 multi-apply equivalence, an exhaustive per-key check of the merge algebra, a two-key check with a
 shared id pool, the canonical round trip, the resync diff bound, a minimum-window sweep,
-stop / pause publication, images served while no tick runs, and the audio worker's horizon.
+stop / pause publication, images served while no tick runs (a start before tick 1 included), and
+the audio worker's horizon.
 """
 import hashlib
 import heapq
@@ -1261,7 +1266,10 @@ class EpochLog:
             self.stats["settle_publishes"] += 1
 
     def slot_continued(self):
-        return self.image is not None and bool(self.q) and self.q[0].frm <= self.image.to
+        """Section 6 rule 5: the queue continues the slot's image if it is empty (only before
+        the first epoch reaches it) or its oldest retained `from` is at most the image's `to`.
+        Revision 3's model read an empty queue as not continuing (a control below)."""
+        return self.image is not None and (not self.q or self.q[0].frm <= self.image.to)
 
     def put_image(self, img):
         if self.lock_held or self.hold_at_put:
@@ -1789,6 +1797,8 @@ def run(sim_seed, n_ticks, consumers_seed, gen_mod, *, consumers=True, r_n=64, r
         log.hold_at_put = consumers and crng.random() < 0.25    # ... or takes it after T9's publish
         e = sim.step(producer)
         log.lock_held = log.hold_at_put = False
+        if t == n_ticks:      # revision 4: image requests served after the last tick's T9
+            before_end = (stats["images_built"], stats["image_requests_served_by_slot"])
         chk.proj[t] = sim.projection()
         chk.proj.pop(t - 2000, None)
         chk.apply_seq[t] = sim.world.apply_seq
@@ -1896,6 +1906,8 @@ def run(sim_seed, n_ticks, consumers_seed, gen_mod, *, consumers=True, r_n=64, r
            "events_emitted": len(chk.emitted), "history": chk.history,
            "meters": producer.meters, "max_events": max_events}
     if consumers:
+        res["end_serves"] = (stats["images_built"] - before_end[0],
+                             stats["image_requests_served_by_slot"] - before_end[1])
         res["audio"] = aw.verify()
         assert aw.handed_to == n_ticks and not aw.waiting, "audio worker drained"
         res["render_peak"] = stats["render_peak_bytes"]
@@ -2673,6 +2685,50 @@ def check_images_without_ticks():
 
 
 # --------------------------------------------------------------------------------------------
+# Revision 4: a consumer that starts before tick 1 while no tick runs (a paused start, C1, C6).
+# The queue is empty until the first epoch reaches it, and an empty queue continues the slot's
+# I(0) (section 6 rule 5). Control: revision 3's model read an empty queue as not continuing,
+# so every paused iteration built I(0) again and the consumer never took it.
+# --------------------------------------------------------------------------------------------
+def start_before_first_tick_case(rev3_reading, iterations=100):
+    st = new_stats()
+    log = EpochLog(64, 64 * 1024, st)
+    if rev3_reading:
+        log.slot_continued = lambda: (log.image is not None and bool(log.q)
+                                      and log.q[0].frm <= log.image.to)
+    sim = Sim(3, 1 << 16)
+    prod = Producer(sim.world, log, sim.bodies, st, check_multi_apply=False)
+    got = None
+    for it in range(1, iterations + 1):      # paused before tick 1: flush once per iteration
+        if log.slot_continued():             # C6: take the slot's image, else request one
+            got = it
+            break
+        log.request_image()
+        prod.flush()
+    return got, st, log, sim, prod
+
+
+def check_start_before_first_tick():
+    got, st, log, sim, prod = start_before_first_tick_case(False)
+    assert got == 1 and st["images_built"] == 0 and log.image is prod.first_image
+    m = Mirror()
+    m.apply(log.image)                       # I(0): the state S(0)
+    assert m.to == 0 and m.projection() == sim.projection()
+    for _ in range(3):                       # ticks start; the consumer follows from I(0)
+        sim.step(prod)
+        prod.flush()
+        for x in log.pull_since(m.to):
+            m.apply(x)
+        assert m.to == sim.tick and m.projection() == sim.projection()
+    ctrl, st2, _, _, _ = start_before_first_tick_case(True)
+    assert ctrl is None and st2["images_built"] == 100
+    return ("the consumer took I(0) from the slot at paused iteration %d, %d images built, and "
+            "followed ticks 1-3 from it; revision 3's reading (an empty queue does not continue "
+            "the slot): no image taken in 100 iterations, %d images built"
+            % (got, st["images_built"], st2["images_built"]))
+
+
+# --------------------------------------------------------------------------------------------
 # Revision 3: the audio worker's horizon (section 7.5), driven with a stub log whose epochs carry
 # events only. One worker job and one real-time drain per tick unless stated; H = 2.
 # --------------------------------------------------------------------------------------------
@@ -2925,6 +2981,9 @@ def main():
             # both consumers met Lagged only after the last tick; flush() served their images
             assert s["render_resyncs"] >= 1 and s["audio_geo_resyncs"] >= 1
             assert s["end_drain_iterations"] > 600
+            print("   after the last tick's T9 (flush and settle only): %d images built, %d "
+                  "requests served by the slot's image" % r["end_serves"])
+            assert sum(r["end_serves"]) >= 1
             # control: revision 2's producer (only finish_tick serves requests) never drains
             args["producer_rev2"] = True
             try:
@@ -3000,6 +3059,8 @@ def main():
         print("image rules %s: %s" % (k, v))
     for k, v in check_images_without_ticks().items():
         print("image while no tick runs [%s]: %s" % (k, v))
+    print("image while no tick runs [a consumer starts before tick 1, paused]: %s"
+          % check_start_before_first_tick())
     for k, v in check_audio_horizon().items():
         print("audio horizon %s: %s" % (k, v))
     print("ALL CHECKS PASSED (%.0f s)" % (time.time() - t_start))

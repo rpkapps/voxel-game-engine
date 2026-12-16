@@ -69,8 +69,8 @@
   list, each with a work meter (ADR 0004 §3).
 - Amended by ADR 0021 §3, §4 item 6, §11, C7: a slice-group epoch is the tick epoch; fragment
   ops are not split from their bodies (I7); the derived work here is LOD parents and, if
-  enabled, the SDF residual; upload staging is the renderer's and lighting invalidation
-  `vx-light`'s.
+  enabled, the SDF residual; upload staging is the renderer's, and lighting invalidation is
+  `vx-light`'s, from the transition `vx-render` switches to.
 
 ### 4. Far edits (c-dest F4; c-skep M3 (a); R1)
 
