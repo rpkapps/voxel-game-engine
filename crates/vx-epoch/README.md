@@ -338,15 +338,18 @@ and load averages.
 ### Recorded counters
 
 Run on 2026-12-16 on this machine (4-core Xeon @ 2.10 GHz, AVX-512, 15.7 GB; Docker; rustc
-1.97.0, release profile, x86-64-v3). The tree was the stage-B tree before its commit (base
-commit `cf79b4f`, `git.dirty: true`); the source of the example and of the library was final.
-The JSON files were written to the session scratchpad and are not in the repository. Each run
-used `./target/release/examples/b_epoch_1 --pretty` plus the arguments listed, with 900 ticks,
-seed 1, an 8 MiB budget and a 30‰ hold rate unless stated.
+1.97.0, release profile, x86-64-v3): first on the stage-B tree before its commit (base commit
+`cf79b4f`, `git.dirty: true`), then again at the stage-B commit `04afaf0` (`git.dirty: false`,
+10:42–10:48 UTC) with the same arguments. In all five JSON documents every field except the date,
+git, machine, toolchain, loads and wall times is identical between the two runs. The JSON files
+were written to the session scratchpad and are not in the repository. Each run used
+`./target/release/examples/b_epoch_1 --pretty` plus the arguments listed, with 900 ticks, seed 1,
+an 8 MiB budget and a 30‰ hold rate unless stated.
 
 Every counter below is deterministic: it depends only on the arguments. The wall times in the
-same files are **load-affected, not a result**: the 1-minute load was 3.6–7.4 at the starts and
-ends of the runs, above ADR 0004's 1.5. They are not quoted here.
+same files are **load-affected, not a result**: the 1-minute load was 3.6–7.4 (first runs) and
+1.0–2.8 (re-run) at the starts and ends of the runs, above ADR 0004's 1.5 at one end of each run
+or both. They are not quoted here.
 
 **Every script on every world.** All checks passed and the `failures` arrays are empty:
 * I1 failures 0, with 901 switches checked in `keepup`;
@@ -393,28 +396,33 @@ The renderer's peak held bytes, frozen and pending together, were 1,297,892 B (s
 stream consumer's peaks were the same. The 24 × 4 × 24 run peaked at 11,717,580 B.
 
 **Instruction counts** (`cargo bench -p vx-epoch --bench b_epoch_1 -- --mode icount --out
-<file>`, valgrind cachegrind, 2026-12-16, same tree; the cycle pair was counted in a second run
-filtered to it, after it replaced a one-tick-per-iteration benchmark whose count was not
-periodic; the other benchmarks' code did not change; deterministic for a given binary, so not
-affected by load). vx-bench computes per-iteration counts as (C(2N) − C(N)) / N and checks them
-against (C(3N) − C(2N)) / N. The counts are exact (equal) for every benchmark except the cycle
-pair, whose two estimates differ by less than 0.003%: the world's own state is not exactly
-periodic. B − A, the producer's share of a cycle, is about 1.23 M instructions, 1.6% of the
-applies':
+<file>`, valgrind 3.22.0 cachegrind, at the stage-B commit `04afaf0`, 2026-12-16 10:46–10:52 UTC;
+deterministic for a given binary, so not affected by load). vx-bench computes per-iteration
+counts as (C(2N) − C(N)) / N and checks them against (C(3N) − C(2N)) / N. The counts are exact
+(equal) for every benchmark except the cycle pair, whose two estimates differ by less than
+0.004%: the world's own state is not exactly periodic. B − A, the producer's share of a cycle, is
+about 1.23 M instructions, 1.6% of the applies'. A run before the commit, from a different build
+of the benchmark binary, gave the same counts for `image_build`, `pull_since_16_of_64` and
+`flush_idle`, and counts within 0.1% for the others:
 
 | benchmark | Ir per iteration | work per iteration (params) |
 |---|---|---|
-| `merge_pair` | 313,304 | 661 records and 31,948 payload bytes in; 349 records and 11,088 payload bytes out |
-| `binary_counter_fold_16` | 5,198,932 | 16 epochs, 15 merges, 5,362 records in, 526 records and 20,860 payload bytes out |
+| `merge_pair` | 313,610 | 661 records and 31,948 payload bytes in; 349 records and 11,088 payload bytes out |
+| `binary_counter_fold_16` | 5,198,065 | 16 epochs, 15 merges, 5,362 records in, 526 records and 20,860 payload bytes out |
 | `image_build` | 4,950,814 | 415,136 B: 5,260 `changed` records, 64 entries, 224,240 payload bytes |
 | `pull_since_16_of_64` | 383 | 16 `Arc`s cloned under the lock |
 | `flush_idle` | 124 | nothing stashed, no request |
-| `cycle_apply_vs_apply_add_apply_finish_tick`, A (applies only) | 75,201,124 (check: 75,200,233) | one 3-tick cycle: 9 applies |
-| same, B (applies, `add_apply`, `finish_tick` with publication) | 76,431,439 (check: 76,433,868) | the same applies; 1,010 records, 51,704 payload bytes, 84,472 epoch bytes |
+| `cycle_apply_vs_apply_add_apply_finish_tick`, A (applies only) | 75,201,393 (check: 75,200,490) | one 3-tick cycle: 9 applies |
+| same, B (applies, `add_apply`, `finish_tick` with publication) | 76,431,391 (check: 76,433,758) | the same applies; 1,010 records, 51,704 payload bytes, 84,472 epoch bytes |
 
-The wall-time run (`cargo bench -p vx-epoch --bench b_epoch_1 -- --out <file>`, the same day)
-started at a 1-minute load of 3.1–3.4. vx-bench flagged every record: ADR 0004 discards
-wall-time runs that start above 1.5. Its times are not results and are not quoted.
+Two wall-time runs (`cargo bench -p vx-epoch --bench b_epoch_1 -- --out <file>`, the same day).
+The first, before the commit, started at a 1-minute load of 3.1–3.4, and vx-bench flagged every
+record (ADR 0004 discards wall-time runs that start above 1.5). The second, at `04afaf0`
+(10:53 UTC), started six of its seven records at a load of 0.80–1.46 (`load_ok`) and the last,
+`flush_idle`, at 1.66. Even those six spread widely: the per-invocation medians span 5.96–7.12 ms
+for the cycle's arm A, 34.5–47.4 µs for `merge_pair` and 583–823 µs for
+`binary_counter_fold_16`, and the B/A ratio's 95% interval, [0.885, 1.093], includes 1. This
+README records deterministic counters only, so no wall time is quoted here.
 
 ## Deviations and interpretations
 
@@ -567,8 +575,9 @@ consumers; `new(&view, tick0, log)` now exists):
   instructions for a 4 × 4 × 4-chunk world. No region images (§12 item 1, M2).
 
 **Not measured:**
-* any wall time of the producer, `merge`, `fold`, image building, `pull_since` or `flush`. The
-  runs here were load-affected (ADR 0004), and the instruction counts above are not times;
+* any wall time of the producer, `merge`, `fold`, image building, `pull_since` or `flush`. One
+  wall-time run was load-affected (ADR 0004) and the other too scattered to quote ("Instruction
+  counts" above); the instruction counts are not times;
 * lock hold times under contention (§6 rule 1's figures come from the ADR's Context, not from
   this crate);
 * PF-3 (main-thread time of `finish_tick` and `flush`) and ME-5 (main-thread allocations). V17
