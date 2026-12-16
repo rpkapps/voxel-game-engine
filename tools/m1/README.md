@@ -35,6 +35,11 @@ seed, extent, content hash, views), `git` (commit, dirty flag that ignores
 ≤ 1.5 at both ends** (ADR 0004); otherwise its `status` says "not measured" and the numbers are
 context. All other counters are deterministic and do not depend on load or worker count.
 
+Shared passes have their own records, so no record's timing hides work done for another:
+`world` (generation), `tracer_build` (C and A side structures) and `surface_pass` (surface
+voxels and storage counts, used by B-REP-1, B-FMT-1 and B-ID-1; their records' timing excludes
+it). `gate2_modes` and `b_oracle_1` time the same interleaved pass.
+
 ## Metric definitions and sources
 
 ### Gate 2 (`gate2_modes.json`) and B-ORACLE-1 (`b_oracle_1.json`)

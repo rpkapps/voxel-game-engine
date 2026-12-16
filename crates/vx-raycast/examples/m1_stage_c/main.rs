@@ -351,9 +351,28 @@ fn main() {
     }
 
     // Read-only representation measurements.
+    // The surface and count pass is shared by B-REP-1, B-FMT-1 and B-ID-1, so it gets its own
+    // record (and its own timing): the later records' timing excludes it.
     let need_surf = wants(&o, "rep") || wants(&o, "fmt") || wants(&o, "id");
-    let surf = need_surf.then(|| surface::all_chunks(&built.world, &jobs));
-    let counts = need_surf.then(|| rep::Counts::of(&built.world));
+    let (surf, counts) = if need_surf {
+        let m = Measurement::start("surface_pass", "B-REP-1, B-FMT-1, B-ID-1 inputs");
+        let surf = surface::all_chunks(&built.world, &jobs);
+        let counts = rep::Counts::of(&built.world);
+        let t = rep::surface_totals(&surf);
+        m.finish(
+            &run,
+            Json::Null,
+            ObjBuilder::new()
+                .put("surface_voxels", Json::u64(t.surface))
+                .put("surface_voxels_outside_solid", Json::u64(t.surface_outside_solid))
+                .put("chunks", Json::u64(counts.chunks))
+                .build(),
+            context("surface voxels per chunk and storage counts (shared pass; timing context)"),
+        );
+        (Some(surf), Some(counts))
+    } else {
+        (None, None)
+    };
     let totals = surf.as_ref().map(|s| rep::surface_totals(s));
     if wants(&o, "rep") {
         let m = Measurement::start("b_rep_1", "B-REP-1");
