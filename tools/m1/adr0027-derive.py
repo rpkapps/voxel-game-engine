@@ -5,8 +5,9 @@ Usage: tools/m1/adr0027-derive.py [RESULTS_DIR] [SECTION ...]
 
 RESULTS_DIR defaults to docs/benchmarks/results/0010-budget (one directory per fixture, each with
 the `budget.json` that `tools/m1/stage-c.sh RESULTS_DIR -- --only budget` wrote). SECTION is any
-of: inputs, rings, ring-deferred, tiers, pool, pf7, ram, storm, levers, deep, review (default:
-all). Section `review` prints the independent review's figures for options outside the ADR.
+of: inputs, rings, ring-deferred, tiers, ids, pool, pf7, ram, storm, levers, deep, annular,
+vista, edges (default: all). `review` is an alias for ids, deep, annular, vista and edges, the
+sections that hold the independent review's figures (ADR 0027 revisions 2 and 3).
 
 Standard library only. Every number printed is either a counter read from the records or
 arithmetic on those counters and on the constants below, each of which names its source. Units:
@@ -73,6 +74,18 @@ RAM_WINDOW_ALLOC = 24.0
 SIM_WINDOW_CHUNKS = 61
 # ADR 0027's exposure-content upload allocation: share of DE-2's per-frame cap.
 EXPOSURE_SHARE_OF_DE2 = 0.02
+# Per-id dense arrays (ADR 0006 §1; ADR 0020 §6: generation is a u16 per `BrickId`; report 04 §6.3:
+# `light_page` is a u32 per brick, from M5). B-0010's `ids.generation_bytes_every_brick` is 2 B per
+# non-empty brick.
+GEN_B_PER_ID = 2
+LIGHT_PAGE_B_PER_ID = 4
+# Report 04 §4.5 [EST r04]: the lighting pool's "brick -> page indirection" line (4 B per resident
+# brick, about 2 M bricks); ARCHITECTURE §8.3's lighting pool [EST r04: 95 / 200 / 640 MB].
+R04_INDIRECTION = {"LOW": 8e6, "MID": 8e6, "HIGH": 16e6}
+LIGHTING_POOL = {"LOW": 100e6, "MID": 200e6, "HIGH": 650e6}
+# ADR 0020 §6: a Uniform chunk takes 512 consecutive ids; a chunk is 4,096 columns in plan.
+IDS_PER_CHUNK = 512
+COLUMNS_PER_CHUNK = 4096
 
 
 def pad16(x):
@@ -104,6 +117,17 @@ def n0(tier):
 
 def mb(x):
     return f"{x / 1e6:,.1f}"
+
+
+def alloc_rule(x):
+    """ADR 0027 Decision 10's rule: the measured maximum plus at least 0.1 B, rounded up to a
+    multiple of 0.5 B."""
+    return math.ceil((x + 0.1) / 0.5) * 0.5
+
+
+def grow():
+    """Live bytes to world-pool bytes: allocator overhead and the 10% destruction reserve."""
+    return (1 + ALPHA) / (1 - RHO)
 
 
 def coarser(tier, bk):
@@ -139,6 +163,12 @@ def ring_rows(recs):
                 # GPU pool layout variants after N1a (Decision 8), per ring-row column.
                 "occ8_col": (lay["occ_aligned_8_partial_only_after_n1a_marker_a"] - ra) / c,
                 "cell_col": (lay["cell_mask_partial_only_after_n1a_marker_a"] - ra) / c,
+                # Per-id dense arrays outside R (ADR 0006 §1): generation, 2 B per id.
+                "gen_col": r["ids"]["generation_bytes_every_brick"] / c,
+                "exposed_col": r["ids"]["exposed_bricks"] / c,
+                "nonempty_col": r["nonempty_bricks"] / c,
+                "deferred_col": p["deferred_bricks"] / c,
+                "deferred_payload_col": p["deferred_payload_bricks"] / c,
             })
     return out
 
@@ -205,6 +235,88 @@ def section_tiers(rows):
     print()
 
 
+def gen_alloc(rows, tier):
+    """LOD 0 generation allocation per ring column: Decision 10's rule over every fixture's ring
+    rows of the tier (revision 3, finding R11)."""
+    return alloc_rule(tier_max(rows, tier, "gen_col", FIXTURES)["gen_col"])
+
+
+def adopted_split(rows, tier, with_gen=True):
+    """The world pool split ADR 0027 Decision 10 adopts: LOD 0 at b0, the LOD 0 generation array
+    at its allocation (revision 3; `with_gen=False` gives revision 2's split), planes at ME-6's
+    cap, allocator overhead and the destruction reserve; the coarser levels get the rest."""
+    u = WORLD_POOL[tier] * (1 - RHO) / (1 + ALPHA)
+    lod0 = B0_ALLOC[tier] * n0(tier)
+    gen = gen_alloc(rows, tier) * n0(tier) if with_gen else 0.0
+    smax = tier_max(rows, tier, "sigma", FIXTURES)["sigma"]
+    planes = PLANES_B_PER_SURF * smax * n0(tier)
+    rest = u - lod0 - gen - planes
+    nk = (LEVELS[tier] - 1) * n0(tier)
+    c05, s05 = coarser(tier, BK_R05)
+    c01, s01 = coarser(tier, BK_R01_SHELL)
+    return {
+        "u": u, "lod0": lod0, "gen": gen, "planes": planes, "rest": rest, "nk": nk,
+        "per_k": rest / nk, "c05": c05, "c01": c01, "s05": s05, "s01": s01,
+        "alloc": u * ALPHA, "reserve": WORLD_POOL[tier] * RHO,
+        "sh01": (c01 - rest) * grow(), "sh05": (c05 - rest) * grow(),
+    }
+
+
+def window_rows(recs):
+    return [dict(r, fx=fx) for fx in FIXTURES for r in recs[fx]["counters"]["rows"]
+            if r["kind"] == "simulation_window"]
+
+
+def section_ids(recs, rows):
+    print("## ids: per-id dense arrays outside R (ADR 0006 §1; ADR 0020 §6)\n")
+    print(f"Generation: {GEN_B_PER_ID} B per `BrickId`, every non-empty brick (B-0010 "
+          f"`ids.generation_bytes_every_brick`); `light_page`: {LIGHT_PAGE_B_PER_ID} B per id "
+          "from M5 [r04 §6.3]. Neither is in R. Pool bytes = live x (1 + alpha)/(1 - rho).\n")
+    print("| tier | generation/col, terrain ring rows | W-CITY ring rows | max (row) | allocation "
+          "(Decision 10's rule) | LOD 0 generation live at N0, MB | as world-pool bytes, MB | "
+          "`light_page` live at N0 (2 x max generation), MB | r04's indirection line, MB | "
+          "ratio | `light_page` for exposed bricks only, live MB |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for t in TIERS:
+        terr = [x["gen_col"] for x in rows if x["tier"] == t and x["fx"] in TERRAIN]
+        city = [x["gen_col"] for x in rows if x["tier"] == t and x["fx"] == "W-CITY"]
+        top = tier_max(rows, t, "gen_col", FIXTURES)
+        a = gen_alloc(rows, t)
+        live = a * n0(t)
+        lp = LIGHT_PAGE_B_PER_ID / GEN_B_PER_ID * top["gen_col"] * n0(t)
+        ex = LIGHT_PAGE_B_PER_ID * tier_max(rows, t, "exposed_col", FIXTURES)["exposed_col"] * n0(t)
+        print(f"| {t} | {min(terr):.3f}-{max(terr):.3f} | {min(city):.3f}-{max(city):.3f} | "
+              f"{top['gen_col']:.4f} ({top['fx']} {top['eye']}) | {a} B | {mb(live)} | "
+              f"{mb(live * grow())} | {mb(lp)} | {mb(R04_INDIRECTION[t])} | "
+              f"{lp / R04_INDIRECTION[t]:.1f} | {mb(ex)} |")
+    print("\nSimulation windows (the CPU store holds generation: ADR 0020 §6, `vx-voxel` "
+          "`IdAllocator`):\n")
+    w = window_rows(recs)
+    g = [x["ids"]["generation_bytes_every_brick"] / x["columns"] for x in w]
+    top = max(w, key=lambda x: x["ids"]["generation_bytes_every_brick"] / x["columns"])
+    both = max(w, key=lambda x: (x["bytes_r"] + x["ids"]["generation_bytes_every_brick"])
+               / x["columns"])
+    full = SIM_WINDOW_CHUNKS ** 2 * 4096
+    ga = alloc_rule(max(g))
+    print(f"- generation per window column {min(g):.3f}-{max(g):.3f} (max {top['fx']} "
+          f"{top['focus']}); allocation by the rule {ga} B; x {full:,} columns = {mb(ga * full)} MB")
+    print(f"- R plus generation at most "
+          f"{(both['bytes_r'] + both['ids']['generation_bytes_every_brick']) / both['columns']:.3f}"
+          f" B per window column ({both['fx']} {both['focus']}), against ME-3b's "
+          f"{RAM_WINDOW_ALLOC} B on R alone")
+    print("\nDeep solid: a Uniform chunk (512 ids, ADR 0020 §6) or a Node chunk whose 512 bricks "
+          "all keep ids, per chunk layer and over ring 0's R layers below the eye's chunk:\n")
+    per_layer = IDS_PER_CHUNK * GEN_B_PER_ID / COLUMNS_PER_CHUNK
+    print(f"- generation {IDS_PER_CHUNK * GEN_B_PER_ID:,} B per chunk, {per_layer:.2f} B per column "
+          f"per chunk layer; `light_page` {IDS_PER_CHUNK * LIGHT_PAGE_B_PER_ID:,} B per chunk, "
+          f"{IDS_PER_CHUNK * LIGHT_PAGE_B_PER_ID / COLUMNS_PER_CHUNK:.2f} B per column per layer")
+    for t in TIERS:
+        r = RING_R[t]
+        print(f"- {t}: {r} layers: generation {r * per_layer:.2f} B per column; `light_page` "
+              f"{r * per_layer * LIGHT_PAGE_B_PER_ID / GEN_B_PER_ID:.2f} B per column")
+    print()
+
+
 def section_pool(rows):
     print("## pool: the world pool split per tier (MB unless stated)\n")
     print(f"U = V·(1 − {RHO})/(1 + {ALPHA}); planes = {PLANES_B_PER_SURF}·sigma_max·N0 "
@@ -224,39 +336,47 @@ def section_pool(rows):
         split[t] = (u, c05, c01, planes, s05, s01, smax)
         print(f"| {t} | {mb(WORLD_POOL[t])} | {mb(u)} | {u / n0(t):.2f} B | {mb(c05)} | "
               f"{mb(c01)} | {mb(planes)} | {b05:.2f} B | {b01:.2f} B |")
-    print("\nNeed with the measured LOD 0 (terrain maximum R^A N1a per column) and planes, "
-          "pool = live·(1 + alpha)/(1 − rho):\n")
-    print("| tier | b0 measured | LOD 0 + planes live | need with C(05) | over V | "
-          "need with C(01) | over V | VRAM reserve |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("\nNeed with the measured LOD 0 (terrain maximum R^A N1a per column), the measured LOD 0 "
+          "generation (maximum over the tier's ring rows, section `ids`) and planes, pool = "
+          "live·(1 + alpha)/(1 − rho):\n")
+    print("| tier | b0 measured | generation measured | LOD 0 + generation + planes live | "
+          "need with C(05) | over V | need with C(01) | over V | VRAM reserve |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    old = []
     for t in TIERS:
         u, c05, c01, planes, _, _, _ = split[t]
         b0 = tier_max(rows, t, "ra_col", TERRAIN)["ra_col"]
-        lod0 = b0 * n0(t) + planes
-        n05 = (lod0 + c05) * (1 + ALPHA) / (1 - RHO)
-        n01 = (lod0 + c01) * (1 + ALPHA) / (1 - RHO)
-        print(f"| {t} | {b0:.3f} B | {mb(lod0)} | {mb(n05)} | {mb(n05 - WORLD_POOL[t])} | "
+        g = tier_max(rows, t, "gen_col", FIXTURES)["gen_col"]
+        lod0 = (b0 + g) * n0(t) + planes
+        n05 = (lod0 + c05) * grow()
+        n01 = (lod0 + c01) * grow()
+        print(f"| {t} | {b0:.3f} B | {g:.3f} B | {mb(lod0)} | {mb(n05)} | {mb(n05 - WORLD_POOL[t])} | "
               f"{mb(n01)} | {mb(n01 - WORLD_POOL[t])} | {mb(VRAM_RESERVE[t])} |")
-    print("\nThe split ADR 0027 adopts (LOD 0 at its allocation b0, planes at the cap, the "
-          "coarser levels get the rest):\n")
-    print("| tier | b0 alloc | LOD 0 | planes | allocator | destruction reserve | LOD>=1 rest | "
-          "per LOD-k column | 05 mean | 01 shell mean | shortfall C(01) pool | "
+        lod0r2 = b0 * n0(t) + planes
+        old.append(f"{t} {mb((lod0r2 + c05) * grow())} / {mb((lod0r2 + c01) * grow())}")
+    print("\nRevision 2's need, without generation (05 / 01): " + "; ".join(old))
+    print("\nThe split ADR 0027 adopts (revision 3): LOD 0 at its allocation b0, the LOD 0 "
+          "generation array at its allocation (section `ids`), planes at the cap; the coarser "
+          "levels get the rest:\n")
+    print("| tier | b0 alloc | LOD 0 | generation | planes | allocator | destruction reserve | "
+          "LOD>=1 rest | per LOD-k column | 05 mean | 01 shell mean | shortfall C(01) pool | "
           "shortfall C(05) pool |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for t in TIERS:
-        u, c05, c01, planes, s05, s01, _ = split[t]
-        lod0 = B0_ALLOC[t] * n0(t)
-        rest = u - lod0 - planes
-        nk = (LEVELS[t] - 1) * n0(t)
-        live_total = u
-        alloc = live_total * ALPHA
-        reserve = WORLD_POOL[t] * RHO
-        sh01 = (c01 - rest) * (1 + ALPHA) / (1 - RHO)
-        sh05 = (c05 - rest) * (1 + ALPHA) / (1 - RHO)
-        print(f"| {t} | {B0_ALLOC[t]} B | {mb(lod0)} | {mb(planes)} | {mb(alloc)} | "
-              f"{mb(reserve)} | {mb(rest)} | {rest / nk:.2f} B | {s05 / (LEVELS[t] - 1):.2f} B | "
-              f"{s01 / (LEVELS[t] - 1):.2f} B | {mb(sh01)} | {mb(sh05)} |")
-        assert abs(lod0 + planes + rest + alloc + reserve - WORLD_POOL[t]) < 1.0
+        sp = adopted_split(rows, t)
+        b0 = tier_max(rows, t, "ra_col", TERRAIN)["ra_col"]
+        assert B0_ALLOC[t] == alloc_rule(b0), (t, b0)
+        print(f"| {t} | {B0_ALLOC[t]} B | {mb(sp['lod0'])} | {mb(sp['gen'])} | {mb(sp['planes'])} | "
+              f"{mb(sp['alloc'])} | {mb(sp['reserve'])} | {mb(sp['rest'])} | {sp['per_k']:.2f} B | "
+              f"{sp['s05'] / (LEVELS[t] - 1):.2f} B | {sp['s01'] / (LEVELS[t] - 1):.2f} B | "
+              f"{mb(sp['sh01'])} | {mb(sp['sh05'])} |")
+        total = sp["lod0"] + sp["gen"] + sp["planes"] + sp["rest"] + sp["alloc"] + sp["reserve"]
+        assert abs(total - WORLD_POOL[t]) < 1.0
+    print("\nRevision 2's split, without the generation row (for comparison):\n")
+    for t in TIERS:
+        sp = adopted_split(rows, t, with_gen=False)
+        print(f"- {t}: LOD>=1 rest {mb(sp['rest'])} MB, {sp['per_k']:.2f} B per LOD-k column; "
+              f"shortfall {mb(sp['sh01'])} / {mb(sp['sh05'])} MB of pool (01 / 05)")
     print("\nb0 allocation against the measured maximum (headroom, B per column):\n")
     for t in TIERS:
         b0 = tier_max(rows, t, "ra_col", TERRAIN)["ra_col"]
@@ -293,6 +413,30 @@ def section_pf7(rows):
         print(f"| {t} | {PF7_R[t]:.0e} | {need:.1f} | {lo['occ_col']:.1f} ({lo['fx']}) – "
               f"{hi['occ_col']:.1f} ({hi['fx']}) | {mlo:.1f} – {mhi:.1f} | {blo:.1f} – {bhi:.1f} | "
               f"{PF7_R[t] / lo['occ_col']:,.0f} |")
+    print()
+    print("Reading (c), r07 §3.1's 'full-detail voxel slots': 512 x non-empty bricks whose content "
+          "is fully resident, per column (no deferral: every non-empty brick; marker A: minus the "
+          "PENDING bricks):\n")
+    for t in TIERS:
+        need = PF7_R[t] / n0(t)
+        for name, fxs in (("terrain", TERRAIN), ("W-CITY", ["W-CITY"])):
+            sel = [x for x in rows if x["tier"] == t and x["fx"] in fxs]
+            r_ = [512 * x["nonempty_col"] for x in sel]
+            a_ = [512 * (x["nonempty_col"] - x["deferred_payload_col"]) for x in sel]
+            print(f"- {t} {name}: R {min(r_):.1f}-{max(r_):.1f}; marker A {min(a_):.1f}-"
+                  f"{max(a_):.1f}; need {need:.1f}")
+    print()
+    print("Per family over every tier's ring rows (readings (a), (b) with markers A and B, (c) "
+          "with no deferral and with marker A), per column:\n")
+    for name, fxs in (("terrain", TERRAIN), ("W-CITY", ["W-CITY"])):
+        sel = [x for x in rows if x["fx"] in fxs]
+
+        def rng(f):
+            v = [f(x) for x in sel]
+            return f"{min(v):.1f}-{max(v):.1f}"
+        print(f"- {name}: (a) {rng(lambda x: x['occ_col'])}; (b) A {rng(lambda x: x['mat_col'])}, "
+              f"B {rng(lambda x: x['mat_col_b'])}; (c) R {rng(lambda x: 512 * x['nonempty_col'])},"
+              f" A {rng(lambda x: 512 * (x['nonempty_col'] - x['deferred_payload_col']))}")
     print()
     terr = [x for x in rows if x["fx"] in TERRAIN]
     print(f"terrain family over every tier: occupied/col {min(x['occ_col'] for x in terr):.1f}-"
@@ -338,19 +482,31 @@ def section_ram(recs):
             if best is None or per > best[0]:
                 best = (per, fx, r["focus"])
     per, fx, focus = best
+    assert RAM_WINDOW_ALLOC == alloc_rule(per), per
     print(f"\nwindow columns (61 x 61 chunk columns, ADR 0020 §12): {full:,}")
     print(f"max R/col over every window row: {per:.3f} ({fx} {focus})")
     alloc = RAM_WINDOW_ALLOC * full
     print(f"allocation {RAM_WINDOW_ALLOC} B x {full:,} = {mb(alloc)} MB; headroom "
-          f"{RAM_WINDOW_ALLOC - per:.3f} B per column\n")
-    print("| tier | near field | window alloc | residency tables (05) | cache + journal rest | "
-          "05 cache | rest - 05 cache | (near - tables - 05 cache) / window columns |")
+          f"{RAM_WINDOW_ALLOC - per:.3f} B per column")
+    gmax = max(r["ids"]["generation_bytes_every_brick"] / r["columns"] for r in window_rows(recs))
+    galloc = alloc_rule(gmax) * full
+    print(f"generation (the CPU store's dense array, section `ids`): max {gmax:.3f} B per window "
+          f"column; allocation {alloc_rule(gmax)} B x {full:,} = {mb(galloc)} MB\n")
+    print("The near-field split (revision 3: with the generation row):\n")
+    print("| tier | near field | window alloc | generation | residency tables (05) | "
+          "cache + journal rest | 05 cache | rest - 05 cache |")
     print("|---|---|---|---|---|---|---|---|")
     for t in TIERS:
-        rest = RAM_NEAR[t] - alloc - RESIDENCY_TABLES_R05
-        derived = (RAM_NEAR[t] - RESIDENCY_TABLES_R05 - CACHE_R05[t]) / full
-        print(f"| {t} | {mb(RAM_NEAR[t])} | {mb(alloc)} | {mb(RESIDENCY_TABLES_R05)} | "
-              f"{mb(rest)} | {mb(CACHE_R05[t])} | {mb(rest - CACHE_R05[t])} | {derived:.2f} B |")
+        rest = RAM_NEAR[t] - alloc - galloc - RESIDENCY_TABLES_R05
+        print(f"| {t} | {mb(RAM_NEAR[t])} | {mb(alloc)} | {mb(galloc)} | "
+              f"{mb(RESIDENCY_TABLES_R05)} | {mb(rest)} | {mb(CACHE_R05[t])} | "
+              f"{mb(rest - CACHE_R05[t])} |")
+    print(f"\nEach further focus point whose window does not overlap: up to {mb(alloc + galloc)} MB "
+          "(window and generation allocations)")
+    print("\nRevision 2's split, without the generation row: rest "
+          + ", ".join(f"{t} {mb(RAM_NEAR[t] - alloc - RESIDENCY_TABLES_R05)} MB "
+                      f"({mb(RAM_NEAR[t] - alloc - RESIDENCY_TABLES_R05 - CACHE_R05[t])} against 05)"
+                      for t in TIERS))
     print(f"\nRAM reserve: " + ", ".join(f"{t} {mb(RAM_RESERVE[t])} MB" for t in TIERS))
     i2 = []
     for f in FIXTURES:
@@ -466,6 +622,15 @@ def section_levers(recs, rows):
         print(f"- {t} terrain: R^A - R^B per column {min(d):.3f}-{max(d):.3f} (pool "
               f"{mb(min(d) * f)} MB); dedup after N1a per column {min(dd):.3f}-{max(dd):.3f} "
               f"(pool {mb(min(dd) * f)} MB)")
+    print("\nMarker A' (marker A, and deferred bricks leave `brick_id` only): saves at most 4 B per "
+          "deferred brick (no mask, padding ignored; a 64 B mask per Node for the id rank costs "
+          "more), against marker B on the same terrain ring rows:")
+    for t in TIERS:
+        sel = [x for x in rows if x["tier"] == t and x["fx"] in TERRAIN]
+        ap = [4 * x["deferred_col"] for x in sel]
+        share = [4 * x["deferred_col"] / (x["ra_col"] - x["rb_col"]) for x in sel]
+        print(f"- {t}: A' at most {min(ap):.3f}-{max(ap):.3f} B per column, "
+              f"{100 * min(share):.0f}-{100 * max(share):.0f}% of marker B's saving on the same row")
     print("\nLayout variants after N1a on partial bricks (Decision 8), per ring-row column on the "
           "terrain family, and R^A N1a plus the variant on each tier's largest row against b0:")
     for t in TIERS:
@@ -482,7 +647,7 @@ def section_levers(recs, rows):
     print()
 
 
-def section_deep():
+def section_deep(rows):
     print("## deep: bytes per column per fully deferred Node chunk layer (ADR 0020 §4)\n")
     a = 8 + 144 + pad16(8 * 512)
     b = 8 + 144 + 64 + pad16(0)
@@ -490,71 +655,88 @@ def section_deep():
     for name, v in (("marker A", a), ("marker B", b), ("Uniform entry", u)):
         print(f"- {name}: {v:,} B per chunk; {v / 4096:.4f} B per column per chunk layer; "
               f"{v / 4096 / 1.6:.4f} B per column per metre of depth")
-    print()
-
-
-def section_review(recs, rows):
-    """Figures of the independent review (ADR 0027 revision 2) for options the ADR does not take
-    and costs it does not count. Not ADR decisions: inputs for its author and the lead."""
-    print("## review: options and costs outside ADR 0027's decisions (independent review)\n")
-    grow = (1 + ALPHA) / (1 - RHO)  # live bytes to pool bytes, as section `pool`
-    print("Annular LOD >= 1 rings (ADR 0020 §12 freezes `Full`; `Annular` needs an ADR): ring k "
-          "drops the R x R LOD-k chunk columns that ring k - 1 covers, a share R^2/(2R + 1)^2 of "
-          "each coarser level; pool saved against the shortfall of section `pool`:\n")
-    for t in TIERS:
-        r = RING_R[t]
-        hole = r * r / (2 * r + 1) ** 2
-        u = WORLD_POOL[t] * (1 - RHO) / (1 + ALPHA)
-        smax = tier_max(rows, t, "sigma", FIXTURES)["sigma"]
-        rest = u - B0_ALLOC[t] * n0(t) - PLANES_B_PER_SURF * smax * n0(t)
-        parts = []
-        for name, bk in (("01", BK_R01_SHELL), ("05", BK_R05)):
-            c, _ = coarser(t, bk)
-            saved = hole * c * grow
-            short = (c - rest) * grow
-            parts.append(f"with {name}'s figures saves {mb(saved)} MB of pool against a shortfall "
-                         f"of {mb(short)} MB ({mb(saved - short)} left)")
-        print(f"- {t}: hole share {hole:.4f}; " + "; ".join(parts))
-    print("\nOne extra vista ring at the frozen ring size (N0 columns at 7 B [EST r01]), pool "
-          "bytes:\n")
-    for t in TIERS:
-        one = n0(t) * BK_REST * grow
-        print(f"- {t}: one ring {mb(one)} MB; three rings {mb(3 * one)} MB")
-    print("\nDeep multi-material solid inside the ring-0 cube (ring 0 spans R chunk layers below "
-          "the eye's chunk), B per LOD 0 column if every such layer is a fully deferred Node "
-          "chunk:\n")
-    a = 8 + 144 + pad16(8 * 512)
-    b = 8 + 144 + 64
+    print("\nRing 0 is a cube that spans R chunk layers below the eye's chunk (ADR 0020 §12). If "
+          "every such layer is a Node chunk whose 512 bricks are all full and deferred (deep solid "
+          "with more than one material per chunk, or a Uniform chunk an edit made a Node), B per "
+          "LOD 0 column (R entries; generation and `light_page` are in section `ids`):\n")
     for t in TIERS:
         r = RING_R[t]
         print(f"- {t}: {r} layers; marker A {r * a / 4096:.2f} B; marker B {r * b / 4096:.2f} B; "
-              f"a chunk-level Uniform-kind entry {r * 8 / 4096:.2f} B per column")
-    print("\nPer-id dense arrays outside R (ADR 0006 §1: generation 2 B per `BrickId`; the M5 "
-          "`light_page` 4 B per id, B-0010 `ids`):\n")
-    for t in TIERS:
-        sel = [x for x in recs_rows(recs, "render_lod0_ring") if x["tier_preset"] == t
-               and x["fx"] in TERRAIN]
-        g = [x["ids"]["generation_bytes_every_brick"] / x["columns"] for x in sel]
-        print(f"- {t} ring rows, terrain: generation {min(g):.3f}-{max(g):.3f} B per column; at "
-              f"N0 as pool {mb(max(g) * n0(t) * grow)} MB; `light_page` adds "
-              f"{mb(2 * max(g) * n0(t) * grow)} MB")
-    city = [x["ids"]["generation_bytes_every_brick"] / x["columns"]
-            for x in recs_rows(recs, "render_lod0_ring") if x["fx"] == "W-CITY"]
-    print(f"- W-CITY ring rows: generation {min(city):.3f}-{max(city):.3f} B per column")
-    def with_gen(x):
-        return (x["bytes_r"] + x["ids"]["generation_bytes_every_brick"]) / x["columns"]
+              f"a chunk-level entry (F9 (c)) {r * u / 4096:.2f} B; against b0's headroom of "
+              f"{B0_ALLOC[t] - tier_max(rows, t, 'ra_col', TERRAIN)['ra_col']:.3f} B")
+    lo = pad16(4 + 4 + 4 * ((512 + 31) // 32))
+    print(f"\nSmallest pad16 payload of a full brick with two materials (ADR 0020 §3): {lo} B; "
+          f"largest {max_full_payload_pad16()} B; per column of one brick layer (64 columns): "
+          f"{lo / 64:.2f}-{max_full_payload_pad16() / 64:.2f} B")
+    print()
 
-    top = max(recs_rows(recs, "simulation_window"), key=with_gen)
-    print(f"- simulation windows: R plus generation at most {with_gen(top):.3f} B per window "
-          f"column ({top['fx']} {top['focus']}) against ME-3b's {RAM_WINDOW_ALLOC} B")
-    print("\nRing-edge bricks whose outer face neighbour lies outside the ring (Decision 4 (a): "
-          "counted as empty, so not deferred), share of the ring's columns:\n")
+
+def section_annular(rows):
+    print("## annular: `Annular` LOD >= 1 rings (ADR 0020 §12 rejects `Annular` until an ADR "
+          "defines it; 05 §4.1's LOW option)\n")
+    print("Ring k drops the LOD-k chunk columns that ring k - 1 covers: R x R of (2R + 1)^2 "
+          "(R LOD-k chunks per axis lie inside ring k - 1's 2R + 1 LOD-(k-1) chunks). With one "
+          "LOD-k chunk kept on each side for the transition band and hysteresis (the margin chunk "
+          "and h = 1, two LOD-(k-1) chunks) [ASSUMPTION ADR 0027], (R - 2)^2. The share applies "
+          "to the coarser levels' bytes; pool saved against the revision 3 shortfall (section "
+          "`pool`):\n")
+    print("| tier | share R^2 | share (R-2)^2 | 01: shortfall | saved (R^2 / (R-2)^2) | left | "
+          "05: shortfall | saved | left |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for t in TIERS:
+        r = RING_R[t]
+        full = r * r / (2 * r + 1) ** 2
+        lap = (r - 2) ** 2 / (2 * r + 1) ** 2
+        sp = adopted_split(rows, t)
+        cells = []
+        for c, sh in ((sp["c01"], sp["sh01"]), (sp["c05"], sp["sh05"])):
+            a, b = full * c * grow(), lap * c * grow()
+            cells.append(f"{mb(sh)} | {mb(a)} / {mb(b)} | {mb(a - sh)} / {mb(b - sh)}")
+        print(f"| {t} | {full:.4f} | {lap:.4f} | " + " | ".join(cells) + " |")
+    print()
+
+
+def section_vista(rows):
+    print("## vista: extra rings (ADR 0023 §12 item 8) against the world pool and the VRAM "
+          "reserve\n")
+    print(f"One extra ring at the frozen ring size: N0 columns at {BK_REST} B [EST r01], as pool "
+          "bytes. The world pool has no room left for the coarser levels it already holds on "
+          "either estimate (section `pool`), so extra rings come from the VRAM reserve or not at "
+          "all:\n")
+    print("| tier | one ring | three rings | one ring, annular (R-2)^2 | reserve | reserve left "
+          "after the shortfall, 01 / 05 | whole extra rings that fit in it, 01 / 05 | shortfall "
+          "(05) + three rings |")
+    print("|---|---|---|---|---|---|---|---|")
+    for t in TIERS:
+        r = RING_R[t]
+        one = n0(t) * BK_REST * grow()
+        lap = (r - 2) ** 2 / (2 * r + 1) ** 2
+        sp = adopted_split(rows, t)
+        left01 = VRAM_RESERVE[t] - sp["sh01"]
+        left05 = VRAM_RESERVE[t] - sp["sh05"]
+        fit01 = max(0, math.floor(left01 / one))
+        fit05 = max(0, math.floor(left05 / one))
+        print(f"| {t} | {mb(one)} | {mb(3 * one)} | {mb((1 - lap) * one)} | "
+              f"{mb(VRAM_RESERVE[t])} | {mb(left01)} / {mb(left05)} | {fit01} / {fit05} | "
+              f"{mb(sp['sh05'] + 3 * one)} |")
+    print()
+
+
+def section_edges(rows):
+    print("## edges: ring-edge bricks Decision 4 (a) cannot defer\n")
+    print("Bricks whose outer face neighbour lies outside ring 0 (lateral faces; outside counts as "
+          "empty under (a) on resident data), as a share of the ring's columns; bytes ≈ share x "
+          "the tier's largest R - R^A per column (the deferred payload bytes), assuming edge "
+          "columns hold their row's average [EST ADR 0027]. Ring 0's width against the "
+          f"simulation window's {SIM_WINDOW_CHUNKS} chunks:\n")
     for t in TIERS:
         side = (2 * RING_R[t] + 1) * 8
         share = 1 - ((side - 2) / side) ** 2
         d = [x["r_col"] - x["ra_col"] for x in rows if x["tier"] == t and x["fx"] in TERRAIN]
-        print(f"- {t}: {100 * share:.2f}% of columns; at most {share * max(d):.3f} B per column "
-              f"(share x the largest R - R^A per column)")
+        w = 2 * RING_R[t] + 1
+        where = "inside" if w <= SIM_WINDOW_CHUNKS else "past"
+        print(f"- {t}: {100 * share:.2f}% of columns; ≈ {share * max(d):.3f} B per column; ring 0 "
+              f"is {w} chunks wide, {where} the window")
     print()
 
 
@@ -572,8 +754,12 @@ def main():
     root = "docs/benchmarks/results/0010-budget"
     if args and os.path.isdir(args[0]):
         root = args.pop(0)
-    sections = args or ["inputs", "rings", "ring-deferred", "tiers", "pool", "pf7", "ram", "storm",
-                        "levers", "deep", "review"]
+    sections = args or ["inputs", "rings", "ring-deferred", "tiers", "ids", "pool", "pf7", "ram",
+                        "storm", "levers", "deep", "annular", "vista", "edges"]
+    expanded = []
+    for sec in sections:
+        expanded += ["ids", "deep", "annular", "vista", "edges"] if sec == "review" else [sec]
+    sections = expanded
     recs = {fx: load(root, fx) for fx in FIXTURES}
     rows = ring_rows(recs)
     for s in sections:
@@ -595,10 +781,16 @@ def main():
             section_storm(recs)
         elif s == "levers":
             section_levers(recs, rows)
+        elif s == "ids":
+            section_ids(recs, rows)
         elif s == "deep":
-            section_deep()
-        elif s == "review":
-            section_review(recs, rows)
+            section_deep(rows)
+        elif s == "annular":
+            section_annular(rows)
+        elif s == "vista":
+            section_vista(rows)
+        elif s == "edges":
+            section_edges(rows)
         else:
             sys.exit(f"unknown section {s}")
 
