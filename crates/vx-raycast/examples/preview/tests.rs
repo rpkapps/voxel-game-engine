@@ -435,6 +435,13 @@ fn a_stale_mode_a_side_structure_shows_up_as_counted_mismatches() {
     }
     // The image is mode A's: it does not show the box.
     assert!(f.samples.iter().all(|s| s.material != mat::BRICK));
+    // With `check_every = 4` exactly the pixels with (px + py) % 4 == 0 are checked (10 of each
+    // row of 40), every mismatch example lies on them, and the image does not change.
+    let f4 = render(&tracer, &cam, &Settings { check_every: 4, ..s }, &JobSystem::new(1));
+    assert_eq!(f4.stats.primary_checked, (w * h / 4) as u64);
+    assert!(f4.stats.primary_mismatches > 0, "{:?}", f4.stats);
+    assert!(f4.stats.examples.iter().all(|e| (e.pixel[0] + e.pixel[1]).is_multiple_of(4)));
+    assert_eq!(f4.rgb8, f.rgb8);
 }
 
 #[test]

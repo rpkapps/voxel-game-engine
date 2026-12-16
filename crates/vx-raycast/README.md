@@ -312,8 +312,10 @@ centre, the +x marker left, the +y marker above, as an independent f64 projectio
 identical PNGs for 0 and 3 workers and with schedule fuzzing; an eye inside a solid voxel is
 reported (`FACE_NONE`) and shaded without a normal; a mode A side structure built for another
 world (a box added after the tracer was built) shows up as counted primary and shadow mismatches
-with examples, so the cross-check is live; argument parsing refuses W-TG-L; the box and overview
-views stay in, respectively outside, the extent and look at the world.
+with examples, so the cross-check is live, and with `check_every = 4` exactly the pixels with
+`(px + py) % 4 == 0` are checked and the image does not change; argument parsing refuses
+W-TG-L; the box and overview views stay in, respectively outside, the extent and look at the
+world.
 
 First renders (2026-12-16, commit 81077b7, `--check-every 1`, 1280 × 720, 2 × 2 samples): 31
 images (W-TG's 4 views, W-RUB-M1's `site_grazing_20m` and `site_aerial_25m`, W-CITY's 4 views,
