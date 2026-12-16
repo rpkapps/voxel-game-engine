@@ -4,7 +4,7 @@
   gate 5) it may be revised in place, and every revision is listed under "Revision history". At
   the freeze it becomes Accepted, and later changes need a superseding ADR (AGENTS.md rule 5).
   §12's window shape is in force now: it corrects ADR 0019 L5 (see "Supersedes / Related").
-- **Date:** 2026-12-16 (revision 4)
+- **Date:** 2026-12-16 (revision 5)
 - **Decides:** the open details of the M1 contract crates `vx-voxel` and `vx-raycast`, and of
   `vx-lod`'s types (§12):
   - the TODOs left by ADRs 0005, 0006, 0007, 0008 and 0010 and by ARCHITECTURE §5.1, §5.2, §6.2
@@ -15,8 +15,9 @@
   - It leaves open: ARCHITECTURE §5.1's acoustic LOD rule (ADR 0005, ADR 0016), `GpuDelta` (M3,
     ADR 0011), `FragmentSelection` (M4, ADR 0015; §7) and c-gpu L3's mask interleaving and
     hot/cold split (B-FMT-1; §3); §5.2's tier presets (M8 ADR; §12); §6.2's nav-repair due-tick
-    rule and the unmeasured `Fill`, `ExtractFragment` and N3 costs (B-EDIT-2); and §6.3's
-    visibility-buffer bit packing (ADR 0011, M3).
+    rule and the unmeasured `Fill`, `ExtractFragment` and N3 costs (B-EDIT-2); §6.3's
+    visibility-buffer bit packing (ADR 0011, M3); and ADR 0010's DE-7 K and `SimProfile` edit
+    budget (B-EDIT-SLICE; admission and slicing belong to `vx-world`, M2, §7).
 
 ## Context
 
@@ -212,8 +213,9 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
     chunk Empty, a chunk that is all non-empty in one material Uniform, and anything else a Node.
   - **Representation changes are decided once per apply**, after all its ops, from its net diff
     (§8's changed voxels) and the end content. A chunk that contains no changed voxel keeps its
-    kind, entry and `edit_version`, even if ops changed and restored it within the apply; an
-    implementation that edited a scratch Node for it discards that Node. Otherwise:
+    kind, its `edit_version`, and its Uniform or Node entry unchanged, even if ops changed and
+    restored it within the apply (an Empty entry's AADF nibbles are still rewritten by §5's
+    upkeep); an implementation that edited a scratch Node for it discards that Node. Otherwise:
     - a Uniform chunk becomes a Node, and its bricks keep ids B + i;
     - a Node (including one just converted from Uniform) with no non-empty brick at the end
       becomes Empty;
@@ -422,7 +424,7 @@ scheme in the visibility buffer and history, which would amend ADR 0006.
 - The origin is `cell + frac`.
 - Each `frac` component is finite and in [0, 1). A subnormal is flushed to +0.0.
 - Each `dir` component is finite, with |d| ≤ 1. It need not be normalised. A subnormal component
-  is flushed to +0.0 at validation, like `frac`, so the guard maps it to +1e-8 both here and on a
+  is flushed to +0.0 after validation, like `frac`, so the guard maps it to +1e-8 both here and on a
   GPU that flushes subnormals (which may read a negative subnormal as −0.0; the guard maps that
   to +1e-8 too).
 - `t` is the ray parameter: point = origin + t·dir, in voxels. With a unit `dir`, t is a
@@ -510,12 +512,14 @@ every non-empty voxel stops them.
   README documents.
 - **Mode V against an f64 oracle** (c-eng E4, whose f64 trace applies the same guard). The
   oracle traces the **guarded** ray:
-  - `g[a] = guard(dir[a])` widened to f64; step, start voxel, extent and Miss rules as in mode V;
+  - `frac` and `dir` as `cast` holds them after validation and flushing; `g[a] = guard(dir[a])`
+    widened to f64; step, start voxel, extent and Miss rules as in mode V;
   - crossings `((n − cell[a]) as f64 − frac[a] as f64) / g[a]`;
   - a decision is an oracle tie when the two smallest candidate crossings differ by at most
     ε = 2⁻²⁰·max(|t|, 1), t the smaller of the two. Each `t_entry ≤ t_max` test with a finite
     `t_max > 0` is also a decision, an oracle tie when |t_entry − t_max| ≤ 2⁻²⁰·max(|t_entry|, 1).
-    A ray is tied if any decision the oracle makes before it stops (hit or Miss) is tied.
+    A ray is tied if any decision the oracle makes is tied, up to and including the decision at
+    which it stops (hit or Miss).
   - Mode V may differ from the oracle in voxel, face, or hit versus Miss only on tied rays.
   - The guard is part of the reference geometry: an axis with |d| < 1e-8 crosses a boundary
     every 1e8 units of t, so an axis-aligned ray whose `frac` lies within t·1e-8 of a boundary
@@ -632,9 +636,14 @@ every non-empty voxel stops them.
     from §8, then its seed-0 XXH64 digest against the pinned value;
   - `EditOp` validation at and one past each §7 limit (r, capsule |b_i − a_i|, box size, the AABB
     in i32), with membership evaluated at the limits;
-  - representation transitions and `edit_version` (§4): Uniform → Node, Uniform → Empty,
-    Node → Empty, Empty → Node, a Node emptied and refilled in one apply, and a net-zero apply on
-    a Uniform chunk, against the dense reference's kinds and `changed_entries`;
+  - representation transitions and `edit_version` (§4), each against the dense reference's
+    kinds, `changed_entries` and `edit_version`s (the reference keeps one `edit_version` per Node
+    chunk; the store's is read from the chunk's serialised blob): Uniform → Node; Uniform → Empty;
+    Node → Empty; Empty → Node, by one brick and by filling the whole chunk with one material (it
+    stays a Node); a Node at `edit_version` 2 (after two applies) emptied and refilled in one
+    apply, once with different content (it becomes 3) and once with its start content (it stays 2
+    and is not listed); and a net-zero apply on a Uniform chunk (it stays Uniform and is not
+    listed);
   - `VoxelWorld` creation rejecting an extent over 2¹⁵ voxels on an axis, and `brick(key)`
     panicking with `lod > 0`;
   - `overlap` against brute-force counts over random boxes and filters, including empty boxes
@@ -654,9 +663,13 @@ every non-empty voxel stops them.
     extent (up to 2²³ away), and `t_max` of 0, finite and +∞;
   - rejection of every invalid `cast` input listed in §11;
   - mode V against the guarded f64 oracle, with mismatches only on tied rays.
-- **`vx-lod`:** hand-off values; ring extents, the `R ≥ 2h` nesting check (a walk over view paths
-  nests at R = 2h and fails at R = 2h − 1) and coverage of
-  every point within `d_{k+1}` of the view; rejection of `Annular`; toroidal addressing; O(Δ)
+- **`vx-lod`:** hand-off values; ring extents; the nesting check: validation accepts
+  h = ceil(d_{k+1} / (1.6 m · 2ᵏ)) + 1 (R = 2h) and rejects h one larger (R = 2h − 1), and the
+  centre update, run with each of these h without validation, nests with the accepted h and not
+  with the rejected one on the walk that starts with the view and every centre at chunk 0, moves
+  the view to LOD-k chunk 2h + 2 and then to chunk 2 or to chunk 4h + 3
+  (c_k − 2c_{k+1} = −2h or 2h + 1), and nests with the accepted h on random view paths; coverage
+  of every point within `d_{k+1}` of the view; rejection of `Annular`; toroidal addressing; O(Δ)
   deltas against a naive difference; hysteresis; window membership (inclusive bounds, column
   window, chunk intersection) against brute force; i128 focus distances at extreme
   coordinates.
@@ -732,3 +745,14 @@ Related: 0002, 0003, 0019 (L14, L15), 0021 (to come).
   - §3 width rule limited to codes 0–4; three more blob rejections; §7's AABB sentence; an
     allow-list source scan; hash seed 0 and a hand-written golden stream; `overlap` with empty
     boxes and `brick` with `lod > 0`; the "leaves open" list; new Verification items.
+- **Revision 5 (2026-12-16).** Resolves the 6 low, wording-only findings of the check of revision
+  4 (two lenses), which confirmed the revision 4 rules by experiment: four implementations of the
+  net representation rule (in place, copy-on-write, per-op scratch, dense reference) agree on
+  1,920 random applies; 0 untied oracle mismatches for every `t_max` mode; nesting exactly at
+  R ≥ 2h; 0 window mismatches with the inclusive clamp. No rule changes:
+  - §4: a chunk with no changed voxel keeps its Uniform or Node entry, while §5 still rewrites an
+    Empty entry's AADF nibbles;
+  - §11: the oracle traces the flushed ray, and its tie test includes the stopping decision;
+  - Verification: the transitions item compares `edit_version`s from a start value of 2; the
+    `vx-lod` nesting check names its walk and bypasses validation for the failing h;
+  - the "leaves open" list names ADR 0010's DE-7 K and edit budget.

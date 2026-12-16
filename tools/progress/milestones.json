@@ -11,7 +11,7 @@
       "id": "M1",
       "name": "Voxel contract + CPU twin",
       "state": "next",
-      "note": "contract ADR 0020 revision 4 in final check; stage-A brief ready (vx-voxel, vx-lod)"
+      "note": "contract ADR 0020 revision 5 checked and ready; stage A (vx-voxel, vx-lod) starts after the foundation merge"
     },
     {
       "id": "M2",
@@ -69,7 +69,7 @@
     },
     {
       "label": "ADRs",
-      "value": "0001-0019 and 0022 verified; 0020 rev 4 in final check"
+      "value": "0001-0019 and 0022 verified; 0020 rev 5 in force for M1"
     },
     {
       "label": "Acceptance criteria",
