@@ -51,14 +51,14 @@ NPC navigation through destroyed environments; physically simulated environmenta
 genres; procedural worlds.
 
 **Flagship demo (standing instruction from the project owner, 2026-12-16):** a cozy
-building-and-destruction sandbox. Gridless, sketch-style building similar in feel to Tiny Glade (draw
-walls, paths and towers; the engine procedurally adds bricks, doors, roofs and supports; no failure
-states), in our own visual identity. Everything built is fully destructible with physics-driven
-collapse and persistent rubble. The world is explorable in third person with an animated character,
-plus a top-down builder view, a free camera and first-person; the player can walk through what they
-build and explore a city at human scale (doors, paths and streets sized for the character). A
-playable building prototype milestone comes as early as practical, after the GPU renderer.
-Details: ADR 0024 (in preparation).
+building-and-destruction sandbox. Gridless, sketch-style building similar in feel to Tiny Glade
+(draw walls, paths and towers; the engine procedurally adds bricks, doors, roofs and supports; no
+failure states), in our own visual identity. Everything built is fully destructible with
+physics-driven collapse and persistent rubble. The world is explorable in third person with an
+animated character, plus a top-down builder view, a free camera and first-person; the player can
+walk through what they build and explore a city at human scale (doors, paths and streets sized for
+the character). A playable building prototype milestone comes as early as practical, after the GPU
+renderer. Details: ADR 0024 (in preparation).
 
 **Flagship demo and art direction feature list (standing instruction from the project owner,
 2026-12-16; all items go into ADR 0024 and ADR 0023, phased into the milestone plan).** The builder
@@ -90,8 +90,9 @@ should feel like Tiny Glade (study its public videos for principles, not assets)
 17. Steady frame pacing during big collapses.
 18. Physically synthesised sound: stone grinding, timber creaking, rubble settling.
 19. Near-instant start, with no loading screen.
-20. Hero moments: 5–10 scripted camera paths with automated screenshots and objective checks (frame
-    times, pop-in, flicker, clipping), plus the owner's review on the RTX 4080 as the final judge.
+20. Hero moments: 5–10 scripted camera paths with automated screenshots and objective checks
+    (frame times, pop-in, flicker, clipping), plus the owner's review on the RTX 4080 as the final
+    judge.
 
 **Engineering** — Rust first; deterministic, reproducible simulation; minimal third-party
 dependencies; memory safety; fast compilation and iteration; major subsystems built from scratch.
