@@ -115,9 +115,13 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
   threads, AVX2 but no AVX-512); 32 GB RAM. It is not one of ACCEPTANCE §1.2's tier
   reference machines: the RTX 4080 sits between the MID and HIGH reference cards, and the
   integrated GPU is a "recent iGPU" in LOW's hardware list. Runs on it are owner runs: agents
-  prepare builds, scripts and checklists, and the owner runs them and reports results. Windows
-  builds use the same x86-64-v3 baseline (`.cargo/config.toml`); the workspace is checked with
-  `cargo check --workspace --all-targets --target x86_64-pc-windows-gnu`.
+  prepare scripts and checklists, and the owner runs them and reports results. **The owner builds
+  from source on that machine with their own Rust installation** (owner's choice, 2026-12-16):
+  no binaries are shipped and no CI minutes are used. rustup picks up the pinned toolchain from
+  `rust-toolchain.toml`. Windows builds use the same x86-64-v3 baseline (`.cargo/config.toml`).
+  Keep the workspace building on Windows: check it here with
+  `cargo check --workspace --all-targets --target x86_64-pc-windows-gnu`, and keep Linux-only
+  code (valgrind, `/proc`, perf counters) behind `cfg` with a Windows fallback or a clear error.
 
 ## 4. Repository layout (kept current — update when you add crates)
 
