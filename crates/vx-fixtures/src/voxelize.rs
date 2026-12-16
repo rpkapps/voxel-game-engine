@@ -19,29 +19,41 @@
 //!
 //! Voxel `(i, j, k)` is a **shell voxel** of a triangle iff [`tri_box_overlap`] says the closed
 //! triangle and the closed cube `[i, i + 1] × [j, j + 1] × [k, k + 1]` intersect (centre
-//! `(i + 0.5, j + 0.5, k + 0.5)`, half-size 0.5). Touching counts, so a triangle lying exactly in
-//! a voxel face plane marks the voxels on both sides of it, and one through a voxel edge or corner
-//! marks all voxels sharing it. Degenerate triangles (segments, points) are tested as the
+//! `(i + 0.5, j + 0.5, k + 0.5)`, half-size 0.5), as computed in f64 below. Touching counts:
+//! a triangle lying exactly in a voxel face plane (all three vertices on the same integer
+//! coordinate) marks the voxels on both sides of it, and this is exact in f64 (see below).
+//! Other contacts that touch, or come within about 2⁻³⁰ voxel of touching (an edge through a
+//! voxel edge or corner, a plane that close to a voxel face), are decided by the f64 arithmetic
+//! below and may go either way. Degenerate triangles (segments, points) are tested as the
 //! segments or points they are. A shell voxel's material is the **smallest** `MaterialId` among
 //! the triangles that mark it (independent of the triangle order).
 //!
-//! The test ([`TriSat`]) is the separating-axis test (as in Akenine-Möller 2001, "Fast 3D
-//! Triangle-Box Overlap Testing", but evaluated in absolute voxel coordinates): per triangle, once,
-//! in f64 in the order written in [`TriSat::new`]: the edges `e0 = v1 − v0`, `e1 = v2 − v1`,
+//! The test ([`TriSat`]) is the separating-axis test of Akenine-Möller 2001 ("Fast 3D
+//! Triangle-Box Overlap Testing"), evaluated relative to the box centre. Per triangle, once, in
+//! f64 in the order written in [`TriSat::new`]: the edges `e0 = v1 − v0`, `e1 = v2 − v1`,
 //! `e2 = v0 − v2`; the 9 axes `u_k × e_j` (box axes `u_x, u_y, u_z`) and the normal `e0 × e1`;
-//! the triangle's interval `[lo, hi]` of `a · v_i` on each axis; and its coordinate range per box
-//! axis. A box (centre `c`, half-sizes `h`) is separated on an axis `a` iff `lo > a · c + r` or
-//! `hi < a · c − r` with `r = Σ h_m |a_m|`, and on a box axis iff the coordinate range lies
-//! strictly beyond `c_k ± h_k`; the voxel is marked iff no axis separates. A zero axis (a
-//! degenerate edge or normal) never separates. No fused multiply-add (Rust never contracts).
-//! Because the triangle's intervals are computed once, independent of the box, the computed test
-//! is monotone under box growth (up to the rounding of `a · c` and `r`, far below the margin
-//! below), even for degenerate and sliver triangles, whose computed normal is noise.
+//! and the triangle's coordinate range per box axis. Per box (centre `c`, half-sizes `h`), in
+//! [`TriSat::overlaps`]: a box axis `k` separates iff the coordinate range lies strictly beyond
+//! `c_k ± h_k`; then `d_i = v_i − c` (each component rounded to f64) and, per axis `a` in the
+//! order above, `p_i = a_x d_ix + a_y d_iy + a_z d_iz` (left to right) and
+//! `r = h_x |a_x| + h_y |a_y| + h_z |a_z|`; the axis separates iff `min p_i > r` or
+//! `max p_i < −r`. The voxel is marked iff no axis separates. A zero axis (a degenerate edge or
+//! normal) never separates. No fused multiply-add (Rust never contracts).
+//!
+//! Why relative to the box: for a triangle in the plane `z = K` (integer) and a voxel of layer
+//! `K − 1` or `K`, `d_iz = ∓0.5` exactly and every axis that is not in the plane has zero x and y
+//! components, so `p_i = ∓0.5 a_z` and `r = 0.5 |a_z|` are exact and the contact is never
+//! separated. Projecting the absolute vertices (`a · v_i` against `a · c ± r`, an earlier
+//! version) rounds `a_z K` and `a_z (K ± 0.5)` independently and dropped such voxels: on
+//! W-LIT-FORT one face-plane triangle marked neither side at its centroid (review of record
+//! 0011, `tests::face_plane_triangles_mark_both_sides`).
 //!
 //! [`voxelize`] finds the marked voxels of each triangle by recursive bisection of its voxel
-//! bounding box, pruning boxes that the same test (with each half-size enlarged by 1/64 voxel,
-//! far more than the f64 rounding of `a · c` and `r` at coordinates below 2¹⁵) separates from
-//! the triangle; single voxels get the exact voxel rule. `tests` compare it with
+//! bounding box, pruning boxes that the same test (with each half-size enlarged by 1/64 voxel)
+//! separates from the triangle; single voxels get the exact voxel rule. Pruning never drops a
+//! marked voxel: a pruning box contains each of its voxels with a margin of 1/64 voxel on every
+//! side, so its exact projections overlap by at least `|a|₁ / 64`, while the f64 errors of `d_i`,
+//! `p_i` and `r` at coordinates below 2¹⁵ are below `2⁻³⁰ |a|₁`. `tests` compare it with
 //! [`voxelize_brute_force`] (every voxel against every triangle).
 //!
 //! # Solidification
@@ -133,16 +145,14 @@ fn max3(a: f64, b: f64, c: f64) -> f64 {
     a.max(b).max(c)
 }
 
-/// The separating-axis data of one triangle: its 13 candidate axes and the triangle's projected
-/// interval on each, computed once in absolute voxel coordinates (module documentation).
+/// The separating-axis data of one triangle: its vertices, its 10 non-box candidate axes and its
+/// coordinate range per box axis, computed once (module documentation).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TriSat {
+    /// The vertices (voxel coordinates).
+    v: [[f64; 3]; 3],
     /// The 9 axes `u_k × e_j` (j outer, k = x, y, z inner), then the normal `e0 × e1`.
     axes: [[f64; 3]; 10],
-    /// Minimum of `a · v_i` over the vertices, per axis.
-    lo: [f64; 10],
-    /// Maximum of `a · v_i`, per axis.
-    hi: [f64; 10],
     /// Minimum vertex coordinate per box axis.
     bmin: [f64; 3],
     /// Maximum vertex coordinate per box axis.
@@ -155,7 +165,7 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 
 impl TriSat {
-    /// The axes and intervals of the triangle `v`.
+    /// The axes and coordinate ranges of the triangle `v`.
     pub fn new(v: &[[f64; 3]; 3]) -> TriSat {
         let e = [sub(v[1], v[0]), sub(v[2], v[1]), sub(v[0], v[2])];
         let mut axes = [[0.0; 3]; 10];
@@ -167,33 +177,26 @@ impl TriSat {
         }
         let (a, b) = (e[0], e[1]);
         axes[9] = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-        let mut lo = [0.0; 10];
-        let mut hi = [0.0; 10];
-        for (i, ax) in axes.iter().enumerate() {
-            let p = v.map(|q| dot(*ax, q));
-            lo[i] = min3(p[0], p[1], p[2]);
-            hi[i] = max3(p[0], p[1], p[2]);
-        }
         let bmin = [0, 1, 2].map(|k| min3(v[0][k], v[1][k], v[2][k]));
         let bmax = [0, 1, 2].map(|k| max3(v[0][k], v[1][k], v[2][k]));
-        TriSat { axes, lo, hi, bmin, bmax }
+        TriSat { v: *v, axes, bmin, bmax }
     }
 
     /// Whether no axis separates the triangle from the closed box with centre `c` and
-    /// half-sizes `h`: per axis `a`, with `s = a · c` and `r = h_x |a_x| + h_y |a_y| + h_z |a_z|`,
-    /// the axis separates iff `lo > s + r` or `hi < s − r`; a box axis `k` separates iff
-    /// `bmin_k > c_k + h_k` or `bmax_k < c_k − h_k`.
+    /// half-sizes `h`: a box axis `k` separates iff `bmin_k > c_k + h_k` or `bmax_k < c_k − h_k`;
+    /// with `d_i = v_i − c`, an axis `a` separates iff `min a · d_i > r` or `max a · d_i < −r`,
+    /// `r = h_x |a_x| + h_y |a_y| + h_z |a_z|` (module documentation).
     pub fn overlaps(&self, c: [f64; 3], h: [f64; 3]) -> bool {
         for k in 0..3 {
             if self.bmin[k] > c[k] + h[k] || self.bmax[k] < c[k] - h[k] {
                 return false;
             }
         }
-        for i in 0..10 {
-            let a = self.axes[i];
-            let s = dot(a, c);
+        let d = self.v.map(|q| sub(q, c));
+        for a in &self.axes {
+            let p = d.map(|q| dot(*a, q));
             let r = h[0] * a[0].abs() + h[1] * a[1].abs() + h[2] * a[2].abs();
-            if self.lo[i] > s + r || self.hi[i] < s - r {
+            if min3(p[0], p[1], p[2]) > r || max3(p[0], p[1], p[2]) < -r {
                 return false;
             }
         }
@@ -899,6 +902,88 @@ mod tests {
                 tris.push(tri([a, b, c], 1 + rng.below_u32(3) as MaterialId));
             }
             check(&tris, dims);
+        }
+    }
+
+    /// A triangle lying exactly in a voxel face plane `x_k = K` touches the voxels of layers
+    /// `K − 1` and `K` over its footprint, so both must be marked (the module's exactness
+    /// claim). Random non-dyadic in-plane coordinates give long-mantissa axes; the earlier
+    /// absolute-coordinate projections dropped one or both layers on a few percent of these
+    /// triangles (review of record 0011: one W-LIT-FORT triangle marked neither).
+    #[test]
+    fn face_plane_triangles_mark_both_sides() {
+        let mut rng = Rng::new(0x6661_6365, 0, 0);
+        let dims = [48, 48, 48];
+        let mut checked = 0;
+        for case in 0..3000 {
+            let k = case % 3;
+            let plane = rng.range_i32(3, 44) as f64;
+            let (u, w) = ((k + 1) % 3, (k + 2) % 3);
+            let mut v = [[0.0; 3]; 3];
+            for q in &mut v {
+                q[k] = plane;
+                q[u] = rng.range_f64(1.0, 46.0);
+                q[w] = rng.range_f64(1.0, 46.0);
+            }
+            let t = tri(v, 1);
+            // The centroid's cell: its footprint meets the triangle's interior.
+            let cen = [0, 1, 2].map(|m| (v[0][m] + v[1][m] + v[2][m]) / 3.0);
+            let cell = cen.map(|x| floor_i64(x) as usize);
+            if [u, w].iter().any(|&m| cen[m] == cell[m] as f64) {
+                continue;
+            }
+            let g = voxelize(&[t], dims);
+            for layer in [plane as usize - 1, plane as usize] {
+                let mut p = cell;
+                p[k] = layer;
+                assert!(TriSat::new(&v).overlaps_voxel(p), "case {case}: {v:?} layer {layer}");
+                assert_eq!(g.get(p), 1, "case {case}: {v:?} layer {layer}");
+            }
+            // Nothing beyond the two layers.
+            g.for_each(|p, _| assert!(p[k] + 1 == plane as usize || p[k] == plane as usize, "{p:?}"));
+            checked += 1;
+        }
+        assert!(checked > 2900, "{checked}");
+    }
+
+    /// A closed cube shell whose faces lie on voxel face planes, with each face fanned around a
+    /// non-dyadic point: every face marks both layers (no gap), so the inside is filled exactly.
+    #[test]
+    fn closed_shell_on_face_planes_is_watertight() {
+        let mut rng = Rng::new(0x7761_7465, 0, 0);
+        let (lo, hi) = (4.0, 13.0);
+        for _ in 0..200 {
+            let mut tris = Vec::new();
+            for k in 0..3 {
+                let (u, w) = ((k + 1) % 3, (k + 2) % 3);
+                for side in [lo, hi] {
+                    let mut c = [0.0; 3];
+                    c[k] = side;
+                    c[u] = rng.range_f64(lo + 0.1, hi - 0.1);
+                    c[w] = rng.range_f64(lo + 0.1, hi - 0.1);
+                    let corner = |a: f64, b: f64| {
+                        let mut q = [0.0; 3];
+                        q[k] = side;
+                        q[u] = a;
+                        q[w] = b;
+                        q
+                    };
+                    let ring = [corner(lo, lo), corner(hi, lo), corner(hi, hi), corner(lo, hi)];
+                    for j in 0..4 {
+                        tris.push(tri([c, ring[j], ring[(j + 1) % 4]], 2));
+                    }
+                }
+            }
+            let dims = [17, 17, 17];
+            let g = voxelize(&tris, dims);
+            let mut solid = RowBits::new(dims);
+            g.for_each(|p, _| solid.set(p));
+            // Faces at 4 and 13 mark layers 3, 4 and 12, 13: the shell is [3, 13]³ minus [5, 11]³.
+            let n = |a: u64, b: u64| a * a * a - b * b * b;
+            assert_eq!(solid.count_ones(), n(11, 7), "{tris:?}");
+            let outside = fill_outside(&solid);
+            let total = (dims[0] * dims[1] * dims[2]) as u64;
+            assert_eq!(total - outside.count_ones() - solid.count_ones(), 7 * 7 * 7);
         }
     }
 

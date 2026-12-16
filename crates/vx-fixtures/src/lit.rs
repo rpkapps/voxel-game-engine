@@ -8,7 +8,7 @@
 //! | Fixture | Poly Haven asset | Author(s) | Triangles | Size (m, x × y × z) |
 //! |---|---|---|---|---|
 //! | [`LitScene::Fort`] W-LIT-FORT | `modular_fort_01` | Rico Cilliers | 28,218 | 42.7 × 13.7 × 71.4 |
-//! | [`LitScene::Cliff`] W-LIT-CLIFF | `coastal_cliff_04` | Rob Tuytel, Rico Cilliers | 1,537,926 | 86.8 × 11.0 × 24.3 |
+//! | [`LitScene::Cliff`] W-LIT-CLIFF | `coastal_cliff_04` | Rob Tuytel, Rico Cilliers | 1,537,926 | 86.8 × 11.0 × 24.2 |
 //! | [`LitScene::Facade`] W-LIT-FACADE | `modular_urban_apartments_facade` | James Ray Cock | 270,045 | 51.5 × 17.0 × 6.7 |
 //!
 //! Poly Haven publishes its assets under CC0 1.0 (as stated to this project; its licence page

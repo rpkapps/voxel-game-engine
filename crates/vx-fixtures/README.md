@@ -50,6 +50,7 @@ exist for measurements and tests; they are not the engine's procedural generatio
 | `voxelize` | conservative triangle voxeliser and solidification: `place`, `TriSat`, `voxelize` (and `voxelize_brute_force`), `fill_outside` (and `fill_outside_brute_force`), `VoxelScene` |
 | `sha256` | FIPS 180-4 SHA-256 (`sha256`, `Sha256`, `hex`), tested on the NIST vectors |
 | example `fixture_stats` | builds one fixture (or W-LIT scene) and prints its statistics as JSON |
+| example `w_lit_review` | independent checks of a W-LIT scene: voxel-space triangle hash, sub-box dumps for `tools/m1/w-lit-oracle.py`, a face-plane census, a breadth-first solidification check |
 
 ## Contract
 
@@ -275,12 +276,20 @@ empty.
 
 **Voxel rule (conservative):** a voxel is a shell voxel of a triangle iff the closed triangle
 and the closed voxel cube intersect: the separating-axis test with the three box axes, the
-triangle normal and the nine edge cross products, computed per triangle once in f64 in a fixed
-order (absolute voxel coordinates, no fused multiply-add; `voxelize` module documentation has
-the exact order). Touching counts: a triangle in a voxel face plane marks the voxels on both
-sides. A shell voxel's material is the smallest fixture material among the triangles that
+triangle normal and the nine edge cross products, in f64 in a fixed order, with the triangle's
+vertices taken relative to the box centre (no fused multiply-add; `voxelize` module
+documentation has the exact order). Touching counts: a triangle in a voxel face plane marks the
+voxels on both sides, exactly (tests check it on 3,000 random face-plane triangles and on cubes
+whose faces lie in face planes); other contacts within about 2⁻³⁰ voxel of touching may go
+either way. A shell voxel's material is the smallest fixture material among the triangles that
 touch it. `voxelize` bisects each triangle's voxel box and prunes boxes the same test (half-size
 + 1/64 voxel) separates; tests compare it with every voxel against every triangle.
+
+The review of record 0011 found that the first version, which projected absolute voxel
+coordinates, dropped some voxels beside face-plane triangles (rounding of `a · v` against
+`a · c ± r`): on W-LIT-FORT one face-plane triangle marked neither side at its centroid, and the
+fill leaked through the gaps (interior 20,515,442 voxels then, 27,850,890 now). Fixed; record
+0011 has the evidence (exact reference, before and after).
 
 **Solidification:** empty voxels 6-connected to the domain's boundary are outside (the boundary
 layers are empty, so this is "reachable from outside the padded box"); every other empty voxel
@@ -299,29 +308,33 @@ provisional ids, what matters is the partition: one fixture material per glTF ma
 `materials::PLASTER` (21) is new for W-LIT; no generated fixture uses it, so their goldens are
 unchanged.
 
-**Counts** (`fixture_stats`, release, 2 workers; record 0011's run from the clean commit `c7afd52`,
+**Counts** (`fixture_stats`, release, 2 workers; record 0011's re-run after the review's fix,
 `docs/benchmarks/results/0011-b-rep-lit/fixture_stats-<scene>.json`; peak RSS varies between runs):
 
 | | W-LIT-FORT | W-LIT-CLIFF | W-LIT-FACADE |
 |---|---|---|---|
 | triangles | 28,218 | 1,537,926 | 270,045 |
 | scene size (m, x × y × z) | 42.67 × 13.67 × 71.38 | 86.77 × 11.00 × 24.25 | 51.53 × 17.00 × 6.67 |
-| shell / interior voxels | 10,426,480 / 20,515,442 | 5,813,640 / 30 | 1,902,500 / 88,395 |
+| shell / interior voxels | 10,442,238 / 27,850,890 | 5,813,640 / 30 | 1,907,949 / 88,246 |
 | chunks: empty / uniform / node | 8,735 / 0 / 2,200 | 4,856 / 0 / 1,304 | 1,262 / 0 / 553 |
-| non-empty bricks (node uniform / full mixed / partial) | 183,447 (27,916 / 2,446 / 153,085) | 88,888 (0 / 0 / 88,888) | 23,478 (11 / 17 / 23,450) |
-| payload / node blob bytes | 12,097,484 / 15,086,896 | 6,399,936 / 8,014,944 | 1,780,984 / 2,231,968 |
-| `content_hash` | `4ba9fa20ae691c0a` | `a2a5d495ac263976` | `ea3906e6c4948265` |
-| peak RSS (VmHWM) | 722,481,152 B | 465,199,104 B | 115,728,384 B |
+| non-empty bricks (node uniform / full mixed / partial) | 191,851 (36,317 / 2,799 / 152,735) | 88,888 (0 / 0 / 88,888) | 23,478 (11 / 17 / 23,450) |
+| payload / node blob bytes | 12,328,428 / 15,357,856 | 6,399,936 / 8,014,944 | 1,781,136 / 2,232,240 |
+| `content_hash` | `24c9c5697c1cab3f` | `a2a5d495ac263976` | `bbd002e55269afe9` |
+| peak RSS (VmHWM) | 722,432,000 B | 465,084,416 B | 115,695,616 B |
 
 **What the scenes are, and their artefacts:**
 
 * The fort and the facade are **kits**: their pieces are laid out side by side, not assembled
-  into one building. The fort's pieces are closed meshes (most of their volume is filled
-  interior); the facade's wall modules are mostly single planes.
+  into one building. Welded by position, 1 of the fort's 22 pieces is a closed mesh (1,242 of
+  its 42,937 edges are boundary edges), yet its voxel shell encloses most of its volume
+  (27,850,890 of 38,293,128 occupied voxels are interior); 4 of the facade's 147 pieces are
+  closed (27,551 boundary edges of 418,810), and its wall modules are mostly single planes
+  (`tools/m1/w-lit-oracle.py DIR <scene> closed`).
 * The cliff is a scan with an **open** surface: solidification fills only 30 voxels, so the
   cliff is a shell about 1–2 voxels thick, with no rock behind it, and one material.
 * Planes lying exactly on a voxel face become **2 voxels thick** (touching counts): 24.5 % of
-  the facade's triangle area and 3.0 % of the fort's (`tools/m1/w-lit-planes.py`; record 0011).
+  the facade's triangle area and 3.0 % of the fort's (`tools/m1/w-lit-planes.py`; record 0011);
+  `w_lit_review --face-planes` checks both layers at every such triangle's centroid.
 * Geometry only: per-voxel colour variation from the textures is not represented; the palette
   per brick comes from the material partition alone.
 
@@ -332,7 +345,16 @@ the scene. These tests are `#[ignore]`d because they need the assets; run them w
 (without `VX_W_LIT_DIR` they fail). The default tests in `tests/w_lit.rs` run the whole
 pipeline on the hand-made `tests/data/gltf/cube.gltf` and compare every voxel of the built
 world with a brute-force reference (every voxel against every triangle, breadth-first fill),
-check worker-count independence, and check that an open shell is not filled.
+check worker-count independence, and check that an open shell is not filled. The ignored
+`w_lit_damaged_files_are_typed_errors` reads damaged copies of the real files (truncated
+buffers; out-of-range counts, offsets and references; bad strides; an index past the vertices;
+a non-triangle mode; a non-finite position; then 300 random damages per scene) and checks for a
+typed `GltfError` and no panic.
+
+**Independent review checks** (record 0011, "Review"): `tools/m1/w-lit-oracle.py` (a second
+glTF reader in Python, and an exact rational voxel rule on sub-boxes against
+`w_lit_review --boxes` dumps) and `w_lit_review --bfs` (every domain voxel against a plain
+breadth-first fill).
 
 ## Goldens
 
@@ -438,9 +460,10 @@ gap that explains is not measured.
   `tests/data/gltf/`: translation, matrix and TRS hierarchy, interleaved stride, u8/u16/u32 and
   no indices; typed rejections; 1,200 random mutations never panic), `voxelize` (face, edge and
   corner contact; 300 random triangles, degenerate and on-face ones included, against brute
-  force; the bit-parallel fill against a breadth-first fill on random grids and on closed and
-  open shells; a closed cube's interior), `lit` (names, pins, the fetch script's pin list,
-  size-then-hash check, material-name and buffer checks).
+  force; 3,000 random face-plane triangles mark both layers; 200 cubes with faces in face
+  planes are watertight; the bit-parallel fill against a breadth-first fill on random grids and
+  on closed and open shells; a closed cube's interior), `lit` (names, pins, the fetch script's
+  pin list, size-then-hash check, material-name and buffer checks).
 * `tests/w_lit.rs`: see [W-LIT](#w-lit-w-lit-fort-w-lit-cliff-w-lit-facade).
 * integration tests (`tests/fixtures.rs`): `sub_box_goldens`, `determinism_and_seed`,
   `worker_count_independence`, `chunk_locality`, `w_tg_l_extends_w_tg`, `extents_of_built_worlds`,

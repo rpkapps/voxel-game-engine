@@ -265,6 +265,13 @@ filing work, so that it can be repeated:
 * **`python3 -I tools/m1/w-lit-planes.py DIR`** (diagnostic for record 0011): per scene, the
   triangle area in an axis-aligned plane exactly on a voxel face after placement, where the
   closed-box voxel rule makes a zero-thickness plane 2 voxels thick.
+* **`python3 -I tools/m1/w-lit-oracle.py DIR SCENE MODE ...`** (review of record 0011; standard
+  library only): `reader` is a second glTF reader (counts, bounds, placement and the SHA-256 of
+  the voxel-space triangles, which `vx-fixtures`'s example `w_lit_review` prints for the Rust
+  reader); `closed` counts closed pieces and boundary edges; `boxes FILE` picks 24-voxel
+  sub-boxes; `check FILE DUMPDIR SUMMARY` decides the voxel rule exactly (rational clipping of
+  each triangle against each closed cube) and compares it with the dumps
+  `w_lit_review SCENE --boxes FILE --out DUMPDIR` wrote (SUMMARY is that run's JSON).
 * Run: `VX_W_LIT_DIR=DIR tools/m1/stage-c.sh OUT --fixtures "W-LIT-FORT W-LIT-CLIFF
   W-LIT-FACADE" -- --only rep,fmt`, then `tools/m1/stage-c-tables.py OUT lit` (and `rep`,
   `rep-materials`, `fmt`, `env`).
