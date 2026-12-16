@@ -1,0 +1,16 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "world": "W-CITY",
+  "complete": false,
+  "budget_complete": true,
+  "only": ["budget"],
+  "reduced_parameters": [],
+  "date": "2026-12-16T12:15:01Z",
+  "peak_rss_bytes": 1400213504,
+  "gates": [
+    {
+      "gate": "budget consistency",
+      "verdict": "pass"
+    }
+  ]
+}

@@ -84,6 +84,8 @@ pub struct Built {
     pub views: Vec<ViewSpec>,
     /// The fixture seed, if a fixture.
     pub seed: Option<u64>,
+    /// The fixture (whole or sub-box), for per-chunk regeneration; `None` for synthetic worlds.
+    pub fixture: Option<Fixture>,
 }
 
 /// Builds the world (fixtures on `jobs`).
@@ -94,7 +96,7 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
             let f = Fixture::canonical(*id);
             let world = f.build(jobs).expect("fixture builds");
             let views = f.views().iter().map(ViewSpec::from_fixture).collect();
-            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED) }
+            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), fixture: Some(f) }
         }
         WorldArg::SubBox(id, lo, s) => {
             let f = Fixture::canonical(*id);
@@ -102,12 +104,12 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
                 Extent::from_chunks(IVec3::new(lo[0], lo[1], lo[2]), *s).expect("sub-box is a valid extent");
             let world = f.build_region(region, jobs).expect("sub-box lies inside the fixture");
             let views = box_views(&world, vfov);
-            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED) }
+            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), fixture: Some(f) }
         }
         WorldArg::Synthetic(n) => {
             let world = if n == "tiny" { tiny_world() } else { hills_world() };
             let views = box_views(&world, vfov);
-            Built { world, views, seed: None }
+            Built { world, views, seed: None, fixture: None }
         }
     }
 }

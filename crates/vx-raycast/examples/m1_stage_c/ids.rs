@@ -142,6 +142,17 @@ pub fn compare(
     }
 }
 
+/// The blast pixels of a `w` × `h` image.
+fn targets(w: usize, h: usize) -> [(usize, usize); 4] {
+    [(w / 2, h / 2), (w / 4, h / 2), (3 * w / 4, h / 2), (w / 2, 3 * h / 4)]
+}
+
+/// The 1 m carve at voxel `v`.
+fn blast(v: IVec3) -> EditOp {
+    let c = I64Vec3::new(v.x as i64 * 256 + 128, v.y as i64 * 256 + 128, v.z as i64 * 256 + 128);
+    EditOp::carve(Shape::sphere(c, 40 * 256).expect("valid sphere"), MatFilter::Any)
+}
+
 /// Runs the blasts of every camera on `world` (mutates it).
 pub fn run(world: &mut VoxelWorld, jobs: &JobSystem, cams: &[PinholeCamera], tick0: u64) -> IdTotals {
     let mut t = IdTotals::default();
@@ -149,17 +160,13 @@ pub fn run(world: &mut VoxelWorld, jobs: &JobSystem, cams: &[PinholeCamera], tic
     let mut tick = tick0;
     for cam in cams {
         let (w, h) = (cam.width as usize, cam.height as usize);
-        let targets = [(w / 2, h / 2), (w / 4, h / 2), (3 * w / 4, h / 2), (w / 2, 3 * h / 4)];
         let mut before = render(world, jobs, cam);
-        for (px, py) in targets {
+        for (px, py) in targets(w, h) {
             let Some(s) = before[py * w + px] else {
                 t.skipped += 1;
                 continue;
             };
-            let v = s.voxel;
-            let c = I64Vec3::new(v.x as i64 * 256 + 128, v.y as i64 * 256 + 128, v.z as i64 * 256 + 128);
-            let op = EditOp::carve(Shape::sphere(c, 40 * 256).expect("valid sphere"), MatFilter::Any);
-            let r = world.apply(tick, &[op]);
+            let r = world.apply(tick, &[blast(s.voxel)]);
             tick += 6;
             let changed: BTreeSet<[i32; 3]> =
                 r.report.changed.iter().map(|c| [c.key.x, c.key.y, c.key.z]).collect();
@@ -175,6 +182,31 @@ pub fn run(world: &mut VoxelWorld, jobs: &JobSystem, cams: &[PinholeCamera], tic
         }
     }
     t
+}
+
+/// [`run`]'s blasts alone: the same carves at the same ticks, without the renders (the target
+/// pixel's ray is cast in mode B on the world as it stands, as `run`'s render does). For
+/// measurements that start from the world after B-ID-1 (the budget storm). Returns (applied,
+/// skipped).
+pub fn blasts_only(world: &mut VoxelWorld, cams: &[PinholeCamera], tick0: u64) -> (u64, u64) {
+    let (mut applied, mut skipped) = (0, 0);
+    let mut tick = tick0;
+    for cam in cams {
+        let (w, h) = (cam.width as usize, cam.height as usize);
+        let rays = cam.rays();
+        for (px, py) in targets(w, h) {
+            let hit =
+                Tracer::with_modes(&*world, &[Mode::B]).cast(Mode::B, &rays[py * w + px], f32::INFINITY);
+            let Some(h) = hit.ok().flatten() else {
+                skipped += 1;
+                continue;
+            };
+            world.apply(tick, &[blast(h.voxel)]);
+            tick += 6;
+            applied += 1;
+        }
+    }
+    (applied, skipped)
 }
 
 #[cfg(test)]
@@ -224,7 +256,11 @@ mod tests {
                 c
             })
             .collect();
+        let mut w2 = w.clone();
         let t = run(&mut w, &jobs, &cams, 0);
+        // The blasts alone give the same world (the budget storm starts from it).
+        assert_eq!(blasts_only(&mut w2, &cams, 0), (t.blasts, t.skipped));
+        assert_eq!(w2.content_hash(), w.content_hash());
         assert!(t.blasts >= 2);
         assert!(t.rejected > 0);
         assert_eq!(t.rejected_outside, 0);
