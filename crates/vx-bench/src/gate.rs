@@ -21,6 +21,11 @@
 //! The history fence is Q3 + 1.5·IQR (rustc-perf) of the magnitudes of historical relative
 //! changes for the same id and kind: consecutive records of the same arm, plus `|ab.ratio − 1|` of
 //! A/A records. It is used only with at least `min_history` changes.
+//!
+//! The verdict is "fail" when a gating comparison is a regression, when no candidate record
+//! matches any baseline record (nothing was compared), or when a baseline key has no candidate
+//! record (unless `allow_missing`): a benchmark that crashed or was dropped writes no record, and
+//! a gate that passed on missing data could never catch that.
 
 use crate::json::{self, Json, ObjBuilder};
 use crate::stats::{self, BootstrapConfig};
@@ -45,6 +50,9 @@ pub struct GateConfig {
     pub bootstrap: BootstrapConfig,
     /// Minimum number of historical changes before a fence is used.
     pub min_history: usize,
+    /// Pass even if some baseline keys have no candidate record (e.g. the candidate ran a
+    /// filtered subset). A run with no matching record at all fails regardless.
+    pub allow_missing: bool,
 }
 
 impl Default for GateConfig {
@@ -58,6 +66,7 @@ impl Default for GateConfig {
             allow_reduced: false,
             bootstrap: BootstrapConfig::default(),
             min_history: 4,
+            allow_missing: false,
         }
     }
 }
@@ -136,16 +145,35 @@ pub struct GateReport {
     pub missing_in_candidate: Vec<String>,
     /// Keys present only in the candidate.
     pub new_in_candidate: Vec<String>,
+    /// Copy of [`GateConfig::allow_missing`] used by [`GateReport::verdict`].
+    pub allow_missing: bool,
 }
 
 impl GateReport {
-    /// "fail" if any gating comparison is a regression, else "pass".
-    pub fn verdict(&self) -> &'static str {
-        if self.comparisons.iter().any(|c| c.gating && c.status == Status::Regression) {
-            "fail"
-        } else {
-            "pass"
+    /// Why the verdict is "fail" (empty when it is "pass"): gating regressions, no comparison at
+    /// all, or baseline keys without a candidate record (unless `allow_missing`).
+    pub fn failure_reasons(&self) -> Vec<String> {
+        let mut reasons = Vec::new();
+        let regressions =
+            self.comparisons.iter().filter(|c| c.gating && c.status == Status::Regression).count();
+        if regressions > 0 {
+            reasons.push(format!("{regressions} gating regression(s)"));
         }
+        if self.comparisons.is_empty() {
+            reasons.push("no candidate record matches a baseline record: nothing was compared".to_string());
+        }
+        if !self.missing_in_candidate.is_empty() && !self.allow_missing {
+            reasons.push(format!(
+                "{} baseline key(s) have no candidate record (see missing_in_candidate; --allow-missing to accept)",
+                self.missing_in_candidate.len()
+            ));
+        }
+        reasons
+    }
+
+    /// "fail" if [`GateReport::failure_reasons`] is non-empty, else "pass".
+    pub fn verdict(&self) -> &'static str {
+        if self.failure_reasons().is_empty() { "pass" } else { "fail" }
     }
 }
 
@@ -505,7 +533,12 @@ pub fn compare(base: &[Json], cand: &[Json], history: &[Json], cfg: &GateConfig)
         }
     }
     let new_in_candidate = cm.keys().filter(|k| !bm.contains_key(*k)).cloned().collect();
-    GateReport { comparisons, missing_in_candidate: missing, new_in_candidate }
+    GateReport {
+        comparisons,
+        missing_in_candidate: missing,
+        new_in_candidate,
+        allow_missing: cfg.allow_missing,
+    }
 }
 
 fn opt(v: Option<f64>) -> Json {
@@ -518,6 +551,7 @@ pub fn report_json(rep: &GateReport, cfg: &GateConfig) -> Json {
     ObjBuilder::new()
         .put("schema", Json::str("vx-bench-gate/1"))
         .put("verdict", Json::str(rep.verdict()))
+        .put("failure_reasons", Json::Arr(rep.failure_reasons().into_iter().map(Json::str).collect()))
         .put(
             "counts",
             ObjBuilder::new()
@@ -542,6 +576,7 @@ pub fn report_json(rep: &GateReport, cfg: &GateConfig) -> Json {
                 .put("bootstrap_resamples", Json::u64(u64::from(cfg.bootstrap.resamples)))
                 .put("bootstrap_seed", Json::u64(cfg.bootstrap.seed))
                 .put("min_history", Json::u64(cfg.min_history as u64))
+                .put("allow_missing", Json::Bool(cfg.allow_missing))
                 .build(),
         )
         .put(
@@ -589,10 +624,12 @@ USAGE: vx-bench-gate --baseline FILE... --candidate FILE... [OPTIONS]
   --gate-misses        miss regressions fail the gate (default: reported only)
   --max-load X         wall records starting above this 1-min load are inconclusive (default 1.5)
   --allow-reduced      accept wall records with a reduced protocol
+  --allow-missing      pass even if some baseline records have no candidate record
   --pretty             pretty-print the JSON verdict
 
 Prints one JSON object (schema vx-bench-gate/1). Exit status: 0 pass, 1 fail (a gating
-regression), 2 usage or input error.
+regression, no record compared at all, or a baseline record without a candidate record unless
+--allow-missing; see failure_reasons), 2 usage or input error.
 ";
 
 /// Parsed CLI of `vx-bench-gate`.
@@ -618,7 +655,12 @@ pub fn parse_gate_args(args: &[String]) -> Result<GateArgs, String> {
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().cloned().ok_or_else(|| format!("{a} needs a value"));
-        let fnum = |v: String| v.parse::<f64>().map_err(|_| format!("{a}: invalid number {v:?}"));
+        // Thresholds must be finite and >= 0: NaN would make every comparison "unchanged" (all
+        // comparisons with NaN are false), so the gate could never fail.
+        let fnum = |v: String| match v.parse::<f64>() {
+            Ok(x) if x.is_finite() && x >= 0.0 => Ok(x),
+            _ => Err(format!("{a}: expected a finite number >= 0, got {v:?}")),
+        };
         match a.as_str() {
             "--baseline" => g.baseline.push(val()?),
             "--candidate" => g.candidate.push(val()?),
@@ -629,6 +671,7 @@ pub fn parse_gate_args(args: &[String]) -> Result<GateArgs, String> {
             "--max-load" => g.cfg.max_load = fnum(val()?)?,
             "--gate-misses" => g.cfg.gate_misses = true,
             "--allow-reduced" => g.cfg.allow_reduced = true,
+            "--allow-missing" => g.cfg.allow_missing = true,
             "--pretty" => g.pretty = true,
             "--help" | "-h" => g.help = true,
             other => return Err(format!("unknown argument {other:?} (see --help)")),
@@ -702,6 +745,7 @@ mod tests {
         let missing = compare(&b, &[icount_rec("other", 1.0, "x86-64-v3")], &[], &cfg);
         assert_eq!(missing.missing_in_candidate.len(), 1);
         assert_eq!(missing.new_in_candidate.len(), 1);
+        assert_eq!(missing.verdict(), "fail", "nothing compared");
         // Misses are reported but not gating by default.
         assert!(!worse.comparisons[1].gating && worse.comparisons[0].gating);
     }
@@ -804,5 +848,65 @@ mod tests {
         assert!(g.cfg.gate_misses);
         assert!(parse_gate_args(&["--baseline".to_string(), "a".to_string()]).is_err());
         assert!(parse_gate_args(&["--bogus".to_string()]).is_err());
+        // Non-finite or negative thresholds are rejected (NaN would make the gate unfailable).
+        for (flag, bad) in [
+            ("--floor-ir", "NaN"),
+            ("--floor-ir", "-0.01"),
+            ("--floor-wall", "inf"),
+            ("--floor-misses", "nan"),
+            ("--max-load", "NaN"),
+        ] {
+            let a: Vec<String> =
+                ["--baseline", "a", "--candidate", "b", flag, bad].iter().map(|s| s.to_string()).collect();
+            assert!(parse_gate_args(&a).is_err(), "{flag} {bad}");
+        }
+        let a: Vec<String> = ["--baseline", "a", "--candidate", "b", "--allow-missing"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert!(parse_gate_args(&a).unwrap().cfg.allow_missing);
+    }
+
+    #[test]
+    fn nan_threshold_would_have_hidden_a_regression() {
+        // Why the argument check matters: with a NaN floor a +50% Ir change is "unchanged".
+        let cfg = GateConfig { floor_ir: f64::NAN, ..GateConfig::default() };
+        let b = vec![icount_rec("k", 1000.0, "x86-64-v3")];
+        let rep = compare(&b, &[icount_rec("k", 1500.0, "x86-64-v3")], &[], &cfg);
+        assert_eq!(rep.comparisons[0].status, Status::Unchanged);
+    }
+
+    #[test]
+    fn missing_or_unmatched_candidate_records_fail_the_gate() {
+        let cfg = GateConfig::default();
+        let b = vec![icount_rec("k", 1000.0, "x86-64-v3"), icount_rec("j", 1000.0, "x86-64-v3")];
+        // Empty candidate: nothing compared -> fail, even with allow_missing.
+        for allow_missing in [false, true] {
+            let rep = compare(&b, &[], &[], &GateConfig { allow_missing, ..cfg.clone() });
+            assert!(rep.comparisons.is_empty());
+            assert_eq!(rep.verdict(), "fail", "allow_missing={allow_missing}");
+            assert!(rep.failure_reasons().iter().any(|r| r.contains("nothing was compared")));
+        }
+        // Candidate with only unrelated records: also nothing compared.
+        let rep = compare(&b, &[icount_rec("other", 1000.0, "x86-64-v3")], &[], &cfg);
+        assert_eq!(rep.verdict(), "fail");
+        // One of two baseline keys missing (e.g. the benchmark crashed and wrote no record).
+        let rep = compare(&b, &[icount_rec("k", 1000.0, "x86-64-v3")], &[], &cfg);
+        assert_eq!(rep.comparisons[0].status, Status::Unchanged);
+        assert_eq!(rep.missing_in_candidate.len(), 1);
+        assert_eq!(rep.verdict(), "fail");
+        let j = report_json(&rep, &cfg);
+        let reasons = j.get("failure_reasons").and_then(Json::as_array).unwrap();
+        assert!(reasons[0].as_str().unwrap().contains("1 baseline key(s) have no candidate record"));
+        // ... accepted with allow_missing.
+        let cfg_m = GateConfig { allow_missing: true, ..cfg.clone() };
+        let rep = compare(&b, &[icount_rec("k", 1000.0, "x86-64-v3")], &[], &cfg_m);
+        assert_eq!(rep.verdict(), "pass");
+        assert!(rep.failure_reasons().is_empty());
+        let j = report_json(&rep, &cfg_m);
+        assert_eq!(j.get("failure_reasons").and_then(Json::as_array).map(<[Json]>::len), Some(0));
+        // Complete candidate: pass.
+        let rep = compare(&b, &b, &[], &cfg);
+        assert_eq!(rep.verdict(), "pass");
     }
 }

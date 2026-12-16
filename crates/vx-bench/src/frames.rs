@@ -307,6 +307,12 @@ pub fn analyze(streams: &[(String, Vec<FrameRecord>)], cfg: &FramesConfig) -> Re
     let mut gpu = Vec::new();
     let mut per = Vec::new();
     for (name, recs) in streams {
+        // `parse_jsonl` enforces this order, but `analyze` is public and takes any records: a
+        // decreasing timestamp would underflow the u64 subtraction below (a panic in debug
+        // builds, a ~584-year "interval" in release builds).
+        if let Some(i) = recs.windows(2).position(|w| w[1].t_present_ns < w[0].t_present_ns) {
+            return Err(format!("stream {name}: t_present_ns goes backwards at record index {}", i + 1));
+        }
         let recs = recs.get(cfg.skip_frames as usize..).unwrap_or(&[]);
         let iv: Vec<f64> =
             recs.windows(2).map(|w| (w[1].t_present_ns - w[0].t_present_ns) as f64 / 1e6).collect();
@@ -707,6 +713,17 @@ mod tests {
         let rep = analyze(&[("a".into(), a)], &cfg).unwrap();
         assert_eq!(rep.present.n, 1);
         assert!(analyze(&[("a".into(), stream(&[]))], &FramesConfig::default()).is_err());
+    }
+
+    #[test]
+    fn analyze_rejects_backwards_timestamps_instead_of_underflowing() {
+        let mut s = stream(&[10.0, 10.0, 10.0]);
+        s[2].t_present_ns = s[1].t_present_ns - 1;
+        let e = analyze(&[("bad".into(), s.clone())], &FramesConfig::default()).unwrap_err();
+        assert!(e.contains("stream bad") && e.contains("index 2"), "{e}");
+        // Also when the bad pair lies in the skipped prefix (the stream is invalid as a whole).
+        let cfg = FramesConfig { skip_frames: 3, ..Default::default() };
+        assert!(analyze(&[("bad".into(), s)], &cfg).is_err());
     }
 
     #[test]

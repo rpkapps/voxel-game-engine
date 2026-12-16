@@ -189,6 +189,20 @@ fn parse_u64_maybe_hex(s: &str, flag: &str) -> Result<u64, String> {
     }
 }
 
+/// Converts command-line arguments to `String`s with an error (instead of the panic of
+/// `std::env::args()`) when one is not valid UTF-8.
+pub fn utf8_args(args: impl IntoIterator<Item = std::ffi::OsString>) -> Result<Vec<String>, String> {
+    args.into_iter()
+        .map(|a| a.into_string().map_err(|a| format!("argument {a:?} is not valid UTF-8")))
+        .collect()
+}
+
+/// The process arguments (including argv\[0\]) converted lossily, for recorded command lines:
+/// never panics on non-UTF-8 arguments.
+pub(crate) fn lossy_process_args() -> Vec<String> {
+    std::env::args_os().map(|a| a.to_string_lossy().into_owned()).collect()
+}
+
 /// Shell-quotes one argument for the recorded command line.
 pub fn shell_quote(s: &str) -> String {
     if !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_./=:,+@%".contains(&b)) {
@@ -283,8 +297,9 @@ impl Config {
         if c.bootstrap.resamples == 0 {
             return Err("--resamples must be > 0".into());
         }
-        if c.icount_target_ms.is_nan() || c.icount_target_ms <= 0.0 {
-            return Err("--icount-target-ms must be > 0".into());
+        // Finite: an infinite target would clamp N to 10^9 iterations per valgrind run.
+        if !(c.icount_target_ms > 0.0 && c.icount_target_ms.is_finite()) {
+            return Err("--icount-target-ms must be finite and > 0".into());
         }
         Ok(c)
     }
@@ -361,9 +376,24 @@ mod tests {
             "--ll 12m",
             "--confidence 1",
             "--samples",
+            "--icount-target-ms inf",
+            "--icount-target-ms NaN",
+            "--icount-target-ms 0",
+            "--ll 64:4611686018427387904:64",
         ] {
             assert!(Config::parse(&args(bad), None).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn non_utf8_arguments_are_an_error_not_a_panic() {
+        use std::ffi::OsString;
+        use std::os::unix::ffi::OsStringExt;
+        let ok = utf8_args([OsString::from("--mode"), OsString::from("wall")]).unwrap();
+        assert_eq!(ok, ["--mode", "wall"]);
+        let e = utf8_args([OsString::from("--out"), OsString::from_vec(vec![b'f', 0xFF])]).unwrap_err();
+        assert!(e.contains("not valid UTF-8"), "{e}");
+        assert!(!lossy_process_args().is_empty());
     }
 
     #[test]

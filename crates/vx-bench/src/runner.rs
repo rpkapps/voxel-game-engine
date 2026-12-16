@@ -10,7 +10,7 @@
 
 use crate::alloc;
 use crate::cachegrind::{self, CacheGeometry, CgOut};
-use crate::config::{Config, Mode, Output, shell_quote};
+use crate::config::{Config, Mode, Output, lossy_process_args, shell_quote, utf8_args};
 use crate::json::{self, Json, ObjBuilder};
 use crate::machine::{self, EnvInfo};
 use crate::stats::{self, BootstrapConfig};
@@ -19,6 +19,7 @@ use std::hint::black_box;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 /// Record schema identifier.
@@ -42,6 +43,9 @@ const ICOUNT_CALIBRATION_WARMUP_NS: u64 = 200_000_000;
 /// icount N is rounded up to a multiple of this so that loop unrolling remainders are identical
 /// in the N, 2N and 3N runs.
 pub const ICOUNT_ITER_GRANULE: u64 = 16;
+/// Distinguishes the cachegrind scratch directories of [`Runner`]s that live in one process
+/// (possibly on different threads), so that their `cg-NNNNNN.out` files cannot collide.
+static RUNNER_INSTANCE: AtomicU64 = AtomicU64::new(0);
 
 /// `true` if this process is a vx-bench child invocation.
 pub fn is_child() -> bool {
@@ -329,7 +333,18 @@ impl Bencher {
                 }))
             }
             BenchMode::Calibrate { warmup_ns } => {
-                let (iters, _, best) = warm_up(warmup_ns, &mut batch);
+                // Calibration sizes N for icount, whose runs execute setup + routine per iteration
+                // (plus setup alone for the subtraction), so it times exactly that loop. Timing the
+                // routine alone made N, and the valgrind runs, too long by the setup/routine cost
+                // ratio when the setup is expensive.
+                let (iters, _, best) = warm_up(warmup_ns, |k| {
+                    let t0 = Instant::now();
+                    for _ in 0..k {
+                        let x = setup();
+                        black_box(routine(black_box(x)));
+                    }
+                    t0.elapsed().as_nanos() as u64
+                });
                 Ok(Measured::Calibrate { best_ns_per_iter: best, iters })
             }
             BenchMode::Icount { iters, variant } => {
@@ -409,6 +424,8 @@ pub struct Runner {
     error: Option<String>,
     ctx: Option<Ctx>,
     tmp_seq: u64,
+    /// Process-unique number of this runner (scratch directory name).
+    instance: u64,
     noted_target_cpu: bool,
 }
 
@@ -506,8 +523,15 @@ impl Runner {
             error: None,
             ctx: None,
             tmp_seq: 0,
+            instance: RUNNER_INSTANCE.fetch_add(1, Ordering::Relaxed),
             noted_target_cpu: false,
         }
+    }
+
+    /// Scratch directory for this runner's cachegrind output files: unique per process **and**
+    /// per runner, so concurrent runners in one process never share (or remove) each other's files.
+    fn cg_dir(&self) -> PathBuf {
+        std::env::temp_dir().join(format!("vx-bench-{}-{}", std::process::id(), self.instance))
     }
 
     /// Registers and (depending on role and filters) runs a benchmark.
@@ -613,7 +637,7 @@ impl Runner {
             }
             (Some(b), false) => vec![
                 ArmSpec { label: Some("A"), child_arm: "-", exe: exe.to_path_buf(), external: false },
-                ArmSpec { label: Some("B"), child_arm: "-", exe: b.clone(), external: true },
+                ArmSpec { label: Some("B"), child_arm: "-", exe: resolve_b_exe(b)?, external: true },
             ],
             (None, true) => vec![
                 ArmSpec { label: Some("A"), child_arm: "A", exe: exe.to_path_buf(), external: false },
@@ -982,7 +1006,7 @@ impl Runner {
         variant: Variant,
     ) -> Result<CgRun, String> {
         self.tmp_seq += 1;
-        let dir = std::env::temp_dir().join(format!("vx-bench-{}", std::process::id()));
+        let dir = self.cg_dir();
         std::fs::create_dir_all(&dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
         let file = dir.join(format!("cg-{:06}.out", self.tmp_seq));
         let file_s = file.to_string_lossy().into_owned();
@@ -1024,6 +1048,24 @@ impl Runner {
         Ok(n.div_ceil(ICOUNT_ITER_GRANULE) * ICOUNT_ITER_GRANULE)
     }
 
+    /// The AVX-512 refusal also covers an external arm B (`--b-exe`): this binary's `cfg!` says
+    /// nothing about another executable, and under valgrind an AVX-512 build dies with SIGILL
+    /// instead of a clear message. A short native child (calibration role, no warm-up time, so
+    /// about 15 iterations) reports the executable's toolchain, whose target features decide.
+    fn refuse_external_avx512(&self, id: &str, arm: &ArmSpec) -> Result<(), String> {
+        let env = self.child_env("calibrate", id, arm.child_arm, 0, 0, "full");
+        let (j, _) = self.spawn_child(&arm.exe, None, &env)?;
+        let features: Vec<&str> = j
+            .path(&["toolchain", "target_features"])
+            .and_then(Json::as_array)
+            .map(|a| a.iter().filter_map(Json::as_str).collect())
+            .unwrap_or_default();
+        if machine::features_contain_avx512(&features) {
+            return Err(format!("--b-exe {}: {}", arm.exe.display(), cachegrind::avx512_refusal(&features)));
+        }
+        Ok(())
+    }
+
     fn run_icount(&mut self, id: &str, params: &Params, ab: bool) -> Result<(), String> {
         if machine::compiled_with_avx512() {
             return Err(cachegrind::avx512_refusal(&machine::toolchain().target_features));
@@ -1041,6 +1083,9 @@ impl Runner {
                 tc.target_cpu
             );
             self.noted_target_cpu = true;
+        }
+        for arm in arms.iter().filter(|a| a.external) {
+            self.refuse_external_avx512(id, arm)?;
         }
         let date = machine::now_utc();
         let start = machine::load_snapshot();
@@ -1117,7 +1162,7 @@ impl Runner {
                 let mut cmdline = vec![self.cfg.valgrind.clone()];
                 cmdline.extend(cachegrind::valgrind_args(ll, "<tmp>"));
                 cmdline.push(arm.exe.display().to_string());
-                cmdline.extend(std::env::args().skip(1));
+                cmdline.extend(lossy_process_args().into_iter().skip(1));
                 let harness = ObjBuilder::new()
                     .put("mode", Json::str("icount"))
                     .put("tool", Json::str("cachegrind"))
@@ -1200,7 +1245,7 @@ impl Runner {
                 self.emit(&ctx, id, rec)?;
             }
         }
-        let _ = std::fs::remove_dir(std::env::temp_dir().join(format!("vx-bench-{}", std::process::id())));
+        let _ = std::fs::remove_dir(self.cg_dir());
         Ok(())
     }
 
@@ -1322,6 +1367,13 @@ impl Runner {
     }
 }
 
+/// Resolves `--b-exe` to an absolute path. `Command::new` searches `PATH` for a bare name, so
+/// `--b-exe mybench` could otherwise run an unrelated program of that name instead of
+/// `./mybench`; canonicalising also gives a clear error for a missing file.
+fn resolve_b_exe(p: &Path) -> Result<PathBuf, String> {
+    std::fs::canonicalize(p).map_err(|e| format!("--b-exe {}: {e}", p.display()))
+}
+
 fn bootstrap_json(b: &BootstrapConfig) -> Json {
     ObjBuilder::new()
         .put("resamples", Json::u64(u64::from(b.resamples)))
@@ -1406,11 +1458,11 @@ fn child_exit(code: i32, msg: &str) -> ! {
     std::process::exit(code);
 }
 
-/// Entry for benchmark binaries: parses `std::env::args()`, runs, and exits with status 2 on
-/// error (after printing it). In a child invocation it runs the requested benchmark and exits.
+/// Entry for benchmark binaries: parses the process arguments, runs, and exits with status 2 on
+/// error (after printing it), including a non-UTF-8 argument. In a child invocation it runs the
+/// requested benchmark and exits.
 pub fn main(register: impl FnMut(&mut Runner)) {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if let Err(e) = run(&args, register) {
+    if let Err(e) = utf8_args(std::env::args_os().skip(1)).and_then(|args| run(&args, register)) {
         eprintln!("vx-bench: error: {e}");
         std::process::exit(2);
     }
@@ -1421,7 +1473,7 @@ fn recorded_command(args: &[String]) -> String {
     if let Ok(v) = std::env::var("VX_BENCH_OUT") {
         parts.push(format!("VX_BENCH_OUT={}", shell_quote(&v)));
     }
-    parts.push(shell_quote(&std::env::args().next().unwrap_or_else(|| "<bench>".into())));
+    parts.push(shell_quote(lossy_process_args().first().map_or("<bench>", String::as_str)));
     parts.extend(args.iter().map(|a| shell_quote(a)));
     parts.join(" ")
 }
@@ -1450,7 +1502,7 @@ pub fn run_with_config(cfg: Config, mut register: impl FnMut(&mut Runner)) -> Re
     }
     let mut cfg = cfg;
     if cfg.command.is_empty() {
-        cfg.command = recorded_command(&std::env::args().skip(1).collect::<Vec<_>>());
+        cfg.command = recorded_command(&lossy_process_args().into_iter().skip(1).collect::<Vec<_>>());
     }
     let mut r = Runner::new(cfg, None);
     register(&mut r);
@@ -1554,6 +1606,48 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn icount_calibration_of_iter_with_setup_includes_the_setup_cost() {
+        // icount runs setup + routine per iteration, so N must be sized on both. Setup spins for
+        // 200 us, the routine is trivial: sized on the routine alone, N would be ~10^4-10^5 times
+        // too large (and the valgrind runs would take hours instead of ~20 ms native).
+        let spin = |ns: u128| {
+            let t = Instant::now();
+            while t.elapsed().as_nanos() < ns {
+                std::hint::spin_loop();
+            }
+        };
+        let mut b = Bencher::new(BenchMode::Calibrate { warmup_ns: 0 });
+        b.iter_with_setup(|| spin(200_000), |()| 1u8);
+        match b.result {
+            Some(Ok(Measured::Calibrate { best_ns_per_iter, iters })) => {
+                assert!(best_ns_per_iter >= 200_000.0, "{best_ns_per_iter}");
+                assert!(iters >= 10);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn runners_in_one_process_use_distinct_scratch_dirs() {
+        let a = Runner::new(Config::default(), None);
+        let b = Runner::new(Config::default(), None);
+        assert_ne!(a.cg_dir(), b.cg_dir());
+        let name = a.cg_dir().file_name().unwrap().to_string_lossy().into_owned();
+        assert!(name.starts_with(&format!("vx-bench-{}-", std::process::id())), "{name}");
+    }
+
+    #[test]
+    fn b_exe_is_resolved_without_a_path_search() {
+        // "sh" exists on PATH but not in the working directory: it must not resolve to /bin/sh.
+        assert!(!Path::new("sh").exists());
+        let e = resolve_b_exe(Path::new("sh")).unwrap_err();
+        assert!(e.starts_with("--b-exe sh: "), "{e}");
+        let me = std::env::current_exe().unwrap();
+        let r = resolve_b_exe(&me).unwrap();
+        assert!(r.is_absolute() && r.exists());
     }
 
     #[test]

@@ -69,7 +69,12 @@ impl CacheGeometry {
         if !self.line.is_power_of_two() {
             return Err(format!("cache line size {} is not a power of two", self.line));
         }
-        let way_bytes = self.assoc * self.line;
+        // Checked: `assoc` and `line` come from the command line, and an overflowing product
+        // would panic (debug) or wrap to a bogus divisor (release).
+        let way_bytes = self
+            .assoc
+            .checked_mul(self.line)
+            .ok_or_else(|| format!("cache geometry {}: assoc * line overflows u64", self.arg()))?;
         if !self.size.is_multiple_of(way_bytes) {
             return Err(format!("cache size {} is not a multiple of assoc*line = {}", self.size, way_bytes));
         }
@@ -186,6 +191,11 @@ mod tests {
         assert!(CacheGeometry::parse("0,1,64").is_err());
         assert!(CacheGeometry::parse("12m").is_err());
         assert!(CacheGeometry::parse("1,2").is_err());
+        // assoc * line overflows u64: an error, not a panic (debug) or a wrapped divisor (release).
+        // 2^62 * 64 wraps to 0 mod 2^64; 2^58 * 2^7 = 2^65 wraps to 0 as well.
+        let e = CacheGeometry::parse("64,4611686018427387904,64").unwrap_err();
+        assert!(e.contains("overflows"), "{e}");
+        assert!(CacheGeometry::parse("128,288230376151711744,128").is_err());
     }
 
     #[test]

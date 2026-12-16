@@ -9,7 +9,7 @@ fn fail(msg: &str) -> ! {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args = vx_bench::config::utf8_args(std::env::args_os().skip(1)).unwrap_or_else(|e| fail(&e));
     let g = gate::parse_gate_args(&args).unwrap_or_else(|e| fail(&e));
     if g.help {
         print!("{}", gate::GATE_USAGE);

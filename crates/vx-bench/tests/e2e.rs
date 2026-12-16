@@ -8,7 +8,11 @@
 //!    require identical instruction counts, exact N/2N/3N linearity, a 2x workload giving 2x Ir,
 //!    A/A ratio exactly 1, and the 9 MiB / 96 MiB LL presets accepted by valgrind;
 //!    with AVX-512 features: require the refusal;
-//! 4. the `vx-bench-gate` binary on those records (pass) and on a doctored regression (fail);
+//!    an expensive setup is subtracted exactly (iter_with_setup Ir = plain routine Ir); `--b-exe`
+//!    with the same binary gives Ir ratio exactly 1, and an external executable that reports
+//!    AVX-512 target features is refused before valgrind runs;
+//! 4. the `vx-bench-gate` binary on those records (pass), on a doctored regression (fail) and on
+//!    empty or incomplete candidates (fail unless `--allow-missing`);
 //! 5. the `vx-bench-frames` binary on synthetic FrameRecord streams.
 
 use std::path::{Path, PathBuf};
@@ -31,6 +35,13 @@ fn alu(rounds: u64) -> u64 {
     acc
 }
 
+/// Not inlined, so that the setup-alu and alu1k benchmarks execute the identical function body and
+/// their per-iteration instruction counts differ only by call-site overhead.
+#[inline(never)]
+fn alu_call(rounds: u64) -> u64 {
+    alu(rounds)
+}
+
 fn register(r: &mut Runner) {
     r.bench("e2e/alu", Params::new().uint("rounds", 2000), |b| b.iter(|| alu(black_box(2000))));
     r.bench("e2e/alu2x", Params::new().uint("rounds", 4000), |b| b.iter(|| alu(black_box(4000))));
@@ -49,6 +60,11 @@ fn register(r: &mut Runner) {
         )
     });
     r.bench("e2e/alloc", Params::new(), |b| b.iter(|| vec![black_box(7u8); 100]));
+    r.bench("e2e/alu1k", Params::new().uint("rounds", 1000), |b| b.iter(|| alu_call(black_box(1000))));
+    // Expensive setup (5x the routine) that every mode must exclude from the measurement.
+    r.bench("e2e/setup-alu", Params::new().uint("rounds", 1000).uint("setup_rounds", 5000), |b| {
+        b.iter_with_setup(|| alu_call(black_box(5000)), |x| alu_call(black_box(1000)) ^ x)
+    });
 }
 
 fn args(s: &str) -> Vec<String> {
@@ -114,10 +130,11 @@ fn check_common(r: &Json, kind: &str) {
 fn wall(dir: &Path) {
     let out = dir.join("wall.jsonl");
     let recs = run(
-        "--mode wall --warmup-ms 30 --samples 10 --invocations 3 --min-sample-ms 0.2 e2e/alu e2e/aa e2e/setup",
+        "--mode wall --warmup-ms 30 --samples 10 --invocations 3 --min-sample-ms 0.2 e2e/alu e2e/aa e2e/setup \
+         e2e/alu1k e2e/setup-alu",
         &out,
     );
-    assert_eq!(recs.len(), 4, "alu + aa[A] + aa[B] + setup");
+    assert_eq!(recs.len(), 6, "alu + aa[A] + aa[B] + setup + alu1k + setup-alu");
     for r in &recs {
         check_common(r, "wall");
         assert_eq!(st(r, &["harness", "protocol"]), "reduced");
@@ -142,7 +159,30 @@ fn wall(dir: &Path) {
     let ratio = f(b, &["ab", "ratio"]);
     assert!(ratio > 0.5 && ratio < 2.0, "A/A ratio {ratio}");
     assert!(find(&recs, "e2e/aa", Some("A")).get("ab").is_none());
-    eprintln!("e2e: wall ok (A/A ratio {ratio:.4})");
+    // The setup (5000 rounds) is excluded: setup-alu costs about one 1000-round call, not six.
+    let plain = f(find(&recs, "e2e/alu1k", None), &["summary", "median"]);
+    let with_setup = f(find(&recs, "e2e/setup-alu", None), &["summary", "median"]);
+    assert!(with_setup < 2.0 * plain, "setup not excluded: {with_setup} vs {plain} ns/iter");
+    // Cross-executable A/B (`--b-exe`), here with this same test binary as arm B.
+    let me = std::env::current_exe().unwrap();
+    let recs = run(
+        &format!(
+            "--mode wall --warmup-ms 30 --samples 10 --invocations 3 --min-sample-ms 0.2 --b-exe {} e2e/alu",
+            me.display()
+        ),
+        &dir.join("wall-bexe.jsonl"),
+    );
+    assert_eq!(recs.len(), 2);
+    let (a, b) = (find(&recs, "e2e/alu", Some("A")), find(&recs, "e2e/alu", Some("B")));
+    assert_eq!(st(b, &["harness", "interleaving"]), "ABAB");
+    assert!(b.path(&["git", "commit"]).unwrap().is_null(), "external arm: commit unknown");
+    assert!(a.path(&["git", "commit"]).is_some());
+    assert!(st(b, &["toolchain", "rustc"]).starts_with("rustc "), "B toolchain reported by its child");
+    let bexe_ratio = f(b, &["ab", "ratio"]);
+    assert!(bexe_ratio > 0.5 && bexe_ratio < 2.0, "{bexe_ratio}");
+    eprintln!(
+        "e2e: wall ok (A/A ratio {ratio:.4}, --b-exe ratio {bexe_ratio:.4}, setup {with_setup:.0} vs {plain:.0} ns)"
+    );
 }
 
 fn alloc_mode(dir: &Path) {
@@ -194,10 +234,10 @@ fn icount(dir: &Path) -> Option<(PathBuf, PathBuf)> {
     }
     let out1 = dir.join("icount1.jsonl");
     let out2 = dir.join("icount2.jsonl");
-    let cli = "--mode icount --icount-iters 32 e2e/alu e2e/aa e2e/setup";
+    let cli = "--mode icount --icount-iters 32 e2e/alu e2e/aa e2e/setup e2e/alu1k e2e/setup-alu";
     let r1 = run(cli, &out1);
     let r2 = run(cli, &out2);
-    assert_eq!(r1.len(), 4);
+    assert_eq!(r1.len(), 6);
     for (a, b) in r1.iter().zip(&r2) {
         check_common(a, "icount");
         assert_eq!(a.get("id"), b.get("id"));
@@ -226,6 +266,10 @@ fn icount(dir: &Path) -> Option<(PathBuf, PathBuf)> {
     let setup = find(&r1, "e2e/setup", None);
     assert_eq!(setup.path(&["harness", "uses_setup"]).and_then(Json::as_bool), Some(true));
     assert!(setup.path(&["counters", "setup.N.Ir"]).is_some());
+    // The setup-only runs are subtracted exactly: a 5000-round setup leaves the Ir of a plain
+    // 1000-round call plus call-site overhead (a few instructions), not ~6x.
+    let (plain, with_setup) = (ir(find(&r1, "e2e/alu1k", None)), ir(find(&r1, "e2e/setup-alu", None)));
+    assert!((with_setup - plain).abs() <= 16.0, "setup-alu {with_setup} vs alu1k {plain} Ir/iter");
     // The measured region scales with the work: 2x rounds -> ~2x Ir (startup cancels exactly).
     let r3 = run("--mode icount --icount-iters 32 e2e/alu2x", &dir.join("icount3.jsonl"));
     let ratio = ir(&r3[0]) / alu_ir;
@@ -238,7 +282,44 @@ fn icount(dir: &Path) -> Option<(PathBuf, PathBuf)> {
     let sim = r4[1].path(&["harness", "cache", "simulated"]).and_then(Json::as_array).unwrap();
     assert!(sim.iter().any(|d| d.as_str().unwrap_or("").contains("100663296 B")), "{sim:?}");
     assert_eq!(ir(&r4[0]), alu_ir, "Ir does not depend on the LL geometry");
-    eprintln!("e2e: icount ok (alu {alu_ir} Ir/iter, identical across runs, 2x ratio {ratio:.4})");
+    // `--b-exe` with this same binary: identical code in two "executables" -> Ir ratio exactly 1.
+    let me = std::env::current_exe().unwrap();
+    let r5 = run(
+        &format!("--mode icount --icount-iters 16 --b-exe {} e2e/alu", me.display()),
+        &dir.join("ic5.jsonl"),
+    );
+    assert_eq!(r5.len(), 2);
+    let b5 = find(&r5, "e2e/alu", Some("B"));
+    assert_eq!(f(b5, &["ab", "ratio"]), 1.0);
+    assert_eq!(ir(b5), alu_ir);
+    assert!(b5.path(&["git", "commit"]).unwrap().is_null());
+    // An external executable built with AVX-512 must be refused before valgrind runs it (valgrind
+    // 3.22 would die with SIGILL). The fake executable answers the toolchain probe like a vx-bench
+    // child of an AVX-512 build would.
+    let fake = dir.join("fake-avx512-bench");
+    std::fs::write(
+        &fake,
+        "#!/bin/sh\necho '@@vx-bench@@ {\"proto\":1,\"id\":\"e2e/alu\",\"arm\":\"-\",\"uses_setup\":false,\
+         \"toolchain\":{\"target_cpu\":\"native\",\"target_features\":[\"avx2\",\"avx512f\"]},\
+         \"best_ns_per_iter\":1.0,\"iters\":15}'\n",
+    )
+    .unwrap();
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let a = args(&format!(
+        "--mode icount --icount-iters 16 --b-exe {} --out none --quiet --exact e2e/alu",
+        fake.display()
+    ));
+    let err = vx_bench::run_with_config(Config::parse(&a, None).unwrap(), register)
+        .expect_err("an AVX-512 --b-exe must be refused");
+    assert!(err.contains("refusing to run icount mode") && err.contains("avx512f"), "{err}");
+    assert!(err.contains("fake-avx512-bench"), "{err}");
+    eprintln!(
+        "e2e: icount ok (alu {alu_ir} Ir/iter, identical across runs, 2x ratio {ratio:.4}, setup-alu {with_setup} vs \
+         alu1k {plain})"
+    );
     Some((out1, out2))
 }
 
@@ -282,8 +363,27 @@ fn gate(dir: &Path, icount_files: Option<(PathBuf, PathBuf)>) {
         assert_eq!(code, Some(1), "{}", j.to_compact());
         assert_eq!(j.get("verdict").and_then(Json::as_str), Some("fail"));
     }
-    // Usage error -> exit 2.
+    // An empty candidate (e.g. the benchmark run crashed before writing anything) fails.
+    let empty = dir.join("empty.jsonl");
+    std::fs::write(&empty, "").unwrap();
+    let (code, j) = run_gate(&["--baseline", w, "--candidate", empty.to_str().unwrap(), "--allow-reduced"]);
+    assert_eq!(code, Some(1), "{}", j.to_compact());
+    assert_eq!(j.get("verdict").and_then(Json::as_str), Some("fail"));
+    // A candidate missing some baseline records fails unless --allow-missing.
+    let first = std::fs::read_to_string(&wall).unwrap().lines().next().unwrap().to_string() + "\n";
+    let partial = dir.join("partial.jsonl");
+    std::fs::write(&partial, first).unwrap();
+    let p = partial.to_str().unwrap();
+    let (code, j) = run_gate(&["--baseline", w, "--candidate", p, "--allow-reduced"]);
+    assert_eq!(code, Some(1), "{}", j.to_compact());
+    assert!(!j.get("missing_in_candidate").and_then(Json::as_array).unwrap().is_empty());
+    let (code, j) = run_gate(&["--baseline", w, "--candidate", p, "--allow-reduced", "--allow-missing"]);
+    assert_eq!(code, Some(0), "{}", j.to_compact());
+    // Usage errors -> exit 2 (an unknown flag; a NaN threshold that would disable the gate).
     let o = Command::new(exe).arg("--bogus").output().unwrap();
+    assert_eq!(o.status.code(), Some(2));
+    let o =
+        Command::new(exe).args(["--baseline", w, "--candidate", w, "--floor-wall", "NaN"]).output().unwrap();
     assert_eq!(o.status.code(), Some(2));
     eprintln!("e2e: gate ok");
 }

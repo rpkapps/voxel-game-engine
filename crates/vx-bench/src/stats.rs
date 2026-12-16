@@ -596,6 +596,23 @@ mod tests {
     }
 
     #[test]
+    fn bootstrap_resamples_within_groups_hand_computed() {
+        // One group [1, 2, 3]: group-level resampling always draws it, so all variation comes
+        // from resampling *within* the group. The replicate is the median of 3 draws with
+        // replacement: P(1) = P(at least two 1s) = 3·(1/3)²·(2/3) + (1/3)³ = 7/27, P(3) = 7/27,
+        // P(2) = 13/27. Without within-group resampling every replicate would be 2.
+        let reps = hierarchical_replicates(&[vec![1.0, 2.0, 3.0]], &BootstrapConfig::default());
+        let count = |v: f64| reps.iter().filter(|&&x| x == v).count() as f64;
+        let (ones, twos, threes) = (count(1.0), count(2.0), count(3.0));
+        assert_eq!(ones + twos + threes, 2000.0);
+        // Expected 518.5 / 963.0 / 518.5; binomial sd ~19.6 / ~22.3. Allow 5 sd.
+        assert!((ones - 2000.0 * 7.0 / 27.0).abs() < 98.0, "{ones}");
+        assert!((threes - 2000.0 * 7.0 / 27.0).abs() < 98.0, "{threes}");
+        assert!((twos - 2000.0 * 13.0 / 27.0).abs() < 112.0, "{twos}");
+        assert_eq!(percentile_interval(&reps, 0.95), (1.0, 3.0));
+    }
+
+    #[test]
     fn bootstrap_constant_data_gives_degenerate_ci() {
         let groups = vec![vec![7.0; 30]; 5];
         let s = summarize(&groups, &BootstrapConfig::default());
