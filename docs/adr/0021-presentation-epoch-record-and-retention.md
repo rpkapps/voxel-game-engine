@@ -4,12 +4,14 @@
   the M1 freeze (like ADR 0020). Every revision is listed under "Revision history". At the freeze
   (SYN §6 M1 gate 5) it becomes Accepted; later changes need a superseding ADR (AGENTS.md rule 5,
   ADR 0003 §2). Its amendments of other documents are in force now ("Supersedes / Related").
-- **Date:** 2026-12-16 (revision 6)
+- **Date:** 2026-12-16 (revision 7)
 - **Decides:** what ADR 0006 §6, ADR 0020 §8 and the TODOs of ARCHITECTURE §5.3 and §6.4 leave to
   this ADR:
   - the epoch record, its types and its M1 subset (§1, §2);
-  - the place and the extension rule of the later parts: bodies, field slices, audio events and
-    weather; light-change regions are derived, not stored (§3);
+  - the place and the extension rule of the later parts, and the ids the M1 freeze reserves for
+    them: events (audio events and `BuildFx` records), bodies, environment state (sun and
+    weather), field slices and attribute planes; light-change regions are derived, not stored
+    (§3);
   - who owns the bytes a lagging consumer needs, with memory and CPU costs (§4);
   - production at T9 (§5); publication, retention with a minimum window, the memory budget and
     overload (§6);
@@ -33,7 +35,9 @@
   resolves the items that two independent checks of revision 2 left open. Revision 4 resolves
   two checks of the committed revision 3, "content" and "integration", and applies the lead's
   rulings on them. Revision 5 resolves the re-check of revision 4, and revision 6 the two low
-  findings of the re-check of revision 5. "Revision history" lists what changed.
+  findings of the re-check of revision 5. Revision 7 answers ADR 0024's amendment requests AR-01
+  to AR-05 and applies the errata of `vx-epoch`'s implementation and its two independent reviews.
+  "Revision history" lists what changed.
 
 ## Context
 
@@ -147,7 +151,8 @@ from this ADR on (amendments table).
 The drafts were judged question by question against the accepted ADRs. Every number of either
 draft was checked against its source; the table notes where a draft's number was wrong or
 unsourced and what replaced it. Q9–Q12 are revision 2's questions, raised by the reviews;
-Q13–Q14 are revision 3's, raised by the checks of revision 2.
+Q13–Q14 are revision 3's, raised by the checks of revision 2; Q15–Q17 are revision 7's, raised
+by ADR 0024's amendment requests and by `vx-epoch`'s implementation and its reviews.
 
 **Q1. The record**
 
@@ -210,6 +215,14 @@ Q13–Q14 are revision 3's, raised by the checks of revision 2.
 | Q13 An image request while no tick runs (both checks) | (a) revision 2: only `finish_tick` serves a request; (b) a separate `serve_image(&view)` that the driver calls after tick-free iterations and after `settle`; (c) **`flush(&view)` and `settle(&view)` serve a pending request after they publish, as `finish_tick` does** | With (a) a consumer that meets `Lagged` during a pause or after the last tick never restarts, and V14 cannot finish: in the model, three such cases stay unserved for 1,000 tick-free iterations. (c) serves each at the first or second tick-free `flush` (Verification, "Images while no tick runs"). (b) would too, but adds a call the driver must not forget; (c) needs none, because the driver already calls `flush` every iteration. (b) and (c) both build on the platform loop: with (c), `flush` serves every request that `finish_tick` did not, also in the tick-free iterations of a running simulation (at 120 Hz, about every second frame), so with T9 off the main thread image builds move onto it (PF-3, §6 rule 2) | **(c)** (§6 rules 2 and 5) |
 | Q14 When the audio worker drops records (lifecycle check) | (a) revision 2: after H jobs in which the real-time thread drained nothing, an empty ring included; (b) the same, counted only while the ring holds records, or a cursor more than H ticks behind; (c) **only a cursor more than H ticks behind the newest published epoch, with the ring full** | (a) drops bursts after quiet periods although the real-time thread is healthy, and a slow real-time thread never trips it, so the worker resyncs from an image. In the model (Verification, "Audio horizon"), (b) and (c) both drop nothing in the burst cases and resync in no case. (c) has one criterion, which bounds the worker's lag, and with the pulled `Arc`s kept, its retention; it needs no drain counter | **(c)** (§7.5) |
 
+**Revision 7 questions**
+
+| Question | Options | Evidence | Verdict |
+|---|---|---|---|
+| Q15 How later parts enter the frozen format (AR-01 to AR-03) | (a) revision 6's §10.2 item 5: each later part raises the format number; (b) reserve tags now, frame each later part with its own layout version, and let a decoder skip a part it does not know; (c) **reserve tags now, frame each part with a layout version, write a part only if non-empty, and reject (never skip) a part whose layout the decoder lacks** | (a) changes every stream and digest of M1 (V11's goldens, recorded fakes) when the first later part arrives, and AR-02 asks for it only because revision 6 said so. (b) would return an epoch without the skipped part, which re-encodes to other bytes with another digest (V12) and lets a consumer apply one part of a transition without the others (I2). With (c) a voxel-only epoch keeps its bytes, and a stream with a later part exists only where its layout does. The model frames its events and bodies this way: 60 real epochs round-trip, 9 reserved-part streams and 251 trailing-byte streams are rejected, and a control shows that skipping changes the stream and the digest (Verification, "Model") | **(c)** (§3 "Reserved at the M1 freeze", §10.2 item 5, §10.3) |
+| Q16 Transitions that disagree with the representation (review finding F3; implementation deviation 2) | (a) revision 6: the `Mirror` admits them, and P1 and P3 fail for them; (b) restrict P1 and P3 to transitions consistent with the image's representation, in words; (c) **make the consistency a precondition of applying (§8.5 steps 2 and 6, I4) and have normalization refuse what would break VR9 (`MergeError::Representation`)** | No world produces these transitions (`vx-voxel` retires every brick of a chunk it empties and lists every brick of a chunk that leaves Uniform), so (c) refuses nothing the producer emits: every test on the producer's epochs passes unchanged, and the exhaustive check's one-key states gain an anchor brick that keeps their chunk Node, with unchanged counts (V4). With (a) `merge` returned an invalid image in release builds and panicked in debug builds. (b) leaves the reference consumer admitting states no consumer can reach. Under (c) the crate's perturbation test finds 0 panics, and every admitted case satisfies P1 and P3 (`review_independent`); the model's 12 directed transitions: 8 refused, 3 admitted with P1 and P3, and revision 4's consumer, as a control, admits all 8 and fails P1 or P3 for each | **(c)** (§8.3, §8.5, §8.6 P1, §9 I4) |
+| Q17 A waiting image whose continuation the queue evicts (review finding R-1) | (a) revision 6: only a stash drop loses the continuation, and the model asserts that nothing else does; (b) keep the continuation by sizing the stash below the queue; (c) **drop the image, set the flag again, count it, and build the next image in the same call** | The stash reaches the queue together with the new epoch, so 64 stashed epochs and E(t + 1) exceed the queue's count, and the stash's newest W are kept whatever their bytes: the assertion is reachable with the M1 budgets, and the crate's release build lost the request (the image went to the slot and was dropped in the same drain, with the flag cleared). (b) cannot help: the count alone overflows. The model's (e) check: with (c) the T9 that gets the lock drops I(101), sets the flag and builds I(166); revision 4's put loses the request (Verification, "Model") | **(c)** (§6 rule 5) |
+
 ## Decision
 
 ### 1. Terms
@@ -244,9 +257,9 @@ pub struct VoxelPart {             // each list strictly increasing by key
     entries: Vec<(ChunkKey, LogicalEntry)>,
     payloads: Vec<u8>,             // canonical B8P payloads of `changed`, in record order
 }
-pub struct Changed { key: BrickKey, id: BrickId, gen: u16, mask: u8, born: bool,
+pub struct Changed { key: BrickKey, id: BrickId, generation: u16, mask: u8, born: bool,
                      content: BrickContent }
-pub struct Kept { key: BrickKey, id: BrickId, gen: u16, flags: u8,
+pub struct Kept { key: BrickKey, id: BrickId, generation: u16, flags: u8,
                   uniform: Option<MaterialId> }       // Some iff flags has REPRESENTATION
 pub enum BrickContent { Uniform(MaterialId), Payload { offset: u32, len: u32 } }
 pub enum LogicalEntry {            // defined in vx-voxel (§5), re-exported by vx-epoch
@@ -259,7 +272,8 @@ pub const REPRESENTATION: u8 = 2;
 ```
 
 `LogicalEntry` is `vx_voxel::LogicalEntry` (§5), re-exported; the other types are `vx-epoch`'s.
-Fields are private; consumers read them through `EpochRead` (§10.4).
+Fields are private; consumers read them through `EpochRead` (§10.4). The generation field is
+`generation`, because `gen` is a reserved keyword in Rust 2024 (revision 7).
 
 **Meaning, per key K, over the transition:**
 
@@ -268,7 +282,7 @@ Fields are private; consumers read them through `EpochRead` (§10.4).
   with `born`).
 - **`changed`** holds K iff K is non-empty at `to` and its content changed or its lifetime began
   in the transition (`born`).
-  - `id`, `gen` and `content` are those at `to`.
+  - `id`, `generation` and `content` are those at `to`.
   - Bit i of `mask` is set iff N2 block i changed during the brick's current lifetime inside the
     transition. It is the OR over applies, not a net diff (§8.2).
   - `born` implies `mask = 0xFF`: a new lifetime has no history. For allocated bricks this
@@ -299,8 +313,8 @@ Fields are private; consumers read them through `EpochRead` (§10.4).
 
 **Validation.** `Epoch::validate(&self, extent: &Extent)` checks the rules VR1–VR10 below. The
 producer, the log and `Mirror` hold the extent. The producer runs it on every epoch and image it
-builds and `Mirror::apply` on every transition it applies, in debug builds and in every test;
-`from_canonical_bytes` runs it on every epoch it decodes, in every build (§10.3). `merge` and
+builds, in debug builds and in every test; `Mirror::apply` runs it on every epoch it applies and
+`from_canonical_bytes` on every epoch it decodes, in every build (§8.5, §10.3). `merge` and
 `fold`, normalization included, have no extent: in debug builds and tests they check their result
 against the rules that need none (VR1–VR8, VR9 without "every chunk of the extent", VR10 without
 "inside the extent"). `merge` checks VR6 in every build, because it defines `MergeError::Id`
@@ -312,49 +326,107 @@ against the rules that need none (VR1–VR8, VR9 without "every chunk of the ext
 - **VR4** `born` implies `mask = 0xFF`; otherwise `mask ≠ 0`.
 - **VR5** `kept.flags` is 1, 2 or 3; `uniform` is `Some` iff flags has `REPRESENTATION`.
 - **VR6** Ids in `changed` and `kept` together are pairwise distinct; ids in `retired` are
-  pairwise distinct. An id may be in `retired` and in `changed` (reuse inside the window).
-- **VR7** No id is `u32::MAX`. Payloads pass ADR 0020 §3's decoder (canonical encodings only) and
-  are not a full single-material brick, which is `Uniform`. Payload ranges cover `payloads` in
-  record order, with no gap and no overlap. No material is 0.
+  pairwise distinct. An id may be in `retired` and in `changed` (reuse inside the window). In an
+  image, the id blocks base + n2 (n2 < 512) that its Uniform entries imply are pairwise disjoint
+  and hold no id of `changed` (revision 7): a consumer holds those ids as bricks (§8.5 step 1).
+- **VR7** No id is `u32::MAX`, including the ids a Uniform entry implies: its base is at most
+  `MAX_UNIFORM_BASE` (ADR 0020 §4, whose entry decoder rejects any other base). Payloads pass ADR
+  0020 §3's decoder (canonical encodings only) and are not a full single-material brick, which is
+  `Uniform`. Payload ranges cover `payloads` in record order, with no gap and no overlap. No
+  material is 0.
 - **VR8** Every `aadf` value is ≤ 15.
-- **VR9** `from = None` implies the image shape above, with `changed` keys only in Node chunks.
-  Otherwise `from < to`.
+- **VR9** `from = None` implies the image shape above, with `changed` keys only in Node chunks
+  and at least one in every Node chunk (ADR 0020 §5: a Node left without a non-empty brick
+  becomes Empty). Otherwise `from < to`.
 - **VR10** (M1) No `Uniform` entry appears in a transition whose `from` is `Some`: edits never
   create one (ADR 0020 §4). Every key has `lod = 0` and lies inside the extent.
 
 **M1 subset.** M1 implements exactly this record, images, the producer (§5), the log without
 resets (§6), merge, fold and normalization (§8), `Mirror` (§8.5), the canonical stream, digest
 and decoder (§10.2, §10.3), the read API (§10.3) and the access scan (§10.4). M1 code has no
-field, type, method or placeholder for §3's later parts.
+field, type, method or placeholder for §3's later parts. It has the ids the freeze reserves for
+them, as constants in `vx_epoch::reserved`, and the decoder's rule for a stream that carries one
+(§3, §10.3).
 
 ### 3. Later parts and the extension rule
 
-| Part | Producer → consumers | Merge class (rule 3 below) | Milestone | In M1 code |
-|---|---|---|---|---|
-| voxel (§2) | `vx-voxel` (M1), `vx-world` (M2) → render, light, audio geometry | keyed state with lifetimes | M1 | yes |
-| bodies | `vx-rigid`, `vx-struct`, `vx-anim` via `vx-sim` → render, light | keyed state with lifetimes; poses later-wins | M4 | no |
-| field slices | `vx-fields` → render, light | keyed state, later-wins per (field, tile); dirty ranges OR | M4, layout with O12 (ADR 0013) | no |
-| audio events | `vx-rigid`, `vx-struct`, `vx-fields` via `vx-sim` → `vx-audio` | stream: concatenation in tick order | M4 produces, M6 consumes | no |
-| weather | by the rule below | state, later-wins | M5, only if the rule requires it | no |
-| light-change regions | — | derived, never stored | M5 | never a part |
+| Part | Tag | Producer → consumers | Merge class (rule 3 below) | Milestone | In M1 code |
+|---|---|---|---|---|---|
+| voxel (§2) | `0x56` | `vx-voxel` (M1), `vx-world` (M2) → render, light, audio geometry | keyed state with lifetimes | M1 | yes |
+| events: audio events and `BuildFx` records | `0x41` | `vx-rigid`, `vx-struct`, `vx-fields` via `vx-sim` (audio events); the builder via `vx-sim` (`BuildFx`, ADR 0024 §8.1) → `vx-audio`, render effects | stream: concatenation in tick order | `BuildFx` M3b; audio events: M4 produces, M6 consumes | the tag and `BuildFx`'s `EventKind`, as constants |
+| bodies | `0x42` | `vx-rigid`, `vx-struct`, `vx-anim` via `vx-sim` → render, light | keyed state with lifetimes; poses later-wins | M4 | the tag |
+| environment: `SunState`, `WeatherState` | `0x45` | `vx-sim` (ADR 0023 §1.1, §6) → render, light, audio | later-wins state | layout by M4b (ADR 0024 freeze item F4) | the tag |
+| field slices | `0x46` | `vx-fields` → render, light | keyed state, later-wins per (field, tile); dirty ranges OR | M4, layout with O12 (ADR 0013) | the tag |
+| attribute planes: soot, age, wetness, wear, reserved growth | `0x50` | `vx-sim` (ADR 0023 §7.1) → render | keyed state, later-wins per (plane, brick) | layout by M4 (ADR 0024 freeze item F5) | the tag |
+| light-change regions | — | — | derived, never stored | M5 | never a part |
 
 **Extension rule.**
 
 1. A part exists in code only from the milestone that produces it: no `Option` that is always
-   `None`, no empty `Vec`, no `// STUB:`. STATUS.md lists each missing part with its milestone
-   (AGENTS.md rule 2).
+   `None`, no empty `Vec`, no `// STUB:`. Its reserved tag, and the `EventKind` of `BuildFx`,
+   exist from M1 as constants (below); they are ids, not parts. STATUS.md lists each missing
+   part with its milestone (AGENTS.md rule 2).
 2. A part enters the record by a revision of this ADR before the M1 freeze, or by a superseding
    ADR after it. That text states the part's types, merge class and composition, why the merge is
-   associative and equals sequential application, its canonical bytes (§10.2), its bytes per tick
-   with evidence tags, its size while a consumer lags, how consumers apply it, and its tests
-   (Verification V3–V5 for the part).
+   associative and equals sequential application, its canonical body (§10.2 item 5), its bytes
+   per tick with evidence tags, its size while a consumer lags, how consumers apply it, and its
+   tests (Verification V3–V5 for the part).
 3. The merge classes are: **keyed state with lifetimes** (§8.2's fragment algebra);
    **later-wins state**; **stream** (concatenation in tick order; never dropped, never
    deduplicated). A part whose merge fits none of these needs its own algebra and the same
    proofs; a part whose merge is not associative is rejected.
 4. Every part changes only at a transition boundary, with every other part (§9 I2).
-5. Each addition appends its own tag and section to the canonical stream and raises the format
-   number (§10.2).
+5. Each part is written under its reserved tag in §10.2 item 5's frame, with its own layout
+   version. A new part or a new layout never raises the format number (revision 7; below).
+
+**Reserved at the M1 freeze** (revision 7; ADR 0024's freeze items F2, F4 and F5, requested as
+AR-01 to AR-03). After the freeze this ADR changes only by a superseding ADR (rule 2), so what the
+frozen format must carry for later parts is fixed now; their layouts come later without changing
+any existing stream.
+
+- **Tags.** The table's tags are frozen: `0x41` events, `0x42` bodies, `0x45` environment,
+  `0x46` field slices, `0x50` attribute planes (ASCII `A`, `B`, `E`, `F`, `P`; the voxel part's
+  is `0x56`, `V`). The model's model-only parts already used `0x41` and `0x42`. A tag is never
+  reused for another part; a part not in the table takes a new tag by a superseding ADR.
+- **Frame.** Later parts follow the voxel part in ascending tag order, each as its tag (`u8`),
+  its layout version (`u8`, from 1), the byte length of its body (`u32`) and the body, whose
+  layout the part's own ADR defines (rule 2). A part is written only if it carries something;
+  an absent part is the identity of its merge class (no event; no body, field or plane change;
+  no environment change), and a present part with an empty body is not canonical, which the
+  part's layout ADR makes its decoder reject. So an epoch with the voxel part alone is written
+  exactly as before revision 7, and its digest never changes when later parts get layouts: every
+  stream and digest of M1, V11's goldens included, stays valid.
+- **Versions.** A change of a part's layout raises its layout version, never the format number
+  and never the tag; a decoder rejects a layout version it does not implement. Format 1 is §10.2's
+  header and voxel part followed by this frame.
+- **Before a layout exists.** A decoder that does not implement a reserved part's layout rejects
+  a stream that carries it (`DecodeError::ReservedPart { tag }`), and never skips the part: the
+  epoch it would return lacks the part, so it would re-encode to other bytes with another digest
+  (V12), and a consumer would apply a transition without its other parts (I2). M1's decoder
+  implements no later part. Every stream that exists before a layout is voxel-only, so no later
+  layout changes its bytes, its digest or its decoding; a stream with a later part first exists
+  in the milestone that produces it, whose decoder reads it.
+- **`EventKind`** (AR-01, F2) is a `u16` in every event record. 0 is never a kind; 0x0001–0x00FF
+  are ADR 0016 §1's simulation events, assigned by the ADR that gives the event part its layout
+  (M4); 0x0100–0x01FF are construction and presentation records. `BuildFx` is **0x0100**, frozen
+  now. Every event record carries its kind and a payload version (`u8`), so a change of
+  `BuildFx`'s fields (ADR 0024 §8.1, by M3b) raises that version, never the id. `BuildFx`
+  records are stream records: a merge concatenates them in tick order and never drops or
+  deduplicates one (ADR 0024's coalescing into ranges beyond 4,096 per tick is how the producer
+  encodes one tick, not a merge). An image carries no events, so a consumer that restarts from an
+  image misses the `BuildFx` records of the ticks it lost, as the audio worker misses their audio
+  events (§7.5); the M3b layout states what render effects do then.
+- **Environment** (AR-02, F4) is the part that the weather rule below gives weather, and it also
+  carries `SunState` (ADR 0023 §1.1 and §6: `vx-sim`'s `SunState` and `WeatherState` with their
+  journaled commands). Merge class: later-wins state; a merge keeps y's value where y carries the
+  part, else x's; an image carries the state at `to`. The layout comes by M4b through a superseding
+  ADR. AR-02's "raises the format number" is met by the part's layout version instead, so that no
+  existing stream or digest changes.
+- **Attribute planes** (AR-03, F5): deltas of ADR 0023 §7.1's planes (soot, age, wetness, wear
+  and the reserved growth plane), keyed per (plane, brick key), later-wins per key. The layout
+  ADR (by M4, with ADR 0025's plane block layout, AR-11) also states how a plane delta composes
+  with the voxel part's lifetimes (a key retired and born again in one window starts from the
+  plane's initial value), its bytes per tick, and the retention re-size (§12 item 5).
 
 **Rules for the later parts, binding now.**
 
@@ -374,24 +446,27 @@ field, type, method or placeholder for §3's later parts.
   c-gpu M10 (fire ≈ 1.25 MB per frame at 10 k burning bricks, fluid ≈ 0.8 MB per 30 Hz tick
   [EST c-gpu M10]) would dominate epoch bytes; the M4 revision re-sizes retention with them
   (§12).
-- **Audio events.** `EventKind` and the event records live in `vx-epoch`; this closes
-  ARCHITECTURE §6.4's TODO. Records are fixed-size and `Copy`, so the audio worker converts them
-  into `vx-audio`'s ring records without allocating (§7.5). Producers other than `vx-sim` do not
-  depend on `vx-epoch`; `vx-sim` converts their events at T9. Within a tick, events keep the
-  producers' deterministic order (ADR 0016 §1); the `EventId` rule is M4's. A merge concatenates
-  events in tick order and never drops, reorders or deduplicates one. An image carries no events.
-- **Weather** rides the epoch as a later-wins state part iff the simulation computes it from
-  simulation state or reads it (fire spread, wetness, wind on bodies). If it is a pure function
-  of (world seed, tick, recorded `SimProfile`), presentation computes it from the transition's
-  `to`, and no part is added. ADR 0019 L26 assigns G-G6 (weather and clouds) to M5; whoever
-  specifies weather then applies this rule through rule 2. This closes ARCHITECTURE §5.3's
+- **Events.** `EventKind` and the event records, audio events and `BuildFx` records, live in
+  `vx-epoch`; this closes ARCHITECTURE §6.4's TODO. Records are fixed-size and `Copy`, so the audio
+  worker converts them into `vx-audio`'s ring records without allocating (§7.5). Producers other
+  than `vx-sim` do not depend on `vx-epoch`; `vx-sim` converts their events at T9. Within a tick,
+  events keep the producers' deterministic order (ADR 0016 §1); the `EventId` rule is M4's. A merge
+  concatenates events in tick order and never drops, reorders or deduplicates one. An image carries
+  no events.
+- **Weather** rides the epoch, in the environment part, iff the simulation computes it from
+  simulation state or reads it (fire spread, wetness, wind on bodies). If it is a pure function of
+  (world seed, tick, recorded `SimProfile`), presentation computes it from the transition's `to`,
+  and the environment part does not carry it. ADR 0019 L26 assigns G-G6 (weather and clouds) to M5;
+  whoever specifies weather then applies this rule through rule 2. This closes ARCHITECTURE §5.3's
   weather TODO.
 - **Light-change regions** are derived by `vx-light` from the transition `vx-render` switches to
   (§7 C7): from `changed`, `retired` and `kept`, and later from the body and field parts. Its
   grouping rule (c-dest F6, 04 §6.5) is lighting policy for M5. This amends ADR 0006 §6 and
   ARCHITECTURE §5.3, which list them as stored.
-- **Not parts:** the camera, `LodPolicy`, residency, frame numbers, any time, and bulk-edit
-  progress (§11). Material-table reloads reach presentation through `vx-material`.
+- **Not parts:** the camera, `LodPolicy`, residency, frame numbers, any wall-clock or
+  presentation time (α, §7.3), and bulk-edit progress (§11). Simulation state that measures time,
+  such as `SunState`'s time of day, is not excluded: it rides the environment part (revision 7).
+  Material-table reloads reach presentation through `vx-material`.
 
 ### 4. Ownership of the bytes and costs
 
@@ -483,6 +558,14 @@ benchmarks in M1). It never sees a camera, a time, a thread id or a consumer cur
    tick allocates only the new epoch's blocks (at most six), counted against ME-5 (Verification
    V17).
 6. `vx-epoch` contains no `unsafe` code. It uses `std`'s `Arc`, `Mutex` and atomics.
+7. **Without a log** (revision 7: the stage-A API, which stays). `EpochProducer::unlogged(&view,
+   tick0)` is a producer without a log, for tests and offline consumers that take E(N) from
+   `finish_tick`'s return value (§7.1). It builds no image; its `finish_tick` publishes nothing;
+   its `flush` and `settle` only check that no apply ran since the last `finish_tick`.
+   `image(&view)`, on any producer, builds I(t) for the last finished tick t, runs `validate` in
+   debug builds and counts the build (item 4); it panics if an apply ran since the last
+   `finish_tick`, reported or not. `flush` and `settle` return whether they published stashed
+   epochs or a waiting image.
 
 This needs these additions to `vx-voxel` (amending ADR 0020 §8):
 
@@ -492,14 +575,18 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
   `vx-epoch` re-exports it. It is `vx_voxel::EntryValue` without the node reference:
   `LogicalEntry::from_value(EntryValue) -> Option<LogicalEntry>` drops `node_ref` and returns
   `None` for `NotResident`, which no M1 store produces.
-- `PresentationView`, a trait in `vx-voxel`'s module `epoch_view`, documented "for `vx-epoch`
-  only". `lib.rs` does not re-export it (no `pub use`, no glob), so `use vx_voxel::*` cannot bring
-  it into scope, and `vx-epoch` does not re-export `PresentationView` or `epoch_view` either (its
-  API names the bound by path), so `use vx_epoch::*` cannot; a crate that calls its methods must
-  name `PresentationView` or `epoch_view`. ADR 0020 §8's source scan fails if a file outside its
-  allow-list names either. V16 also fails if any file under `crates/` contains a `pub use` whose
-  path names `PresentationView` or `epoch_view`. `VoxelWorld` implements it in M1 and
-  `vx-world`'s store from M2 (§12 item 3). Methods:
+- `PresentationView`, a trait in `vx-voxel`'s module `epoch_view`, documented "for `vx-epoch` only".
+  `lib.rs` does not re-export it (no `pub use`, no glob), so `use vx_voxel::*` cannot bring it into
+  scope, and `vx-epoch` does not re-export `PresentationView` or `epoch_view` either (its API names
+  the bound by path), so `use vx_epoch::*` cannot; a crate that calls its methods must name
+  `PresentationView` or `epoch_view`. ADR 0020 §8's source scan fails if a file outside its
+  allow-list names either. Its methods `entry`, `extent` and `brick` share their names with
+  `VoxelGridView::{entry, extent}` and `VoxelQuery::brick`, which `VoxelWorld` also implements:
+  where both traits are in scope a method call is ambiguous (E0034), so callers name the trait
+  (`PresentationView::brick(&world, key)`). The names stay (revision 7): renaming them would change
+  no behaviour, and the trait's callers are `vx-epoch` and tests. V16 also fails if any file under
+  `crates/` contains a `pub use` whose path names `PresentationView` or `epoch_view`. `VoxelWorld`
+  implements it in M1 and `vx-world`'s store from M2 (§12 item 3). Methods:
   - `apply_seq() -> u64` and `extent() -> Extent`;
   - `entry(ChunkKey) -> LogicalEntry`;
   - `brick(BrickKey) -> Option<(BrickId, u16, NodeBrick<'_>)>`, with `vx-voxel`'s existing
@@ -600,12 +687,20 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
      clears the flag and builds nothing: the slot serves the request;
    - else it clears the flag, builds the image and puts it in the slot with `try_lock` (`settle`:
      with `lock`). If a consumer took the lock meanwhile, the image waits in the stash, and the
-     next `publish` or `flush` moves it to the slot.
+     next `publish`, `flush` or `settle` moves it to the slot.
    - While the stash holds epochs or an image, the flag stays set and nothing is built. So at
-     most one image waits, and a lock held across ticks costs no repeated builds.
-   - If the stash drops the epoch that continues a waiting image, it drops the image too and sets
-     the flag again; the next image is built by the first `finish_tick`, `flush` or `settle` that
-     finds the stash empty.
+     most one image waits, and a lock held across ticks costs no repeated builds, except the one
+     extra build of the next bullet's second case.
+   - If the epoch that continues a waiting image is lost, the image is dropped too, the flag set
+     again and the drop counted (`waiting_images_dropped`, item 4). It is lost in two ways: the
+     stash drops it (rule 3), or the queue evicts it when the stash reaches the queue (revision
+     7, review finding R-1). The second happens because the stash arrives together with the new
+     epoch at T9, so up to 64 + 1 epochs arrive at once, and the stash's newest W are kept
+     whatever their bytes: the queue's count or byte rule can then evict the stash's oldest
+     epoch, the image's continuation. The next image is built by the first `finish_tick`,
+     `flush` or `settle` that finds the stash empty; in the second case that is the same call,
+     whose drain emptied the stash, so a lock released after the stash overflowed the queue's
+     count or bytes costs one extra build.
    - So a request is served by the first `finish_tick`, `flush` or `settle` that gets the lock
      and empties the stash, whether or not ticks run: during a pause and after the last tick of a
      run, the next `flush` serves it (C6).
@@ -620,6 +715,11 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
    - `get(to)` returns one retained epoch; `image()` returns the slot's image while the queue
      continues it (rule 5; an empty queue continues it); `request_image()`; `stats()` (§5
      item 4).
+   - Inspection (revision 7): `retained()`, the oldest retained `from` and the newest `to`, or
+     none while the queue is empty; `slot_tick()`, the tick of the image `image()` would return,
+     without counting a hit or a miss; `image_requested()`, the flag; `retention()`, rule 3's
+     values. `hold_lock()` holds the lock until its guard drops and exposes nothing: a hook for
+     tests, benchmarks and stall scripts (V13, V18, B-EPOCH-1), which no consumer needs.
 7. **Overload.**
    - *Simulation overload:* ticks run late, so epochs are published late. Their contents do not
      change.
@@ -633,7 +733,22 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
    - *Lock held across ticks:* the stash; a stash drop is a gap, as above.
 8. **Resets.** A snapshot load (M2) or a replay rewind (M7) starts a new line: the producer
    publishes an image at the new tick and the log reports `Reset` to consumers on the old line.
-   M1 has no reset path, so M1 code has no line field; the first reset path adds it (§12).
+   M1 has no reset path, so M1 code has no line field; the first reset path adds it (§12
+   item 13). Revision 7 (AR-04) fixes what the frozen format needs for it, which is nothing:
+   - The line is a property of the log and of publication, never of an epoch's value, its
+     canonical bytes or its digest. Two lines can hold epochs with equal `to`; an epoch's
+     content and digest are fixed by the state and the applies (§10.1), whatever line carries
+     it, so no field of the M1 format changes when lines exist.
+   - The superseding ADR that adds the first reset path (M2's snapshot load, or player replay's
+     re-simulation and restore, ADR 0024 §14.1 and XC-7, if that comes first; at the latest
+     before the M4b+ track's item 14, AR-04's deadline) adds the line to the log, the `Reset`
+     outcome to the consumer calls and a producer reset; the reset publishes the new line's
+     image in the slot and clears the queue and the stash of the old line's epochs.
+   - A consumer never merges or folds epochs of two lines: on `Reset` it drops its pending and
+     frozen transitions as on `Lagged` (C6), keeps showing its old state, and restarts from the
+     new line's image. Within a line `to` only increases (VR9 and §6 rule 1 hold per line), so
+     §8's proofs and P1–P6 need no change.
+   - The renderer's presentation clock (§7.3) restarts with the new line's first switch.
 
 ### 7. Consumers
 
@@ -658,7 +773,9 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
 #### 7.2 Protocol
 
 - **C1 Start from an image.** A consumer's state is always apply(∅, I(t), T1, …, Tk): I(t) is the
-  image it last started from, and each Ti starts where the previous one ended.
+  image it last started from, and each Ti starts where the previous one ended. A start image is
+  a restart image's equal: if `Lagged` drops it before it was used (a stream consumer that has
+  not handed it on, §7.5), the consumer restarts from the next image as in C6.
 - **C2 Pull every cycle.** A consumer pulls at least once per render frame, audio job or VXP
   request. It folds what it pulled in any bracketing (§8.6 P2), for example as a stack of runs
   merged like a binary counter (O(log L) merges per entry for a lag of L ticks).
@@ -702,6 +819,16 @@ This needs these additions to `vx-voxel` (amending ADR 0020 §8):
 - From M4, a frame draws a body iff it is in the shown transition at `to`, and interpolates
   between the transition's pose pair (§3) with α clamped to [0, 1]. α comes from presentation's
   own clock, which never reaches the simulation. No epoch is retained for interpolation.
+- **α is the presentation clock** (revision 7, AR-05). Presentation time is t = (N − 1 + α) / 60 s,
+  where N is the `to` of the shown transition, so t reaches N / 60 s, the simulation time of S(N),
+  at α = 1. Presentation-only animation (ADR 0024's placement and removal animations, the camera
+  swoop, grass and tree wind, particles) is a function of t and of epoch content, as are the
+  cosmetic seeds ADR 0024 §8.1 derives from t, so it is deterministic for a given sequence of shown
+  transitions and α values. Slow motion and replay scale the rate at which α advances (a time scale
+  on α, ADR 0024 §14.1); they never change the tick rate or what a tick contains. α and t never
+  reach the simulation, an epoch, a digest, a work meter or a hash lane, and nothing in this ADR's
+  record depends on them. α's exact definition within a frame (frame start or display time, its
+  clamp after a coalesced switch) is the renderer's (M3).
 - At 120 Hz a consumer pulls every frame. A new tick epoch arrives on average every second frame
   (60 Hz ticks, D2). After a stash or a late tick with its catch-up ticks, several can arrive in
   one frame, and the consumer folds them (C2).
@@ -753,11 +880,16 @@ acoustic geometry and hands the events on, in lockstep:
   except events dropped past the horizon and events lost to `Lagged`. On `Lagged` the worker
   restarts from an image I(t) (C6) and continues with E(t + 1). The events of ticks up to t that
   it had not handed on are lost, counted (`audio_events_lost`) and logged as a defect, like a
-  deadline miss (ADR 0016 §5). `Lagged` needs a lag of at least W ticks (≈ 133 ms, §6 rule 3),
-  but the lost events reach up to the restart image's tick, so the newest of them can be recent
-  and still within AU-6's "≤ 2 audio buffers after its epoch"; the count is reported with the
-  ticks lost. Offline renders (06's `audio.render_wav`) use an offline consumer and lose
-  nothing.
+  deadline miss (ADR 0016 §5). This holds literally (revision 7): epochs it pulled but had not
+  handed on when `Lagged` came are dropped with the rest, although it still holds them, and the
+  lost range runs from the first tick not handed on through t. A start image (C1) dropped before
+  it was handed on is lost the same way: the first item handed on is then a restart image whose
+  lost range starts at the start image's successor. A held restart image dropped by a second
+  `Lagged` passes its range on to the next image, and the lost ticks are counted once. `Lagged`
+  needs a lag of at least W ticks (≈ 133 ms, §6 rule 3), but the lost events reach up to the
+  restart image's tick, so the newest of them can be recent and still within AU-6's "≤ 2 audio
+  buffers after its epoch"; the count is reported with the ticks lost. Offline renders (06's
+  `audio.render_wav`) use an offline consumer and lose nothing.
 - **Publication delay.** E(N) is published at T9 of tick N, unless a consumer holds the log's
   lock at that instant. Then the next `flush` publishes it, normally in the same platform-loop
   iteration and at most one iteration after the lock is free (§6 rule 2). Stash publishes are
@@ -778,6 +910,7 @@ ranges on request. Older ticks are reproduced by replay, because epochs are dete
 - The result has `from = x.from` and `to = y.to`. When `x` is an image, the result is normalized
   (§8.3) and is an image.
 - `fold(&[Arc<Epoch>])` is the left fold of `merge`. Any bracketing gives the same bytes (P2).
+  The fold of one epoch is a copy of it; the fold of none panics (revision 7).
 
 #### 8.2 Composition per brick key
 
@@ -786,7 +919,7 @@ An epoch describes each listed brick key K by a **fragment**:
 - `start`: the id at `from`, or none. It is the `retired` id if K is in `retired`; else the id if
   K is in `changed` without `born`, or in `kept`; else none.
 - `end`: the id at `to` if K is in `changed` or `kept`; else none.
-- `gen` from K's `changed` or `kept` entry. `content` from `changed`; from `uniform` for
+- `generation` from K's `changed` or `kept` entry. `content` from `changed`; from `uniform` for
   `REPRESENTATION`; else "unchanged".
 - `born` and `mask` from `changed`; `chg` is true iff K is in `changed`; `flags` from `kept`. All
   are false or 0 where K has no such entry.
@@ -798,7 +931,7 @@ list:
 |---|---|---|
 | check | `x.end = y.start`, else `MergeError::Lifetime` | adjacency per key |
 | `start` | `x.start` | first writer |
-| `end`, `gen` | y's | last writer |
+| `end`, `generation` | y's | last writer |
 | `content` | y's, or x's if y's is "unchanged" | last writer that wrote |
 | `born` | `x.born ∨ y.born` | OR |
 | `chg` | `x.chg ∨ y.chg` | OR |
@@ -808,7 +941,7 @@ list:
 - A new lifetime needs no special case: `born` carries 0xFF (VR4), so the OR is 0xFF. Flags of a
   changed key are never encoded (below). Draft B also reset the mask at a new lifetime and cleared
   flags on a change; the model shows both rules change no result (Verification).
-- If y's `end` is none, the result's `end`, `gen` and `content` are none.
+- If y's `end` is none, the result's `end`, `generation` and `content` are none.
 
 **Encoding** the merged fragment:
 
@@ -836,6 +969,10 @@ When `x.from = None`, the merged fragments become an image:
   `EXPOSURE` entries of bricks inside a still-Uniform chunk;
 - every other live brick becomes `changed` with `born = true` and `mask = 0xFF`; one without
   content is an error;
+- a live brick of a chunk whose entry at `to` is Empty, or a Node entry at `to` with no live
+  brick, is `MergeError::Representation { chunk }` (revision 7): the result would break VR9.
+  With §8.5's preconditions no admitted pair reaches it (P1); before revision 7 normalization
+  kept such a brick as a born `changed` record outside a Node chunk, an invalid image;
 - `retired` and `kept` are empty, and (from M4) events are dropped and every body is born.
 
 #### 8.4 Within a tick
@@ -850,12 +987,15 @@ id, `EXPOSURE`. It composes them with §8.2's rule. Generations and content are 
 `vx_epoch::epoch_reference::Mirror` is public, for tests and inspection; like `EpochRead`, it is
 re-exported nowhere (§10.4). It holds the extent and a full copy of the presented world: entries
 by chunk; bricks by key as (id, generation, content); `dirty` by key as (start id, born, chg,
-mask, flags); and `to`. `apply(T)` first runs `T.validate(extent)` in debug builds and in every
-test (§2), then:
+mask, flags); and `to`. `apply(T)` first runs `T.validate(extent)` in every build (§2), then
+the steps below. Each step's requirement failing is an error (`MirrorError`), after which the
+mirror's state is unspecified: a caller that needs it applies to a clone.
 
 1. If `T.from = None`: clear everything, set the entries, and create each Uniform chunk's bricks
    (ids base + n2, generation 1) as born. Otherwise require `to = T.from`.
-2. Set every listed entry.
+2. If `T.from` is some (revision 7): every listed chunk whose entry is Uniform leaves Uniform
+   (VR10), and each brick it holds must be listed in `retired`, in `changed`, or in `kept` with
+   `REPRESENTATION` (`MirrorError::Representation`). Then set every listed entry.
 3. For each `retired` (K, x): require K holds x; remove it; set `dirty[K]` to
    (start, false, false, 0, 0), where start is K's recorded start if `dirty` has K, else x.
 4. For each `changed` record: if `born`, require K empty, insert, and set `dirty[K]` to
@@ -866,8 +1006,11 @@ test (§2), then:
 5. For each `kept` (K, x, g, f): require K holds x with generation g, and for `REPRESENTATION`
    content `Uniform(m)`; if `dirty` does not hold K, it starts as (x, false, false, 0, 0); OR f
    into `dirty[K]` unless chg.
-6. Require ids unique over all bricks. Drop `dirty` entries of keys with no start that are empty
-   at `to`.
+6. Require ids unique over all bricks. If `T.from` is some (revision 7), require every chunk T
+   touches (a listed entry, or the chunk of a listed brick) to agree with its entry at `to`: an
+   Empty chunk holds no brick; a Uniform chunk has no brick in `retired` or `changed`; a Node
+   chunk holds at least one brick (ADR 0020 §5) (`MirrorError::Representation`). An image has
+   this shape by VR9. Drop `dirty` entries of keys with no start that are empty at `to`.
 7. Set `to = T.to`.
 
 `effect()` returns `dirty` and, for each key, whether it holds a brick at `to`. A key empty at
@@ -881,7 +1024,13 @@ writes ADR 0020 §8's stream from the mirror's bricks, so it can be compared wit
    (§2's VR1–VR10). Per-key rules cannot see ids across keys: x = changed (K1, 7, born) and
    y = changed (K2, 7, born) are each valid and would merge into a record that fails VR6. `merge`
    therefore checks VR6 on its result and returns `MergeError::Id`; no state applies that x,
-   then y.
+   then y. "Admits" includes steps 2 and 6 of §8.5 (revision 7, review finding F3). Without
+   them a consumer admitted, after an image, transitions that disagree with the image's
+   representation, which no world produces and for which no merge equals the state the
+   consumer reaches: (a) a Uniform chunk made Node with some of its bricks unlisted, (b) or
+   listed with `EXPOSURE` only; (c) a Uniform or Node chunk set Empty without retiring its
+   bricks; (d) a chunk made Node with no brick. The merge answered (a) with a smaller valid
+   image, (b) with `MissingContent`, and (c) and (d) with an invalid image.
 2. **P2 Associativity.** `merge(merge(x, y), z)` and `merge(x, merge(y, z))` have identical
    canonical bytes whenever both are defined. If one side is an error, no state lets a consumer
    apply x, y and z in turn. Reason: each fragment field combines by a monoid (first writer, last
@@ -926,8 +1075,10 @@ writes ADR 0020 §8's stream from the mirror's bricks, so it can be compared wit
 - **I3 Valid records.** `validate(extent)` holds for every published epoch and image and for
   every fold a `Mirror` applies; every fold satisfies the extent-free rules (§2).
 - **I4 Apply preconditions.** Every `retired`, `kept` and non-born `changed` entry names the id K
-  holds; every born record finds K empty after the transition's retirements; ids are unique. The
-  mirror checks this on every apply; real consumers check it in debug builds.
+  holds; every born record finds K empty after the transition's retirements; ids are unique;
+  every chunk the transition touches agrees with its entry, and a chunk leaving Uniform lists
+  each brick it held (§8.5 steps 2 and 6, revision 7). The mirror checks this on every apply;
+  real consumers check it in debug builds.
 - **I5 Coherence.** P5, and `Mirror::content_hash()` equals the world's `content_hash()` at every
   `to`.
 - **I6 Matter in one place** (M4). In S(t) every solid voxel is in the world or in exactly one
@@ -971,14 +1122,18 @@ and 0 hole voxels. M1 has no bodies; it tests I1, I3–I5 and I8 with simulated 
 2. `from`: byte `0x00`, or byte `0x01` and a `u64`. Then `to`: `u64`.
 3. Part tag `0x56` (voxel), then four sections, each a `u32` count and its items in order:
    - `retired`: key (`lod` as 1 byte, then x, y, z as `i32`: 13 B), id `u32`;
-   - `changed`: key, id `u32`, gen `u16`, mask `u8`, born `u8` (0 or 1), content;
-   - `kept`: key, id `u32`, gen `u16`, flags `u8`, then the material as `u16` iff
+   - `changed`: key, id `u32`, generation `u16`, mask `u8`, born `u8` (0 or 1), content;
+   - `kept`: key, id `u32`, generation `u16`, flags `u8`, then the material as `u16` iff
      `REPRESENTATION`;
    - `entries`: chunk key (13 B), then the logical entry as `u64`: ADR 0020 §4's bits with the
      Node reference zeroed.
 4. Content: byte `0x01` and the material as `u16`; or byte `0x02`, the payload length as `u32`,
    and the payload bytes.
-5. Later parts append their own tag and section in a fixed order and raise the format number.
+5. Later parts follow the voxel part, each in §3's frame: its reserved tag (`u8`), its layout
+   version (`u8`), its body's length (`u32`) and the body, written only if the part carries
+   something, in ascending tag order. They never raise the format number (revision 7; before,
+   this item had each later part raise it, which would have changed every stream and digest of
+   M1 when the first later part arrived). A voxel-only epoch's stream ends after item 3.
 
 The digest is a function of the epoch's value, so two bracketings of one fold have one digest.
 
@@ -987,8 +1142,14 @@ The digest is a function of the epoch's value, so two bracketings of one fold ha
 - `vx-epoch` exposes a read-only API (`EpochRead`, §10.4) over every list, plus
   `canonical_bytes()` and `digest()`. It keeps its two dependencies.
 - `Epoch::from_canonical_bytes(&[u8], &Extent) -> Result<Epoch, DecodeError>` parses §10.2's
-  stream and runs `validate`. It rejects a truncated stream, trailing bytes, an unknown format or
-  tag, and any stream whose epoch fails VR1–VR10. A changed byte that yields another valid epoch
+  stream and runs `validate`. Its errors (revision 7): `Truncated` (the stream ends inside an
+  item); `TrailingBytes` (bytes after the voxel part that do not start a reserved part);
+  `ReservedPart { tag }` (a later part under a tag §3 reserves, whose layout the build does not
+  implement: rejected, never skipped; M1 implements none); `UnknownFormat`; `UnknownTag` (a
+  `from` flag other than 0 or 1, a first part tag other than `0x56`, a content tag other than 1
+  or 2); `BadBool` (a `born` byte other than 0 or 1); `InvalidEntry` (an entry word that ADR
+  0020 §4's decoder rejects, the "not resident" kind, or a Node with a non-zero reference); and
+  `Invalid` (VR1–VR10, with the rule). A changed byte that yields another valid epoch
   decodes to that epoch; the digest, not the decoder, detects such changes. It is the only
   constructor besides the producer, merge and fold. Recorded epochs (SYN §4.3's fakes) are
   canonical streams.
@@ -1032,11 +1193,27 @@ code holds `Epoch` values to publish them.
   `use vx_voxel::*; use vx_epoch::*;` and a call of a `PresentationView` method on a `VoxelWorld`.
   Each sits beside a doctest that compiles with the explicit import. V16 also fails on any glob
   `pub use` (`pub use ...::*`) in `vx-epoch` or `vx-voxel`.
-- B-EPOCH-1 is a benchmark of `vx-epoch` itself, so `vx-bench` is not listed and gains no edge.
-  `vx-test` (by M4), `vxe` (M3) and `vx-ctl` (M7) gain their edges to `vx-epoch` in
-  ARCHITECTURE §3 when they first use it (ADR 0019 L3).
-- The producer API (`EpochProducer`, `EpochLog::new`, `publish`, `flush`, `settle`) exposes no
-  contents.
+- Stable rustdoc does not check a compile-fail doctest's error code (revision 7: with Rust 1.97,
+  a block marked E0599 passed with E0425 on stable and failed on `nightly-2026-12-01`), so a
+  compile-fail block could pass for the wrong reason. V16 therefore also checks that each
+  compile-fail block equals its compiling twin except for its `use` lines, and the doctests
+  also run on the pinned nightly (`cargo +nightly-2026-12-01 test -p vx-epoch --doc`).
+- The scans read text, so code that reaches the compiler without being a scanned `.rs` file
+  would escape them (revision 7, review finding F2). Both scans (this one and ADR 0020 §8's)
+  flag as an offender every `include!` and every `#[path]` attribute, `cfg_attr` forms
+  included, whose argument is not one string literal naming a regular `.rs` file of the same
+  crate (`include_str!` brings in no code), and every symlink under `crates/`, which they do not
+  follow; in the name scan the last applies only outside the allow-listed crates.
+- B-EPOCH-1 is a benchmark of `vx-epoch` itself (its bench and example are `vx-epoch` targets),
+  so `vx-bench` is not listed and gains no edge to it. `vx-epoch`'s normal dependencies stay
+  `vx-core` and `vx-voxel`
+  (§10.3); its dev-dependencies are `vx-bench` (the benchmark harness and V17's counting
+  allocator), `vx-fixtures` (V1 on fixture sub-extents) and `vx-jobs` (the threaded tests),
+  all workspace crates (revision 7). `vx-test` (by M4), `vxe` (M3) and `vx-ctl` (M7) gain their
+  edges to `vx-epoch` in ARCHITECTURE §3 when they first use it (ADR 0019 L3).
+- The producer API (`EpochProducer`, `EpochLog::new`, `flush`, `settle`) exposes no contents.
+  `publish` (§6 rule 2) is crate-internal (revision 7): `finish_tick` publishes the epoch it
+  returns, so no caller can publish an epoch twice, out of order or from another producer.
 
 ### 11. Slice-group epochs and far edits (ADR 0010 §3, §4)
 
@@ -1071,13 +1248,13 @@ code holds `Epoch` values to publish them.
 | 4 | The renderer's CPU memory for frozen and pending transitions and staged copies; its GPU pool headroom for a frozen transition and for a resync (an image uploaded while the old state is shown, C6); A_max, the most applies per tick, which C6's upload skip needs; the thread that runs T9, and with it whether `finish_tick` counts against PF-3 (§6 rule 2) | M3; A_max and T9's thread with `vx-sim` (M4) | B-ATOM-1 and B-COW-1 on B-FRAME-1; the M4 tick contract |
 | 5 | Retention defaults (64 epochs; 24 + 8 MiB; W = 8) and the largest epoch of one tick. One B-FRAME-1 tick (34–47 MB, §4) exceeds the 24 MiB queue; W keeps a consumer up to W − 1 ticks behind out of `Lagged`, and W such ticks in a row hold W of them | M3; re-sized at M4 with field slices and fragment bodies | B-ATOM-1 on B-FRAME-1 at the per-tier caps: 0 resyncs; B-EPOCH-1 under stall scripts, on DS4 and B-FRAME-1 |
 | 6 | DE-3 during a backlog: an edit made during a B-FRAME-1 backlog on LOW appears only after it (6–16 frames [EST c-dest F3]), so DE-3's ≤ 2 frames cannot hold for it. Proposed condition: DE-3 measured with no concurrent backlog, plus a reported, not gated, latency under B-FRAME-1 | M3 | the lead (ACCEPTANCE §7 item 19); B-ATOM-1 |
-| 7 | Body, field, audio-event and weather parts (§3), with their types (§3 "Types") | M4, M4 (O12), M4/M6, M5 | revisions of this ADR |
+| 7 | The layouts of the later parts (§3), with their types (§3 "Types"): `BuildFx` records; bodies; field slices; audio events; environment; attribute planes. Their tags and `BuildFx`'s `EventKind` are reserved (revision 7) | M3b; M4; M4 (O12); M4/M6; by M4b; by M4 | superseding ADRs (§3 rule 2) |
 | 8 | Audio event records, `EventId` order, the per-tick event cap, the audio worker's horizon H (< W ticks; at least the catch-up ticks that can follow the slowest tick the M4 tick contract allows, less one (Consequences), so that a worker whose jobs run on time does not drop after a slow tick; that contract must allow at most W − 1 catch-up ticks, or W is re-sized (item 5), because the epochs of the slow tick and of its catch-up ticks must stay retained until the worker's next job, and when bytes bind the queue keeps only its newest W (§6 rule 3)) and the ticks between its jobs, and the ring's capacity (≥ the per-tick cap) (§7.5); the audio worker's held epochs and geometry, budgeted against AU-8 once measured | M4 (produce), M6 (consume) | G-SCHED, G-LOD-DET; the M6 audio ADR |
 | 9 | Partial switching under a backlog (bodies ahead of voxels, regional switches) | M3; M8 | B-ATOM-1, B-EPOCH-1, DE-3 data |
 | 10 | Switch-frame table-patch cost on real GPUs (C4) | M3; M8 | B-ATOM-1 (counts), B6 (ms) |
 | 11 | A coarser pending form (changed chunks instead of bricks) if per-brick transitions are too large under long stalls; or `REPRESENTATION` derived by each consumer from its own `from` state (the chunk's Uniform entry) instead of listed per brick | M3 | B-EPOCH-1 under stall scripts and on carving Uniform ground |
 | 12 | Reference-counted payloads (option (c)) | M2 | B-EPOCH-1, the rule of §4 item 7 |
-| 13 | Resets and lines (§6 rule 8) | M2 (load), M7 (rewind) | B-PERSIST-1; M7 gate 1 |
+| 13 | Resets and lines (§6 rule 8; revision 7 fixes that the format needs nothing) | M2 (load); before the M4b+ track's item 14 (player replay, ADR 0024 §14.1, AR-04); M7 (rewind) | the superseding ADR of §6 rule 8; B-PERSIST-1; M7 gate 1 |
 | 14 | VXP methods for epochs, their JSON Schema and the `vx-ctl` → `vx-epoch` edge | M7 | the M7 VXP contract (ADR 0018 §5); M7 gate 1 |
 
 **B-EPOCH-1** (new; CPU, runs here). Stages: on W-TG, W-CITY and W-RUB-M1 with random and
@@ -1159,8 +1336,10 @@ consumer fewer than W ticks behind gets `Lagged`.
   W-TG, W-CITY and W-RUB-M1: after every tick, `fold(I(0), E(1), …, E(N))` and
   `merge(I(N − 1), E(N))` equal I(N) byte for byte. Streams include same-pass id reuse, Uniform →
   Node, Uniform → Empty, Node → Empty → Node, net-zero applies, and exposure neighbours inside
-  untouched Uniform chunks. *Catches:* content read at the wrong time, stale generations or
-  entries, a missing `REPRESENTATION`, a retirement not cancelled, bricks emitted in N2 order.
+  untouched Uniform chunks. W-TG, W-CITY and W-RUB-M1 hold no Uniform chunk (`vx-fixtures`'
+  statistics), so those cases occur on the small worlds only (revision 7). *Catches:* content
+  read at the wrong time, stale generations or entries, a missing `REPRESENTATION`, a retirement
+  not cancelled, bricks emitted in N2 order.
 - **V2 Content.** The mirror's `content_hash()` equals `VoxelWorld::content_hash()` after every
   tick of V1. *Catches:* wrong payload bytes, a wrong Uniform material.
 - **V3 Sequential equivalence (P3)** on consecutive real epochs, including `effect()` for keys
@@ -1189,31 +1368,43 @@ consumer fewer than W ticks behind gets `Lagged`.
 - **V8 Producer guards** (negative tests): a skipped apply, reordered applies, `add_apply` after a
   later apply, `finish_tick`, `flush` or `settle` with an unreported apply, a tick that is not
   previous + 1. Each panics.
-- **V9 Validation:** one rejection test per rule VR1–VR10, with and without the extent; `merge`
-  on the P1 counterexample returns `MergeError::Id`.
+- **V9 Validation:** one rejection test per rule VR1–VR10, with and without the extent, among
+  them revision 7's cases: an image whose Uniform entries imply overlapping id blocks or an id
+  of `changed` (VR6), a Uniform base above `MAX_UNIFORM_BASE` (VR7), and an image's Node chunk
+  without a brick (VR9); `merge` on the P1 counterexample returns `MergeError::Id`.
 - **V10 Merge errors:** non-contiguous ticks, an image on the right, each lifetime violation, one
-  id at two keys, a brick of a Uniform chunk that disagrees with its entry during normalization.
+  id at two keys, a brick of a Uniform chunk that disagrees with its entry during normalization;
+  and revision 7's representation rules: review finding F3's cases (a)–(d) after an image, a
+  Node chunk set Empty with a live brick, a chunk leaving Uniform with an unlisted brick, a
+  Uniform chunk with a rewritten brick, and an implied id reused, each with its control. The
+  `Mirror` refuses each case (`Representation`, or `IdTwice` for the reused id), and the merge
+  answers each with a valid image or an error (`Representation`, `MissingContent`, `Id`), never
+  an invalid image or a panic. *Catches:* a consumer that keeps a brick the transition does not
+  mention; a merge that returns an image breaking VR9.
 - **V11 Digest.** For a fixed epoch over ADR 0020's two-chunk golden world, the byte stream is
   compared with bytes written by hand from §10.2, then its seed-0 XXH64 with a pinned value.
   Per-tick digests are equal when `vx-voxel`'s chunk order is permuted (ADR 0020 §7's test).
 - **V12 Round trip.** Every epoch, image and fold of V1 round-trips through `canonical_bytes()`
   and `from_canonical_bytes` to an equal epoch with the same digest, and every list round-trips
   through `EpochRead`. Truncated streams, streams with trailing bytes and streams whose epoch
-  breaks a VR rule are rejected.
+  breaks a VR rule are rejected. A later part framed under any reserved tag (§3) after a real
+  epoch's voxel part is rejected with `ReservedPart`, never skipped, and every other trailing
+  byte with `TrailingBytes` (revision 7).
 - **V13 Log.** While a test thread holds the lock, the producer publishes 100 epochs and every
-  `publish` returns; after release and one `flush` they appear in order, or after a counted
-  gap with `Lagged` and the exact `oldest_from` if the stash overflowed. `settle` publishes
-  while another thread holds the lock briefly. A stash left at the last tick, or before a pause,
-  is published by the next `flush`. Retention by count and by bytes; one epoch above 24 MiB
-  between small ones leaves a consumer up to W − 1 ticks behind without `Lagged`; a stashed
-  epoch above 8 MiB followed by one more stashed epoch is not dropped. The image rules of §6
-  rule 5: no build at a stashed tick or by a `flush` under a held lock; an image that finds the
-  lock held waits alone; a request served by a continued slot; a waiting image dropped with its
-  continuation, the flag set again, and the next image built by the `flush` that empties the
-  stash. A request made while no tick runs, one deferred at the last tick before a pause, and
-  one made after the last tick of a run are each served by the next `flush` that gets the
-  lock. A consumer that starts before the first tick, while no tick runs, takes I(0) from the
-  slot, and no image is built.
+  `publish` returns; after release and one `flush` they appear in order, or after a counted gap with
+  `Lagged` and the exact `oldest_from` if the stash overflowed. `settle` publishes while another
+  thread holds the lock briefly. A stash left at the last tick, or before a pause, is published by
+  the next `flush`. Retention by count and by bytes; one epoch above 24 MiB between small ones
+  leaves a consumer up to W − 1 ticks behind without `Lagged`; a stashed epoch above 8 MiB followed
+  by one more stashed epoch is not dropped. The image rules of §6 rule 5: no build at a stashed tick
+  or by a `flush` under a held lock; an image that finds the lock held waits alone; a request served
+  by a continued slot; a waiting image dropped with its continuation, the flag set again, and the
+  next image built by the `flush` that empties the stash; a waiting image whose continuation the
+  queue evicts when the stash reaches it, by count and by bytes, dropped and counted, the flag set
+  again, and the next image built by the same call (revision 7). A request made while no tick runs,
+  one deferred at the last tick before a pause, and one made after the last tick of a run are each
+  served by the next `flush` that gets the lock. A consumer that starts before the first tick, while
+  no tick runs, takes I(0) from the slot, and no image is built.
 - **V14 Stress.** One producer thread and three consumer threads (atomic, stream, lossy) with
   random delays and stalls, some beyond retention and some through the last tick. After the
   producer stops, `settle` runs, then `flush` after every round of consumer steps, until each
@@ -1224,36 +1415,46 @@ consumer fewer than W ticks behind gets `Lagged`.
   stalls beyond retention. From M4 the same check runs on the audio-event part.
 - **V15 Simulated renderer (M1's form of B-ATOM-1).** A consumer with a byte budget per frame
   follows C1–C6 on W-TG with DS1-like blasts; its simulated ticks run at most 3 applies. In every
-  frame its mirror equals S(t) for its own t. It runs twice: with A_max unset, where every
-  resync re-uploads the whole image (C6); and with A_max = 3, where the resyncs skip at least one
-  brick and every brick skipped by C6 has the content of the image.
+  frame from its first switch on its mirror equals S(t) for its own t; before that switch I(0)'s
+  uploads are in flight and it shows nothing (revision 7). It runs twice: with A_max unset, where
+  every resync re-uploads the whole image (C6); and with A_max = 3, where the resyncs skip at least
+  one brick and every brick skipped by C6 has the content of the image.
 - **V16 Access:** the source-scan test of §10.4, the checks of §5 and §10.4 that no
   `pub use` under `crates/` names `PresentationView`, `epoch_view`, `EpochRead`, `epoch_read` or
   `epoch_reference`, the check that `vx-epoch` and `vx-voxel` have no glob `pub use`, and
   §10.4's compile-fail doctests, which catch a re-export the text checks miss.
 - **V17 Allocation:** in steady state `publish` and `flush` allocate nothing and `finish_tick`
   allocates the new epoch's blocks only, at most six (counting allocator), reported against
-  ME-5.
+  ME-5. Release builds count gross: exactly the blocks, no reallocation, no free. Debug builds,
+  where `finish_tick`'s validation allocates and frees temporaries, count net (allocations
+  minus frees) (revision 7).
 - **V18 Determinism:** per-tick digests and per-tick work meters are equal with no consumers,
   with V14's consumers, with a lock held across ticks, and with image requests.
 - **V19 B-EPOCH-1** (`vx-epoch`'s own benchmark, recorded in `docs/benchmarks/` with command,
-  machine, commit and date).
+  machine, commit and date). The M1 stage's deterministic counters and instruction counts are
+  in `docs/benchmarks/0012-b-epoch-1-m1.md` (revision 7); it records no wall time.
 - An independent reviewer checks the crate against this ADR (AGENTS.md rule 8).
 
 **Model** (this ADR's evidence for §6–§8; not engine code). `epoch_model.py`, Python standard
-library only. Revision 4's file has sha256
-`7603eb200bf2bc65c6bacef79b2d6bc0fdc4ecd70e60c78ee63e4c6e1b08f1c1`. It is revision 3's file
-(sha256 `faed66425fd03aa0467f66b9532492da06c79c7ef2aa5418c9500e3fb2ad588b`, kept unchanged) with
+library only. Revision 5's file, for this ADR's revision 7, has sha256
+`e2bcc14a60ddd36b542cf4b91d1eaf7d327f9f155ff65c76881eebb435fc9fdd`. It is revision 4's file
+(sha256 `7603eb200bf2bc65c6bacef79b2d6bc0fdc4ecd70e60c78ee63e4c6e1b08f1c1`, kept unchanged) with
+revision 7's rules and their checks: §3's part frame and the decoder's rejection of a reserved
+part (its events and bodies are framed this way), §8.5's representation preconditions and §8.3's
+`representation` error, VR6's implied ids, VR9's `from < to` (revision 4 accepted `from ≤ to`)
+and Node chunk with a brick, and §6 rule 5's queue-eviction case (R-1, where revision 4 asserted
+that it cannot happen); its exhaustive per-key states sit next to an anchor brick in a Node
+chunk, as step 6 requires; and the corrected wording of its audio worker. Every line of its full
+run equals revision 4's apart from elapsed times, and it adds four lines. Revision 4's file was
+revision 3's (sha256 `faed66425fd03aa0467f66b9532492da06c79c7ef2aa5418c9500e3fb2ad588b`) with
 revision 4's rule (an empty queue continues the slot's image, §6 rule 5), its check and one more
-printed line; every other line of its full run equals revision 3's, apart from elapsed times.
-Revision 3's file was revision 2's (sha256
+printed line. Revision 3's file was revision 2's (sha256
 `b237d301e8d6cc1b10e09314a5c863e3f943b197a9e7b989c496d8f5c9714697`) with revision 3's rules and
 checks, and revision 2's was revision 1's (sha256
 `d83f89c06485bd49d4845aa2e57c7ae2c051ba65986f5773f0a5f18104bf0774`) with revision 2's rules.
-Revisions 5 and 6 of this ADR change no rule the model implements; they keep revision 4's file
-and run.
+Revisions 5 and 6 of this ADR changed no rule the model implements and kept revision 4's file.
 Command: `python3 -I epoch_model.py` (full run; `--quick` for shorter runs), in
-`docs/research/prototypes/proto-adr0021/`, which also keeps revisions 1, 2 and 3's files and
+`docs/research/prototypes/proto-adr0021/`, which also keeps revisions 1 to 4's files and
 full-run outputs under `history/` (its README maps each figure to its output). Python 3.13.18,
 the container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
 
@@ -1365,14 +1566,17 @@ the container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
   Control without a large epoch (W = 1, the worst case): 0.
 - **Stop, pause, V13 and images.** E(50), stashed at the last tick, is published by the next
   `flush`. With the lock held at T9 and for three more frames, E(20) is visible at frame 4, the
-  first frame with the lock free. 100 publishes under a held lock leave 39 epochs in the queue
-  after one flush (61 stash drops) and `Lagged(oldest_from = 61)` for a consumer at 0; `settle()`
-  publishes under contention. Rule 5 driven directly: a request at a stashed tick builds
-  nothing, nor does a `flush` under the held lock; the next `flush` builds I(101), which finds
-  the lock taken and waits alone, and a request meanwhile builds nothing; the `flush` that moves
-  I(101) to the slot serves that request with the continued slot; a waiting image is dropped
-  with its continuation after 3 stash drops, nothing is built while the stash holds epochs, and
-  the `flush` that empties the stash builds the next image.
+  first frame with the lock free. 100 publishes under a held lock leave 39 epochs in the queue after
+  one flush (61 stash drops) and `Lagged(oldest_from = 61)` for a consumer at 0, with the model's
+  scaled budgets; with the M1 budgets (64 epochs, 24 + 8 MiB) the crate keeps 64 stashed epochs,
+  drops 36, publishes E(37)–E(100) after one flush and returns `Lagged { oldest_from: 36 }`
+  (`v13_100_publishes_under_a_held_lock_then_one_flush`; revision 7 says which budgets each figure
+  uses). `settle()` publishes under contention. Rule 5 driven directly: a request at a stashed tick
+  builds nothing, nor does a `flush` under the held lock; the next `flush` builds I(101), which
+  finds the lock taken and waits alone, and a request meanwhile builds nothing; the `flush` that
+  moves I(101) to the slot serves that request with the continued slot; a waiting image is dropped
+  with its continuation after 3 stash drops, nothing is built while the stash holds epochs, and the
+  `flush` that empties the stash builds the next image.
 - **Images while no tick runs (Q13, V13, V14).** Three cases: a consumer that meets `Lagged`
   after `settle()` at the end of a 300-tick run; a request deferred at the last tick before a
   pause (E(101) stashed); a request made during a pause whose first `flush` meets a held lock.
@@ -1416,10 +1620,23 @@ the container of AGENTS.md §3, 2026-12-16. Results [MEAS ADR 0021]:
   fail to drain) and revision 2's horizon (drops in (b)–(c″) and resyncs in (e), which must be
   above 0). Revision 4's check catches revision 3's reading of an empty queue (no image taken
   and 100 built, asserted).
-- Run time: 6 min 49 s (`time`, real; 5 min 23 s user), 2026-12-16 05:12–05:18 UTC, while the
-  container's load average was ≈ 7.1–10.3 on 4 cores from other work, so the time is not
-  representative. Revision 3's file took 5 min 36 s, revision 2's 9 min 9 s and revision 1's
-  2 min 7 s, under other loads.
+- **Revision 7's rules (revision 5 of the model).** (e) A waiting I(101) with 64 stashed
+  epochs: the T9 that gets the lock evicts its continuation by count; the image is dropped, the
+  flag set again and the drop counted, and the same `finish_tick` builds I(166). Control,
+  revision 4's put: I(101) goes to the slot, the slot rule drops it in the same drain, the flag
+  stays cleared and no image is built. Part frames: 60 real epochs round-trip (47 with events, 38
+  with bodies, 8 voxel-only, whose streams end with the voxel part); rejected: an empty part (1),
+  a bad part length (1), parts out of order (2), an unknown part version (1), a reserved part (9)
+  and trailing bytes (251); control: skipping a reserved part changes the stream and the digest.
+  Representation: 12 directed transitions after an image; 8 are refused by the preconditions
+  (F3's (a)–(d) among them), the merge answering each with a valid image or an error, never an
+  invalid image; 3 are admitted, each merged into the image of the state the consumer reaches;
+  an implied id reused gives `IdTwice` and `MergeError::Id`. Control, revision 4's consumer: it
+  admits all 8 refused ones, and P1 or P3 fails for each.
+- Run time: 9 min 43 s (`time`, real; 7 min 3 s user), 2026-12-16 12:44–12:54 UTC, while the
+  container's load average was ≈ 10.0–15.9 on 4 cores from other work, so the time is not
+  representative. Revision 4's file took 6 min 49 s, revision 3's 5 min 36 s, revision 2's
+  9 min 9 s and revision 1's 2 min 7 s, under other loads.
 - **Measurement scripts** behind Context's [MEAS ADR 0021] numbers, sha256:
   - `sizes.rs`: `de524746dda24c79f5ae167de68b7983961850b3315bd5f21bbffeefd0417371`
   - `lockhold.rs`: `90385414538b953b4c19eec95949bd2aa7d11c201f95edddbc3dc6a61f8f8d6a`
@@ -1467,8 +1684,8 @@ Elsewhere, quoted text is the replacement, with this ADR's section references wr
 | ADR 0020 §6 | "Holding reuse back while frames are in flight" is withdrawn; a hold-back, if any, is counted in ticks (§10.1) |
 | ADR 0020 §8 | `PresentationDelta` gains `apply_seq`. `vx-voxel` gains the trait `vx_voxel::epoch_view::PresentationView`, re-exported neither at `vx-voxel`'s root nor by `vx-epoch` (with `extent()`, iteration over chunks in Morton order and over each chunk's non-empty bricks; `vx-epoch` orders a chunk's bricks by `BrickKey` Morton order, §5), for `vx-epoch` only: the source scan also fails if a file outside its allow-list names `PresentationView` or `epoch_view`. It gains the type `LogicalEntry` with `LogicalEntry::from_value` (§5) |
 | ARCHITECTURE §1 | G-P5 row, crates column: adds `vx-render`, which owns the GPU pool allocator (§7.4; ARCHITECTURE §3 row below) |
-| ARCHITECTURE §3 | `vx-epoch` row, contents: "**Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records"; dependencies stay `vx-core`, `vx-voxel`. `vx-world` row: "TLSF segments, brick copy-on-write and repack" reads "brick copy-on-write in its CPU store". `vx-render` row adds "GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021)". New edges, each listed when first used: `vx-test → vx-epoch` (the offline digest recorder, by M4), `vxe → vx-epoch` (M3), `vx-ctl → vx-epoch` (M7). `vx-test` row, milestone: "M7 (created earlier as needed: the source scans from M2, ADR 0020 §8; the offline digest recorder by M4, ADR 0021 §10.3)" |
-| ARCHITECTURE §4 | T3 reads "vx-world apply: brick copy-on-write in the CPU store, masks, chunk distance field, mass ledger, EditReport". T9 reads "publish epoch E(N) (ADR 0021): voxel part; from M4 bodies, field slices, audio events". The audio column's header "[audio thread; constant latency]" reads "[audio worker jobs → SPSC ring → real-time audio thread (ADR 0021 §7.5, C8); constant latency]" |
+| ARCHITECTURE §3 | `vx-epoch` row, contents: "**Contract.** Epoch record (voxel part; later parts by ADR 0021 §3, whose tags are reserved), `EpochLog`, `EpochProducer`, merge, `Mirror`, event records (`BuildFx` from M3b, audio events from M4)"; dependencies stay `vx-core`, `vx-voxel` (dev-dependencies `vx-bench`, `vx-fixtures`, `vx-jobs`, §10.4). `vx-world` row: "TLSF segments, brick copy-on-write and repack" reads "brick copy-on-write in its CPU store". `vx-render` row adds "GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021)". New edges, each listed when first used: `vx-test → vx-epoch` (the offline digest recorder, by M4), `vxe → vx-epoch` (M3), `vx-ctl → vx-epoch` (M7). `vx-test` row, milestone: "M7 (created earlier as needed: the source scans from M2, ADR 0020 §8; the offline digest recorder by M4, ADR 0021 §10.3)" |
+| ARCHITECTURE §4 | T3 reads "vx-world apply: brick copy-on-write in the CPU store, masks, chunk distance field, mass ledger, EditReport". T9 reads "publish epoch E(N) (ADR 0021): voxel part; from M3b `BuildFx` records; from M4 bodies, field slices, audio events" (the `BuildFx` clause from revision 7). The audio column's header "[audio thread; constant latency]" reads "[audio worker jobs → SPSC ring → real-time audio thread (ADR 0021 §7.5, C8); constant latency]" |
 | ARCHITECTURE §5.1 | `fn gpu_delta(&mut self) -> GpuDelta;` is removed, and `GpuDelta` leaves the TODO of concrete types: the renderer derives its GPU work from the transition it froze (§7.4) |
 | ARCHITECTURE §5.3 | The contents table is replaced by §2–§3. The invariant "Bulk edits publish at slice-group epochs (ADR 0010)" reads "A slice-group epoch is the tick epoch (ADR 0021 §11)". Of the TODOs, ownership and retention (06 §6.3's triple buffer) and weather are closed by §4, §6 and §3; the field-slice layout (O12) stays a TODO. A list "Publication and consumers" summarizes §5–§8, among them: "`EpochLog`'s queue keeps at most 64 epochs and 24 MiB, and the producer's private stash at most 64 epochs and 8 MiB; the newest W = 8 epochs of each are never evicted or dropped for bytes [ALLOC ADR 0021]" |
 | ARCHITECTURE §6.2 | "Derived work" row: "LOD parents and SDF residual run as metered jobs off the dirty list; upload staging is the renderer's, from the transition it freezes, and lighting invalidation is `vx-light`'s, from the transition the renderer switches to (ADR 0021 §3, §4 item 6, C3, C7)". "Output" row: "`EditReport` (§5.1); the apply's `PresentationDelta` (ADR 0020 §8), from which `EpochProducer` builds E(N) at T9 (§5.3; ADR 0021 §5)" |
@@ -1656,3 +1873,65 @@ reports are not rewritten, so 06 is not amended.
     (R2-2).
   - STATUS.md lists `vx-epoch` as not started and `vx-voxel` as partial until §5's additions
     exist (integration 5).
+- **Revision 7 (2026-12-16).** Answers ADR 0024's amendment requests AR-01 to AR-05 before the
+  M1 freeze and applies the errata of `vx-epoch`'s implementation (stages A and B) and of their
+  two independent reviews. Rules change in the first five items; the rest makes rules explicit
+  or corrects wording:
+  - §3, §10.2 item 5, §10.3, Q15: the M1 freeze reserves the later parts' tags (`0x41` events,
+    `0x42` bodies, `0x45` environment, `0x46` field slices, `0x50` attribute planes) and frames
+    each later part with its own layout version, written only if non-empty; no later part raises
+    the format number, so no M1 stream or digest changes. A decoder rejects a reserved part whose
+    layout it lacks (`DecodeError::ReservedPart`) and never skips it. `vx_epoch::reserved` holds
+    the ids as constants. §3's "Not parts" names wall-clock and presentation time, so that
+    `SunState`'s time of day, simulation state, may ride the environment part.
+  - AR-01 (F2), accepted: `EventKind` is a `u16`; 0x0001–0x00FF are simulation events and
+    0x0100–0x01FF construction and presentation records; `BuildFx` is 0x0100, with a payload
+    version per record; `BuildFx` records are stream records, and images carry none. AR-02
+    (F4), accepted with one change: the environment part (`SunState`, `WeatherState`, later-wins;
+    layout by M4b) gets a layout version instead of raising the format number. AR-03 (F5),
+    accepted: attribute-plane deltas keyed per (plane, brick), later-wins; the layout ADR states
+    their composition with the voxel lifetimes, their bytes and the retention re-size. AR-04,
+    accepted with a clarification (§6 rule 8, §12 item 13): the line belongs to the log and
+    publication, never to an epoch's bytes or digest, so the frozen format needs nothing; the
+    superseding ADR of the first reset path adds the line, `Reset` and the producer reset before
+    the M4b+ track's item 14; consumers never merge epochs of two lines. AR-05, accepted (§7.3):
+    α is the presentation clock, t = (N − 1 + α) / 60 with N the shown transition's `to`;
+    slow motion is a time scale on α; α never reaches the simulation, an epoch, a digest, a work
+    meter or a hash lane. ADR 0024 needs no revision: no request is declined, and AR-02's change
+    meets its purpose.
+  - §8.3, §8.5 steps 2 and 6, §8.6 P1, §9 I4, Q16 (review finding F3, implementation deviation
+    2): a transition must agree with the representation the consumer holds (a chunk leaving
+    Uniform lists each of its bricks; an Empty chunk holds no brick; a Uniform chunk's bricks are
+    not rewritten; a Node chunk holds one), and normalization returns
+    `MergeError::Representation` instead of an image that breaks VR9. The `Mirror` validates in
+    every build and its state after an error is unspecified (deviation 5).
+  - §6 rule 5, Q17 (review finding R-1, deviation 26): a waiting image whose continuation the
+    queue evicts when the stash reaches it is dropped, the flag set again and the drop counted;
+    the same call builds the next image, so such a lock costs one extra build. `settle` also
+    moves a waiting image to the slot.
+  - §2: VR6 covers the ids an image's Uniform entries imply (review note N1); VR9 requires a
+    brick in every Node chunk of an image (review finding F1); VR7 names the Uniform base bound
+    (deviation 3); the field `gen` is `generation` (deviation 1).
+  - §5: the stage-A API (`unlogged`, `image`; deviation 4) is item 7; `flush` and `settle`
+    return whether they published; callers name `PresentationView` by its trait path, because
+    `entry`, `extent` and `brick` collide with `VoxelGridView` and `VoxelQuery` (E0034); the names
+    stay.
+  - §6 rule 6: the inspection calls `retained`, `slot_tick`, `image_requested`, `retention` and
+    the test hook `hold_lock` (deviation 14). §7.2 C1 and §7.5: the literal reading of "not
+    handed on are lost" at `Lagged`, also for a start image and a held restart image (deviation
+    16, review finding R-2). §8.1: the fold of one epoch is a copy and of none panics
+    (deviation 7). §10.3: the decoder's error categories (deviation 6). §10.4: `publish` is
+    crate-internal (deviation 10); stable rustdoc ignores compile-fail error codes, so V16 adds
+    the pairing check and the nightly doctest run; the scans flag `include!`, `#[path]` and
+    symlinks (review finding F2); the dev-dependencies `vx-bench`, `vx-fixtures`, `vx-jobs`.
+  - Verification: V1 (the fixtures hold no Uniform chunk), V9, V10, V12, V13 (the queue
+    eviction case; which budgets the "Stop, pause, V13" figures use), V15 (from the first
+    switch on; deviation 24), V17 (release gross, debug net; deviation 22), V19 (the M1 record,
+    `docs/benchmarks/0012-b-epoch-1-m1.md`); the model is revision 5 (R-1's rule, the part
+    frames, the representation rules, VR6, VR9 and `from < to`), re-run in full, and revision
+    4's file and run are kept in `history/rev4/`.
+  - Supersedes / Related: the ARCHITECTURE §3 row reads "event records (`BuildFx` from M3b,
+    audio events from M4)" and lists the dev-dependencies; §4's T9 line adds "from M3b
+    `BuildFx` records". The living documents (ARCHITECTURE,
+    STATUS, the ADR README's amendment and freeze tables) are owned by the lead, who receives the
+    proposed text with this revision.

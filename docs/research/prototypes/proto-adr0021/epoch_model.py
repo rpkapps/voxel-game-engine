@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
 """Executable model of ADR 0021 (vx-epoch): record, production, log, coalescing, consumers.
-Revision 4 of the model, for ADR 0021 revision 4 (revision 1: sha256 d83f89c0...0774; revision 2:
-sha256 b237d301...4697; revision 3: sha256 faed6642...588b). Revision 3: the producer serves image
+Revision 5 of the model, for ADR 0021 revision 7 (revision 1: sha256 d83f89c0...0774; revision 2:
+sha256 b237d301...4697; revision 3: sha256 faed6642...588b; revision 4: sha256 7603eb20...f1c1).
+Revision 3: the producer serves image
 requests from `flush` and `settle` as well as `finish_tick` (section 6 rule 5); the audio worker
 drops records only while the ring is full and its cursor is more than H ticks behind the newest
 published epoch (section 7.5); every consumer drains at the end of a run; new checks for both rules
 with controls. Revision 4: an empty queue (before the first epoch reaches it) continues the slot's
 image (section 6 rule 5), checked with a consumer that starts before tick 1 while no tick runs,
 with a control; the run that stalls through the last tick prints the image requests served after
-the last tick.
+the last tick. Revision 5 (ADR 0021 revision 7): the later parts' frame (section 10.2 item 5: tag,
+layout version, body length, body; written only if they carry something; ascending tags after the
+voxel part; the format stays 1) and the decoder's rejection of a reserved part, checked with
+controls; the reference consumer's representation preconditions (section 8.5 steps 2 and 6, F3)
+and the merge's `representation` error, with directed cases; VR6 covers an image's implied ids;
+VR9 requires `from < to` and a brick in every Node chunk of an image; a waiting image whose
+continuation the queue evicts at the drain is dropped, the request flag set again and counted
+(R-1, with a control); the per-key states of the exhaustive check sit next to an anchor brick in
+a Node chunk; the audio worker's docstring states the drop rule as section 7.5 does.
 
 Run with: python3 -I epoch_model.py            (full run, a few minutes)
           python3 -I epoch_model.py --quick    (shorter runs)
@@ -129,6 +138,12 @@ NB = BPC ** 3      # 8 bricks per chunk (512 in the engine)
 NV = VPB ** 3      # 8 voxels (= blocks) per brick
 FULL = (1 << NV) - 1
 EXP, REP = 1, 2    # `kept` flags (section 2)
+# Revision 5 (ADR 0021 revision 7, section 3): the part tags reserved at the M1 freeze. The model
+# implements the layouts of the event and body parts (model-only); the others are reserved.
+VOXEL_TAG = 0x56
+EVENT_TAG, BODY_TAG, ENVIRONMENT_TAG, FIELD_TAG, PLANE_TAG = 0x41, 0x42, 0x45, 0x46, 0x50
+RESERVED_TAGS = (EVENT_TAG, BODY_TAG, ENVIRONMENT_TAG, FIELD_TAG, PLANE_TAG)
+MODEL_PART_TAGS = (EVENT_TAG, BODY_TAG)
 
 # Byte accounting in the model uses ADR 0021's measured Rust record sizes (section 2).
 SZ_RETIRED, SZ_CHANGED, SZ_KEPT, SZ_ENTRY = 20, 36, 28, 24
@@ -442,7 +457,8 @@ class Epoch:
         return self._size
 
     def stream(self):
-        """Canonical byte stream (section 10.2), with the model's M4 parts appended."""
+        """Canonical byte stream (section 10.2), with the model's later parts framed as section
+        10.2 item 5 (revision 7) defines."""
         if self._stream is not None:
             return self._stream
         out = bytearray()
@@ -471,7 +487,7 @@ class Epoch:
             out.append(1)
             w64(self.frm)
         w64(self.to)
-        out.append(0x56)
+        out.append(VOXEL_TAG)
         w32(len(self.retired))
         for k, i in self.retired:
             wkey(k)
@@ -496,31 +512,44 @@ class Epoch:
         for c, e in self.entries:
             wkey(c)
             w64(entry_u64(e))
-        # model-only M4 parts (bodies, events); their encodings are decided in M4
-        out.append(0x42)
-        w32(len(self.bodies))
-        for bid, born, geom, pp, p in self.bodies:
-            w32(bid)
-            out.append(1 if born else 0)
-            w32(len(geom))
-            for (X, Y, Z), m in geom:
-                for c in (X, Y, Z):
-                    w32(c)
-                w16(m)
-            w32(pp)
-            w32(p)
-        w32(len(self.despawned))
-        for bid in self.despawned:
-            w32(bid)
-        out.append(0x41)
-        w32(len(self.events))
-        for t, s, kind, n in self.events:
-            w64(t)
-            w32(s)
-            kb = kind.encode()
-            out.append(len(kb))
-            out.extend(kb)
-            w32(n)
+        # Revision 5 (section 10.2 item 5): later parts after the voxel part, in ascending tag
+        # order, each as tag, layout version (u8), body length (u32) and body, and only if it
+        # carries something. The model's events (0x41) and bodies (0x42) use that frame; their
+        # bodies' layouts are model-only (their ADRs decide them at M3b and M4).
+        if self.events:
+            body = bytearray()
+            body.extend(len(self.events).to_bytes(4, "little"))
+            for t, s_, kind, n in self.events:
+                body.extend(int(t).to_bytes(8, "little"))
+                body.extend(int(s_).to_bytes(4, "little"))
+                kb = kind.encode()
+                body.append(len(kb))
+                body.extend(kb)
+                body.extend(int(n).to_bytes(4, "little"))
+            out.append(EVENT_TAG)
+            out.append(1)
+            w32(len(body))
+            out.extend(body)
+        if self.bodies or self.despawned:
+            body = bytearray()
+            body.extend(len(self.bodies).to_bytes(4, "little"))
+            for bid, born, geom, pp, p in self.bodies:
+                body.extend(int(bid).to_bytes(4, "little"))
+                body.append(1 if born else 0)
+                body.extend(len(geom).to_bytes(4, "little"))
+                for (X, Y, Z), m in geom:
+                    for c in (X, Y, Z):
+                        body.extend(int(c).to_bytes(4, "little"))
+                    body.extend(int(m).to_bytes(2, "little"))
+                body.extend(int(pp).to_bytes(4, "little"))
+                body.extend(int(p).to_bytes(4, "little"))
+            body.extend(len(self.despawned).to_bytes(4, "little"))
+            for bid in self.despawned:
+                body.extend(int(bid).to_bytes(4, "little"))
+            out.append(BODY_TAG)
+            out.append(1)
+            w32(len(body))
+            out.extend(body)
         self._stream = bytes(out)
         return self._stream
 
@@ -546,7 +575,8 @@ class DecodeError(Exception):
 
 def decode_stream(b):
     """Revision 2 (section 10.3): `Epoch::from_canonical_bytes`. Parses section 10.2's stream
-    (with the model's M4 parts), rejects truncation and trailing bytes, then validates."""
+    (with the model's later parts, framed as revision 5 of the model writes them), rejects
+    truncation, trailing bytes and reserved parts, then validates."""
     pos = [0]
 
     def take(n):
@@ -579,7 +609,7 @@ def decode_stream(b):
         raise DecodeError("from tag")
     frm = u(8) if tag == 1 else None
     to = u(8)
-    if u(1) != 0x56:
+    if u(1) != VOXEL_TAG:
         raise DecodeError("voxel tag")
     retired = [(key(), u(4)) for _ in range(u(4))]
     changed = []
@@ -607,21 +637,45 @@ def decode_stream(b):
         if entry_u64(e) != v:
             raise DecodeError("entry bits")
         entries.append((c, e))
-    if u(1) != 0x42:
-        raise DecodeError("body tag")
-    bodies = []
-    for _ in range(u(4)):
-        bid, born = u(4), u(1)
-        geom = tuple(((u(4), u(4), u(4)), u(2)) for _ in range(u(4)))
-        bodies.append((bid, bool(born), geom, u(4), u(4)))
-    despawned = [u(4) for _ in range(u(4))]
-    if u(1) != 0x41:
-        raise DecodeError("event tag")
-    events = []
-    for _ in range(u(4)):
-        t, s = u(8), u(4)
-        kind = bytes(take(u(1))).decode()
-        events.append((t, s, kind, u(4)))
+    # Revision 5: later parts (section 10.2 item 5, section 10.3). A part whose layout this
+    # decoder does not implement is rejected (never skipped), so a decoded epoch re-encodes to
+    # the same stream; parts appear once each, in ascending tag order, with layout version 1, a
+    # body the layout consumes exactly, and something in it (an empty part is not canonical).
+    bodies, despawned, events = [], [], []
+    last_tag = None
+    while pos[0] < len(b):
+        ptag = b[pos[0]]
+        if ptag not in RESERVED_TAGS:
+            raise DecodeError("trailing bytes")
+        if ptag not in MODEL_PART_TAGS:
+            raise DecodeError("reserved part 0x%02x" % ptag)
+        pos[0] += 1
+        if last_tag is not None and ptag <= last_tag:
+            raise DecodeError("part order")
+        last_tag = ptag
+        if u(1) != 1:
+            raise DecodeError("part version")
+        n = u(4)
+        end = pos[0] + n
+        if end > len(b):
+            raise DecodeError("truncated")
+        if ptag == EVENT_TAG:
+            for _ in range(u(4)):
+                t, s_ = u(8), u(4)
+                kind = bytes(take(u(1))).decode()
+                events.append((t, s_, kind, u(4)))
+            if not events:
+                raise DecodeError("empty part")
+        else:
+            for _ in range(u(4)):
+                bid, born = u(4), u(1)
+                geom = tuple(((u(4), u(4), u(4)), u(2)) for _ in range(u(4)))
+                bodies.append((bid, bool(born), geom, u(4), u(4)))
+            despawned = [u(4) for _ in range(u(4))]
+            if not bodies and not despawned:
+                raise DecodeError("empty part")
+        if pos[0] != end:
+            raise DecodeError("part length")
     if pos[0] != len(b):
         raise DecodeError("trailing bytes")
     e = Epoch(frm, to, retired, changed, kept, entries, bodies, despawned, events)
@@ -758,17 +812,29 @@ def merge(x, y):
     rids = [r[1] for r in out.retired]
     if len(live) != len(set(live)) or len(rids) != len(set(rids)):
         raise MergeError("id")
+    if out.frm is None:                  # revision 5: an image's implied ids too (VR6)
+        implied = [en[2] + n for _, en in out.entries if en[0] == "U" for n in range(NB)]
+        if len(set(implied) | set(live)) != len(implied) + len(live):
+            raise MergeError("id")
     return out
 
 
 def normalize(frm, to, fr, ent, entries, bodies):
-    """The result of merge(image, y) is an image: every live brick of a Node chunk is born."""
+    """The result of merge(image, y) is an image: every live brick of a Node chunk is born.
+    Revision 5 (ADR 0021 revision 7, section 8.3): a live brick of a chunk whose entry at `to` is
+    Empty (or missing), or a Node entry without a live brick, is a `representation` error: no
+    consumer admits such a pair (section 8.5 steps 2 and 6), and the image would break VR9."""
     changed = []
+    with_brick = set()
     for k in sorted(fr, key=korder):
         start, end, gen, content, born, chg, mask, flags = fr[k]
         if end is None:
             continue
-        e = ent[chunk_of(k)]
+        e = ent.get(chunk_of(k))
+        if e is None or e[0] == "E":
+            raise MergeError("representation")
+        if e[0] == "N":
+            with_brick.add(chunk_of(k))
         if e[0] == "U":
             # implied by the Uniform entry; validation: id B + n2, generation 1, Uniform(m)
             if end != e[2] + n2(k) or gen != 1 or (content is not None and content != ("U", e[1])):
@@ -777,6 +843,8 @@ def normalize(frm, to, fr, ent, entries, bodies):
         if content is None:
             raise MergeError("missing content in an image")
         changed.append((k, end, gen, FULL, True, content))
+    if any(en[0] == "N" and c not in with_brick for c, en in entries):
+        raise MergeError("representation")
     nb = []
     for bid, born, geom, pp, p in bodies:
         if not born:
@@ -868,13 +936,21 @@ def validate(e, extent=True):
     rids = [r[1] for r in e.retired]
     assert len(rids) == len(set(rids)), "V6 retired ids"
     if e.frm is None:
+        # Revision 5 (ADR 0021 revision 7, VR6): an image's implied ids B + n2 of its Uniform
+        # chunks are distinct from each other and from the listed ids
+        implied = [en[2] + n for _, en in e.entries if en[0] == "U" for n in range(NB)]
+        assert len(set(implied) | set(live)) == len(implied) + len(live), "V6 implied ids"
+    if e.frm is None:
         assert not e.retired and not e.kept and all(r[4] for r in e.changed), "V9 image"
         if extent:
             assert {c for c, _ in e.entries} == set(CHUNKS), "image lists every chunk"
         for k, i, g, m, born, c in e.changed:
             assert dict(e.entries)[chunk_of(k)][0] == "N", "image bricks only in Node chunks"
+        # revision 5 (VR9): a Node chunk of an image lists at least one brick (ADR 0020 section 5)
+        with_brick = {chunk_of(r[0]) for r in e.changed}
+        assert all(c in with_brick for c, en in e.entries if en[0] == "N"), "V9 Node without brick"
     else:
-        assert e.frm <= e.to
+        assert e.frm < e.to, "V9 from < to"
         for c, en in e.entries:
             assert en[0] != "U", "no Uniform end entry in a transition from a state (M1)"
     for t in e.events:
@@ -886,6 +962,7 @@ def validate(e, extent=True):
 # --------------------------------------------------------------------------------------------
 class Mirror:
     RECORD_RETIRE = True     # False: revision 1's literal step 3 (a negative control)
+    REPRESENTATION_CHECKS = True   # False: revision 4's consumer, without steps 2 and 6's checks
 
     def __init__(self):
         self.bricks = {}
@@ -909,11 +986,24 @@ class Mirror:
             self.dirty[k] = [cur[0] if cur else None, False, False, 0, 0]
         return self.dirty[k]
 
+    def held_in(self, c):
+        return [k for k in CHUNK_BRICKS[c] if k in self.bricks]
+
     def apply(self, T):
         if T.frm is None:
             self.bricks, self.entries, self.bodies, self.dirty = {}, {}, {}, {}
         elif self.to != T.frm:
             raise MergeError("consumer at %r, transition from %r" % (self.to, T.frm))
+        elif self.REPRESENTATION_CHECKS:
+            # Revision 5 (ADR 0021 revision 7, section 8.5 step 2): a listed chunk that was
+            # Uniform leaves Uniform; each brick it held is listed as retired, changed, or kept
+            # with REPRESENTATION (review finding F3 (a)-(c))
+            listed = {r[0] for r in T.retired} | {r[0] for r in T.changed} | \
+                {r[0] for r in T.kept if r[3] & REP}
+            for c, _ in T.entries:
+                if self.entries.get(c, ("E",))[0] == "U" and \
+                        any(k not in listed for k in self.held_in(c)):
+                    raise MergeError("representation")
         for c, e in T.entries:
             self.entries[c] = e
         if T.frm is None:
@@ -956,6 +1046,17 @@ class Mirror:
         ids = [v[0] for v in self.bricks.values()]
         if len(ids) != len(set(ids)):
             raise MergeError("one id at two keys")
+        if T.frm is not None and self.REPRESENTATION_CHECKS:
+            # Revision 5 (section 8.5 step 6): every chunk the transition touches agrees with its
+            # entry at `to`: Empty holds no brick, Uniform loses or changes none, Node holds one
+            rewritten = {chunk_of(r[0]) for r in T.retired} | {chunk_of(r[0]) for r in T.changed}
+            touched = {c for c, _ in T.entries} | rewritten | {chunk_of(r[0]) for r in T.kept}
+            for c in touched:
+                kind = self.entries.get(c, ("?",))[0]
+                ok = (kind == "E" and not self.held_in(c)) or (kind == "U" and c not in rewritten) \
+                    or (kind == "N" and bool(self.held_in(c)))
+                if not ok:
+                    raise MergeError("representation")
         for k in [k for k, d in self.dirty.items() if d[0] is None and k not in self.bricks]:
             del self.dirty[k]                           # lived and died inside: invisible
         # bodies
@@ -1174,6 +1275,8 @@ def newest_bytes(dq, w):
 
 
 class EpochLog:
+    DROP_UNCONTINUED_WAITING_IMAGE = True   # False: revision 4's put (a control for R-1)
+
     def __init__(self, r_n, r_b, stats, w_min=8):
         # one byte budget r_b, split: 3/4 for the queue, 1/4 for the stash (section 6).
         # Revision 2: the newest w_min epochs of the queue and of the stash are never evicted or
@@ -1243,8 +1346,15 @@ class EpochLog:
             self.bytes -= old.size()
         if self.stash_image is not None:
             img, self.stash_image = self.stash_image, None
-            assert self.q and self.q[0].frm <= img.to, "an image arrived without continuation"
-            self.image = img
+            if not self.q or self.q[0].frm <= img.to or not self.DROP_UNCONTINUED_WAITING_IMAGE:
+                self.image = img                              # (the control: revision 4's put)
+            else:
+                # Revision 5 (ADR 0021 revision 7, R-1): the eviction above took the image's
+                # continuation (the stash and the new epoch exceed the count, or the bytes beyond
+                # W). As when the stash drops it: drop the image, set the flag again, count it;
+                # the caller's serving step finds the stash empty and builds the next image.
+                self.image_req = True
+                self.stats["waiting_images_dropped"] += 1
         self._bound_check()
         self.stats["log_peak"] = max(self.stats["log_peak"], self.bytes)
         if self.image is not None and self.q and self.q[0].frm > self.image.to:
@@ -1603,7 +1713,7 @@ class AudioWorker:
     ring is full it holds the rest of E(N)'s records (geometry stays at N) and resumes at its next
     job. Revision 3: only while its cursor N is more than `horizon` ticks behind the newest
     published epoch does it drop the records that do not fit (counted: c-aud 8.5's emergency
-    path); an empty or a draining ring never causes a drop. Kept for comparison: rule="rev2",
+    path); an empty ring, or one with free space, never causes a drop. Kept for comparison: rule="rev2",
     revision 2's rule (drop after `horizon` jobs in which the real-time side popped nothing, an
     empty ring included), and rule="both", the lifecycle check's proposal (that count taken only
     while the ring holds records, or the lag criterion). After `Lagged` it restarts from an image
@@ -1996,11 +2106,19 @@ def exhaustive():
         e = to_epoch(f, 0)
         by_stream.setdefault(e.stream(), (f, e))
     eps = [by_stream[k] for k in sorted(by_stream)]
-    # every per-key mirror state: a brick or empty, with every reachable dirty effect
+    # every per-key mirror state: a brick or empty, with every reachable dirty effect. Revision 5:
+    # each sits next to an anchor brick (id 100, outside IDS) that no fragment touches, in a Node
+    # chunk, so section 8.5 step 6 (a touched Node chunk keeps a brick, revision 7) holds for
+    # every state; without it, a state whose chunk had no entry would refuse every transition
+    anchor_chunk = chunk_of((0, 0, 0))
+    anchor = CHUNK_BRICKS[anchor_chunk][-1]
+    assert anchor != (0, 0, 0)
     mstates = []
     for s in [None] + [(i, g, c) for i, g, c in itertools.product(IDS, GENS, CONTS)]:
         m = Mirror()
         m.to = 0
+        m.entries[anchor_chunk] = ("N",)
+        m.bricks[anchor] = (100, 1, ("U", 1))
         if s is not None:
             m.bricks[(0, 0, 0)] = s
         mstates.append(m)
@@ -2291,10 +2409,15 @@ def p1_counterexample():
         return "merged (defect)"
     except MergeError as err:
         assert str(err) == "id"
+    # revision 5: a state that admits x (the chunk a Node with an anchor brick, so section 8.5
+    # step 6 of revision 7 holds); y must then fail
     m = Mirror()
     m.to = 0
+    m.entries[TK_C] = ("N",)
+    m.bricks[TK_BRICKS[-1]] = (100, 1, ("U", 1))
+    mx = tk_apply(m, x)
     try:
-        tk_apply(tk_apply(m, x), y)
+        tk_apply(mx, y)
         return "a state applies both (defect)"
     except MergeError:
         return "refused (MergeError id); no state applies x then y"
@@ -2597,7 +2720,52 @@ def check_image_rules():
     out["(d)"] = ("I(%d) dropped with its continuation after %d stash drops; nothing built "
                   "while the stash held epochs; the flush that emptied the stash built I(%d)"
                   % (waiting_to, st["stash_drops"], sim.tick))
+    out["(e)"] = image_rule_e(True)
+    ctrl = image_rule_e(False)
+    out["(e) control"] = "revision 4's put: " + ctrl
     return out
+
+
+def image_rule_e(drop_uncontinued):
+    """Revision 5 (ADR 0021 revision 7, R-1): the queue's eviction at the drain takes a waiting
+    image's continuation. M1's count: the lock is held for exactly `r_n` = 64 ticks after the image
+    waits, so the stash keeps all 64 (no stash drop: the bytes never bind here); the next T9 gets
+    the lock and appends 65 epochs, and eviction by count takes E(t + 1), the image's
+    continuation. The image is dropped, the flag set again and counted, and the same finish_tick
+    builds the next image. The control keeps revision 4's put without its assertion (a release
+    build of it): the image reaches the slot, the slot rule drops it at once, the flag stays
+    cleared, and the request is lost until the consumer asks again."""
+    st = new_stats()
+    log = EpochLog(64, 64 * 1024 * 1024, st)
+    log.DROP_UNCONTINUED_WAITING_IMAGE = drop_uncontinued
+    sim = Sim(3, 1 << 16)
+    prod = Producer(sim.world, log, sim.bodies, st, check_multi_apply=False)
+    for _ in range(100):                          # the queue holds 64; no longer continues I(0)
+        sim.step(prod)
+    assert len(log.q) == 64 and not log.slot_continued()
+    log.request_image()
+    log.hold_at_put = True
+    sim.step(prod)                                # I(101) built; a consumer takes the lock first
+    log.hold_at_put = False
+    waiting_to = log.stash_image.to
+    log.lock_held = True
+    for _ in range(64):                           # E(102)..E(165) stashed, none dropped
+        sim.step(prod)
+    assert st["stash_drops"] == 0 and len(log.stash) == 64 and log.stash[0].frm == waiting_to
+    assert st["images_built"] == 1 and not log.image_req
+    log.lock_held = False
+    sim.step(prod)                                # T9 of 166: 65 epochs reach the queue
+    assert st["evict_count"] > 0 and log.q[0].frm > waiting_to
+    if not drop_uncontinued:
+        assert log.image is None and not log.image_req and st["images_built"] == 1
+        return ("I(%d) put in the slot and dropped by the slot rule in the same drain; the flag "
+                "stays cleared; no image built" % waiting_to)
+    assert st["waiting_images_dropped"] == 1 and st["images_built"] == 2
+    assert log.image is not None and log.image.to == sim.tick and log.slot_continued()
+    assert not log.image_req
+    return ("I(%d) waiting with 64 stashed epochs; the T9 that got the lock evicted its "
+            "continuation by count: dropped, flag set again, counted (waiting_images_dropped "
+            "= 1); the same finish_tick built I(%d)" % (waiting_to, sim.tick))
 
 
 # --------------------------------------------------------------------------------------------
@@ -2849,6 +3017,201 @@ def check_audio_horizon():
 
 
 # --------------------------------------------------------------------------------------------
+# --------------------------------------------------------------------------------------------
+# Revision 5 (ADR 0021 revision 7): the later parts' frame and the decoder's rule for reserved
+# parts (section 3, section 10.2 item 5, section 10.3), and the representation preconditions of
+# section 8.5 steps 2 and 6 with the merge's `representation` error (review finding F3).
+# --------------------------------------------------------------------------------------------
+def check_part_frames():
+    st = new_stats()
+    log = EpochLog(64, 64 * 1024, st)
+    sim = Sim(3, 1 << 16)
+    prod = Producer(sim.world, log, sim.bodies, st, check_multi_apply=False)
+    eps = [sim.step(prod) for _ in range(60)]
+    n_ev = n_bo = n_voxel_only = 0
+    for e in eps:
+        b = e.stream()
+        d = decode_stream(b)
+        assert d.stream() == b and d.digest() == e.digest(), "round trip"
+        voxel = Epoch(e.frm, e.to, e.retired, e.changed, e.kept, e.entries, [], [], [])
+        vb = voxel.stream()
+        # the voxel part's bytes do not depend on the later parts, and a voxel-only epoch's
+        # stream ends with its voxel part (no empty frame), as in revision 6's format 1
+        assert b[:len(vb)] == vb and decode_stream(vb).stream() == vb
+        n_ev += bool(e.events)
+        n_bo += bool(e.bodies or e.despawned)
+        n_voxel_only += not (e.events or e.bodies or e.despawned)
+        rest = b[len(vb):]
+        tags = []
+        i = 0
+        while i < len(rest):
+            tags.append(rest[i])
+            i += 6 + int.from_bytes(rest[i + 2:i + 6], "little")
+        assert tags == sorted(set(tags)) and set(tags) <= set(MODEL_PART_TAGS)
+    assert n_ev and n_bo and n_voxel_only, (n_ev, n_bo, n_voxel_only)
+    both = next(e for e in eps if e.events and (e.bodies or e.despawned))
+    b = both.stream()
+    vlen = len(Epoch(both.frm, both.to, both.retired, both.changed, both.kept, both.entries,
+                     [], [], []).stream())
+    ev_len = 6 + int.from_bytes(b[vlen + 2:vlen + 6], "little")
+    ev_part, bo_part = b[vlen:vlen + ev_len], b[vlen + ev_len:]
+    assert ev_part[0] == EVENT_TAG and bo_part[0] == BODY_TAG
+
+    def rejected(bad):
+        try:
+            decode_stream(bad)
+        except DecodeError as err:
+            return str(err)
+        return "accepted"
+
+    cases = {}
+    for tag in (ENVIRONMENT_TAG, FIELD_TAG, PLANE_TAG):
+        for frame in (bytes([tag]), bytes([tag, 1, 0, 0, 0, 0]), bytes([tag, 1, 2, 0, 0, 0, 7, 7])):
+            r = rejected(b + frame)
+            assert r == "reserved part 0x%02x" % tag, r
+            cases.setdefault("reserved part", 0)
+            cases["reserved part"] += 1
+    for byte in range(256):
+        if byte in RESERVED_TAGS:
+            continue
+        assert rejected(b + bytes([byte, 1, 0, 0, 0, 0])) == "trailing bytes"
+        cases.setdefault("trailing bytes", 0)
+        cases["trailing bytes"] += 1
+    checks = [
+        ("part order", b[:vlen] + bo_part + ev_part),
+        ("part order", b + ev_part),
+        ("part version", b[:vlen] + bytes([EVENT_TAG, 2]) + ev_part[2:] + bo_part),
+        ("empty part", b[:vlen] + bytes([EVENT_TAG, 1, 4, 0, 0, 0, 0, 0, 0, 0]) + bo_part),
+        ("part length", b[:vlen] + ev_part[:2] + (ev_len - 5).to_bytes(4, "little")
+         + ev_part[6:] + bo_part),
+    ]
+    for want, bad in checks:
+        r = rejected(bad)
+        assert r in (want, "truncated"), (want, r)
+        cases[want] = cases.get(want, 0) + 1
+    # control: a decoder that skipped the reserved part would return an epoch whose stream and
+    # digest differ from the bytes it was given (V12's round trip and the digest break)
+    skipped = decode_stream(b)
+    with_reserved = b + bytes([PLANE_TAG, 1, 0, 0, 0, 0])
+    assert skipped.stream() != with_reserved and xxh64(with_reserved) != skipped.digest()
+    return ("%d real epochs round-trip (%d with events, %d with bodies, %d voxel-only, whose "
+            "streams end with the voxel part); rejected: %s; control: skipping a reserved part "
+            "would change the stream and the digest" % (len(eps), n_ev, n_bo, n_voxel_only,
+                                                          ", ".join("%s %d" % kv for kv in
+                                                                    sorted(cases.items()))))
+
+
+def check_representation():
+    """Section 8.5 steps 2 and 6 (revision 7), on directed transitions after an image whose
+    chunk A is Uniform (material 3, ids 1000 + n2), chunk B a Node with one brick, the rest Empty.
+    Each refused transition is one no world produces (review finding F3 (a)-(d)); each admitted
+    one merges onto the image into exactly the image of the state the consumer reaches."""
+    A, B, C = CHUNKS[0], CHUNKS[1], CHUNKS[2]
+    ka, kb, kc = CHUNK_BRICKS[A], CHUNK_BRICKS[B], CHUNK_BRICKS[C]
+    pay = ("P", bytes([0xB8, 3, 0, 0, 0, 0, 0, 0, 0]))
+    ents = [(c, ("U", 3, 1000) if c == A else ("N",) if c == B else ("E", (0,) * 6))
+            for c in CHUNKS]
+    img = Epoch(None, 0, [], [(kb[0], 5, 1, FULL, True, ("U", 2))], [], ents, [], [], [])
+    validate(img)
+
+    def tr(retired=(), changed=(), kept=(), entries=()):
+        srt = lambda lst: sorted(lst, key=lambda r: korder(r[0]))
+        e = Epoch(0, 1, srt(retired), srt(changed), srt(kept), srt(entries), [], [], [])
+        validate(e)
+        return e
+
+    def mirror_of(*eps):
+        m = Mirror()
+        for e in eps:
+            m.apply(e)
+        return m
+
+    def outcome(y):
+        try:
+            seq = mirror_of(img, y)
+        except MergeError as err:
+            mo = str(err)
+        else:
+            mo = "admitted"
+        try:
+            mg = merge(img, y)
+            validate(mg)
+            mr = "valid image"
+            if mo == "admitted":
+                assert mirror_of(mg).projection() == seq.projection(), "P3"
+                mr = "the consumer's image"
+        except MergeError as err:
+            mr = str(err)
+        return mo, mr
+
+    conv0 = (ka[0], 1000, 2, 1, False, pay)
+    rep_rest = [(k, 1000 + n2(k), 1, REP, 3) for k in ka[1:]]
+    exp_rest = [(k, 1000 + n2(k), 1, EXP, None) for k in ka[1:]]
+    cases = [
+        ("control: A to Node, the other bricks REPRESENTATION",
+         tr(changed=[conv0], kept=rep_rest, entries=[(A, ("N",))]),
+         ("admitted", "the consumer's image")),
+        ("(a) A to Node, the other bricks unlisted",
+         tr(changed=[conv0], entries=[(A, ("N",))]), ("representation", "valid image")),
+        ("(b) A to Node, the other bricks EXPOSURE only",
+         tr(changed=[conv0], kept=exp_rest, entries=[(A, ("N",))]),
+         ("representation", "missing content in an image")),
+        ("(c) A to Empty without retirements",
+         tr(entries=[(A, ("E", (0,) * 6))]), ("representation", "valid image")),
+        ("A to Empty, every brick retired",
+         tr(retired=[(k, 1000 + n2(k)) for k in ka], entries=[(A, ("E", (0,) * 6))]),
+         ("admitted", "the consumer's image")),
+        ("(d) C to Node without a brick",
+         tr(entries=[(C, ("N",))]), ("representation", "representation")),
+        ("a brick born in C, C's entry unlisted",
+         tr(changed=[(kc[0], 9, 1, FULL, True, ("U", 2))]), ("representation", "representation")),
+        ("a brick born in C, C to Node",
+         tr(changed=[(kc[0], 9, 1, FULL, True, ("U", 2))], entries=[(C, ("N",))]),
+         ("admitted", "the consumer's image")),
+        ("B's last brick retired, B's entry unlisted",
+         tr(retired=[(kb[0], 5)]), ("representation", "representation")),
+        ("B to Empty, the brick kept", tr(entries=[(B, ("E", (0,) * 6))]),
+         ("representation", "representation")),
+        ("a brick of A changed, A still Uniform", tr(changed=[conv0]),
+         ("representation", "brick of a Uniform chunk disagrees with its entry")),
+        ("a brick born in C with an implied id of A", tr(changed=[(kc[0], 1003, 1, FULL, True,
+                                                                     ("U", 2))],
+                                                          entries=[(C, ("N",))]),
+         ("one id at two keys", "id")),
+    ]
+    got = {}
+    for name, y, want in cases:
+        o = outcome(y)
+        assert o == want, (name, o, want)
+        got[name] = o
+    # control: revision 4's consumer (no representation preconditions) admits every refused
+    # case, and for each of them P1 or P3 fails: the merge errs, or its image is not the state
+    # the consumer reaches. The preconditions are what makes P1 and P3 hold.
+    refused = [(n, y) for n, y, w in cases if w[0] == "representation"]
+    Mirror.REPRESENTATION_CHECKS = False
+    try:
+        broken = 0
+        for name, y in refused:
+            seq = mirror_of(img, y)
+            try:
+                mg = merge(img, y)
+                validate(mg)
+                ok = mirror_of(mg).projection() == seq.projection()
+            except MergeError:
+                ok = False
+            assert not ok, name
+            broken += 1
+    finally:
+        Mirror.REPRESENTATION_CHECKS = True
+    return ("%d directed transitions after an image: %d refused by the representation "
+            "preconditions (F3 (a)-(d) among them), the merge answering each with a valid image "
+            "or an error, never an invalid image; %d admitted, each merged into the image of "
+            "the state the consumer reaches; an implied id reused: IdTwice and MergeError id. "
+            "Control, revision 4's consumer: admits all %d refused ones, and P1 or P3 fails for "
+            "each" % (len(cases), len(refused), sum(1 for _, _, w in cases if w[0] == "admitted"),
+                      broken))
+
+
 def main():
     quick = "--quick" in sys.argv
     t_start = time.time()
@@ -3002,7 +3365,7 @@ def main():
                 # a worker whose jobs run on time never falls out of retention
                 assert s["audio_geo_resyncs"] == 0
                 if kw["ring_cap"] >= base["max_events"]:
-                    assert r["audio"][3] == 0, "a draining ring: no record is dropped"
+                    assert r["audio"][3] == 0, "a ring with room: no record is dropped"
         if kw.get("rt_stall") and kw.get("aw_skips") is False:
             if kw.get("aw_horizon"):
                 # revision 1: the worker stops pulling while the ring is full, its geometry
@@ -3057,6 +3420,8 @@ def main():
         print("%s: %s" % (k, v))
     for k, v in check_image_rules().items():
         print("image rules %s: %s" % (k, v))
+    print("later parts (revision 7): %s" % check_part_frames())
+    print("representation preconditions (revision 7): %s" % check_representation())
     for k, v in check_images_without_ticks().items():
         print("image while no tick runs [%s]: %s" % (k, v))
     print("image while no tick runs [a consumer starts before tick 1, paused]: %s"

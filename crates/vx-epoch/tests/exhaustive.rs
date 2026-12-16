@@ -165,18 +165,34 @@ fn tapply(m: &Mirror, e: &Epoch) -> Option<Mirror> {
     Some(m2)
 }
 
-/// Every per-key mirror state, acked at tick 0: empty, or a brick (id, gen, content) in a Node
-/// chunk (13 states).
+/// The anchor: a brick of the same chunk that no fragment touches (id 100, outside [`IDS`]).
+/// Revision 7's §8.5 step 6 requires a touched chunk to agree with its entry (an Empty chunk
+/// holds no brick, a Node chunk at least one); with the anchor every per-key state's chunk is a
+/// Node that keeps a brick whatever happens at [`key`], as in the model's revision 5, whose
+/// per-key states have the same anchor; the counts equal the model's.
+fn anchor() -> BrickKey {
+    BrickKey::lod0(7, 7, 7)
+}
+
+/// Every per-key mirror state, acked at tick 0: empty, or a brick (id, gen, content), each next
+/// to the anchor in a Node chunk (13 states).
 fn mirror_states(conts: &[C; 3]) -> Vec<Mirror> {
     let chunk = ChunkKey::lod0(0, 0, 0);
-    let mut images = vec![Stream { from: None, to: 0, entries: vec![(chunk, 0)], ..Stream::default() }];
+    let a = (anchor(), 100, 1, 0xFF, 1, C::U(1));
+    let mut images = vec![Stream {
+        from: None,
+        to: 0,
+        changed: vec![a.clone()],
+        entries: vec![(chunk, 2)],
+        ..Stream::default()
+    }];
     for i in IDS {
         for g in GENS {
             for c in conts {
                 images.push(Stream {
                     from: None,
                     to: 0,
-                    changed: vec![(key(), i, g, 0xFF, 1, c.clone())],
+                    changed: vec![(key(), i, g, 0xFF, 1, c.clone()), a.clone()],
                     entries: vec![(chunk, 2)],
                     ..Stream::default()
                 });

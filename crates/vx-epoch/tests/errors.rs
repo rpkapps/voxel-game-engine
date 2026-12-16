@@ -1,13 +1,13 @@
 //! ADR 0021 Verification V8 (producer guards), V9 (`merge` on the P1 counterexample), V10
-//! (merge errors), V12 (rejected streams), and the pinned literal reading of §8.3 for an image
-//! whose live brick lies in a chunk whose entry at `to` is Empty.
+//! (merge errors), V12 (rejected streams), and revision 7's refusal of an image whose live brick
+//! lies in a chunk whose entry at `to` is Empty (F3).
 
 mod common;
 
 use common::{C, Stream, carve, fill, partial_payload, seq};
 use vx_core::IVec3;
 use vx_epoch::epoch_read::EpochRead;
-use vx_epoch::epoch_reference::Mirror;
+use vx_epoch::epoch_reference::{Mirror, MirrorError};
 use vx_epoch::{DecodeError, Epoch, EpochProducer, MergeError, Rule, merge};
 use vx_voxel::{BrickKey, ChunkKey, Extent, VoxelWorld};
 
@@ -160,11 +160,14 @@ fn v9_v10_p1_counterexample_is_an_id_error() {
     let x = tr(0, vec![], vec![(k(0), 7, 1, 0xFF, 1, C::U(1))], vec![]);
     let y = tr(1, vec![], vec![(k(1), 7, 1, 0xFF, 1, C::U(1))], vec![]);
     assert_eq!(merge(&x, &y), Err(MergeError::Id));
-    // No state applies both: from an empty state (the only one that admits x) y must fail.
+    // No state applies both: from a state that admits x (chunk 0 a Node whose only brick is an
+    // anchor at key 2, so the chunk stays a Node; revision 7's step 6 refuses a born brick in
+    // an Empty chunk whose entry x does not list) y must fail.
     let i0 = decode(&Stream {
         from: None,
         to: 0,
-        entries: vec![(ChunkKey::lod0(0, 0, 0), 0)],
+        changed: vec![(k(2), 9, 1, 0xFF, 1, C::U(1))],
+        entries: vec![(ChunkKey::lod0(0, 0, 0), 2)],
         ..Stream::default()
     });
     let mut m = Mirror::new(one_chunk());
@@ -279,25 +282,40 @@ fn v10_normalization_errors() {
     );
 }
 
-/// ADR 0021 §8.3, literal reading (reported as a contract deviation): an image whose live brick
-/// lies in a chunk that a valid transition sets to Empty without retiring the brick. The mirror
-/// applies both (it does not compare entries with bricks), so P1 promises a valid merge, but
-/// literal normalization keeps the brick as `changed` in a non-Node chunk, which breaks VR9. In
-/// debug builds the merge's self-check panics; in release builds the merge returns an image that
-/// fails `validate`.
+/// ADR 0021 §8.3 and §8.5 of revision 7 (F3, deviation 2 absorbed): a transition that sets a
+/// chunk to Empty without retiring the image's live brick in it. Revision 6's reference consumer
+/// applied both (it did not compare entries with bricks) and literal normalization kept the brick
+/// as `changed` in a non-Node chunk, an image that broke VR9 (a debug panic, a release-build
+/// invalid image). Revision 7: the reference consumer refuses the transition (step 6: an Empty
+/// chunk holds no brick) and normalization returns `Representation` in every build.
 #[test]
-#[cfg_attr(debug_assertions, should_panic(expected = "Vr9"))]
-fn literal_normalization_keeps_a_brick_of_a_chunk_set_to_empty() {
+fn a_chunk_set_to_empty_with_a_live_brick_is_refused() {
     let img = image_uniform_and_node();
     let y = Stream { from: Some(0), to: 1, entries: vec![(ChunkKey::lod0(1, 0, 0), 0)], ..Stream::default() }
         .decode(&two_chunks())
         .unwrap();
+    let chunk = ChunkKey::lod0(1, 0, 0);
     let mut m = Mirror::new(two_chunks());
     m.apply(&img).unwrap();
-    m.apply(&y).expect("the mirror admits x then y");
-    let out = merge(&img, &y).expect("release builds return the literal result");
-    let err = out.validate(&two_chunks()).unwrap_err();
-    assert_eq!(err.rule, Rule::Vr9);
+    assert_eq!(m.apply(&y), Err(MirrorError::Representation { chunk }));
+    assert_eq!(merge(&img, &y), Err(MergeError::Representation { chunk }));
+    // Retiring the brick as well makes both admit the transition, and the merge is a valid image
+    // with the chunk Empty and no brick.
+    let y2 = Stream {
+        from: Some(0),
+        to: 1,
+        retired: vec![(k(8), 512)],
+        entries: vec![(chunk, 0)],
+        ..Stream::default()
+    }
+    .decode(&two_chunks())
+    .unwrap();
+    let mut m = Mirror::new(two_chunks());
+    m.apply(&img).unwrap();
+    m.apply(&y2).unwrap();
+    let out = merge(&img, &y2).unwrap();
+    out.validate(&two_chunks()).unwrap();
+    assert!(out.voxel().changed().is_empty());
 }
 
 // ------------------------------------------------------------------------------------------------

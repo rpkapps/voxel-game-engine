@@ -1,0 +1,21 @@
+   Compiling vx-epoch v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_fd8e2c5f-9c1-1/crates/vx-epoch)
+    Finished `bench` profile [optimized] target(s) in 9.06s
+     Running benches/b_epoch_1.rs (target/release/deps/b_epoch_1-f70470cac5176541)
+icount b_epoch_1/cycle_apply_vs_apply_add_apply_finish_tick [A]  LL 32m  Ir/iter 75197060.312  L1 miss/iter 131791.0000  LL miss/iter 7.2500  N=16  Ir exact across N/2N/3N: NO
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount.jsonl
+icount b_epoch_1/cycle_apply_vs_apply_add_apply_finish_tick [B]  LL 32m  Ir/iter 76431391.312  L1 miss/iter 146913.8750  LL miss/iter 315.9375  N=16  Ir exact across N/2N/3N: NO
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount.jsonl
+icount b_epoch_1/merge_pair  LL 32m  Ir/iter 313470.000  L1 miss/iter 2505.0000  LL miss/iter 0.0000  N=544  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount.jsonl
+icount b_epoch_1/binary_counter_fold_16  LL 32m  Ir/iter 5194167.000  L1 miss/iter 44795.8333  LL miss/iter 0.0000  N=48  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount.jsonl
+icount b_epoch_1/image_build  LL 32m  Ir/iter 4950819.000  L1 miss/iter 15408.0000  LL miss/iter 0.0000  N=48  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount.jsonl
+icount b_epoch_1/pull_since_16_of_64  LL 32m  Ir/iter 348.000  L1 miss/iter 0.0000  LL miss/iter 0.0000  N=88416  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount.jsonl
+icount b_epoch_1/flush_idle  LL 32m  Ir/iter 124.000  L1 miss/iter 0.0000  LL miss/iter 0.0000  N=622896  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount.jsonl
+
+real	5m52.959s
+user	5m49.216s
+sys	0m1.526s

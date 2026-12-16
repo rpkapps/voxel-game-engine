@@ -12,7 +12,9 @@
 //! - `perturbed_windows_obey_p1_p3_p4_and_validation`: a valid window with one record perturbed
 //!   is decoded (compared with the reference's VR1–VR10) and merged; whenever the true state
 //!   admits the pair, the merge succeeds and equals the reference (P1, P3); whenever the merge
-//!   fails, the true state does not admit it (P4).
+//!   fails, the true state does not admit it (P4). Revision 7: the engine's `Mirror` admits
+//!   exactly the pairs the reference admits, and `merge` never panics or returns an invalid
+//!   epoch.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -728,15 +730,15 @@ fn try_merge(x: &Epoch, y: &Epoch) -> Option<Result<Epoch, MergeError>> {
 enum Admit {
     /// It applies both; the expected merge.
     Yes(RefEpoch),
-    /// It applies both, x is an image, and y is inconsistent with x's representation: a chunk
-    /// that was Uniform at `x.to` is not Uniform at `y.to` but y does not list each of its 512
-    /// bricks as retired, changed or `REPRESENTATION`, or a brick ends in an Empty chunk. §8.5 admits such a y; §8.3's normalization sees only
-    /// fragments, so `merge(x, y)` cannot equal the sequential result (review contract deviation).
-    Inconsistent(#[allow(dead_code)] String),
-    /// It refuses.
+    /// It refuses (revision 7: including a y that disagrees with the representation, F3).
     No(#[allow(dead_code)] String),
 }
 
+/// Before revision 7 a third outcome existed: the reference consumer admitted a y that
+/// disagreed with x's representation (a chunk leaving Uniform without listing its bricks, a
+/// brick left in an Empty chunk, a Node chunk without a brick), and the merge could not equal
+/// the sequential result. Revision 7 makes those preconditions of §8.5 (in `ref_apply`), so the
+/// image of an admitted state always exists.
 fn admit(start: &RefState, x: &RefEpoch, y: &RefEpoch) -> Admit {
     if x.from.is_some() {
         return match ref_fold(start, &[x.clone(), y.clone()], true) {
@@ -749,30 +751,10 @@ fn admit(start: &RefState, x: &RefEpoch, y: &RefEpoch) -> Admit {
     if let Err(e) = ref_apply(&mut s, &mut d, x, true) {
         return Admit::No(e);
     }
-    let uniform_at_x: Vec<_> =
-        s.entries.iter().filter(|(_, e)| matches!(e, REntry::Uniform { .. })).map(|(c, _)| *c).collect();
     if let Err(e) = ref_apply(&mut s, &mut d, y, true) {
         return Admit::No(e);
     }
-    // §2: every brick of a chunk that leaves Uniform is retired, changed or kept with
-    // REPRESENTATION (EXPOSURE alone carries no content).
-    let listed: std::collections::BTreeSet<BrickKey> = y
-        .retired
-        .iter()
-        .map(|r| r.0)
-        .chain(y.changed.iter().map(|c| c.key))
-        .chain(y.kept.iter().filter(|k| k.flags & 2 != 0).map(|k| k.key))
-        .collect();
-    for c in uniform_at_x {
-        if !matches!(s.entries[&c], REntry::Uniform { .. }) && (0..512).any(|n| !listed.contains(&c.brick(n)))
-        {
-            return Admit::Inconsistent(format!("chunk {c:?} converted without listing all its bricks"));
-        }
-    }
-    match image_of(&s, y.to) {
-        Ok(e) => Admit::Yes(e),
-        Err(e) => Admit::Inconsistent(e),
-    }
+    Admit::Yes(image_of(&s, y.to).unwrap_or_else(|e| panic!("an admitted state has no image: {e}")))
 }
 
 #[derive(Debug, Default)]
@@ -783,7 +765,6 @@ struct Tally {
     refused_err: usize,
     refused_ok: usize,
     refused_panic: usize,
-    inconsistent_image: usize,
 }
 
 #[test]
@@ -845,7 +826,18 @@ fn perturbed_windows_obey_p1_p3_p4_and_validation() {
             // The true state at x.from (or the empty world for an image).
             let start = if with_image { RefState::default() } else { run.states[a as usize - 1].clone() };
             let admitted = admit(&start, &xp, &yp);
+            // The engine's reference consumer from the same true state agrees with the review's.
+            let mut m = Mirror::new(run.extent);
+            if !with_image {
+                m.apply(&run.images[a as usize - 1]).unwrap();
+            }
+            let mirror_admits = m.apply(&xe).is_ok() && m.apply(&ye).is_ok();
+            assert_eq!(mirror_admits, matches!(admitted, Admit::Yes(_)), "seed {seed}: Mirror vs reference");
             let got = try_merge(&xe, &ye);
+            if let Some(Ok(m)) = &got {
+                // Revision 7: merge never returns an invalid epoch (P4's other half).
+                assert_eq!(m.validate(&run.extent), Ok(()), "seed {seed}: merge returned an invalid epoch");
+            }
             match (admitted, got) {
                 (Admit::Yes(want), Some(Ok(m))) => {
                     tally.admitted_ok += 1;
@@ -854,7 +846,6 @@ fn perturbed_windows_obey_p1_p3_p4_and_validation() {
                 (Admit::Yes(_), other) => {
                     panic!("seed {seed}: P1: the true state admits x then y, merge gave {other:?}")
                 }
-                (Admit::Inconsistent(_), _) => tally.inconsistent_image += 1,
                 (Admit::No(_), Some(Err(_))) => tally.refused_err += 1,
                 (Admit::No(_), Some(Ok(_))) => tally.refused_ok += 1,
                 (Admit::No(_), None) => tally.refused_panic += 1,
@@ -866,4 +857,6 @@ fn perturbed_windows_obey_p1_p3_p4_and_validation() {
         tally.decoded > 100 && tally.rejected > 100 && tally.refused_err > 20 && tally.admitted_ok > 20,
         "{tally:?}"
     );
+    // Revision 7: no merge panics (before it, normalization's self-check could, F3 (d)).
+    assert_eq!(tally.refused_panic, 0, "{tally:?}");
 }

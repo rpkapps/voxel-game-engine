@@ -41,6 +41,14 @@ pub enum MergeError {
         /// The key.
         key: BrickKey,
     },
+    /// Normalization (§8.3, revision 7): the image would break VR9's shape: a live brick lies in
+    /// a chunk whose entry at `to` is neither Node nor Uniform (or is not listed), or a Node
+    /// entry at `to` has no live brick. No consumer admits such a pair (§8.5 steps 2 and 6), so
+    /// `merge` refuses it instead of returning an invalid image.
+    Representation {
+        /// The chunk.
+        chunk: ChunkKey,
+    },
 }
 
 impl core::fmt::Display for MergeError {
@@ -342,33 +350,37 @@ fn arena_bytes<'a>(srcs: &[&'a [u8]; 2], f: &Frag) -> &'a [u8] {
 }
 
 /// §8.3: merged fragments of `merge(image, y)` become an image.
+///
+/// Revision 7: a live brick of a chunk whose entry at `to` is Empty (or missing), or a Node
+/// entry without a live brick, is `MergeError::Representation`; before, such a result broke VR9
+/// (a debug-build panic in `merge`'s self-check, an invalid image in release builds).
 fn normalize(
     to: u64,
     fr: &[Frag],
     entries: Vec<(ChunkKey, LogicalEntry)>,
     srcs: &[&[u8]; 2],
 ) -> Result<Epoch, MergeError> {
-    let uniform_of = |k: BrickKey| -> Option<(MaterialId, BrickId)> {
+    let entry_at = |k: BrickKey| -> Result<usize, MergeError> {
         let c = k.chunk();
-        match entries.binary_search_by(|e| e.0.cmp(&c)) {
-            Ok(i) => match entries[i].1 {
-                LogicalEntry::Uniform { material, base } => Some((material, base)),
-                _ => None,
-            },
-            Err(_) => None,
-        }
+        entries.binary_search_by(|e| e.0.cmp(&c)).map_err(|_| MergeError::Representation { chunk: c })
     };
+    let mut holds_brick = vec![false; entries.len()];
     let (mut nc, mut nb) = (0usize, 0usize);
     for f in fr {
         let Some(end) = f.end else { continue };
-        if let Some((material, base)) = uniform_of(f.key) {
-            let id_ok = base.0.checked_add(f.key.n2_in_chunk() as u32) == Some(end.0);
-            let content_ok =
-                matches!(f.content, FragContent::Unchanged) || f.content == FragContent::Uniform(material);
-            if !id_ok || f.generation != 1 || !content_ok {
-                return Err(MergeError::UniformMismatch { key: f.key });
+        let i = entry_at(f.key)?;
+        match entries[i].1 {
+            LogicalEntry::Uniform { material, base } => {
+                let id_ok = base.0.checked_add(f.key.n2_in_chunk() as u32) == Some(end.0);
+                let content_ok = matches!(f.content, FragContent::Unchanged)
+                    || f.content == FragContent::Uniform(material);
+                if !id_ok || f.generation != 1 || !content_ok {
+                    return Err(MergeError::UniformMismatch { key: f.key });
+                }
+                continue;
             }
-            continue;
+            LogicalEntry::Empty { .. } => return Err(MergeError::Representation { chunk: entries[i].0 }),
+            LogicalEntry::Node => holds_brick[i] = true,
         }
         match f.content {
             FragContent::Unchanged => return Err(MergeError::MissingContent { key: f.key }),
@@ -376,6 +388,9 @@ fn normalize(
             FragContent::Uniform(_) => {}
         }
         nc += 1;
+    }
+    if let Some(i) = (0..entries.len()).find(|&i| entries[i].1 == LogicalEntry::Node && !holds_brick[i]) {
+        return Err(MergeError::Representation { chunk: entries[i].0 });
     }
     let mut v = VoxelPart {
         retired: Vec::new(),
@@ -386,7 +401,7 @@ fn normalize(
     };
     for f in fr {
         let Some(end) = f.end else { continue };
-        if uniform_of(f.key).is_some() {
+        if !matches!(entries[entry_at(f.key)?].1, LogicalEntry::Node) {
             continue;
         }
         let content = match f.content {
@@ -414,9 +429,10 @@ fn normalize(
 /// `merge(x, y)` (§8.1): the transition from `x.from` to `y.to`. Requires `y.from = Some(x.to)`.
 /// When `x` is an image the result is normalized onto an image (§8.3).
 ///
-/// Checks VR6 on its result in every build (`MergeError::Id`, §8.6 P1). In debug builds it also
-/// checks the result against the extent-free rules and panics if they fail (ADR 0021 §2): with
-/// inputs from one consistent history they never do.
+/// Checks VR6 on its result in every build (`MergeError::Id`, §8.6 P1; for an image result also
+/// against the ids its Uniform entries imply, revision 7). In debug builds it also checks the
+/// result against the extent-free rules and panics if they fail (ADR 0021 §2): with valid inputs
+/// they never do, because normalization refuses what would break VR9 (`Representation`).
 pub fn merge(x: &Epoch, y: &Epoch) -> Result<Epoch, MergeError> {
     match y.from {
         None => return Err(MergeError::ImageOnRight),
