@@ -242,8 +242,14 @@ fn an_empty_chunk_holds_no_brick() {
 fn a_uniform_chunk_rewrites_no_brick() {
     let u5 = cu().brick(5);
     assert_eq!(check(&tr(|s| s.kept = vec![(u5, 1005, 1, 1, None)])), Ok(()));
-    assert_eq!(check(&tr(|s| s.changed = vec![(u5, 1005, 2, 0x01, 0, C::U(6))])), refused(cu()));
-    assert_eq!(check(&tr(|s| s.retired = vec![(u5, 1005)])), refused(cu()));
+    let rewritten = tr(|s| s.changed = vec![(u5, 1005, 2, 0x01, 0, C::U(6))]);
+    assert_eq!(check(&rewritten), refused(cu()));
+    let retired = tr(|s| s.retired = vec![(u5, 1005)]);
+    assert_eq!(check(&retired), refused(cu()));
+    // V10: the merge answers each refused case with an error or a valid image, never a panic or
+    // an invalid image (the retirement merges into the image's Uniform entry, which implies u5).
+    assert_eq!(merge(&image(), &rewritten), Err(MergeError::UniformMismatch { key: u5 }));
+    merge(&image(), &retired).unwrap().validate(&extent()).unwrap();
 }
 
 /// Step 2: a chunk that leaves Uniform lists each of its 512 held bricks as retired, changed or

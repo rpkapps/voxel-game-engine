@@ -392,10 +392,11 @@ any existing stream.
   its layout version (`u8`, from 1), the byte length of its body (`u32`) and the body, whose
   layout the part's own ADR defines (rule 2). A part is written only if it carries something;
   an absent part is the identity of its merge class (no event; no body, field or plane change;
-  no environment change), and a present part with an empty body is not canonical, which the
-  part's layout ADR makes its decoder reject. So an epoch with the voxel part alone is written
-  exactly as before revision 7, and its digest never changes when later parts get layouts: every
-  stream and digest of M1, V11's goldens included, stays valid.
+  no environment change), and a present part that carries nothing (an empty body, or a body
+  that lists no record) is not canonical, which the part's layout ADR makes its decoder reject.
+  So an epoch with the voxel part alone is written exactly as before revision 7, and its digest
+  never changes when later parts get layouts: every stream and digest of M1, V11's goldens
+  included, stays valid.
 - **Versions.** A change of a part's layout raises its layout version, never the format number
   and never the tag; a decoder rejects a layout version it does not implement. Format 1 is §10.2's
   header and voxel part followed by this frame.
@@ -407,15 +408,16 @@ any existing stream.
   layout changes its bytes, its digest or its decoding; a stream with a later part first exists
   in the milestone that produces it, whose decoder reads it.
 - **`EventKind`** (AR-01, F2) is a `u16` in every event record. 0 is never a kind; 0x0001–0x00FF
-  are ADR 0016 §1's simulation events, assigned by the ADR that gives the event part its layout
-  (M4); 0x0100–0x01FF are construction and presentation records. `BuildFx` is **0x0100**, frozen
-  now. Every event record carries its kind and a payload version (`u8`), so a change of
-  `BuildFx`'s fields (ADR 0024 §8.1, by M3b) raises that version, never the id. `BuildFx`
-  records are stream records: a merge concatenates them in tick order and never drops or
-  deduplicates one (ADR 0024's coalescing into ranges beyond 4,096 per tick is how the producer
-  encodes one tick, not a merge). An image carries no events, so a consumer that restarts from an
-  image misses the `BuildFx` records of the ticks it lost, as the audio worker misses their audio
-  events (§7.5); the M3b layout states what render effects do then.
+  are ADR 0016 §1's simulation events, assigned at M4 by the ADR that gives audio event records
+  their layout (the event part's layout, with `BuildFx` records, comes by M3b); 0x0100–0x01FF
+  are construction and presentation records. `BuildFx` is **0x0100**, frozen now. Every event
+  record carries its kind and a payload version (`u8`), so a change of `BuildFx`'s fields (ADR
+  0024 §8.1, by M3b) raises that version, never the id. `BuildFx` records are stream records: a
+  merge concatenates them in tick order and never drops or deduplicates one (ADR 0024's
+  coalescing into ranges beyond 4,096 per tick is how the producer encodes one tick, not a
+  merge). An image carries no events, so a consumer that restarts from an image misses the
+  `BuildFx` records of the ticks it lost, as the audio worker misses their audio events (§7.5);
+  the M3b layout states what render effects do then.
 - **Environment** (AR-02, F4) is the part that the weather rule below gives weather, and it also
   carries `SunState` (ADR 0023 §1.1 and §6: `vx-sim`'s `SunState` and `WeatherState` with their
   journaled commands). Merge class: later-wins state; a merge keeps y's value where y carries the
@@ -1030,7 +1032,9 @@ writes ADR 0020 §8's stream from the mirror's bricks, so it can be compared wit
    consumer reaches: (a) a Uniform chunk made Node with some of its bricks unlisted, (b) or
    listed with `EXPOSURE` only; (c) a Uniform or Node chunk set Empty without retiring its
    bricks; (d) a chunk made Node with no brick. The merge answered (a) with a smaller valid
-   image, (b) with `MissingContent`, and (c) and (d) with an invalid image.
+   image, (b) with `MissingContent`, (c) with a valid image without the bricks for a Uniform
+   chunk and an image that fails VR9 for a Node chunk, and (d) with an image that fails VR9
+   (in debug builds `merge`'s self-check panicked on both).
 2. **P2 Associativity.** `merge(merge(x, y), z)` and `merge(x, merge(y, z))` have identical
    canonical bytes whenever both are defined. If one side is an error, no state lets a consumer
    apply x, y and z in turn. Reason: each fragment field combines by a monoid (first writer, last
@@ -1378,9 +1382,9 @@ consumer fewer than W ticks behind gets `Lagged`.
   Node chunk set Empty with a live brick, a chunk leaving Uniform with an unlisted brick, a
   Uniform chunk with a rewritten brick, and an implied id reused, each with its control. The
   `Mirror` refuses each case (`Representation`, or `IdTwice` for the reused id), and the merge
-  answers each with a valid image or an error (`Representation`, `MissingContent`, `Id`), never
-  an invalid image or a panic. *Catches:* a consumer that keeps a brick the transition does not
-  mention; a merge that returns an image breaking VR9.
+  answers each with a valid image or an error (`Representation`, `MissingContent`,
+  `UniformMismatch`, `Id`), never an invalid image or a panic. *Catches:* a consumer that keeps
+  a brick the transition does not mention; a merge that returns an image breaking VR9.
 - **V11 Digest.** For a fixed epoch over ADR 0020's two-chunk golden world, the byte stream is
   compared with bytes written by hand from §10.2, then its seed-0 XXH64 with a pinned value.
   Per-tick digests are equal when `vx-voxel`'s chunk order is permuted (ADR 0020 §7's test).
@@ -1935,3 +1939,9 @@ reports are not rewritten, so 06 is not amended.
     `BuildFx` records". The living documents (ARCHITECTURE,
     STATUS, the ADR README's amendment and freeze tables) are owned by the lead, who receives the
     proposed text with this revision.
+  - Independent review of revision 7 (AGENTS.md rule 8), wording only: §3's simulation-event
+    kinds are assigned with the audio events' layout at M4, while the event part's layout comes
+    by M3b with `BuildFx`; a present part that carries nothing is not canonical; §8.6 P1 states
+    what revision 6's merge gave for case (c) (a valid image for a Uniform chunk, a VR9 failure
+    for a Node chunk); V10's merge errors include `UniformMismatch`, now asserted in
+    `revision7.rs`.
