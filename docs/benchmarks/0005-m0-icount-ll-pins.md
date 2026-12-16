@@ -22,10 +22,11 @@ and `vx-bench-gate --gate-misses` committed run 1 vs the review's run 1 **fails*
 committed miss counts even with command-line lengths matched (R3). The miss counts are baselines
 only for runs in the same environment.
 
-**Note of 2026-12-16 (after the review):** vx-bench, `vx-bench-gate` and
-`tools/m0/gate4-icount.sh` changed after this record (errata 14(a)–(e), commits `7b3e351` and
-`074daee`). Statements that the changes make obsolete are marked "superseded 2026-12-16" and are
-updated in that note; every measured number and the committed JSONL are unchanged.
+**Note of 2026-12-16 (after the review):** vx-bench, `vx-bench-gate` and `tools/m0/gate4-icount.sh`
+changed after this record (errata 14(a)–(e), commits `7b3e351` and `074daee`). Statements that the
+changes make obsolete are marked "superseded 2026-12-16" and are updated in the section "Note of
+2026-12-16: vx-bench errata 14(a)–(e)" at the end; every measured number and the committed JSONL are
+unchanged.
 
 **Evidence class:** (a) counters (ADR 0004 §1). **No wall-clock number is reported.** Wall mode was
 run only as a smoke test, and its output was discarded.
@@ -1024,7 +1025,12 @@ not carry the new `env` fields. Sources: `crates/vx-bench/README.md`, `src/cache
   ```
 
   The pattern is the record's: with valgrind's default the 5-digit PIDs cost 4 instructions fewer
-  and the 3- and 4-digit cases are equal; with `--vgdb=no` all three counts are equal. A re-run on
+  and the 3- and 4-digit cases are equal; with `--vgdb=no` all three counts are equal. The
+  whole-program totals depend on the caller's environment, as start-up counts do in R3; only the
+  pattern is evidence. On `9df49ff` the same loop run by hand from another shell (same unshare and
+  valgrind commands, `GLIBC_TUNABLES`, `VALGRIND_OPTS` and `MALLOC_*` unset, the same binary) gave
+  652 fewer `I refs` in every line (471,749, 471,749, 471,745; 469,456 three times), with the same
+  pattern (independent check of the follow-ups, 2026-12-16 14:02:37–14:03:03 UTC). A re-run on
   the same VM on `9f508f0` (`3f71bc0`, which added this note, merged into `3814937`; the working
   tree differed only in docs and in comments of crates these subcommands do not build), at
   2026-12-16 13:28:20–13:29:48 UTC (1-minute load 7.66 → 7.01), printed the same six `I refs`
