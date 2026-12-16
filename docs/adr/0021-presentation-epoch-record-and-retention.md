@@ -463,8 +463,10 @@ any existing stream.
   (§7 C7): from `changed`, `retired` and `kept`, and later from the body and field parts. Its
   grouping rule (c-dest F6, 04 §6.5) is lighting policy for M5. This amends ADR 0006 §6 and
   ARCHITECTURE §5.3, which list them as stored.
-- **Not parts:** the camera, `LodPolicy`, residency, frame numbers, any time, and bulk-edit
-  progress (§11). Material-table reloads reach presentation through `vx-material`.
+- **Not parts:** the camera, `LodPolicy`, residency, frame numbers, any wall-clock or
+  presentation time (α, §7.3), and bulk-edit progress (§11). Simulation state that measures time,
+  such as `SunState`'s time of day, is not excluded: it rides the environment part (revision 7).
+  Material-table reloads reach presentation through `vx-material`.
 
 ### 4. Ownership of the bytes and costs
 
@@ -1880,7 +1882,8 @@ reports are not rewritten, so 06 is not amended.
     each later part with its own layout version, written only if non-empty; no later part raises
     the format number, so no M1 stream or digest changes. A decoder rejects a reserved part whose
     layout it lacks (`DecodeError::ReservedPart`) and never skips it. `vx_epoch::reserved` holds
-    the ids as constants.
+    the ids as constants. §3's "Not parts" names wall-clock and presentation time, so that
+    `SunState`'s time of day, simulation state, may ride the environment part.
   - AR-01 (F2), accepted: `EventKind` is a `u16`; 0x0001–0x00FF are simulation events and
     0x0100–0x01FF construction and presentation records; `BuildFx` is 0x0100, with a payload
     version per record; `BuildFx` records are stream records, and images carry none. AR-02
