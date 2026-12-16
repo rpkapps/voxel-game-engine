@@ -21,17 +21,21 @@ and seamless streaming. Primary target: modern gaming PCs.
 volumetrics; optional cinematic path tracing. Voxel-native geometry; no required authored textures
 or UVs; smooth (non-blocky) surfaces. The look comes from the art direction below.
 
-**Art direction (standing instruction from the project owner, 2026-12-16):** Tiny Glade-style is the
-**only** art direction (https://store.steampowered.com/app/2198150/Tiny_Glade/): a cozy, hand-crafted
-miniature-diorama look, and the flagship demo's style. The earlier "Elden-Ring-class" reference is
-dropped; the lighting technology requirements above are kept unchanged. Style parameters are data
-(palettes, grading, material parameters, procedural rules) for tuning and hot reload, but no other
-look is a goal. "Miniature diorama" describes the look, not the scale (owner, 2026-12-16): the world
-is built at human scale and must be walkable and explorable in third person, including through a
-city, so the style must hold up at eye level as well as from the builder view; diorama cues such as
-tilt-shift depth of field belong to the overhead views. We derive transferable principles only: no
-copied assets, UI, buildings or visual identity, and no reference screenshots in the repository.
-Details: ADR 0023 (in preparation).
+**Art direction and world (standing instructions from the project owner, 2026-12-16):**
+- **Look:** Tiny Glade-style (https://store.steampowered.com/app/2198150/Tiny_Glade/): a cozy,
+  hand-crafted miniature-diorama look; the flagship demo's style. Style parameters are data
+  (palettes, grading, material parameters, procedural rules) for tuning and hot reload.
+- **World:** Elden Ring stays the reference for the world: a vast open world with castles and
+  amazing landscapes (grand vistas, ruins, dramatic terrain). The owner first dropped this
+  reference and then restored it the same day; the lighting and atmosphere technology above is
+  unchanged throughout.
+- **Scale:** "miniature diorama" describes the look, not the scale: the world is built at human
+  scale and must be walkable and explorable in third person, including through a city, so the style
+  must hold up at eye level, from the builder view and across long vistas; diorama cues such as
+  tilt-shift depth of field belong to the overhead views.
+- **Originality:** we derive transferable principles from both references only: no copied assets,
+  UI, buildings, locations, landmarks, characters or visual identity, and no reference screenshots
+  in the repository. Details: ADR 0023 (in preparation).
 
 **Physics & destruction** — everything destructible; physics-driven (not scripted) destruction;
 realistic structural integrity and progressive collapse; material-specific fracture and deformation;
