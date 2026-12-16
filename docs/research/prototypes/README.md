@@ -52,9 +52,9 @@ Added on 2026-12-16 with ADRs 0023 and 0024 (their amendments files' research co
 - `proto-sandbox`: DR's `tools/bricks.py` and `tools/bricks_out.json`, PM's `tools/count_m.py`
   and `tools/m4_9_hits.tsv`, and `vulkaninfo_xvfb.txt` (ADR 0024 Follow-up 1). Third-party
   downloads (papers, web pages) are not committed; reports 11 and 12 cite them by URL.
-- `art-stats`: 12 scripts and `stats.json`. `stats.json` keeps the store screenshots' URLs and
-  SHA-256 values; the screenshots are not committed. Under ruling R-F12 its masks, boxes and edge
-  positions were removed and `stats.py` reads them from a file outside the repository
+- `art-stats`: 12 scripts, `stats.json` and a README. `stats.json` keeps the store screenshots'
+  URLs and SHA-256 values; the screenshots are not committed. Under ruling R-F12 its masks, boxes
+  and edge positions were removed and `stats.py` reads them from a file outside the repository
   (`art-stats/README.md`).
 - `art-video`: 293 study scripts and small text outputs (`.py`, `.sh`, `.txt`, `.json` and
   `.csv` files, none empty, each under 200 KiB), in 13 groups, and a README. No frame, image,
@@ -104,9 +104,10 @@ Left out:
 - **Not part of the engine.** Nothing in `crates/` depends on this code. The root `Cargo.toml`
   excludes `docs/`, so these crates build standalone (`cargo build --release` inside a prototype
   directory).
-- **Not maintained.** The code is kept exactly as it was when the measurements were taken. It may
-  use quick-and-dirty methods that the engine's rules (determinism, no unsafe outside delimited
-  modules, tests) would not allow.
+- **Not maintained.** The code is kept exactly as it was when the measurements were taken,
+  except for the changes of ruling R-F12 listed in the `art-stats`, `art-video` and `art-refimg`
+  READMEs. It may use quick-and-dirty methods that the engine's rules (determinism, no unsafe
+  outside delimited modules, tests) would not allow.
 - **Machine context** for the recorded outputs: the 4-vCPU Xeon VM described in AGENTS.md §3 and
   `docs/benchmarks/0001-dependency-compile-time.md`. Wall-clock outputs are relative measurements
   on that VM only (evidence class b, ADR 0004).

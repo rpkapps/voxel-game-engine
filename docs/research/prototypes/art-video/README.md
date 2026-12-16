@@ -46,7 +46,9 @@ redrawn.
 - **Numbers kept:** every number that a conclusion of the notes, ADR 0023, ADR 0024,
   `docs/ACCEPTANCE.md` or reports 11 and 12 relies on stays, exactly or derivable from the
   committed files; only locations went. Neither ADR, `docs/ACCEPTANCE.md` nor reports 11 and 12
-  quote an absolute frame position, so none of them changed (checked on 2026-12-16).
+  quote an absolute frame position (checked on 2026-12-16), so no rule or number in them changed;
+  ADR 0023's R-VA row only says that its two SHA-256 values are the original files' (review
+  finding RV-3).
 
 The original files remain in this branch's pushed history from commit `f734640` (which added
 them) on; the lead decided not to rewrite pushed history. The tables below give each changed
@@ -59,9 +61,10 @@ file's original size and SHA-256 (the blob at `8eeb0e0`; for the files under `ar
   right, +y down). `dx0`, `dy0`, `dleft0`, `dright0`, `dcent0` and `dknob` are the same for a
   match position, an edge or a knob.
 - `w`, `h`: the width and height of a box (px, both ends included).
-- Sample columns are renamed `c1`, `c2`, … (left to right as the original listed them) and
-  patches `p1`, `p2`, … (in the order of the command line). `dtop` (and `dbot`) is a top (bottom)
-  row minus its first detected value in that column or patch (px; + = down; `none` = not found).
+- Sample columns are renamed `c1`, `c2`, … in the order the original listed them, which is left
+  to right except in `data/plateau.txt` and `check-data/c3_grasstop.txt`, and patches `p1`,
+  `p2`, … in the order of the command line. `dtop` (and `dbot`) is a top (bottom) row minus its
+  first detected value in that column or patch (px; + = down; `none` = not found).
 - Each trimmed text file starts with a line `# ruling R-F12: …` that names its columns and
   reference frames, except `data/swatch.txt` and the eight `check-data` files whose header line
   named a region (`*_conv*.txt` and `c1_height_retile.txt`): there only the coordinates read
@@ -103,14 +106,27 @@ file's original size and SHA-256 (the blob at `8eeb0e0`; for the files under `ar
   reduced to left/centre and right/centre ratios per row band (minimum, maximum and mean over
   the three bands). These keep the ratios that R-VX's depth-of-field reading cites (0.59–0.69 in
   clips 3 and 4, about 0.9 on average in clip 1).
-- **Eye heights in R-TB §5.1 and K5, K6:** distances in pixels between a feature's row and the
-  horizon (or vanishing-point) row, which the method needs as the eye height. As the horizon is
-  the frame's centre row in those frames, each such distance also fixes one row of the frame;
-  it is one number per feature, and no shape can be drawn from it.
-- **Cone and spire slopes in R-TB §5.1:** the cone's apex-to-eave rise and half-span (80.5 px and
-  77 px) and the spire's two silhouette points as offsets from its apex (105 px down by 23 px left;
-  85 px down by 17 px right): the sizes and slopes behind the cited angles, a few points each and
-  no position in the frame.
+- **Eye heights in R-TB §5.1 and K5, K6 (ratios only):** in a level frame the horizon is the
+  centre row, so a feature's distance to it in pixels, or its size in pixels together with its
+  eye-height ratio, fixed one row of the frame (review finding RV-1). The features whose eye
+  height was measured in a level frame (two doors, the passage, the bridge deck and the merlon,
+  and the check's readings of the same doors and deck) therefore keep only their ratios, as
+  ref3's trunk did after finding F1 in [`../art-refimg/README.md`](../art-refimg/README.md);
+  the other features keep their sizes in pixels. What remains is the conclusion itself: an eye
+  height of about 1.0 DH says that a door top lies near the horizon. `f_0078`'s distances (its
+  alley and its door top) stay in pixels: its camera is pitched and its vanishing-point row is
+  not committed, so they fix no row.
+- **Cone and spire slopes in R-TB §5.1 (for the lead to confirm):** the cone's apex-to-eave rise
+  and half-span (80.5 px and 77 px) and the spire's two silhouette points as offsets from its apex
+  (105 px down by 23 px left; 85 px down by 17 px right): the sizes and slopes behind the cited
+  angles, with no position in the frame. With the apex, each gives a three-point outline relative
+  to the apex: the cone's rise and half-span, and the spire's two points (review finding RV-8). If
+  the lead rejects that, only the angles stay (cone 46°, 43° and 52°; spire 78° and 79°).
+- **Paths of UI input (for the lead to confirm):** the cursor's relative centroid series in
+  `data/cursor3.txt` and `data/terrain.txt` and the brush ring's in `data/flowers.txt` follow
+  the time-series rule, but over a stroke they trace its shape (review finding RV-8). They are
+  the player's input, not scene geometry. If the lead rejects them, per-stroke aggregates (path
+  length, extent, duration) would replace them.
 
 ### Audio outputs (kept; doubtful items)
 
@@ -180,7 +196,7 @@ Paths are JSON paths: `[]` stands for every array element. The file keeps its fo
 | `video-store-clips/check-data/c1_place_top.txt` | 1,238 | `f99d129dbc7fcf32ab9ee7fa3dea34916351d3d35ea8bb9129dbeee3bfb3b48f` | `149f2a07086e38fd205a0c3efdbf77cfc7a2cedb3f4f544bfa1ede2835c2061a` | sample-column positions and absolute top rows; columns renamed c1..cN, each value kept as dtop (and the median as a difference) |
 | `video-store-clips/check-data/c2_heart2.txt` | 1,926 | `e36d24d3b0b13a7595ae4fd42cabed18493064049a0c65710436a5bc8094ac0a` | `6a9d15fbce5d5f061f3585d3a556262d9c706c1b0728b6e2dd26b1e18aff1c3d` | blob centroids; kept as dcx, dcy (w, h kept) |
 | `video-store-clips/check-data/c2_heart_bbox.txt` | 441 | `a9a1b2340e9466e02f71713a5efcad7931df4df6234c1db47d3436e54b52e64b` | `f7090f7e5d7ddb09e2564b38ba8a7d9b86fc5ff2253fe8e07d3bdec44b1d7cfb` | box edges; kept as w, h and each edge's difference from f27 |
-| `video-store-clips/check-data/c3_grasstop.txt` | 1,611 | `006c20b5f51d07d0109d82bc23e8b66c09a764135f6e86a2150b49f55f7ac05c` | `4295938305c537907236669d34d1baf4709709e8b11701700a23a2b65b7d6560` | sample-column positions and absolute top rows; columns renamed c1..cN, each value kept as dtop (first grass-green row) |
+| `video-store-clips/check-data/c3_grasstop.txt` | 1,611 | `006c20b5f51d07d0109d82bc23e8b66c09a764135f6e86a2150b49f55f7ac05c` | `8cb750c1148f8ee2f672aeeaac7ab2789bfa2f0881727f11449c0b2f7968dd7f` | sample-column positions and absolute top rows; columns renamed c1..cN, each value kept as dtop (first grass-green row) |
 | `video-store-clips/check-data/c3_roof_conv.txt` | 1,047 | `0eb40525e56558be792b11d9cda5a068b968627e244329b1d996978137dd8688` | `204a86fccc24044b3a089eb4a9ec57391fd5414b24b5ad4f89a0d84ec3159f9e` | the region's coordinates in the header line |
 | `video-store-clips/check-data/c4_door_conv.txt` | 1,097 | `66e915e8bb39ac8754a4340265d61b1f75b0fbdd5b08dbac1f5ecf5bfd7e7239` | `d8975b3cccde04b30f3cc685a34a5c4740f34e2a6eaffd233d6bb6cd9b3f7452` | the region's coordinates in the header line |
 | `video-store-clips/check-data/c4_door_conv_ref17.txt` | 905 | `ad5337c6d21e6681024f1d40582ac4a52c4ce9efb1c19c22819c128543bf1297` | `2a7d0f260ed3d30b7a425496cc6c91caf6f1ddfa2c2bec314998f09d4e513838` | the region's coordinates in the header line |
@@ -204,7 +220,7 @@ Paths are JSON paths: `[]` stands for every array element. The file keeps its fo
 | `video-store-clips/data/c5_knob.txt` | 1,968 | `7bd6f4336b8a8260ebb3f997dabdf268f2aa111b6aeedbdeb21643b04c971442` | `87fa1300d92058b1abaf508b3764e2648fdcd48709ee66419daff4690b676aee` | box positions; each box is kept as its size (w, h) and its centroid as dcx, dcy |
 | `video-store-clips/data/cursor3.txt` | 3,507 | `304250eac38887744bfee7fa0e990d40594c4bea37c20a19c8d05b756c2fb0f7` | `912d7468e2d64caf4d7da6d243542ef2afd07aca49ea5a3ff6937f4baaed04cb` | cursor box and centroid positions; kept as w, h and dcx, dcy |
 | `video-store-clips/data/flowerpatch.txt` | 2,996 | `3d9a995988c70b296097eb998a05d99ffcaa83171e00d3fdf629dbf7cd8f0c17` | `c082c98a44bc9cb1f5ca8ba5262885d8e37be0a02caa2b005f1d4a6e3e825160` | patch centres and absolute top rows; patches renamed p1..p4, each value kept as dtop |
-| `video-store-clips/data/flowers.txt` | 11,440 | `7a0a2e873d1c50a15ab4bc9adfe0b843841c83fe052b2ce37f8734348ff3913b` | `52b184bb7ddff993e51566314d5a5a20526f3f59753ea02073ecf03fb0671482` | brush-ring box and centroid positions and panel positions; kept as ring dcx, dcy |
+| `video-store-clips/data/flowers.txt` | 11,440 | `7a0a2e873d1c50a15ab4bc9adfe0b843841c83fe052b2ce37f8734348ff3913b` | `52b184bb7ddff993e51566314d5a5a20526f3f59753ea02073ecf03fb0671482` | brush-ring centroid positions (cx, cy); kept as ring dcx, dcy (the panel count is kept) |
 | `video-store-clips/data/heart.txt` | 6,592 | `0dc6aa447a6eba4df0d9bcd4b29d311a7fb5f9387b661a4ff70a6f0c95296926` | `412b08a5dbb6e4237d5d53f8f304d30a56e90b64645e3cd587ae9d9379509e13` | heart box and centroid positions and the hand segment's positions; kept as w, h and dcx, dcy of each |
 | `video-store-clips/data/panel5.txt` | 1,466 | `0b6d5c1d9963b95f9a60226a1541ace29ec236c620196373f067e23ed6200129` | `e20055259512294924fee5e9951d5dd8486afacc14099377fd1e3ed9ab68d477` | panel box positions; kept as w, h |
 | `video-store-clips/data/plateau.txt` | 5,606 | `8683cd23feba4ec5455d079f2c37052bd4fc08892c30964fedabfc845f1abe39` | `f38ecd65c43f9f9ea80a4def1cc9b6456ddd2e289bb3ee258d3ddc4a06be0c20` | sample-column positions and absolute band rows; kept as (dtop, dbot) per column c1..c5 |
@@ -217,9 +233,9 @@ Paths are JSON paths: `[]` stands for every array element. The file keeps its fo
 
 | File (under `docs/research/`) | Original bytes | Original SHA-256 | Committed SHA-256 | What was removed |
 |---|---|---|---|---|
-| `art/timelapse-build.md` | 56,624 | `e4870f4b91854218dcd1722529775228551dd016f52ab10962c0d6f2704c0b7f` | `3730715b39e30c8a12cf151c1877d679df804bb9087c4e38ee7855ab40352a34` | R-TB: in §5.1 the horizon row, the door, sill, waterline, eave and ridge rows and the door's columns, now sizes, eye heights and offsets from the horizon; the cone's apex and eave points (its sizes kept) and the spire's points, now offsets from the apex; in §10 (C10, C11) and §11.1 (K5, K6) command-line boxes and crops read `[removed]`, and positions are now sizes and offsets |
+| `art/timelapse-build.md` | 56,624 | `e4870f4b91854218dcd1722529775228551dd016f52ab10962c0d6f2704c0b7f` | `8a0b7cf736495a9fc8b3d7f8915a20edbc403768988b400dd57f3481a85300eb` | R-TB: in §5.1 the horizon row, the door, sill, waterline, eave and ridge rows and the door's columns; the features whose eye height was measured in a level frame (two doors, the passage, the bridge deck and the merlon) now give ratios only, the others sizes; the cone's apex and eave points (its sizes kept) and the spire's points, now offsets from the apex; in §10 (C10, C11) command-line boxes and crops read `[removed]`; in §11.1 K5's box reads `[removed]`, and K5's and K6's readings of the same doors and deck are ratios only |
 | `art/video-builder.md` | 46,154 | `41b79185d35dbf8d2895be528945e0e920fd0595dccdcc862084f63380fbf6c2` | `acbfc7e34026d15de9f2cae8aa0947e122b91c906e1e8d67662f884f7e8dbe60` | R-VB: one crop in "Scripts" reads `[removed]`; the pen tip's path (§3.1), the roof's row bands (§3.5), the tree's canopy edges (§3.11), the castle roof top and handle (§3.21) and the falling tile cloud (§3.24), now displacements from a stated reference |
-| `art/video-store-clips.md` | 50,090 | `7767bd61099e930f0d1d23951ae88893b4d644e58f44c953ddac864a607172c8` | `491f5f0ed78983cacbf6e45951cface00011d12f11e23231388b34e0d9687248` | R-VX: in the clip tables, building tops, handle, hand, cursor, plateau, ring, window and patch positions, now displacements from their first value; in §8 and §9.4 command-line boxes, crops, rows and the `$P` centres read `[removed]`; in §9.1 and §9.2 the same positions, made relative |
+| `art/video-store-clips.md` | 50,090 | `7767bd61099e930f0d1d23951ae88893b4d644e58f44c953ddac864a607172c8` | `7b2a3578430cf563f4461e2e0f548af5f1f4e32b9410850dee9b5e9db5e144af` | R-VX: in the clip tables, building tops, handle, hand, cursor, plateau, ring, window and patch positions, now displacements from their first value; in §8 and §9.4 command-line boxes, crops, rows and the `$P` centres read `[removed]`; in §9.1 and §9.2 the same positions, made relative |
 
 ### Scripts changed under ruling R-F12
 
@@ -244,7 +260,7 @@ values; `artstats.py` changed as `art-stats/stats.py` did (see its README).
 | `video-store-clips/check-scripts/panel2.py` | 802 | `68179e45a10663963b715e7481c5cbf754b86549446106b212620aef4fe7c819` | `83a1e3a31fdd9bfb7c0e1ff476ea2c891368af8f6bb3d9b60d78a00cd1b7c563` | `BOX` |
 | `video-store-clips/check-scripts/trswatch.py` | 907 | `2a4e17cf7723666404aa94a6cb2fb707faefa1092c83dddcee6e732a4d3f3adc` | `8737d34c98887a896fb80d3ec110976411cdaaad26afbb353e2eb6dadc535a0d` | `CROP` |
 | `video-store-clips/scripts/cursor3.py` | 681 | `5812395f87053fefaf81c3dfed4d59e13016da1af9281d1b37cade4f13dd2558` | `fb762d5f2d37610bdc6aa2b527d68a74642a27d251ad8b1de24edaa66152208a` | `BOX` |
-| `video-store-clips/scripts/flowers.py` | 1,193 | `3a563a29a0af8f3db9c0f4d8f061b26d5320542703a6d45b9609d6ca13833e12` | `418eec1b2a1cb3310ad447bdaa1b43ed5f3e262fa1f5809d8a21e4c38896198b` | `BOX`, `PANEL` |
+| `video-store-clips/scripts/flowers.py` | 1,193 | `3a563a29a0af8f3db9c0f4d8f061b26d5320542703a6d45b9609d6ca13833e12` | `418eec1b2a1cb3310ad447bdaa1b43ed5f3e262fa1f5809d8a21e4c38896198b` | `BOX`, `PANEL` (the flower panel's box, which the output never printed) |
 | `video-store-clips/scripts/heart.py` | 1,020 | `870937e873d37ea667196c8371b0612051725dc32466169c3edc09678d1830b9` | `ba73229acf40190c6c888967a47dd7d3ed66c75cbe113c47380161a541486c4c` | `HEART_Y1`, `HAND_Y0` |
 | `video-store-clips/scripts/panel5.py` | 724 | `69b75fc75bb99b392a8c0d038099e22b031a9d191d95d0e510d3a50c47bf7894` | `840559203a5d7213041cb1c86190f1e7ccf8c1c19e3eb40d7703c26d3170547b` | `BOX` |
 | `video-store-clips/scripts/plateau.py` | 1,341 | `c5d639636d922e79aca9830a45b098502ace73b03a98d0f99c0ec31c5ff082fc` | `4b63cb585356457a316f7492c798dbe1df249a75904c38853a50873f17f500b4` | `ROWS` |

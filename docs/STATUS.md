@@ -24,8 +24,10 @@ ruling R-F12 the study's committed outputs keep aggregate numbers only, with no 
 or other reference-frame geometry (`docs/research/prototypes/art-refimg/README.md`). The lead
 extended R-F12 to third-party frames on 2026-12-16: the video and store-screenshot studies'
 committed outputs, scripts and notes keep only aggregate or relative frame data, and 26 scripts
-read their frame coordinates from a file outside the repository, not yet independently reviewed
-(`docs/research/prototypes/art-video/README.md`, `art-stats/README.md`). Revision 4 is not yet
+read their frame coordinates from a file outside the repository
+(`docs/research/prototypes/art-video/README.md`, `art-stats/README.md`). An independent review
+of that change found ten items: nine are fixed, and one (relative outlines and input paths kept
+for the lead to confirm) is open; the fixes await an independent check. Revision 4 is not yet
 independently verified. The owner's questions from that study (ADR 0023 Open items 12:
 eye-level blur strength and its ceiling, background softening behind the character, vista sharpness,
 the night and accent hues, day mid-tones, aerial perspective at eye level, leaf-scale foliage

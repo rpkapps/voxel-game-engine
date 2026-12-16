@@ -63,12 +63,12 @@ original size and SHA-256 (the blob at `8eeb0e0`; for the two files here it equa
   `$ART_VIDEO_COORDS` set: the JSON outputs are byte-identical (SHA-256 `d1048088…`, the original
   `stats.json`), and so are the printed tables.
 - A re-run writes the removed keys again, so its output must not be committed.
-- `numbers.py` prints the same on the trimmed `stats.json` as on the original, and so does
-  `numbers3.py`; checked on 2026-12-16.
+- `numbers.py` prints the same on the trimmed `stats.json` as on the original (checked on
+  2026-12-16). `numbers2.py` and `numbers3.py` do not read `stats.json`.
 - ADR 0023 (R-VA's row in its research table), `visual-analysis.md`, R-OI and its reports cite
   the original SHA-256 values of `stats.py` (`c0b5f6a5…`) and `stats.json` (`d1048088…`). They
   stay valid as the hashes of the files that produced the cited numbers; the committed hashes are
-  in the tables below.
+  in the tables below. ADR 0023's row says so and points here (review finding RV-3).
 
 ### Keys removed under ruling R-F12
 

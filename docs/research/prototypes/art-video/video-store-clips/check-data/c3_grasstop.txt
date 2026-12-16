@@ -1,4 +1,4 @@
-# ruling R-F12: sample columns renamed c1..c5 (left to right as listed, column positions removed); each value is the first grass-green row minus its first detected value in that column (px; + = down; none = not found); reference frames: c1 f26, c2 f26, c3 f26, c4 f26, c5 f26
+# ruling R-F12: sample columns renamed c1..c5 (in the order the original listed them, which is not left to right; column positions removed); each value is the first grass-green row minus its first detected value in that column (px; + = down; none = not found); reference frames: c1 f26, c2 f26, c3 f26, c4 f26, c5 f26
 frame c1    c2    c3    c4    c5   
 f 26    +0    +0    +0    +0    +0
 f 27    +0    +0    +0    +0    +0
