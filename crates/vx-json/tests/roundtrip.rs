@@ -158,3 +158,30 @@ fn random_ascii_garbage_never_panics() {
         let _ = parse_with(&bytes, &ParseOptions::lenient());
     }
 }
+
+/// The documented boundary of the round-trip guarantee: a value built in code one level deeper
+/// than the default depth limit writes fine but needs a larger `max_depth` to parse back.
+#[test]
+fn round_trip_is_bounded_by_the_depth_limit() {
+    fn nested(depth: usize) -> Value {
+        let mut v = Value::from(1);
+        for i in 0..depth {
+            v = if i % 2 == 0 {
+                Value::Array(vec![v])
+            } else {
+                Value::Object([("k", v)].into_iter().collect())
+            };
+        }
+        v
+    }
+    let at_limit = nested(vx_json::DEFAULT_MAX_DEPTH);
+    assert!(parse(&to_string(&at_limit).unwrap()).unwrap().is_identical(&at_limit));
+    let deeper = nested(vx_json::DEFAULT_MAX_DEPTH + 1);
+    let text = to_string(&deeper).unwrap();
+    assert_eq!(
+        parse(&text).unwrap_err().kind,
+        vx_json::ParseErrorKind::DepthLimitExceeded(vx_json::DEFAULT_MAX_DEPTH)
+    );
+    let opts = ParseOptions::strict().with_max_depth(vx_json::DEFAULT_MAX_DEPTH + 1);
+    assert!(parse_with(text.as_bytes(), &opts).unwrap().is_identical(&deeper));
+}

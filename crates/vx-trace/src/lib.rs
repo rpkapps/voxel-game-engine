@@ -202,12 +202,11 @@ const INACTIVE: u64 = u64::MAX;
 
 /// RAII guard for a span: the span covers the guard's lifetime. Usually created by [`span!`].
 ///
-/// A guard is bound to the thread that created it (it is neither `Send` nor `Sync`): the span is
-/// recorded into that thread's buffer and drawn on that thread's timeline, so a guard dropped on
-/// another thread would put the span on the wrong track. Moving a guard to another thread does
-/// not compile:
+/// The guard is neither `Send` nor `Sync`: a span is recorded on the thread that drops its
+/// guard, so a guard moved to another thread would put the span on the wrong thread's timeline
+/// (with a start time taken on the first thread). Moving one is a compile error:
 ///
-/// ```compile_fail
+/// ```compile_fail,E0277
 /// let guard = vx_trace::SpanGuard::enter("moved");
 /// std::thread::spawn(move || drop(guard));
 /// ```
@@ -480,9 +479,10 @@ pub struct MetricsSnapshot {
     pub gauges: BTreeMap<&'static str, f64>,
     /// Histograms merged over threads.
     pub histograms: BTreeMap<&'static str, Histogram>,
-    /// Events not buffered because a thread buffer was full (not yet reported by `take_trace`).
+    /// Events not buffered because a thread buffer was full and not yet reported by
+    /// [`take_trace`] (which resets this count; [`reset_metrics`] does not).
     pub dropped_events: u64,
-    /// Non-finite gauge values that were ignored.
+    /// Non-finite gauge values that were ignored (since the last [`reset_metrics`]).
     pub dropped_non_finite: u64,
 }
 
@@ -513,22 +513,24 @@ pub fn metrics_snapshot() -> MetricsSnapshot {
     snap
 }
 
-/// Clear counters, gauges, histograms and drop statistics on all threads (buffered events are
-/// kept for [`take_trace`]).
+/// Clear counters, gauges, histograms and the non-finite gauge count on all threads.
+///
+/// Buffered events and the count of events dropped from full buffers are kept: both belong to
+/// the next [`take_trace`], which reports and resets them, so resetting metrics cannot make a
+/// trace under-report the events dropped from it.
 pub fn reset_metrics() {
     for slot in all_slots() {
         let mut s = lock(&slot.state);
         s.counters.clear();
         s.gauges.clear();
         s.histograms.clear();
-        s.dropped_events = 0;
         s.dropped_non_finite = 0;
     }
     prune();
 }
 
 impl MetricsSnapshot {
-    /// JSON form, keys sorted:
+    /// JSON form, with metric names sorted inside each group:
     /// `{"counters": {name: n}, "gauges": {name: x}, "histograms": {name: {...}},
     /// "dropped_events": n, "dropped_non_finite": n}` (histograms as in [`Histogram::to_json`]).
     pub fn to_json(&self) -> Value {

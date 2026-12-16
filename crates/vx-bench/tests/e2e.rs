@@ -295,27 +295,31 @@ fn icount(dir: &Path) -> Option<(PathBuf, PathBuf)> {
     assert!(b5.path(&["git", "commit"]).unwrap().is_null());
     // An external executable built with AVX-512 must be refused before valgrind runs it (valgrind
     // 3.22 would die with SIGILL). The fake executable answers the toolchain probe like a vx-bench
-    // child of an AVX-512 build would.
-    let fake = dir.join("fake-avx512-bench");
-    std::fs::write(
+    // child of an AVX-512 build would. It is a shell script, so this part is Unix-only (icount
+    // mode needs valgrind, which is Linux-only anyway).
+    #[cfg(unix)]
+    {
+        let fake = dir.join("fake-avx512-bench");
+        std::fs::write(
         &fake,
         "#!/bin/sh\necho '@@vx-bench@@ {\"proto\":1,\"id\":\"e2e/alu\",\"arm\":\"-\",\"uses_setup\":false,\
          \"toolchain\":{\"target_cpu\":\"native\",\"target_features\":[\"avx2\",\"avx512f\"]},\
          \"best_ns_per_iter\":1.0,\"iters\":15}'\n",
     )
     .unwrap();
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let a = args(&format!(
+            "--mode icount --icount-iters 16 --b-exe {} --out none --quiet --exact e2e/alu",
+            fake.display()
+        ));
+        let err = vx_bench::run_with_config(Config::parse(&a, None).unwrap(), register)
+            .expect_err("an AVX-512 --b-exe must be refused");
+        assert!(err.contains("refusing to run icount mode") && err.contains("avx512f"), "{err}");
+        assert!(err.contains("fake-avx512-bench"), "{err}");
     }
-    let a = args(&format!(
-        "--mode icount --icount-iters 16 --b-exe {} --out none --quiet --exact e2e/alu",
-        fake.display()
-    ));
-    let err = vx_bench::run_with_config(Config::parse(&a, None).unwrap(), register)
-        .expect_err("an AVX-512 --b-exe must be refused");
-    assert!(err.contains("refusing to run icount mode") && err.contains("avx512f"), "{err}");
-    assert!(err.contains("fake-avx512-bench"), "{err}");
     eprintln!(
         "e2e: icount ok (alu {alu_ir} Ir/iter, identical across runs, 2x ratio {ratio:.4}, setup-alu {with_setup} vs \
          alu1k {plain})"

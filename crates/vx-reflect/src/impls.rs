@@ -163,10 +163,13 @@ pub const F32_OVERFLOW: f64 = 340_282_356_779_733_661_637_539_395_458_142_568_44
 /// different decimals with at most 15 significant digits differ by more than 1e-15 times the
 /// smaller one, while all decimals that parse to `x` lie in an interval no wider than 2^-52
 /// times `|x|`, so a text with at most 15 significant digits is the only such decimal that
-/// parses to `x`, and the shortest one is that text. Examples: `7.038531e-26` (the shortest decimal of the `f32`
-/// with bits `0x15AE43FD`) and `4.37236101e-35` both have their nearest `f64` exactly at a
-/// midpoint where ties-to-even picks the wrong neighbour. Longer decimals at a midpoint resolve
-/// to the side of the shortest decimal, which can be one ulp from correctly rounded.
+/// parses to `x`, and the shortest one is that text. Examples: `7.038531e-26` (the shortest
+/// decimal of the `f32` with bits `0x15AE43FD`) and `4.37236101e-35` both have their nearest
+/// `f64` exactly at a midpoint where ties-to-even picks the wrong neighbour (review findings;
+/// `tests/primitives.rs` checks a seeded sample of midpoints with 1 to 15 digits, and an
+/// ignored exhaustive test checks every decimal with at most 9 significant digits at every
+/// midpoint). Longer decimals at a midpoint resolve to the side of the shortest decimal, which
+/// can be one ulp from correctly rounded.
 pub(crate) fn f64_to_f32(x: f64) -> f32 {
     let y = x as f32;
     if !y.is_finite() || f64::from(y) == x {

@@ -77,7 +77,10 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
 
 * Wrong JSON types, non-integral numbers for integers, out-of-range values, non-finite
   numbers, wrong array lengths, unknown enum names and unknown record fields (unless `#[open]`)
-  are all errors. No value is silently coerced or truncated.
+  are all errors. Nothing is truncated or wrapped. The only conversions are the numeric ones
+  JSON implies: an integral float such as `3.0` is accepted as an integer, and a JSON integer
+  or float read into `f32`/`f64` is rounded to the nearest representable value (for example
+  `16777217` becomes `16777216.0_f32`, and integers above 2^53 lose precision in `f64`).
 * Missing record fields take the declared default. A field with no `= expr` uses
   `Default::default()`.
 * A nested record given partially takes its own defaults for its missing fields. Defaults do
@@ -90,8 +93,9 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
 
 * `T::from_json(&x.to_json()) == x` for all values of the implemented types with finite
   floats, except `Some(None)` in an `Option<Option<T>>`, which reads back as `None` (see
-  Known limitations). The same holds through text (`vx_json::to_string` followed by `parse`): integers stay
-  integers and float bits are preserved. This is tested with random records.
+  Known limitations). The same holds through text (`vx_json::to_string` followed by `parse`)
+  as long as the JSON is nested no deeper than the parser's depth limit (128 by default):
+  integers stay integers and float bits are preserved. This is tested with random records.
 * Output is deterministic. Records write fields in declaration order, `BTreeMap` writes in key
   order and schema `$defs` are sorted by name.
 
@@ -117,12 +121,20 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
     ±7.038531e-26 (bits `0x15AE43FD` and `0x95AE43FD`). The ignored test
     `f32_short_decimals_at_f32_midpoints_exhaustive` enumerates all 2,139,095,039 positive
     `f32` midpoints and checks all 72,881,414 decimals with at most 9 significant digits
-    whose nearest `f64` is one of them. Plain `as f32` (ties-to-even) gets 51 of them wrong
-    (and their negatives), for example `4.37236101e-35` and `9.3137999e-33`. The 2026-12-15
-    review measured this and replaced an earlier rule that only fixed the shortest decimals
-    of `f32` values. That rule misread the other 50 by one ulp. A regular test checks all 50
-    and their negatives, and a 200,000-case test compares `from_json` with the shortest-decimal
-    reference.
+    whose nearest `f64` is one of them. The ignored test
+    `f32_nine_digit_decimals_at_midpoints_exhaustive` checks the same decimals and their
+    negations by a second enumeration (the 9-digit decimal nearest to each midpoint). Plain
+    `as f32` (ties-to-even) gets 51 of them wrong (and their negatives), for example
+    `4.37236101e-35` and `9.3137999e-33`.
+  * Review findings: an earlier rule only fixed the shortest decimals of `f32` values and
+    misread the other 50 by one ulp. Two independent reviews found them (2026-12-15 and
+    2026-12-16). The first replaced the rule with the shortest-decimal rule above, the
+    second with a rule limited to 9 significant digits. The merged code keeps the
+    shortest-decimal rule, which also covers 10 to 15 digits, and the tests of both reviews.
+    Regular tests check all 50 and their negatives (seven of these 100 signed decimals again
+    in a separate test), and a 200,000-case test compares `from_json` with the shortest-decimal
+    reference and with `str::parse::<f32>` for decimals of 1 to 15 significant digits near
+    midpoints.
   * A decimal with 16 or more significant digits whose nearest `f64` is exactly an `f32`
     midpoint follows the side of the `f64`'s shortest decimal. It can therefore be one ulp
     from correctly rounded decimal-to-`f32` conversion. Two examples are asserted in the
@@ -130,7 +142,8 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
     The 88-digit exact expansion of the midpoint next to `7.038531e-26` correctly ties to the
     even neighbour, and this crate gives `7.038531e-26`. The original text is not available
     after `vx_json` parsing, so this cannot be fixed here.
-* Integers in the `i64`/`u64` range are converted to `f32` with a single rounding.
+* Integers in the `i64`/`u64` range are converted to `f32` with a single rounding. Larger
+  integer literals are stored by `vx_json` as the nearest `f64` and follow the rules above.
 
 ### Paths
 
@@ -162,17 +175,23 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   shortest decimal. The double-rounding midpoints are tested (see `f32` accuracy above), and
   200,000 random `f64` values near `f32` midpoints match the shortest-decimal reference.
   Also covered: strings, `Option`, `Box`, `Vec`, arrays, `BTreeMap` and glam types (with
-  component paths), and `Value` as an escape hatch. `f32_shortest_decimal_exhaustive` and
-  `f32_short_decimals_at_f32_midpoints_exhaustive` are `#[ignore]`d. Run them with
+  component paths), and `Value` as an escape hatch. `f32_shortest_decimal_exhaustive`,
+  `f32_short_decimals_at_f32_midpoints_exhaustive` and
+  `f32_nine_digit_decimals_at_midpoints_exhaustive` are `#[ignore]`d. Run them with
   `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture`.
+  All timings are wall clock in release mode on the shared 4-core machine, usually while
+  other jobs were running, so they are not benchmarks.
   * `f32_shortest_decimal_exhaustive` passed in 122 s on 2026-12-15 with the original
-    midpoint rule, on the shared 4-core machine. An independent re-run during review (same
-    day and machine, commit 581d990) passed in 115 s and reported the same two corrected
-    values. With the review's shortest-decimal rule it passed in 112 s and reported the same
-    two values.
-  * `f32_short_decimals_at_f32_midpoints_exhaustive` passed in 114 s on 2026-12-15 (same
-    machine, 4 threads, with the review's rule). With the original rule it fails at the first
+    midpoint rule. An independent re-run during review (same day, commit 581d990) passed in
+    115 s and reported the same two corrected values. With the first review's
+    shortest-decimal rule it passed in 112 s and reported the same two values. The second
+    review's runs, while other exhaustive tests were running (load averages between about 7
+    and 16), took 550 s before its fix and 455 s after it.
+  * `f32_short_decimals_at_f32_midpoints_exhaustive` passed in 114 s on 2026-12-15 (4
+    threads, with the shortest-decimal rule). With the original rule it fails at the first
     of the 50 decimals listed in the tests.
+  * `f32_nine_digit_decimals_at_midpoints_exhaustive` passed in 253 s on 2026-12-16 with the
+    second review's 9-digit rule (load average about 12).
 * **`tests/records.rs`.** Declared defaults. 2,000 random nested records round-trip through
   text. JSON field order follows declaration order. Partial nested records use their own
   defaults. Unknown fields and type errors are reported with exact messages and paths, and
@@ -197,6 +216,10 @@ assert_eq!(schema.pointer("/$defs/Light/properties/flux/x-unit"), Some(&json!("l
   `Draft202012Validator.check_schema` (the official 2020-12 metaschema), and the third-party
   validator must accept exactly the documents `from_json` accepts, over 4,000 valid and
   corrupted scenes. Weakening the `f32` bound in the schema makes it fail.
+* **`tests/hygiene.rs`.** `record!`, `enum_str!` and `json!` expand and behave normally next
+  to constants, a static and a unit struct named like the bindings in the generated code
+  (`value`, `map`, `registry`, `path`, `f`, `object`, ...). Before the review fix these were
+  plain names, which such items turned into patterns, so the expansion did not compile.
 * **Unit tests and doctests.** Path splitting, error path accumulation, doc-comment
   normalisation, registry definition, name collisions and the crate and macro examples.
 

@@ -173,20 +173,35 @@ fn draining_while_threads_record_loses_nothing() {
     vx_trace::set_enabled(true);
     let stop = Arc::new(AtomicBool::new(false));
     let recorded = Arc::new(AtomicU64::new(0));
+    let started = Arc::new(AtomicU64::new(0));
     let handles: Vec<_> = (0..4)
         .map(|_| {
-            let (stop, recorded) = (Arc::clone(&stop), Arc::clone(&recorded));
+            let (stop, recorded, started) = (Arc::clone(&stop), Arc::clone(&recorded), Arc::clone(&started));
             std::thread::spawn(move || {
                 let mut n = 0;
-                while !stop.load(Ordering::Relaxed) {
-                    vx_trace::span!("busy");
+                loop {
+                    {
+                        vx_trace::span!("busy");
+                    }
                     n += 1;
+                    if n == 1 {
+                        started.fetch_add(1, Ordering::Relaxed);
+                    }
+                    if stop.load(Ordering::Relaxed) {
+                        break;
+                    }
                 }
-                // The last span ends when the loop body's guard drops, before this point.
+                // Every span has ended (its guard dropped) before this point.
                 recorded.fetch_add(n, Ordering::Relaxed);
             })
         })
         .collect();
+    // Review fix: on a loaded machine the workers could still be unscheduled when the drain
+    // loop below finished, so nothing was recorded and `drained > 0` failed. Wait until every
+    // worker has recorded at least one span, so draining overlaps recording.
+    while started.load(Ordering::Relaxed) < 4 {
+        std::thread::yield_now();
+    }
     // Every span is either drained exactly once or counted as dropped (a buffer can fill up if
     // this thread is descheduled for long on a loaded machine).
     let (mut drained, mut dropped) = (0u64, 0u64);
@@ -246,6 +261,37 @@ fn full_buffers_drop_and_count() {
     assert_eq!(json.pointer("/otherData/dropped_events"), Some(&Value::from(5)));
     vx_trace::set_max_events_per_thread(vx_trace::DEFAULT_MAX_EVENTS_PER_THREAD);
     assert_eq!(vx_trace::take_trace().dropped_events, 0, "reported once");
+}
+
+/// Review finding: `reset_metrics` used to clear the per-thread drop count, so a later
+/// `take_trace` reported 0 dropped events for a trace that was in fact missing events.
+#[test]
+fn reset_metrics_keeps_drop_counts_for_the_trace() {
+    let _g = fresh();
+    vx_trace::set_max_events_per_thread(2);
+    vx_trace::set_enabled(true);
+    for _ in 0..5 {
+        vx_trace::instant("x");
+    }
+    // An exited thread whose only data is a drop count must not be forgotten either.
+    std::thread::spawn(|| {
+        for _ in 0..4 {
+            vx_trace::instant("y");
+        }
+    })
+    .join()
+    .unwrap();
+    vx_trace::gauge_set("g", f64::NAN);
+    vx_trace::counter_add("c", 1);
+    vx_trace::set_enabled(false);
+    vx_trace::reset_metrics();
+    let m = vx_trace::metrics_snapshot();
+    assert!(m.counters.is_empty());
+    assert_eq!((m.dropped_events, m.dropped_non_finite), (3 + 2, 0));
+    vx_trace::set_max_events_per_thread(vx_trace::DEFAULT_MAX_EVENTS_PER_THREAD);
+    let trace = vx_trace::take_trace();
+    assert_eq!((trace.event_count(), trace.dropped_events), (2 + 2, 3 + 2));
+    assert_eq!(vx_trace::metrics_snapshot().dropped_events, 0, "reported once, by take_trace");
 }
 
 #[test]
@@ -327,4 +373,12 @@ fn timing() {
     );
     println!("enabled: span {span_on:.2}, counter_add {counter_on:.2}, histogram_record {histogram_on:.2}");
     println!("clock read (now_ns) {clock:.2}");
+}
+
+/// Backs the documented memory figures (40-byte events, 40 MiB for the default 2^20-event cap).
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn event_size_matches_the_documented_budget() {
+    assert_eq!(std::mem::size_of::<vx_trace::Event>(), 40);
+    assert_eq!(vx_trace::DEFAULT_MAX_EVENTS_PER_THREAD * 40, 40 << 20);
 }

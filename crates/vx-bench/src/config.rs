@@ -388,10 +388,15 @@ mod tests {
     #[test]
     fn non_utf8_arguments_are_an_error_not_a_panic() {
         use std::ffi::OsString;
-        use std::os::unix::ffi::OsStringExt;
         let ok = utf8_args([OsString::from("--mode"), OsString::from("wall")]).unwrap();
         assert_eq!(ok, ["--mode", "wall"]);
-        let e = utf8_args([OsString::from("--out"), OsString::from_vec(vec![b'f', 0xFF])]).unwrap_err();
+        // An argument that is not valid Unicode: a stray 0xFF byte on Unix, an unpaired
+        // surrogate on Windows.
+        #[cfg(unix)]
+        let bad = std::os::unix::ffi::OsStringExt::from_vec(vec![b'f', 0xFF]);
+        #[cfg(windows)]
+        let bad = std::os::windows::ffi::OsStringExt::from_wide(&[u16::from(b'f'), 0xD800]);
+        let e = utf8_args([OsString::from("--out"), bad]).unwrap_err();
         assert!(e.contains("not valid UTF-8"), "{e}");
         assert!(!lossy_process_args().is_empty());
     }

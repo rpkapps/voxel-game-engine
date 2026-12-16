@@ -152,9 +152,11 @@ macro_rules! __json_internal {
         $crate::Value::Object($crate::Map::new())
     };
     ({ $($tt:tt)+ }) => {{
-        let mut object = $crate::Map::new();
-        $crate::__json_internal!(@object object () ($($tt)+));
-        $crate::Value::Object(object)
+        // A prefixed name: a constant or static called `object` in the caller's scope would
+        // turn a plain `object` binding into a pattern (hygiene does not cover items).
+        let mut __vx_json_object = $crate::Map::new();
+        $crate::__json_internal!(@object __vx_json_object () ($($tt)+));
+        $crate::Value::Object(__vx_json_object)
     }};
     ($other:expr) => {
         $crate::Value::from($other)
@@ -198,6 +200,20 @@ mod tests {
         )
         .unwrap();
         assert!(v.is_identical(&expected), "{v:?}");
+    }
+
+    /// Review finding: the object builder bound a plain `object` variable, so a constant or
+    /// static named `object` in the caller's scope made `json!({...})` fail to compile.
+    mod item_named_like_the_binding {
+        #![allow(non_upper_case_globals)]
+        use crate::Value;
+        static object: u8 = 7;
+
+        #[test]
+        fn object_literal_still_builds() {
+            let v = json!({"k": object});
+            assert_eq!(v.get("k"), Some(&Value::from(7)));
+        }
     }
 
     #[test]

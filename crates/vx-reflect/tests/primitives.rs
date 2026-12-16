@@ -391,6 +391,86 @@ fn f32_short_decimals_at_f32_midpoints_exhaustive() {
     println!("checked {hits} decimals at f32 midpoints; ties-to-even wrong for {}", tie_wrong.len());
 }
 
+/// Review finding: nine-digit decimals that are not the shortest form of any `f32` but whose
+/// nearest `f64` is exactly an `f32` midpoint were rounded ties-to-even, one ulp away from the
+/// correctly rounded result (`str::parse::<f32>`). The exhaustive scan below found 100 such
+/// decimals (50 magnitudes, both signs); these are some of them, including both rounding
+/// directions.
+#[test]
+fn nine_digit_decimals_at_f64_midpoints_round_like_parse_f32() {
+    for text in [
+        "4.37236101e-35",
+        "-4.37236101e-35",
+        "7.28956279e-31",
+        "-7.28956279e-31",
+        "7.93547131e-31",
+        "4.65689995e-33",
+        "-1.86275998e-32",
+    ] {
+        let v = parse(text).unwrap();
+        let x = v.as_f64().unwrap();
+        // Preconditions that make the case hard: the f64 is exactly an f32 midpoint...
+        let y = x as f32;
+        let other = if f64::from(y) < x { y.next_up() } else { y.next_down() };
+        assert_eq!((f64::from(y) + f64::from(other)) / 2.0, x, "{text}");
+        let correct = text.parse::<f32>().unwrap();
+        // ...and plain `as f32` is wrong.
+        assert_ne!(y.to_bits(), correct.to_bits(), "{text}");
+        assert_eq!(f32::from_json(&v).unwrap().to_bits(), correct.to_bits(), "{text}");
+    }
+}
+
+/// Every decimal with at most 9 significant digits reads back like `str::parse::<f32>`
+/// (correct rounding). Only decimals whose nearest `f64` is exactly halfway between two adjacent
+/// `f32` values can differ (elsewhere one rounding through `f64` is exact), and among decimals
+/// with at most 9 significant digits only the one nearest to that midpoint can round to it, so
+/// checking that decimal for every midpoint covers all of them. That is 2,139,095,039 positive
+/// midpoints, each also checked negated; run with
+/// `cargo test -p vx-reflect --release --test primitives -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn f32_nine_digit_decimals_at_midpoints_exhaustive() {
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()) as u64;
+    // Lower neighbours c of every positive adjacent pair (c, c.next_up()) with a finite upper
+    // neighbour: bits 0 ..= 0x7F7F_FFFE. Negative midpoints are checked by symmetry of sign.
+    let end = 0x7F7F_FFFFu64;
+    let chunk = end.div_ceil(threads);
+    let handles: Vec<_> = (0..threads)
+        .map(|t| {
+            std::thread::spawn(move || {
+                let (mut hits, mut text) = (0u64, String::new());
+                for bits in t * chunk..((t + 1) * chunk).min(end) {
+                    let c = f32::from_bits(bits as u32);
+                    let m = (f64::from(c) + f64::from(c.next_up())) / 2.0;
+                    text.clear();
+                    std::fmt::Write::write_fmt(&mut text, format_args!("{m:.8e}")).unwrap();
+                    let x: f64 = text.parse().unwrap();
+                    if x.to_bits() != m.to_bits() {
+                        continue;
+                    }
+                    hits += 1;
+                    let correct: f32 = text.parse().unwrap();
+                    assert_eq!(
+                        f32::from_json(&Value::from(x)).unwrap().to_bits(),
+                        correct.to_bits(),
+                        "{text}"
+                    );
+                    let neg = format!("-{text}");
+                    let correct: f32 = neg.parse().unwrap();
+                    assert_eq!(
+                        f32::from_json(&Value::from(-x)).unwrap().to_bits(),
+                        correct.to_bits(),
+                        "{neg}"
+                    );
+                }
+                hits
+            })
+        })
+        .collect();
+    let hits: u64 = handles.into_iter().map(|h| h.join().unwrap()).sum();
+    println!("{hits} positive midpoints have a <= 9-digit decimal rounding to them in f64; all correct");
+}
+
 /// Every finite f32's shortest decimal reads back exactly through `f32::from_json` (about 4.3e9
 /// values; run with `cargo test -p vx-reflect --release --test primitives -- --ignored
 /// --nocapture`).
