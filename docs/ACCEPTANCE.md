@@ -5,14 +5,15 @@
 - **Basis:** report 07 §2.2, amended by the critiques (c-eng, c-skep, c-gpu, c-dest, c-aud), by
   `docs/research/SYNTHESIS.md` (SYN) §2–§6, by lead rulings R1–R5 (ADR 0001), and by the lead's
   rulings L1–L30 on the open items ([ADR 0019](adr/0019-lead-rulings-on-open-items.md)) and
-  L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)), and by the epoch contract
+  L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)) and L42–L51
+  ([ADR 0026](adr/0026-lead-rulings-round-3.md)), and by the epoch contract
   ([ADR 0021](adr/0021-presentation-epoch-record-and-retention.md): DE-3, DE-6, DT-6, AU-6).
   The flagship demo's criteria (§4.12 to §4.14), goal G-M8 and workloads W-SB, BS1–BS3 and
   BS-TOY come from [ADR 0024](adr/0024-flagship-demo-sandbox.md).
   The architecture these criteria test is in [ARCHITECTURE.md](ARCHITECTURE.md).
-- **Nothing here has been measured on the engine.** `docs/benchmarks/` holds one record, B-0001
-  (clean build times of four candidate crates built in isolation). It is not a workspace measurement.
-  Every Status cell therefore reads **not yet measured**.
+- **Measured so far.** `docs/benchmarks/` holds records B-0001 to B-0009. A Status cell cites a
+  record where one covers the row: ME-3, GX-1's CPU part and DT-9 (2026-12-16; ADR 0026). Every
+  other Status cell reads **not yet measured**.
 - **Numbers.** Every number comes from the corpus, with its evidence tag and source. A threshold with
   no tag is [ALLOC], a pre-registered target and not a prediction, from the cited source (SYN §3.2).
   Tags follow SYN "How to read the evidence tags":
@@ -106,8 +107,13 @@ The voxel size is 2.5 cm (D11).
 ### 1.6 LOW units and CAL-1 (D8, c-skep H1)
 
 - **"Core-ms" is a time on one core of the tier's reference CPU.** Measurements on this VM (4 vCPU
-  Xeon 2.30 GHz with AVX-512 [B-0001 machine record]; 504 MiB of L3 against 9–16 MB on a LOW CPU
-  [RECALLED c-skep H1]) do not transfer directly.
+  Xeon with AVX-512; 260–504 MiB of L3 against 9–16 MB on a LOW CPU [RECALLED c-skep H1]) do not
+  transfer directly.
+- **The VM's host CPU can change between sessions.** B-0002 (2026-12-15) recorded
+  family/model/stepping 6/173/1 at 2.30 GHz with 504 MiB of L3, B-0006 (2026-12-16) 6/207/2 at
+  2.10 GHz with 260 MiB of L3. Every measurement must record its `cpu_id` (B-0001, B-0004 and the
+  `vx-fixtures` `fixture_stats` records lack it), and a CAL-1 VM factor applies only to
+  measurements on the `cpu_id` it was measured on (B-0006, "Conversion factor").
 - **CAL-1:** a 5–8 kernel suite (popcount-heavy, pointer-chasing, streaming, branchy scalar, f32 SIMD).
   It runs on this VM and on one LOW and one MID PC, and publishes a per-tier conversion factor
   with a range. A time multiplied by the LOW factor is in **LOW units**.
@@ -165,7 +171,7 @@ definitions except where a report is cited.
 |---|---|---|
 | W-TG | Terrain, grass and scattered rubble (the c-dest world) | 4096 × 512 × 4096 voxels = 102.4 × 12.8 × 102.4 m |
 | W-TG-L | The same generator at horizon scale (c-skep L3) | 16384 × 1024 × 16384 voxels = 409.6 × 25.6 × 409.6 m |
-| W-CITY | 8 × 8 grid of report 03's test building on terrain; each building is 12.49 M voxels in 27,648 bricks | 256 × 256 m; ≈ 0.80 G (G) voxels [ESTIMATE: 64 × 12.49 M] |
+| W-CITY | 8 × 8 grid of report 03's test building on flat ground with streets; each building is 12,487,008 voxels in 27,648 bricks [MEAS r03] | 256 × 256 m; the 64 buildings hold 64 × 12,487,008 = 799,168,512 voxels; with the ground, the M1 fixture has 7,835,758,530 non-empty voxels [MEAS `fixture_stats W-CITY`, `crates/vx-fixtures/records/fixture_stats-w-city.json`] |
 | W-RUB | W-TG plus a 10 m-radius, 3 m-tall pile, plus the debris after DS4 | as W-TG |
 | W-LIT | Literature scenes for B-REP-LIT: Sponza-class interiors voxelised at 2.5 cm | per scene |
 | SC1–SC5 | 07's camera paths: forest/grass, dense city, cave/interior, rubble field, water and fire | 60 s each |
@@ -289,7 +295,7 @@ Notes:
 |---|---|---|---|---|---|---|---|---|---|---|
 | ME-1 | G-P5 | Total application VRAM; also ≤ 90% of `VK_EXT_memory_budget` | ≤ 2.0 GB | ≤ 4.0 GB | ≤ 14 GB | a (pool counters), c | c, g | P: pool counters here; driver overhead on hardware | B-MEM-1 (07); ME-1/ME-2 30 min soak (M8) | not yet measured |
 | ME-2 | G-P5 | Peak RSS (VmHWM) | ≤ 3 GB | ≤ 6 GB | ≤ 12 GB | a | c | Y | B-MEM-1; ME-1/ME-2 soak | not yet measured |
-| ME-3 | G-P2, G-P5 | Resident geometry + material: bytes per surface voxel; bytes per 2.5 cm column | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A, or the VRAM budgets are re-derived | not yet measured |
+| ME-3 | G-P2, G-P5 | Resident geometry + material, accounting R (chunk entries plus node blobs; ADR 0026 L42): bytes per surface voxel and bytes per 2.5 cm column; both must hold | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A (accounting T per surface voxel), or the VRAM budgets are re-derived | **fails** on W-TG (4.187 B; 20.89 B), W-RUB-M1 (4.016 B; 21.22 B) and W-TG-L (5.495 B; 20.05 B), passes on W-CITY (2.593 B; 10.23 B) [MEAS B-0009]; the 1.5× rule fails on W-CITY and W-TG-L, so the budgets are re-derived (ADR 0027, reserved); B-REP-LIT not measured |
 | ME-4 | G-P5 | RSS slope after warm-up, 30 min of DS5 + ST1 | ≤ 1 MB/min | same | same | a | c | Y | B-MEM-1 | not yet measured |
 | ME-5 | G-P1 | Heap allocations per steady-state frame on the main thread | 0 in hot loops; p99 ≤ 16 | same | same | a | c | Y | counting allocator | not yet measured |
 | ME-6 | G-P5, G-G8 | Weathering and attribute planes (ADR 0023 §7.1): resident bytes per surface voxel on W-TG, W-CITY, DS4 after fire and an ADR 0024 BS2 session rained on and walked on | all: ≤ 0.5 B [ALLOC ADR 0023; dense packed layouts 0.375–0.500 B, DERIVED ADR 0023] | all | all | a | c | Y | M4 (age and soot planes); every field by M9 (M4b+ track) | not yet measured |
@@ -298,6 +304,11 @@ Notes:
 
 - ME-1 to ME-5 are [ALLOC r07 §2.2]; ME-1 and ME-2 are restated in SYN §5.4.
 - ME-3 rests on 01's 1.1–2.9 B per surface voxel and 7–16 B per 2.5 cm column [MEAS r01].
+- ME-3's method (ADR 0026 L42, L44): accounting R, both rules on every fixture; the 1.5× gate
+  uses accounting T per surface voxel against the matching Table A scene. B-REP-1's "VRAM at the
+  LOD 0 window" is ring 0 of `ClipmapRings` per tier preset around the eye (ADR 0007), not the
+  simulation window; B-0009 Table 3 measured it at 19.82–23.54 B per column on the W-TG family
+  and 9.97–10.43 B on W-CITY. ME-3's thresholds stand until ADR 0027.
 - Per-pool allocations are in ARCHITECTURE §8.3. They are allocations, not criteria.
 
 ### 4.3 Performance: streaming and loading
@@ -400,7 +411,7 @@ Notes:
 
 | Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| GX-1 | G-G2, G-E2 | Integer render outputs vs the `vx-raycast` CPU twin, decoded to world voxel coordinates (VB voxel id, face, hit mask), at `LP_NUM_THREADS` 1 and 4 with pinned `GALLIUM_OVERRIDE_CPU_CAPS`. 2²⁰ rays per view on W-TG, W-CITY, W-RUB, incl. axis-aligned rays from integer and half-integer origins | all: Class I 0 mismatches; Class F 0 mismatches outside oracle ties; oracle false-accept rate 0 | all | all | a | l | Y | B-ORACLE-1 (M3 gate 1); M1 gate 2: every traversal mode vs T1, 0 hit mismatches | not yet measured |
+| GX-1 | G-G2, G-E2 | Integer render outputs vs the `vx-raycast` CPU twin, decoded to world voxel coordinates (VB voxel id, face, hit mask), at `LP_NUM_THREADS` 1 and 4 with pinned `GALLIUM_OVERRIDE_CPU_CAPS`. 2²⁰ rays per view on W-TG, W-CITY, W-RUB, incl. axis-aligned rays from integer and half-integer origins | all: Class I 0 mismatches; Class F 0 mismatches outside oracle ties; oracle false-accept rate 0 | all | all | a | l | Y | B-ORACLE-1 (M3 gate 1); M1 gate 2: every traversal mode vs mode V, 0 hit mismatches | not yet measured on lavapipe (M3); M1 gate 2 and B-ORACLE-1's CPU half pass on the four M1 fixtures [MEAS B-0007] |
 | GX-2 | G-E2 | Float images vs stored golden. Golden key = (Mesa version, LLVM version, llvmpipe ISA caps, OS arch) | identical hash; hash change without an ADR fails; FLIP p99 > 0.05 fails | same | same | a | c, l | Y | B-GOLD-1+, SC1–SC5 frames 0, 60, 600 (M3 gate 3) | not yet measured |
 | GX-3 | G-G1 | Image vs path-traced reference (static scenes): FLIP mean ≤ τ₁, p99 ≤ τ₂ | τ₁, τ₂ = **TODO** (B-ARCH-9) | tighter τ, **TODO** | tighter τ, **TODO** | a | l | Y (once τ is set) | B-ARCH-9 sets τ: 0 false positives and ≥ 95% defect detection on injected defects | not yet measured |
 | GX-4 | G-G1, G-G5 | Light leaks: interior/exterior irradiance ratio. Walls of 1, 2 and 3 voxels at every sub-cell offset, with floor and ceiling junctions (07 tested only a closed 1-voxel box) | ≤ 10⁻³ (07); < 10⁻³ (c-dest F10) | same | same | a | c, l | Y | B-L4+ | not yet measured |
@@ -453,7 +464,7 @@ Notes:
 | DT-6 | G-E2 | Independence from presentation and load, DS4 and DS5 headless: (i) no camera, another camera path, 20 interleaved `render.capture` calls; (ii) 1 and 2 cores stolen; (iii) 1, 2, 4 workers; (iv) LOW vs HIGH `SimProfile` | hash lanes, per-tick epoch digests and the epoch producer's per-tick work meters equal across (i)–(iii) (ADR 0021 §10); in (iv) they differ only when the profile differs | a | c | Y | B-DET-2 (c-eng E1) | not yet measured |
 | DT-7 | G-E2, G-P4 | Far edits and fixed-latency jobs with injected random I/O and generation latency, DS6 and cascading collapse, 1/2/4 threads | hash equality; due-tick misses counted; `sim_stall_ms` = 0 | a | c | Y | B-FAR-DET-1 (c-dest F4); c-skep M3 | not yet measured |
 | DT-8 | G-E2 | Static enforcement: `Instant::now` and `SystemTime::now` banned in simulation crates (clippy `disallowed-methods`); crate-graph test that simulation crates do not depend on render or camera types | 0 violations | a | c | Y | CI lint + crate-graph test (ADR 0002, 0003) | not yet measured |
-| DT-9 | G-E2 | Foundations: `dmath`, RNG and hash goldens across `x86-64-v3` and AVX-512 builds; `vx-jobs` ordered combine over 1,000 runs, 1–7 workers, schedule fuzzing | exact; 1 bit pattern | a | c | Y | M0 gates 2 and 3 | not yet measured |
+| DT-9 | G-E2 | Foundations: `dmath`, RNG and hash goldens across `x86-64-v3` and AVX-512 builds; `vx-jobs` ordered combine over 1,000 runs with 1–7 workers and schedule fuzzing, with work actually run in parallel (ADR 0026 L49) | exact; 1 bit pattern, equal to the sequential reference | a | c | Y | M0 gates 2 and 3 | met on this Linux VM: goldens exact across the five gate builds [MEAS B-0003]; 1 bit pattern over 1,000 processes, equal to the sequential reference, with worker chunks run [MEAS B-0004] |
 | DT-10 | G-M7, G-E2 | Generator determinism: serial vs parallel; between the two build targets | 0 mismatches | a | c | Y | M2 gate 1 (05's prototype: 0 mismatches over 9.4 M voxels [MEAS r05]) | not yet measured |
 
 DT-1 to DT-5 are [ALLOC r07 §2.2]. DT-1's worker counts and build variants are amended by SYN §3.2
@@ -853,6 +864,7 @@ applying it. [ADR 0022](adr/0022-lead-rulings-round-2.md) settles them (L32, L31
 item 4's N_L2 (L35). Items 20–22 come from
 [ADR 0023](adr/0023-art-direction.md) and are open.
 Item 23 was found while writing [ADR 0024](adr/0024-flagship-demo-sandbox.md) and is open.
+Item 24 was found by M1 stage C; [ADR 0026](adr/0026-lead-rulings-round-3.md) settles it (L42).
 
 1. **Capacity formula.** SYN §5.3 uses (cores − 1); SYN §5.1 and 06 use W = cores − 2; B-TICK
    uses W = 2 on LOW. c-eng E9 recommends one formula W × T × u, with W from 06's thread plan and
@@ -969,3 +981,10 @@ Item 23 was found while writing [ADR 0024](adr/0024-flagship-demo-sandbox.md) an
       memory bound (B-REPLAY-1) and the checkpoint interval that bounds uncached seeks;
       S2′'s bound (the recording programme); the wetness test's per-tick column budget (B-WX-1);
     - the source of the stair riser cap (the character ADR; < 25 cm until then).
+24. **ME-3's accounting and unit** (found by M1 stage C, B-0009). ME-3 named no byte accounting
+    (B-0009 reports a Table A style accounting T and the resident accounting R), and its 1.5×
+    gate gives different verdicts per surface voxel and per column (W-TG-L, accounting T: 1.622×
+    and 1.110×).
+    *Settled: ADR 0026 L42.* Accounting R; both rules must hold; Table A's 1.5× rule uses
+    accounting T per surface voxel. The FAILs stand, and the budgets are re-derived in ADR 0027
+    (reserved).

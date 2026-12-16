@@ -1,9 +1,10 @@
 # ADR 0008: Traversal acceleration
 
-- **Status:** Proposed — default **B (B8P masks + chunk-level AADF)** in force until B-AADF-1
-  (CPU, M1) and B2-INS (real GPU, M8) decide by the rule in §Decision. The trace-first choice
-  (D15) is Accepted.
-- **Date:** 2026-12-15
+- **Status:** Proposed — default **B (B8P masks + chunk-level AADF)** in force until B-ISA and
+  B-AADF-1's timed run with A's work-meter cap (both M3) and B2-INS (real GPU, M8) decide by the
+  rule in §Decision. B-AADF-1's M1 CPU evidence (§3) keeps B (ADR 0026 L45). The trace-first
+  choice (D15) is Accepted.
+- **Date:** 2026-12-15; amended 2026-12-16 (§3 and the dated corrections; ADR 0026 L45)
 - **Decides:** O1 (SYN §2.1) default and rule; D15 (trace-first, no near-field meshing).
 
 ## Context
@@ -30,7 +31,7 @@
   | View | A steady (S_rebuilt) | **B: chunk AADF + masks** | chunk Chebyshev + masks | A after NAADF reset | A after exact reset |
   |---|---|---|---|---|---|
   | grazing 20 m, primary | 40.1 | 52.7 (1.31×) | 60.7 (1.51×) | 74.5 (1.86×) | 68.5 (1.71×) |
-  | aerial 25 m, primary | 43.5 | 53.8 (1.24×) | 57.4 (1.32×) | 87.8 (2.02×) | 83.1 (1.91×) |
+  | aerial 7.5 m, primary | 43.5 | 53.8 (1.24×) | 57.4 (1.32×) | 87.8 (2.02×) | 83.1 (1.91×) |
   | near, looking away, primary | 30.9 | 37.7 (1.22×) | 39.2 (1.27×) | 37.3 (1.21×) | 32.5 (1.05×) |
   | far, primary | 33.9 | 46.5 (1.37×) | 52.8 (1.56×) | 36.7 (1.08×) | 34.4 (1.01×) |
   | grazing, sun shadow | 11.9 | 14.4 (1.21×) | 15.8 (1.33×) | 20.8 (1.75×) | 20.4 (1.71×) |
@@ -40,6 +41,9 @@
   4–13%; until repaired, A's sectors are 1.7–2.0× worse than masks over the edited site. Steps are
   a CPU proxy: an AADF step reads 4 B of distance data and has a longer exit computation, a mask
   step is a bit test. The world is synthetic. W1 has 64 × 8 × 64 = 32,768 chunks.
+  The aerial primary row read "25 m" until 2026-12-16: the prototype names the view "25 m" but
+  clamps its eye to y = 511, 299 voxels (7.5 m) above the top of the ground voxel in W1 (ADR 0026
+  L45; `crates/vx-fixtures/src/views.rs`).
 - **Wave width.** Wave64 costs 5–11% more lane-steps than wave32 [MEAS c-skep §2.2]; Polaris
   supports subgroup size 64 only [MEAS c-skep §2.1].
 
@@ -76,6 +80,46 @@ Adopt A only if both hold:
 Otherwise B stays. Until real GPU data exists, the proxy is (steps × VALU instructions per step
 from B-ISA on Polaris): A must be ≤ 0.85× B.
 
+### 3. M1 CPU evidence (2026-12-16; ADR 0026 L45)
+
+B-AADF-1's CPU counters on the four M1 fixtures (960 × 544 rays, four views per fixture, run 1 at
+`50225e6`) decide nothing against B. B stays the default and O1 stays provisional:
+
+- **Gate 2:** T1, B, C and A equal mode V (voxel, face and the bits of t) on 17,177,216 rays per
+  mode, 0 mismatches; mode V has 0 untied mismatches against the guarded f64 oracle
+  (B-ORACLE-1's CPU half) [MEAS B-0007].
+- **Steps** (pooled over each fixture's four views) [MEAS B-0008 Table 3]:
+
+  | Fixture | A/B eff, primary | A/B eff, sun | bound on IPS_A / IPS_B (primary / sun) |
+  |---|---|---|---|
+  | W-TG | 0.826 | 0.858 | 1.029 / 0.991 |
+  | W-RUB-M1 | 0.778 | 0.821 | 1.092 / 1.036 |
+  | W-CITY | 0.593 | 0.650 | 1.433 / 1.307 |
+  | W-TG-L | 0.826 | 0.870 | 1.029 / 0.977 |
+
+  IPS is instructions per step (B-ISA, M3); A passes the proxy only if IPS_A / IPS_B is at most
+  the bound (0.85 × eff_B / eff_A). C needs 1.102–1.366× B's eff lane-steps per primary ray, so
+  chunk AADF still beats chunk Chebyshev. On W-RUB-M1 (the prototype's world W1) the harness
+  reproduces SYN §2.1's A, B and C eff values (B-0008 Table 6).
+- **DS5 repair** (600 drawn sphere carves of radius 40 voxels; counted work, mean per applied
+  blast) [MEAS B-0008 Table 5]. A blast whose drawn column holds no voxel is skipped, not redrawn
+  (W-TG and W-RUB-M1 7, W-CITY 103, W-TG-L 4), and the storm runs on each fixture as B-ID-1 left
+  it (B-0009 Table 7), not as built. A's exact repair equals a rebuild on every fixture, but it
+  costs 104–364× B's SAT cell writes and 210–332× B's slab tests:
+
+  | Fixture | A slab tests | A SAT cell writes | B slab tests | B SAT cell writes |
+  |---|---|---|---|---|
+  | W-TG | 4,310,751 | 85,129 | 13,565 | 245 |
+  | W-RUB-M1 | 4,162,379 | 84,891 | 12,874 | 233 |
+  | W-CITY | 13,628,765 | 586,320 | 65,014 | 5,616 |
+  | W-TG-L | 13,630,881 | 1,601,207 | 41,095 | 9,033 |
+
+- **Not measured:** core-ms of traversal per mode, of B's upkeep and of A's repair (the VM was
+  loaded, and the harness times whole records), so rule (2)'s "≤ 2 ticks" is open; A after a
+  reset; steps after DS5. The timed part moves to M3 with B-ISA, as a dedicated benchmark in ADR
+  0004 §5 wall mode on an idle machine, with a work-meter cap for A's repair defined there.
+- M1 gate 4 is met by B-0008 plus this section.
+
 ## Consequences
 
 **Positive**
@@ -95,17 +139,22 @@ from B-ISA on Polaris): A must be ≤ 0.85× B.
   Settled by ADR 0019 L15: six 4-bit distances capped at 15 in the 8-byte entry; `vx-voxel` fixes
   the exact bit layout in M1 and tests the CPU traversal twin against a brute-force reference.
 - Re-run on W-TG-L and W-CITY (horizon views; c-skep L3) and on literature scenes (B-REP-LIT).
+  W-TG-L and W-CITY are done (B-0008); literature scenes wait for W-LIT (2026-12-16).
 
 ## Verification
 
 - **B-AADF-1** (SYN §3.2, M1 exit gate 4): steps, eff lane-steps, B-ISA instructions per step,
-  repair core-ms after DS5 events, on W-TG, W-RUB, W-CITY, W-TG-L.
+  repair core-ms after DS5 events, on W-TG, W-RUB, W-CITY, W-TG-L. Corrected 2026-12-16 (ADR 0026
+  L45): the steps, eff lane-steps and counted repair work are recorded in B-0008 (§3; W-RUB is
+  W-RUB-M1); B-ISA instructions per step and the timed part (core-ms of traversal per mode, B's
+  upkeep and A's repair, with a work-meter cap for A's repair) are M3.
 - **B-ISA**: no spills and ≥ 5 waves per SIMD on Polaris for `vx_trace` (M3 gate 2).
 - **B-ORACLE-1**: 0 hit mismatches outside oracle ties for every traversal mode (M1 gate 2,
-  M3 gate 1).
+  M3 gate 1). The CPU half passes on the four M1 fixtures [MEAS B-0007]; the lavapipe half is M3.
 - **B2-INS** (SYN §3.3, M8) finalises O1.
 
 ## Supersedes / Related
 
 - Supersedes 02 P1 (NAADF-style reset + lazy rebuild) and 02 P5's entity lists in world AADFs.
-- Related: 0004 (B-ISA), 0005 (chunk entry), 0011 (kernel rules), 0015 (bodies in rays, O5).
+- Related: 0004 (B-ISA), 0005 (chunk entry), 0011 (kernel rules), 0015 (bodies in rays, O5),
+  0020 (mode V and the M1 traversal rule), 0026 (L45: the M1 evidence in §3).

@@ -212,3 +212,4 @@ side.
   incremental figure (c-eng E6).
 - Related: 0002 (determinism, golden keys), 0003 (compile-time gates), 0008 (O1 rule uses B-ISA),
   0018 (job system inline mode).
+- Amended by ADR 0026 (L48: which records emit `BenchResult` JSONL; `--gate-misses` baselines).

@@ -165,3 +165,4 @@ Commands are journaled before they take effect (ADR 0017). RNG is counter-based:
   from work estimates) and 06 §6.6's ±1% Ir gate (ADR 0004).
 - Related: 0002, 0003, 0004, 0010 (far edits), 0012 (L2 jobs), 0016 (audio thread), 0017
   (journal, snapshots).
+- Amended by ADR 0026 (L49: M0 gate 3's wording in Verification).

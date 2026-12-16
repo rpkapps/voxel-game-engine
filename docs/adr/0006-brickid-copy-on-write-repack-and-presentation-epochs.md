@@ -166,3 +166,4 @@ Chunk blobs remain the unit for loading, streaming and disk (D12, ADR 0017).
 - Supersedes 05 §6.4 chunk-blob COW for edits, 02 N3 / 04 §6.3 slot-keyed history and pages.
 - Related: 0005 (format), 0007 (LodPolicy, residency), 0010 (EditReport), 0011 (upload, segments),
   0014 (O6 history validation), 0017 (disk).
+- Amended by ADR 0026 (L47: B-ID-1's CPU half and the open allowed-area check).

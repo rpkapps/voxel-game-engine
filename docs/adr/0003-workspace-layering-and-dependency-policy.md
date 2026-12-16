@@ -144,3 +144,4 @@ The per-crate responsibilities and workspace dependencies are those of the SYN ย
 - Refines report 06 ยง6.1 (layout). Corrects report 02's 0.15 s incremental figure (c-eng E6).
 - Related: 0002 (crate-graph test), 0004 (compile-time benchmarks), 0011 (`vx-gpu`), 0016
   (audio backends), 0017 (`vx-io`).
+- Amended by ADR 0026 (L50: `vx-fixtures` is L3 test support; the `vx-raycast` edges).

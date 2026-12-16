@@ -12,13 +12,13 @@ architect's rulings R1–R5.
 | No. | Title | Status | Decides | Milestone gate |
 |---|---|---|---|---|
 | [0001](0001-adopt-research-synthesis-and-adr-process.md) | Adopt the research synthesis and the ADR process | Accepted; roadmap (SYN §6) amended in part by 0024 (M3b and M4b inserted, M9 redefined) | SYN adoption, R1–R5, this process | M0 |
-| [0002](0002-determinism-contract.md) | Determinism contract | Accepted | D1, D2, D3 (rules), D4, R1, R2 | M0 gates 2, 3, 6; B-DET-2, B-ORACLE-1 |
-| [0003](0003-workspace-layering-and-dependency-policy.md) | Workspace layering and dependency policy | Accepted; layer table extended by 0024 (vx-build L1, vx-character L2, game crates L4) | D7, SYN §4 | M0 gate 6; B-ARCH-3 (M3 gate 4) |
-| [0004](0004-benchmark-discipline.md) | Benchmark discipline | Accepted | D8, R2, CAL-1, B-ISA, work meters | M0 gates 4–6 |
-| [0005](0005-voxel-format-b8p.md) | Voxel format B8P | Accepted; header aids Proposed until B-FMT-1; O7 Proposed until B-SMOOTH | D11 (format side of O2, O7) | M1 gates 1, 3, 5 |
-| [0006](0006-brickid-copy-on-write-repack-and-presentation-epochs.md) | BrickId, per-brick COW, repack and presentation epochs | Accepted; `BrickId` placement Proposed until B-ID-1 / B-COW-1 | D10, D12, D14 (GPU pool) | M1 gate 5; M2 gate 4 |
+| [0002](0002-determinism-contract.md) | Determinism contract | Accepted; M0 gate 3's wording amended by 0026 (L49) | D1, D2, D3 (rules), D4, R1, R2 | M0 gates 2, 3, 6; B-DET-2, B-ORACLE-1 |
+| [0003](0003-workspace-layering-and-dependency-policy.md) | Workspace layering and dependency policy | Accepted; layer table extended by 0024 (vx-build L1, vx-character L2, game crates L4); amended by 0026 (L50: vx-fixtures L3 test support, vx-raycast edges) | D7, SYN §4 | M0 gate 6; B-ARCH-3 (M3 gate 4) |
+| [0004](0004-benchmark-discipline.md) | Benchmark discipline | Accepted; amended by 0026 (L48: `BenchResult` scope, `--gate-misses` baselines) | D8, R2, CAL-1, B-ISA, work meters | M0 gates 4–6 |
+| [0005](0005-voxel-format-b8p.md) | Voxel format B8P | Accepted; header aids Proposed until B-FMT-1 (none adopted at M1); O7 Proposed until B-SMOOTH; amended by 0026 (L42, L46, L51) | D11 (format side of O2, O7) | M1 gates 1, 3, 5 |
+| [0006](0006-brickid-copy-on-write-repack-and-presentation-epochs.md) | BrickId, per-brick COW, repack and presentation epochs | Accepted; `BrickId` placement Proposed until B-ID-1 / B-COW-1 (B-ID-1's CPU half supports it, 0026 L47) | D10, D12, D14 (GPU pool) | M1 gate 5; M2 gate 4 |
 | [0007](0007-lodpolicy-focus-points-and-simprofile-windows.md) | `LodPolicy`, focus points and `SimProfile` windows | Accepted; O2 Proposed (default clipmap) until B-FAR | D20, D2 (windows), R1, O2 | M1 gate 5 |
-| [0008](0008-traversal-acceleration.md) | Traversal acceleration | Proposed — default B until B-AADF-1 / B2-INS; D15 Accepted | O1, D15 | M1 gate 4; M8 (B2-INS) |
+| [0008](0008-traversal-acceleration.md) | Traversal acceleration | Proposed — default B until B-ISA and B-AADF-1's timed run (M3) / B2-INS; M1 CPU evidence in §3 (0026 L45); D15 Accepted | O1, D15 | M1 gate 4 (met, B-0008); M3 (B-ISA, timed B-AADF-1); M8 (B2-INS) |
 | [0009](0009-lod0-production.md) | LOD0 production | Proposed — interim position until B-STR-2 / B-GEN-X / B-COLD-1 | O3 | M2 gate 2 |
 | [0010](0010-edit-admission-and-slicing.md) | Edit admission and slicing | Accepted; §2's slice order and §3's budget order amended in part by 0024 for `EditOp::Place` and destruction edits applied first in every chunk (Proposed until B-BUILD-4) | D13 | M2 gate 5 |
 | [0011](0011-gpu-api-kernel-and-upload-rules.md) | GPU API, kernel and upload rules | Accepted; O13 Proposed (default segmented buffers) until B-BIND | D16–D19, D21–D23, R3, O13 | M3 gate 5; M8 |
@@ -28,13 +28,18 @@ architect's rulings R1–R5.
 | [0015](0015-physics-and-destruction-architecture.md) | Physics and destruction architecture | Accepted; O5, O10 Proposed | D29, D30, O5, O10 | M4 gates 3, 5, 7; M8 |
 | [0016](0016-audio-architecture.md) | Audio architecture | Accepted; human gate and recordings are owner dependencies; §1 superseded in part, by addition, by 0023 | D31–D33, R4 | M6 gates 1–5; M9 (B-2AFC) |
 | [0017](0017-persistence-seed-journal-checkpoints.md) | Persistence: seed + journal + checkpoints | Accepted | D5, D14 (disk) | M2 gates 1, 3; M7 gate 1 |
-| [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
+| [0018](0018-engine-runtime-jobs-tick-entities-vxp.md) | Engine runtime: job system, tick pipeline, entity store, VXP | Accepted; M0 gate 3's wording amended by 0026 (L49) | D3 (mechanics), D6, D9 | M0 gate 3; M7 gates 1–3 |
 | [0019](0019-lead-rulings-on-open-items.md) | Lead rulings on the open items from the architecture docs | Accepted; deferred items (L27, L28) stay open; L10, L17 and L1's "LOW speed cap last" superseded in part by 0022; L13 amended in part by 0024 for paced `Place` ops, Proposed until B-ANIM-PLACE and PL-2 (DE-3's paced-construction note) | Open questions 1–21 below; ACCEPTANCE §7 items 1–16; DEPENDENCIES.md "Planned", `.cargo/config.toml` target, SYN errata (L1–L30) | M0 build gate (L20); benchmark milestones in L4 |
 | [0020](0020-m1-voxel-contract-details.md) | M1 voxel contract details | Proposed; in force for M1, revisable until the M1 freeze | Keys, N2, B8P bytes, chunk entry and blob, chunk AADF, `BrickId`s, edits, reports, `content_hash`, traversal rule, `vx-lod` types; open question 23 | M1 gates 1–5 |
 | [0021](0021-presentation-epoch-record-and-retention.md) | Presentation epochs: record, byte ownership, retention and coalescing | Proposed; in force for M1, revisable until the M1 freeze | Epoch record, byte ownership, retention, coalescing, consumers; ARCHITECTURE §5.3 and §6.4 TODOs; ADR 0020's `GpuDelta` | M1 gate 5 |
 | [0022](0022-lead-rulings-round-2.md) | Lead rulings, round 2 | Accepted; deferred item (L35) stays open | Open questions 22–24 below; ACCEPTANCE §7 items 4, 17, 18; ARCHITECTURE §11 items 1, 13, 21; follow-on points on L10, L13, L25, L28, L29 (L31–L41) | M4 (B-ST-5); M5 (L38, B-L14); M6 gate 2 (B-AUD-CPU); M8 (B-BIND) |
 | [0023](0023-art-direction.md) | Art direction and world reference | Owner scope Accepted as owner instruction; engineering decisions Proposed until their gates; O14 Proposed (voxel-only vegetation until B-VEG) | AGENTS.md §1 look and world; G-G1 split, G-G8, AD-1 to AD-14, GX-12 to GX-16, ME-6; style as data; `phys_class` and `MaterialId` bands; O14; open questions 26–31 below; ACCEPTANCE §7 items 20–22; ARCHITECTURE §11 items 22–25; amendment requests to ADR 0021 and ADR 0025 (freeze items F1–F8) | M1 (schema); M2 (W-VISTA, AD-14); M3 (B-LOD-MAT); M3b (B-REP-MASONRY, AD-8 form review); M4 (planes, ME-6); M5 (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16, B-VEG, first full AD-8 review); RV-1 (AD-10); M9 (final AD-8 within SB-19) |
 | [0024](0024-flagship-demo-sandbox.md) | Flagship demo: a cozy building-and-destruction sandbox | Owner scope and feature list Accepted as owner instruction; lead decisions Proposed at revision 3 until the independent verification; verify-then-place, construction order, masonry and the bond rule, the build and verification quotas, W_wait, the character controller, non-convex roofs, rubble baking, the rewind ring and the construction audio event Proposed until their experiments (its header) | Demo scope and pillars; vx-build, vx-character, game-sandbox; `Command::Design`; `EditOp::Place` (specified by ADR 0020's revision or a follow-up); M3b, M4b, M9 redefined, track 6; milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform; ARCHITECTURE §11 item 14 | M3b gates 1–16; M4b gates 1–11; M9 gates 1–6 |
+| [0026](0026-lead-rulings-round-3.md) | Lead rulings, round 3: M1 stage C and the M0/M1 errata | Accepted (lead rulings) | ME-3's accounting and the 1.5× rule (FAILs stand); ADR 0027 reserved; B-REP-1's LOD 0 window; ADR 0008's M1 evidence; ADR 0005's aids at M1; B-ID-1's CPU half; `BenchResult` scope; M0 gate 3's wording; `vx-fixtures` and `vx-raycast` layering; gate 2's reference (L42–L51) | M0 gate 3; M1 gates 2–4; M3 (B-ISA, timed B-AADF-1) |
+
+Reserved numbers: 0025, the `vx-material` schema ADR (in preparation; see "Amendment requests to
+ADRs in preparation"); 0027, "Resident and VRAM budgets re-derived from B-0009" (in preparation;
+ADR 0026 L43).
 
 ## Evidence tags
 
@@ -175,7 +180,7 @@ their experiments decide.
 
 | Question | ADR | Default / interim position | Source of the default | Deciding experiment |
 |---|---|---|---|---|
-| O1 traversal acceleration | 0008 | B: masks + chunk AADF | SYN §2.1 (explicit) | B-AADF-1, B2-INS |
+| O1 traversal acceleration | 0008 | B: masks + chunk AADF | SYN §2.1 (explicit) | B-AADF-1 (CPU counters, B-0008; timed run at M3), B-ISA (M3), B2-INS (M8) |
 | O2 far field | 0007 | clipmap bricks | SYN §2.2 (explicit) | B-FAR |
 | O3 LOD0 production | 0009 | CPU generator (integer occupancy), generation below tick priority, LOW speed cap last (the LOW-only cap is excluded by ADR 0019 L8: a world-wide `SimProfile` speed limit through a new ADR instead; L1's confirmation does not include it, ADR 0022 L34) | derived from SYN §2.3, §5.3 | B-STR-2, B-GEN-X, B-COLD-1 |
 | O4 L2 solver | 0012 | L0/L1/L1.5 first; L2 behind an interface; full RBSM as oracle | derived from SYN §2.4, D28 | B-ST-1, B-ST-5, B-ST-6 |
@@ -344,6 +349,25 @@ is not rewritten.
 | §4.1 rule 1 | dependencies only on lower layers | the §4.2 table has intra-layer edges (open question 14); ADR 0019 L3: allowed if the crate graph stays acyclic and each edge is listed in ARCHITECTURE.md |
 | §2.7 | "01 N4 proposes a dual-grid trilinear surface" | the dual-grid trilinear iso-surface is 02 N4; 01 N4 is the opt-in SDF-residual edit plane (ADR 0005 §4) |
 | §6 M1 gate 5 | "(5) Contracts frozen: ADR 0005 voxel format (D11); 0006 `BrickId`, copy-on-write and epochs (D10, D12); 0007 `LodPolicy` and focus points (D20, D2)." | the gate also freezes ADR 0020 and ADR 0021, the `vx-voxel` and `vx-epoch` contract details: both are in force for M1 and become Accepted at the freeze (their headers) |
+| §2.1 "New measurement" table | "site aerial 25 m, primary eff" | the prototype clamps the eye to y = 511, 299 voxels (7.5 m) above the top of the ground voxel in W1; ADR 0008's table reads "aerial 7.5 m" (ADR 0026 L45; `crates/vx-fixtures/src/views.rs`) |
+| §3.2 B-REP-1 row, Metrics | "VRAM at the LOD0 window" | ring 0 of `ClipmapRings` for each tier preset around the eye (ADR 0007), not the simulation window (ADR 0026 L44); B-0009 Table 3 measures it as resident bytes per column |
+| §3.2 B-REP-1 row, Compares | "B8P bytes (with optional aids) vs 02's format" | moot: ADR 0005 rejected 02's record as the base record (≈ 230 B per brick [EST r02]); B-0009 does not compare it ("Not measured") |
+| §6 M1 gate 2 | "Every traversal mode matches T1 with 0 hit mismatches on 2²⁰ rays per view" | every traversal mode equals mode V exactly, the reference of ADR 0020 §11 (ADR 0026 L51); it passes on the four M1 fixtures [MEAS B-0007] |
+| §3.1 W-CITY | "on terrain"; "≈ 0.80 G (G) voxels [ESTIMATE: 64 × 12.49 M]" | 0.80 G counts the buildings only (64 × 12,487,008 = 799,168,512); the M1 fixture stands on flat ground with streets and has 7,835,758,530 non-empty voxels (`crates/vx-fixtures/records/fixture_stats-w-city.json`) |
+| §6 M0 gate 3 | "(3) The `vx-jobs` ordered-combine test gives 1 bit pattern over 1,000 runs with 1–7 workers and schedule fuzzing." | add "equal to the sequential reference, with work actually run in parallel": the old wording passes a repeatable wrong order and a job system that runs nothing in parallel [MEAS B-0004 Table 7] (ADR 0026 L49) |
+| §4.2 `vx-raycast` row | deps "vx-core, vx-voxel" | deps vx-core, vx-voxel, vx-jobs; dev-dependencies vx-bench, vx-fixtures, vx-lod (ADR 0026 L50) |
+| §4.2 (no row) | `vx-fixtures` is not listed | L3 test support: deps vx-core, vx-voxel, vx-jobs, vx-json; only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) |
+
+## Known corrections to research reports
+
+Research reports are not rewritten; corrections found later are listed here.
+
+| Where | Report says | Sources say |
+|---|---|---|
+| 01 §4.2 Table A | values in parentheses printed as "KB" (per m²) | they are KiB per m²: terrain 2.94 B per surface voxel × 5.33 surface voxels per column × 1,600 columns per m² ÷ 1,024 = 24.5 (B-0009 "Method") |
+| 02 §4.2 eff column | eff = mean steps ÷ util | computed from utilisations rounded to two decimals: T1 grazing 187.6 ÷ 0.91 = 206; B-0008 Table 6 gives 207.06 for the same view, with the utilisation printed to three decimals as 0.906 |
+| 02 §4.2 view "aerial 25 m" | "aerial 25 m" | `trace_bench` clamps the eye to y = 511, 332 voxels (8.3 m) above the top of the ground voxel in its world W0 (W-TG) (ADR 0026 L45; `crates/vx-fixtures/src/views.rs`) |
+| 05 §4.6 LOD 0 VRAM | 56 / 225 / 901 MB for LOW / MID / HIGH at 9.47 B per LOD 0 column | 9.47 B assumes N1 (hidden-brick deferral); 05 measured 16.9 B without N1. M1's store has no N1, and ring 0 measured 19.82–23.54 B per column on the W-TG family [MEAS B-0009 Table 3]; input to ADR 0027 |
 
 ## Amendments to the SYN §6 roadmap
 
@@ -361,6 +385,7 @@ The plan in force is ADR 0024 §22. Earlier changes to individual gates are in A
 | The non-gating M4b+ feature track and the owner review point RV-1 (not milestones); M9 gate 6 collects every M4b+ PL gate, the hero suite, HM-7, HM-6 and AD-14 | 0024 §18, §21, §22 |
 | vx-test's FLIP port moves to M3 and its replay verification to M3b | 0024 §4, §22 |
 | Track 6 (flagship demo); milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform and for passes P5–P7 | 0024 §22 |
+| M1 gate 4 is met by B-AADF-1's CPU counters (B-0008) plus ADR 0008 §3; B-AADF-1's timed part (core-ms of traversal, B's upkeep and A's repair, with a work-meter cap for A's repair) moves to M3 with B-ISA | 0026 L45 |
 
 ## Amendment requests to ADRs in preparation
 
