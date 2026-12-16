@@ -1,8 +1,11 @@
-//! World selection: a whole fixture, a fixture sub-box (`W-TG@x,y,z+sx,sy,sz`, in chunks), or a
-//! synthetic world (`synthetic:tiny`, `synthetic:hills`).
+//! World selection: a whole fixture, a fixture sub-box (`W-TG@x,y,z+sx,sy,sz`, in chunks), a
+//! W-LIT scene (`W-LIT-FORT`, `W-LIT-CLIFF`, `W-LIT-FACADE`: assets from `VX_W_LIT_DIR`, see
+//! `tools/m1/fetch-w-lit.sh`), or a synthetic world (`synthetic:tiny`, `synthetic:hills`).
 
 use crate::views::{ViewSpec, box_views};
+use vx_bench::json::{Json, ObjBuilder};
 use vx_core::IVec3;
+use vx_fixtures::lit::{LitFixture, LitScene};
 use vx_fixtures::{Fixture, FixtureId};
 use vx_jobs::JobSystem;
 use vx_voxel::{Extent, MaterialId, VoxelWorld};
@@ -14,18 +17,27 @@ pub enum WorldArg {
     Fixture(FixtureId),
     /// A fixture sub-box: min chunk and size in chunks.
     SubBox(FixtureId, [i32; 3], [u32; 3]),
+    /// A W-LIT scene (published glTF model voxelised at 2.5 cm, `vx_fixtures::lit`).
+    Lit(LitScene),
     /// A synthetic world by name.
     Synthetic(String),
 }
 
 impl WorldArg {
-    /// Parses `W-TG`, `W-TG@x,y,z+sx,sy,sz` or `synthetic:<name>`.
+    /// Parses `W-TG`, `W-TG@x,y,z+sx,sy,sz`, `W-LIT-FORT` (and the other W-LIT scenes) or
+    /// `synthetic:<name>`.
     pub fn parse(s: &str) -> Result<WorldArg, String> {
         if let Some(name) = s.strip_prefix("synthetic:") {
             return match name {
                 "tiny" | "hills" => Ok(WorldArg::Synthetic(name.to_string())),
                 _ => Err(format!("unknown synthetic world {name:?} (tiny, hills)")),
             };
+        }
+        if let Some(scene) = LitScene::from_name(s) {
+            return Ok(WorldArg::Lit(scene));
+        }
+        if s.split_once('@').is_some_and(|(f, _)| LitScene::from_name(f).is_some()) {
+            return Err("W-LIT scenes take no sub-box".into());
         }
         let (fx, rest) = match s.split_once('@') {
             Some((f, r)) => (f, Some(r)),
@@ -55,6 +67,7 @@ impl WorldArg {
             WorldArg::SubBox(id, lo, s) => {
                 format!("{}@{},{},{}+{},{},{}", id.name(), lo[0], lo[1], lo[2], s[0], s[1], s[2])
             }
+            WorldArg::Lit(scene) => scene.name().to_string(),
             WorldArg::Synthetic(n) => format!("synthetic-{n}"),
         }
     }
@@ -64,6 +77,11 @@ impl WorldArg {
     pub fn table_a_scene(&self) -> Option<(&'static str, f64)> {
         let id = match self {
             WorldArg::Fixture(id) | WorldArg::SubBox(id, _, _) => *id,
+            // B-REP-LIT (record 0011): the fort and the facade are masonry and plaster buildings
+            // (01's buildings scene); the cliff is bare natural ground, and of Table A's scenes
+            // terrain is the natural-ground one (01 has no rock-only scene).
+            WorldArg::Lit(LitScene::Fort | LitScene::Facade) => return Some(("buildings", 1.11)),
+            WorldArg::Lit(LitScene::Cliff) => return Some(("terrain_grass", 2.94)),
             WorldArg::Synthetic(_) => return None,
         };
         Some(match id {
@@ -84,6 +102,8 @@ pub struct Built {
     pub views: Vec<ViewSpec>,
     /// The fixture seed, if a fixture.
     pub seed: Option<u64>,
+    /// W-LIT scenes: provenance and voxelisation counts ([`lit_json`]).
+    pub lit: Option<Json>,
 }
 
 /// Builds the world (fixtures on `jobs`).
@@ -94,7 +114,7 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
             let f = Fixture::canonical(*id);
             let world = f.build(jobs).expect("fixture builds");
             let views = f.views().iter().map(ViewSpec::from_fixture).collect();
-            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED) }
+            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), lit: None }
         }
         WorldArg::SubBox(id, lo, s) => {
             let f = Fixture::canonical(*id);
@@ -102,14 +122,76 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
                 Extent::from_chunks(IVec3::new(lo[0], lo[1], lo[2]), *s).expect("sub-box is a valid extent");
             let world = f.build_region(region, jobs).expect("sub-box lies inside the fixture");
             let views = box_views(&world, vfov);
-            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED) }
+            Built { world, views, seed: Some(vx_fixtures::CANONICAL_SEED), lit: None }
+        }
+        WorldArg::Lit(scene) => {
+            let f = LitFixture::load_from_env(*scene).unwrap_or_else(|e| {
+                eprintln!("m1_stage_c: {scene}: {e}");
+                std::process::exit(2)
+            });
+            let world = f.build(jobs).expect("W-LIT world builds");
+            let views = box_views(&world, vfov);
+            Built { world, views, seed: None, lit: Some(lit_json(&f)) }
         }
         WorldArg::Synthetic(n) => {
             let world = if n == "tiny" { tiny_world() } else { hills_world() };
             let views = box_views(&world, vfov);
-            Built { world, views, seed: None }
+            Built { world, views, seed: None, lit: None }
         }
     }
+}
+
+/// A W-LIT scene's provenance (files, SHA-256 checked at load, licence as stated) and
+/// voxelisation (material table, placement, shell and interior voxels).
+pub fn lit_json(f: &LitFixture) -> Json {
+    let scene = f.scene().expect("loaded from the pinned files");
+    let spec = scene.spec();
+    let files = [spec.gltf, spec.bin]
+        .iter()
+        .map(|a| {
+            ObjBuilder::new()
+                .put("name", Json::str(a.name))
+                .put("url", Json::str(LitScene::url(a)))
+                .put("bytes", Json::u64(a.bytes))
+                .put("sha256", Json::str(a.sha256))
+                .build()
+        })
+        .collect();
+    let table = spec
+        .materials
+        .iter()
+        .enumerate()
+        .map(|(i, (name, id))| {
+            ObjBuilder::new()
+                .put("gltf_index", Json::u64(i as u64))
+                .put("gltf_name", Json::str(*name))
+                .put("material", Json::u64(*id as u64))
+                .put("material_name", Json::str(vx_fixtures::materials::name(*id)))
+                .build()
+        })
+        .collect();
+    let v = f.voxels();
+    let p = v.placement();
+    let f3 = |a: [f64; 3]| Json::Arr(a.iter().map(|&x| Json::f64(x)).collect());
+    let d = p.domain;
+    ObjBuilder::new()
+        .put("scene", Json::str(scene.name()))
+        .put("asset", Json::str(spec.asset))
+        .put("authors", Json::str(spec.authors))
+        .put("licence", Json::str("CC0 1.0 (Poly Haven, as stated to the project; licence page not fetched)"))
+        .put("files_sha256_checked_at_load", Json::Arr(files))
+        .put("triangles", Json::u64(f.triangles() as u64))
+        .put("materials", Json::Arr(table))
+        .put("interior_material", Json::u64(v.interior() as u64))
+        .put("shift_voxels", f3(p.shift))
+        .put("domain_voxels", Json::Arr(d.iter().map(|&x| Json::u64(x as u64)).collect()))
+        .put("domain_columns", Json::u64((d[0] * d[2]) as u64))
+        .put("bounds_min_m", f3(p.bounds_m[0]))
+        .put("bounds_max_m", f3(p.bounds_m[1]))
+        .put("shell_voxels", Json::u64(v.shell_voxels()))
+        .put("interior_voxels", Json::u64(v.interior_voxels()))
+        .put("occupied_voxels", Json::u64(v.occupied_voxels()))
+        .build()
 }
 
 /// A 3 × 2 × 3-chunk world with every entry and brick kind: Empty chunks (the top row), a
@@ -175,6 +257,17 @@ mod tests {
         assert!(WorldArg::parse("W-TG@1,2+3,4,5").is_err());
         assert!(WorldArg::parse("W-TG@1,2,3+0,4,5").is_err());
         assert_eq!(WorldArg::parse("W-TG@1,2,3+4,5,6").unwrap().name(), "W-TG@1,2,3+4,5,6");
+        for s in LitScene::ALL {
+            let w = WorldArg::parse(s.name()).unwrap();
+            assert_eq!(w, WorldArg::Lit(s));
+            assert_eq!(w.name(), s.name());
+        }
+        assert_eq!(WorldArg::parse("w-lit-cliff"), Ok(WorldArg::Lit(LitScene::Cliff)));
+        assert!(WorldArg::parse("W-LIT-FORT@0,0,0+1,1,1").is_err());
+        assert!(WorldArg::parse("W-LIT").is_err());
+        assert_eq!(WorldArg::Lit(LitScene::Fort).table_a_scene(), Some(("buildings", 1.11)));
+        assert_eq!(WorldArg::Lit(LitScene::Facade).table_a_scene(), Some(("buildings", 1.11)));
+        assert_eq!(WorldArg::Lit(LitScene::Cliff).table_a_scene(), Some(("terrain_grass", 2.94)));
     }
 
     #[test]

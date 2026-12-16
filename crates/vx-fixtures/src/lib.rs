@@ -10,7 +10,9 @@
 //! | [`FixtureId::WCity`] W-CITY | 10,240 × 1,024 × 10,240 | 8 × 8 copies of report 03's building with streets |
 //! | [`FixtureId::WTgL`] W-TG-L | 16,384 × 1,024 × 16,384 | W-TG's generator on the large extent |
 //!
-//! W-LIT (the lighting fixture) is not part of this crate.
+//! The W-LIT scenes ([`lit`]: W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE) are published glTF models
+//! voxelised at 2.5 cm ([`gltf`], [`voxelize`]); their assets are downloaded separately
+//! (`tools/m1/fetch-w-lit.sh`) and checked against pinned SHA-256 ([`sha256`]) before use.
 //!
 //! # Who may depend on it
 //!
@@ -35,11 +37,15 @@
 pub mod building;
 pub mod city;
 pub mod generate;
+pub mod gltf;
+pub mod lit;
 pub mod materials;
 pub mod noise;
+pub mod sha256;
 pub mod stats;
 pub mod tg;
 pub mod views;
+pub mod voxelize;
 
 use vx_core::IVec3;
 use vx_jobs::JobSystem;

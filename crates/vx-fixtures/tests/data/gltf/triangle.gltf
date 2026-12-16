@@ -1,0 +1,11 @@
+{
+  "asset": {"version": "2.0", "generator": "vx-fixtures test data, written by hand"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"mesh": 0, "translation": [1, 2, 3]}],
+  "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
+  "materials": [{"name": "stone"}],
+  "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}],
+  "bufferViews": [{"byteLength": 36, "buffer": 0}],
+  "buffers": [{"uri": "triangle.bin", "byteLength": 36}]
+}
