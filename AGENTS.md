@@ -144,10 +144,10 @@ crates/              engine crates (each has a README with its contract, tests a
   vx-json            std-only JSON: Value model, strict parser, writer
   vx-reflect         declarative records and schemas for settings, assets and tool protocols
   vx-trace           spans, counters, gauges; Chrome-trace export
-  vx-image           PNG (own DEFLATE), PPM/PFM codecs            (in review; skeleton on main)
-  vx-wav             WAVE I/O                                      (in review; skeleton on main)
-  vx-jobs            deterministic job system                      (in review; skeleton on main)
-  vx-bench           benchmark harness and regression gate         (in review; skeleton on main)
+  vx-image           PNG (own DEFLATE), PPM/PFM codecs
+  vx-wav             WAVE I/O
+  vx-jobs            deterministic job system
+  vx-bench           benchmark harness and regression gate
 docs/
   research/          domain research reports, cross-critiques (critiques/), SYNTHESIS.md, and
                      prototypes/ (throwaway research code: not workspace members, not engine code)

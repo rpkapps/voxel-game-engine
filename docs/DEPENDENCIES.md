@@ -8,7 +8,7 @@ and in research reports 02, 06 and 07.
 
 | Crate | Version | Used by | Why it is worth it | Measured cost |
 |---|---|---|---|---|
-| glam | 0.34 (`std` only) | vx-core (re-exported) | SIMD vector/matrix/quaternion types used across the engine. Writing our own costs effort and gains nothing measurable. Its transcendental functions are **not** used on simulation paths: `vx_core::dmath` provides deterministic versions. | 2 crates, ~5 s clean build (B-0001, v0.30) |
+| glam | 0.34 (workspace entry: `std` only, default features off) | vx-core (re-exported; adds features `i32`, `u32`, `i64` for the integer vector types), vx-reflect (`Reflect` for glam types; adds `i32`, `u32` for `IVec3`/`UVec3`) | SIMD vector/matrix/quaternion types used across the engine. Writing our own costs effort and gains nothing measurable. Its transcendental functions are **not** used on simulation paths: `vx_core::dmath` provides deterministic versions. The integer features only compile more of glam's own code; they add no crates (`cargo tree --workspace` lists glam 0.34.3 as the only third-party crate, 2026-12-16). | 2 crates, ~5 s clean build (B-0001, v0.30, `std` only; not re-measured with the integer features) |
 
 ## Planned (approved by ADR, not yet in any workspace Cargo.toml)
 
