@@ -13,7 +13,8 @@
 #   4. the golden dump (crates/vx-core/examples/golden_dump.rs), compared byte for byte with (a);
 #   5. objdump -d of the dump binary and of the vx-core unit-test binary: instructions, VEX, EVEX
 #      (zmm, k-mask, xmm/ymm/zmm16-31) and FMA (vfmadd*/vfmsub*/vfnmadd*/vfnmsub*) counts, per
-#      function group (vx_core, the example, other); the libraries the dump binary needs (libm?);
+#      function group (vx_core, the example, other); the libraries the dump binary needs, and the
+#      libm functions it imports or defines (objdump -T, objdump -t);
 #   6. supplementary, not part of the gate-2 verdict: the pinned-value and determinism tests of
 #      vx-image, vx-wav and vx-jobs ($SUPP_FILTERS below).
 #
@@ -25,8 +26,9 @@
 # Gate 2 passes iff every variant a-e passes its tests (and the exhaustive sweep where run),
 # the dumps and golden tables are byte-identical to (a) (and the table printer exits 0), the
 # instruction counts (of a non-empty disassembly) show that c and d contain EVEX (AVX-512) code and
-# e no VEX/EVEX code in vx-core and the example, no variant has an FMA instruction in that code,
-# the dump binary does not link libm, and the control is detected. The verdict is "pass" only if,
+# a and b none, and e no VEX/EVEX code, in vx-core (dump and unit-test binaries) and the example,
+# no variant has an FMA instruction anywhere in either binary, the dump binary neither imports nor
+# defines a libm function, and the control is detected. The verdict is "pass" only if,
 # in addition, every gate variant ran, the sweep ran in (a) and (c), and HEAD was the same clean
 # commit at the start and at the end of the run; otherwise it is "incomplete" (or "fail").
 #
@@ -262,7 +264,11 @@ for v in $VARIANTS; do
     dump_insns=$(insn_counts "$bin")
     test_insns=$(insn_counts "$testbin")
     needed=$(objdump -p "$bin" | awk '$1 == "NEEDED" { print $2 }' | json_lines)
-    libm_syms=$(objdump -T "$bin" | awk '$NF ~ /^(sin|cos|tan|sincos|exp|exp2|expm1|log|log2|log10|log1p|pow|atan|atan2|asin|acos|sinh|cosh|tanh|cbrt|hypot|fma|fmod)f?$/ { print $NF }' | sort -u | json_lines)
+    LIBM_RE='^(sin|cos|tan|sincos|exp|exp2|expm1|log|log2|log10|log1p|pow|atan|atan2|asin|acos|sinh|cosh|tanh|cbrt|hypot|fma|fmod)f?$'
+    libm_syms=$(objdump -T "$bin" | awk -v re="$LIBM_RE" '$NF ~ re { print $NF }' | sort -u | json_lines)
+    # Defined (static) functions with libm names: compiler-builtins supplies e.g. fma this way when
+    # the target has no FMA instruction, which the import list does not show.
+    libm_defined=$(objdump -t "$bin" | awk -v re="$LIBM_RE" '$NF ~ re && $0 !~ /\*UND\*/ { print $NF }' | sort -u | json_lines)
 
     jq -n -c \
         --arg id "$v" --arg desc "$(variant_desc "$v")" --arg profile "$profdir" \
@@ -275,7 +281,7 @@ for v in $VARIANTS; do
         --arg dump_sha "$dump_sha" --arg dump_total "$dump_total" \
         --argjson dump_lines "$dump_lines" --argjson dump_bytes "$dump_bytes" \
         --argjson dump_insns "$dump_insns" --argjson test_insns "$test_insns" \
-        --argjson needed "$needed" --argjson libm_syms "$libm_syms" \
+        --argjson needed "$needed" --argjson libm_syms "$libm_syms" --argjson libm_defined "$libm_defined" \
         --argjson supp_exit "$supp_exit" --argjson supp_counts "$supp_counts" \
         --argjson supp_failed "$supp_failed" --argjson supp_names "$supp_names" --arg supp_filters "$SUPP_FILTERS" \
         '{id: $id, description: $desc, profile: $profile, rustflags: $rustflags, build_info: $buildinfo,
@@ -290,7 +296,8 @@ for v in $VARIANTS; do
           golden_tables: {exit: $tables_exit, lines: $tables_lines, sha256: $tables_sha},
           dump: {lines: $dump_lines, bytes: $dump_bytes, sha256: $dump_sha, total_line: $dump_total},
           objdump: {dump_binary: $dump_insns, vx_core_test_binary: $test_insns},
-          dump_binary_needed_libraries: $needed, dump_binary_libm_imports: $libm_syms}' > "$RUN/$v.json"
+          dump_binary_needed_libraries: $needed, dump_binary_libm_imports: $libm_syms,
+          dump_binary_libm_named_functions_defined: $libm_defined}' > "$RUN/$v.json"
 done
 
 END_LOAD=$(cut -d' ' -f1-3 /proc/loadavg)
@@ -344,6 +351,9 @@ jq -s \
       def cmpv($id): ($comparisons | map(select(.variant == $id)) | .[0]);
       def code($x): ($x.objdump.dump_binary.vx_core) as $c | ($x.objdump.dump_binary.example) as $e
         | {vex: ($c.vex + $e.vex), evex: ($c.evex + $e.evex), fma: ($c.fma + $e.fma)};
+      def tcode($x): $x.objdump.vx_core_test_binary.vx_core;
+      def allfma($x): [$x.objdump.dump_binary, $x.objdump.vx_core_test_binary
+        | .vx_core.fma, .example.fma, .other.fma] | add;
       ["a", "b", "c", "d", "e"] as $gate
     | ($gate | map(v(.)) | map(select(. != null))) as $g
     | {
@@ -357,13 +367,15 @@ jq -s \
         disassembly_nonempty: ($g | all(.objdump.dump_binary.vx_core.insns > 0 and .objdump.dump_binary.example.insns > 0
             and .objdump.vx_core_test_binary.vx_core.insns > 0)),
         avx512_code_in_c_and_d: (["c", "d"] | map(v(.)) | map(select(. != null))
-            | all((.build_info | test("\\+avx512f")) and code(.).evex > 0)),
+            | all((.build_info | test("\\+avx512f")) and code(.).evex > 0 and tcode(.).evex > 0)),
         no_avx512_in_a_and_b: (["a", "b"] | map(v(.)) | map(select(. != null))
-            | all((.build_info | test("-avx512f")) and code(.).evex == 0)),
+            | all((.build_info | test("-avx512f")) and code(.).evex == 0 and tcode(.).evex == 0)),
         no_vex_or_evex_in_e: ([v("e")] | map(select(. != null))
-            | all((.build_info | test("-avx,")) and code(.).vex == 0 and code(.).evex == 0)),
-        no_fma_in_vx_core_or_example: ($g | all(code(.).fma == 0 and .objdump.vx_core_test_binary.vx_core.fma == 0)),
+            | all((.build_info | test("-avx,")) and code(.).vex == 0 and code(.).evex == 0
+                  and tcode(.).vex == 0 and tcode(.).evex == 0)),
+        no_fma_instructions: ($g | all(allfma(.) == 0)),
         dump_binary_without_libm: ($g | all((.dump_binary_libm_imports | length) == 0
+            and (.dump_binary_libm_named_functions_defined | length) == 0
             and (.dump_binary_needed_libraries | all(test("^libm\\.") | not))))
       } as $checks
     | (v("x")) as $x
