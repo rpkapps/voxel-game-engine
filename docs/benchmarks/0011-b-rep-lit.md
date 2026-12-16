@@ -678,12 +678,16 @@ kept; the commands under "Commands" rebuild them).
   memory (the pinned files cannot: the fort's domain is 2.69 G voxels); the second review fixed
   it (R4). The harness's `table_a_1_5x` stays one-sided (the two-sided reading is in Table 2; F1).
 
-## Second review (independent; AGENTS.md rule 8)
+## Second review (a follow-up round, then an independent check)
 
-A second review of this record raised ten findings (R4, R5, F1–F6, F8, F9). Commit `b574a98`
-resolves four (R4 and R5 in code with tests, F5 with tools and a measurement, F9 in text) and
-found an eleventh in the oracle (F10, fixed); one follow-up run measured what the findings asked
-for. Run: 13:40:18 to 13:43:03 UTC on 2026-12-16, commit
+The first review left ten findings open: R4 and R5, which it raised, and F1–F6, F8 and F9, which
+the author raised. A follow-up round (commit `b574a98`) resolves four of them (R4 and R5 in code
+with tests, F5 with tools and a measurement, F9 in text) and found one more in the oracle (F12,
+fixed; the round's own report numbered it F10, an id the author's findings already use); one
+follow-up run measured what the findings asked for. An independent check of that round
+(AGENTS.md rule 8; its outputs are not filed) re-ran `vx-fixtures`' tests, the goldens with the
+assets, the review checks and five mutations, and confirmed the fixes and the numbers. The
+follow-up run: 13:40:18 to 13:43:03 UTC on 2026-12-16, commit
 `b574a98cbee6f2a99040046df43020215b9012fb` (0 changed files at the start), the same machine and
 toolchain as above; 1-minute load 7.08 at the start, 5.33–5.47 during `fixture_stats` and 5.38 at
 the end (`second-review/run-start.txt`, `run-log.txt`, `run-end.txt`). Every step exited 0
@@ -724,7 +728,7 @@ surface-voxel count and the offset), and the oracle's reader outputs are byte-id
   written out by hand (within 10⁻¹²). Reassociating the Rust matrix product or applying the
   translation before the linear part fails the cross-check. The test passes with a notice where
   `python3` is missing.
-- **F10 (new; found by R5's check): the oracle's matrix product.** It used Python's `sum()`,
+- **F12 (new; found by R5's check): the oracle's matrix product.** It used Python's `sum()`,
   which compensates rounding (Neumaier) since Python 3.12 (3.13 here), so on `transforms.gltf` it
   differed from the Rust reader's left-to-right sums in the last bits; it now sums left to right,
   and returning to `sum()` fails the cross-check. Its outputs on the W-LIT files did not change

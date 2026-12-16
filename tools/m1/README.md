@@ -146,12 +146,15 @@ Source: report 01 §4.1–4.2 (Table A), ACCEPTANCE ME-3, ADR 0005, ADR 0020 §3
 * **Verdicts:** T bytes per surface voxel ≤ 1.5 × Table A's "B8P palette, rank-compacted
   indices" (W-TG, W-RUB-M1, W-TG-L: terrain_grass 2.94; W-CITY: buildings 1.11; W-LIT-FORT and
   W-LIT-FACADE: buildings 1.11; W-LIT-CLIFF: terrain_grass 2.94, record 0011 says why); ME-3 on R:
-  ≤ 3.0 B per surface voxel and ≤ 16 B per column. `table_a_context` gives T's ratios to all
-  four Table A scenes, per surface voxel and per column (context). Table A prints KiB per m² in
-  parentheses (its heading says "KB per m²"; terrain 2.94 B × 5.33 surface voxels per column ×
-  1,600 / 1,024 = 24.5), so its bytes per column are `table_a_kib_per_m2` × 1,024 / 1,600
-  (`table_a_b_per_column`: 15.68, 7.23, 9.47, 12.99). The harness at commit `139ab9f` put the
-  KiB value in `table_a_b_per_column` and divided by it (per-column ratios 1.5625× too low).
+  ≤ 3.0 B per surface voxel and ≤ 16 B per column. `table_a_1_5x` checks only the upper side;
+  under ADR 0028 L52 the verdict is the two-sided reading (a ratio from 1 / 1.5 to 1.5: the `lit`
+  table's "within 1.5x both ways") until the harness gets a two-sided field, and on the W-LIT
+  scenes `me3_bytes_per_column` is context, not a pass (L54). `table_a_context` gives T's ratios
+  to all four Table A scenes, per surface voxel and per column (context). Table A prints KiB per
+  m² in parentheses (its heading says "KB per m²"; terrain 2.94 B × 5.33 surface voxels per
+  column × 1,600 / 1,024 = 24.5), so its bytes per column are `table_a_kib_per_m2` × 1,024 /
+  1,600 (`table_a_b_per_column`: 15.68, 7.23, 9.47, 12.99). The harness at commit `139ab9f` put
+  the KiB value in `table_a_b_per_column` and divided by it (per-column ratios 1.5625× too low).
 * **LOD 0 window** (SYNTHESIS §3.2 "VRAM at the LOD0 window"): the render LOD 0 window is a
   `LodPolicy` value (ADR 0007), so `lod0_window.render_lod0_ring` gives, per PROVISIONAL tier
   preset (LOW, MID, HIGH: R = 24, 45, 88 chunks) and per view eye, the R bytes of ring 0 of

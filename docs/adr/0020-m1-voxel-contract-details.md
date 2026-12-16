@@ -4,7 +4,7 @@
   gate 5) it may be revised in place, and every revision is listed under "Revision history". At
   the freeze it becomes Accepted, and later changes need a superseding ADR (AGENTS.md rule 5).
   §12's window shape is in force now: it corrects ADR 0019 L5 (see "Supersedes / Related").
-- **Date:** 2026-12-16 (revision 6)
+- **Date:** 2026-12-16 (revision 7)
 - **Decides:** the open details of the M1 contract crates `vx-voxel` and `vx-raycast`, and of
   `vx-lod`'s types (§12):
   - the TODOs left by ADRs 0005, 0006, 0007, 0008 and 0010 and by ARCHITECTURE §5.1, §5.2, §6.2
@@ -640,11 +640,19 @@ every non-empty voxel stops them.
     64-voxel chunk below the dirt layer crosses a band boundary, and the dirt layer holds 3%
     pebble voxels (B-0009; revision 6).
   - **W-LIT:** at least one openly licensed interior scene, voxelised at 2.5 cm, with its licence
-    recorded.
+    recorded. Status [revision 7]: **not met** for interiors (ADR 0028 L53). B-0011 voxelises
+    three openly licensed exterior scenes at 2.5 cm with their licence recorded as stated (CC0
+    1.0, Poly Haven): W-LIT-FORT, W-LIT-CLIFF and W-LIT-FACADE. Sponza is not used (the
+    KhronosGroup copy lists `LicenseRef-CRYENGINE-Agreement`); ADR 0028 L53 names the paths to
+    an interior scene.
 - Records:
   - **B-REP-1** and **B-REP-LIT** (gate 3). B-REP-1 is recorded in B-0009 [revision 6]; its
     LOD 0 window is ring 0 of `ClipmapRings` per tier preset (ADR 0026 L44), and its FAILs stand
-    (ADR 0026 L42). B-REP-LIT is not measured (W-LIT does not exist).
+    (ADR 0026 L42). B-REP-LIT is recorded in B-0011 on the three exterior scenes [revision 7]: T
+    per surface voxel 1.347 / 1.230 / 1.066 B (fort / cliff / facade), 1.214× / 0.418× / 0.960×
+    its Table A scene, so the cliff is outside the two-sided 1.5× band, below (ADR 0028 L52). It
+    is not met as specified: the interior scene and the comparison with published numbers stay
+    open (ADR 0028 L53).
   - **B-FMT-1** (gate 3): bytes and steps in M1; B-ISA completes it in M3. Recorded in B-0009; no
     aid is adopted at M1 (ADR 0026 L46; revision 6).
   - **B-AADF-1** (gate 4): steps and eff lane-steps on W-TG, W-RUB-M1, W-CITY and W-TG-L. It uses
@@ -734,7 +742,8 @@ in force now:
 | ADR 0007 §1 | `Annular` is rejected until an ADR defines it; ring extents, centre rule and nesting condition are fixed |
 | SYN §6 M1 gates 2 and 4, ADR 0008 Verification | M1 uses W-RUB-M1 (no DS4 debris) for W-RUB; B-AADF-1's B-ISA instructions per step move to M3 with B-FMT-1 |
 
-Related: 0002, 0003, 0019 (L14, L15), 0021, 0026 (L42–L47 read stage C against this ADR).
+Related: 0002, 0003, 0019 (L14, L15), 0021, 0026 (L42–L47 read stage C against this ADR), 0028
+(L52–L55 read B-0011 against it).
 
 ## Revision history
 
@@ -808,3 +817,7 @@ Related: 0002, 0003, 0019 (L14, L15), 0021, 0026 (L42–L47 read stage C against
     and harness process apart); no fixture chunk is Uniform; B-AADF-1's views and sun direction;
     the stage C records (B-0007, B-0008, B-0009) and gate 2's pass;
   - Consequences: the id total and raw-mode count measured (B-0009).
+- **Revision 7 (2026-12-16).** Follow-ups after B-0011 and ADR 0028; no rule changes: the W-LIT
+  follow-up's status (not met for interiors: three CC0 exterior scenes, Sponza not used; L53)
+  and the Records bullet (B-REP-LIT recorded in B-0011 on those scenes, judged by L52, not met as
+  specified by L53).

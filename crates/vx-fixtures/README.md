@@ -355,7 +355,7 @@ peak RSS varies between runs):
   `w_lit_review --face-planes` checks both layers at every such triangle's centroid. At a
   ½-voxel placement offset (no face-plane doubling) bytes per surface voxel (accounting T) are
   17.6 % higher on the facade and 1.8 % on the fort, and the cliff (no face planes) changes by
-  0.02 % (record 0011, "Second review", Table 8).
+  −0.02 % (record 0011, "Second review", Table 8).
 * Geometry only: per-voxel colour variation from the textures is not represented; the palette
   per brick comes from the material partition alone.
 
@@ -375,9 +375,10 @@ typed `GltfError` and no panic.
 **Independent review checks** (record 0011, "Review"): `tools/m1/w-lit-oracle.py` (a second
 glTF reader in Python, and an exact rational voxel rule on sub-boxes against
 `w_lit_review --boxes` dumps) and `w_lit_review --bfs` (every domain voxel against a plain
-breadth-first fill). `tests/gltf_crosscheck.rs` runs the second reader on the hand-made test
-files, which use the rotation, scale, matrix and stride paths that the W-LIT files do not, and
-requires the same world-space vertices bit for bit (it passes with a notice without `python3`);
+breadth-first fill). Added in the follow-up round (record 0011, "Second review", R5):
+`tests/gltf_crosscheck.rs` runs the second reader on the hand-made test files, which use the
+rotation, scale, matrix and stride paths that the W-LIT files do not, and requires the same
+world-space vertices bit for bit (it passes with a notice without `python3`);
 `transforms_gltf_matches_its_transforms_written_out` checks `transforms.gltf` against its
 transforms written out by hand (within 10⁻¹²).
 
@@ -432,7 +433,7 @@ cargo run --release -p vx-fixtures --example fixture_stats -- \
 For the W-LIT scenes, `--assets DIR` defaults to `$VX_W_LIT_DIR`, the output adds a `w_lit`
 object (provenance, placement, voxel counts), and `--offset X,Y,Z` (each 0 or 0.5) voxelises
 with a placement offset (`voxelize::place_offset`; the fixtures use 0) to measure the
-placement's effect (record 0011, "Review").
+placement's effect (record 0011, "Second review").
 
 Prints JSON: `extent`; `chunks` by kind (empty, uniform, node); `bricks` by kind (in uniform
 chunks, node uniform, node full mixed, node partial); `payload_bytes` (B8P, ADR 0020 §3, without

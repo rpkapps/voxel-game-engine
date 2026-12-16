@@ -5,15 +5,16 @@
 - **Basis:** report 07 §2.2, amended by the critiques (c-eng, c-skep, c-gpu, c-dest, c-aud), by
   `docs/research/SYNTHESIS.md` (SYN) §2–§6, by lead rulings R1–R5 (ADR 0001), and by the lead's
   rulings L1–L30 on the open items ([ADR 0019](adr/0019-lead-rulings-on-open-items.md)) and
-  L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)) and L42–L51
-  ([ADR 0026](adr/0026-lead-rulings-round-3.md)), and by the epoch contract
+  L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)), L42–L51
+  ([ADR 0026](adr/0026-lead-rulings-round-3.md)) and L52–L55
+  ([ADR 0028](adr/0028-lead-rulings-round-4.md)), and by the epoch contract
   ([ADR 0021](adr/0021-presentation-epoch-record-and-retention.md): DE-3, DE-6, DT-6, AU-6).
   The flagship demo's criteria (§4.12 to §4.14), goal G-M8 and workloads W-SB, BS1–BS3 and
   BS-TOY come from [ADR 0024](adr/0024-flagship-demo-sandbox.md).
   The architecture these criteria test is in [ARCHITECTURE.md](ARCHITECTURE.md).
-- **Measured so far.** `docs/benchmarks/` holds records B-0001 to B-0009. A Status cell cites a
-  record where one covers the row: ME-3, GX-1's CPU part and DT-9 (2026-12-16; ADR 0026). Every
-  other Status cell reads **not yet measured**.
+- **Measured so far.** `docs/benchmarks/` holds records B-0001 to B-0009 and B-0011. A Status
+  cell cites a record where one covers the row: ME-3 (B-0009; B-0011, ADR 0028), GX-1's CPU part
+  and DT-9 (2026-12-16; ADR 0026). Every other Status cell reads **not yet measured**.
 - **Numbers.** Every number comes from the corpus, with its evidence tag and source. A threshold with
   no tag is [ALLOC], a pre-registered target and not a prediction, from the cited source (SYN §3.2).
   Tags follow SYN "How to read the evidence tags":
@@ -173,7 +174,7 @@ definitions except where a report is cited.
 | W-TG-L | The same generator at horizon scale (c-skep L3) | 16384 × 1024 × 16384 voxels = 409.6 × 25.6 × 409.6 m |
 | W-CITY | 8 × 8 grid of report 03's test building on flat ground with streets; each building is 12,487,008 voxels in 27,648 bricks [MEAS r03] | 256 × 256 m; the 64 buildings hold 64 × 12,487,008 = 799,168,512 voxels; with the ground, the M1 fixture has 7,835,758,530 non-empty voxels [MEAS `fixture_stats W-CITY`, `crates/vx-fixtures/records/fixture_stats-w-city.json`] |
 | W-RUB | W-TG plus a 10 m-radius, 3 m-tall pile, plus the debris after DS4 | as W-TG |
-| W-LIT | Literature scenes for B-REP-LIT: Sponza-class interiors voxelised at 2.5 cm | per scene |
+| W-LIT | Literature scenes for B-REP-LIT, openly licensed, voxelised at 2.5 cm: at M1 three CC0 exterior scenes (Poly Haven `modular_fort_01`, `coastal_cliff_04` and `modular_urban_apartments_facade`; B-0011); a Sponza-class interior is still missing, and so is the comparison with published numbers (ADR 0028 L53) | per scene |
 | SC1–SC5 | 07's camera paths: forest/grass, dense city, cave/interior, rubble field, water and fire | 60 s each |
 | DS1–DS6 | 07's destruction scenarios: DS1 blast r = 2 m; DS2 20 m tree; DS3 50 × 50 m field cut; DS4 collapse of 03's building; DS5 10 blasts/s at r = 1 m for 60 s; DS6 artillery at 500 m | per 07 §2.1 |
 | DS7 | Dam breach: a 100 × 100 m lake released, 10⁶ active columns (c-skep) | 60 s |
@@ -295,7 +296,7 @@ Notes:
 |---|---|---|---|---|---|---|---|---|---|---|
 | ME-1 | G-P5 | Total application VRAM; also ≤ 90% of `VK_EXT_memory_budget` | ≤ 2.0 GB | ≤ 4.0 GB | ≤ 14 GB | a (pool counters), c | c, g | P: pool counters here; driver overhead on hardware | B-MEM-1 (07); ME-1/ME-2 30 min soak (M8) | not yet measured |
 | ME-2 | G-P5 | Peak RSS (VmHWM) | ≤ 3 GB | ≤ 6 GB | ≤ 12 GB | a | c | Y | B-MEM-1; ME-1/ME-2 soak | not yet measured |
-| ME-3 | G-P2, G-P5 | Resident geometry + material, accounting R (chunk entries plus node blobs; ADR 0026 L42): bytes per surface voxel and bytes per 2.5 cm column; both must hold | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A (accounting T per surface voxel), or the VRAM budgets are re-derived | **fails** on W-TG (4.187 B; 20.89 B), W-RUB-M1 (4.016 B; 21.22 B) and W-TG-L (5.495 B; 20.05 B), passes on W-CITY (2.593 B; 10.23 B) [MEAS B-0009]; the 1.5× rule fails on W-CITY and W-TG-L, so the budgets are re-derived (ADR 0027, reserved); B-REP-LIT not measured |
+| ME-3 | G-P2, G-P5 | Resident geometry + material, accounting R (chunk entries plus node blobs; ADR 0026 L42): bytes per surface voxel and bytes per 2.5 cm column; both must hold (W-LIT scenes: per surface voxel only, ADR 0028 L54) | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A in either direction (accounting T per surface voxel; ADR 0028 L52), or the VRAM budgets are re-derived; the harness's `table_a_1_5x` checks only the upper side, so records report both readings and the two-sided one is the verdict | **fails** on W-TG (4.187 B; 20.89 B), W-RUB-M1 (4.016 B; 21.22 B) and W-TG-L (5.495 B; 20.05 B), passes on W-CITY (2.593 B; 10.23 B) [MEAS B-0009]; the 1.5× rule fails on W-CITY and W-TG-L (above, under either reading), so the budgets are re-derived (ADR 0027, reserved); B-REP-LIT [MEAS B-0011], on three exterior scenes, judged per surface voxel only (ADR 0028 L54): R 1.548 / 1.425 / 1.223 B on W-LIT-FORT / W-LIT-CLIFF / W-LIT-FACADE, under 3.0 B but lower bounds that alone cannot show the budget sufficient (L55); per column context only (3.10 / 2.24 / 3.32 B per extent column, 11.81 / 3.81 / 48.05 B per occupied column); T is 1.214× / 0.418× / 0.960× Table A, the cliff outside the two-sided band, below (L52); no interior scene and no comparison with published numbers, so gate 3's B-REP-LIT is not met as specified (L53) |
 | ME-4 | G-P5 | RSS slope after warm-up, 30 min of DS5 + ST1 | ≤ 1 MB/min | same | same | a | c | Y | B-MEM-1 | not yet measured |
 | ME-5 | G-P1 | Heap allocations per steady-state frame on the main thread | 0 in hot loops; p99 ≤ 16 | same | same | a | c | Y | counting allocator | not yet measured |
 | ME-6 | G-P5, G-G8 | Weathering and attribute planes (ADR 0023 §7.1): resident bytes per surface voxel on W-TG, W-CITY, DS4 after fire and an ADR 0024 BS2 session rained on and walked on | all: ≤ 0.5 B [ALLOC ADR 0023; dense packed layouts 0.375–0.500 B, DERIVED ADR 0023] | all | all | a | c | Y | M4 (age and soot planes); every field by M9 (M4b+ track) | not yet measured |
@@ -304,11 +305,18 @@ Notes:
 
 - ME-1 to ME-5 are [ALLOC r07 §2.2]; ME-1 and ME-2 are restated in SYN §5.4.
 - ME-3 rests on 01's 1.1–2.9 B per surface voxel and 7–16 B per 2.5 cm column [MEAS r01].
-- ME-3's method (ADR 0026 L42, L44): accounting R, both rules on every fixture; the 1.5× gate
-  uses accounting T per surface voxel against the matching Table A scene. B-REP-1's "VRAM at the
-  LOD 0 window" is ring 0 of `ClipmapRings` per tier preset around the eye (ADR 0007), not the
-  simulation window; B-0009 Table 3 measured it at 19.82–23.54 B per column on the W-TG family
-  and 9.97–10.43 B on W-CITY. ME-3's thresholds stand until ADR 0027.
+- ME-3's method (ADR 0026 L42, L44): accounting R, both rules on every filled-world fixture
+  (W-LIT: ADR 0028 L54); the 1.5× gate uses accounting T per surface voxel against the matching
+  Table A scene. B-REP-1's "VRAM at the LOD 0 window" is ring 0 of `ClipmapRings` per tier
+  preset around the eye (ADR 0007), not the simulation window; B-0009 Table 3 measured it at
+  19.82–23.54 B per column on the W-TG family and 9.97–10.43 B on W-CITY. ME-3's thresholds stand
+  until ADR 0027.
+- ME-3's method after B-0011 (ADR 0028 L52, L54, L55): the 1.5× rule is two-sided (a ratio to
+  Table A between 1 / 1.5 and 1.5) on every fixture; the per-column rule is judged on the
+  filled-world fixtures (W-TG, W-RUB-M1, W-CITY, W-TG-L), and on the W-LIT scenes (kits and scans
+  without ground) ME-3 is judged per surface voxel only, with per-column values as context, never
+  as a pass. W-LIT bytes per surface voxel are lower bounds for the same geometry: they may show
+  that a budget is exceeded, never alone that it is sufficient.
 - Per-pool allocations are in ARCHITECTURE §8.3. They are allocations, not criteria.
 
 ### 4.3 Performance: streaming and loading
@@ -866,6 +874,8 @@ item 4's N_L2 (L35). Items 20–22 come from
 [ADR 0023](adr/0023-art-direction.md) and are open.
 Item 23 was found while writing [ADR 0024](adr/0024-flagship-demo-sandbox.md) and is open.
 Item 24 was found by M1 stage C; [ADR 0026](adr/0026-lead-rulings-round-3.md) settles it (L42).
+Item 25 was found by B-0011; [ADR 0028](adr/0028-lead-rulings-round-4.md) settles it (L52, L54,
+L55).
 
 1. **Capacity formula.** SYN §5.3 uses (cores − 1); SYN §5.1 and 06 use W = cores − 2; B-TICK
    uses W = 2 on LOW. c-eng E9 recommends one formula W × T × u, with W from 06's thread plan and
@@ -989,3 +999,10 @@ Item 24 was found by M1 stage C; [ADR 0026](adr/0026-lead-rulings-round-3.md) se
     *Settled: ADR 0026 L42.* Accounting R; both rules must hold; Table A's 1.5× rule uses
     accounting T per surface voxel. The FAILs stand, and the budgets are re-derived in ADR 0027
     (reserved).
+25. **The 1.5× rule's direction, and ME-3 on scenes without ground** (found by B-0011). The
+    harness's `table_a_1_5x` passes any ratio below 1.5, while c-skep M2 pre-registered "differ by
+    more than 1.5×"; W-LIT-CLIFF is 0.418× Table A's terrain scene. ME-3's per-column rule, on
+    the columns of the extent, is not representative for kits and scans without ground (11.81 /
+    3.81 / 48.05 B per occupied column on W-LIT-FORT / W-LIT-CLIFF / W-LIT-FACADE [MEAS B-0011]).
+    *Settled: ADR 0028 L52, L54, L55.* The rule is two-sided (B-0009's verdicts are unchanged);
+    the per-column rule is judged on filled-world fixtures only; W-LIT bytes are lower bounds.

@@ -204,7 +204,9 @@ crates/              engine crates (each has a README with its contract, tests a
   vx-lod             LodPolicy, clipmap rings, focus points, simulation windows (M1)
   vx-epoch           presentation epochs (ADR 0021): record, merge, Mirror, log, producer, consumers
   vx-raycast         CPU twin of traversal (ADR 0020 §11): mode V, skips, modes T1/B/C/A, f64 oracle
-  vx-fixtures        M1 fixture worlds W-TG, W-RUB-M1, W-CITY, W-TG-L (dev/test/bench use only)
+  vx-fixtures        M1 fixture worlds W-TG, W-RUB-M1, W-CITY, W-TG-L and the W-LIT scenes
+                     (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE: CC0 glTF models voxelised at 2.5 cm;
+                     assets fetched, not committed) (dev/test/bench use only)
 docs/
   research/          domain research reports, cross-critiques (critiques/), SYNTHESIS.md,
                      prototypes/ (throwaway research code: not workspace members, not engine code)
@@ -219,7 +221,10 @@ docs/
   DEPENDENCIES.md    third-party dependency justifications
 tools/
   m0/                M0 exit-gate scripts (goldens, vx-jobs 1,000 runs, icount pins, CAL-1)
-  m1/                M1 stage C harness driver and record tools (stage-c.sh, tables, compare, fill)
+  m1/                M1 stage C harness driver and record tools (stage-c.sh, tables, compare, fill);
+                     W-LIT tools: fetch-w-lit.sh (downloads and checks the pinned assets),
+                     w-lit-oracle.py (second glTF reader, exact voxel rule), w-lit-planes.py and
+                     w-lit-offset.py (B-0011's face-plane diagnostics)
   progress/          progress board (git + workflow journals -> JSON/HTML/PNG; milestones.json;
                      features.json generated from ADR 0024 §23.2 by features.py)
 ```
