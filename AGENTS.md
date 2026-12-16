@@ -42,6 +42,14 @@ modification and hot reloading; **no AI dependency at runtime** for finished gam
 NPC navigation through destroyed environments; physically simulated environmental audio; multiple
 genres; procedural worlds.
 
+**Flagship demo (standing instruction from the project owner, 2026-12-16):** a cozy
+building-and-destruction sandbox. Gridless, sketch-style building similar in feel to Tiny Glade (draw
+walls, paths and towers; the engine procedurally adds bricks, doors, roofs and supports; no failure
+states), in our own visual identity. Everything built is fully destructible with physics-driven
+collapse and persistent rubble. The world is explorable in third person with an animated character,
+plus a top-down builder view, a free camera and first-person. A playable building prototype milestone
+comes as early as practical, after the GPU renderer. Details: ADR 0024 (in preparation).
+
 **Engineering** — Rust first; deterministic, reproducible simulation; minimal third-party
 dependencies; memory safety; fast compilation and iteration; major subsystems built from scratch.
 

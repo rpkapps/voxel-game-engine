@@ -10,8 +10,8 @@
     {
       "id": "M1",
       "name": "Voxel contract + CPU twin",
-      "state": "next",
-      "note": "contract ADR 0020 revision 5 checked and ready; stage A (vx-voxel, vx-lod) starts after the foundation merge"
+      "state": "in_progress",
+      "note": "stage A (vx-voxel, vx-lod) being implemented and reviewed against ADR 0020 revision 5; ADR 0021 (epochs) being drafted"
     },
     {
       "id": "M2",
@@ -57,9 +57,9 @@
     },
     {
       "id": "M9",
-      "name": "Integration and flagship demo",
+      "name": "Flagship demo: building-and-destruction sandbox",
       "state": "not_started",
-      "note": ""
+      "note": "scope set by the owner 2026-12-16; ADR 0024 in preparation"
     }
   ],
   "docs": [
@@ -69,7 +69,7 @@
     },
     {
       "label": "ADRs",
-      "value": "0001-0019 and 0022 verified; 0020 rev 5 in force for M1"
+      "value": "0001-0019 and 0022 verified; 0020 rev 5 in force for M1; 0021, 0023, 0024 in preparation"
     },
     {
       "label": "Acceptance criteria",
