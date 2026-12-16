@@ -34,11 +34,10 @@ reviewed and merged; stage C is recorded (see "M1 stage C" below); vx-epoch (ADR
 implemented in two stages, each independently reviewed, and merged (321686a). Before the M1 freeze,
 ADR 0021 must answer requests AR-01 to AR-03 (their ids) and AR-05 (AR-04 is due before the M4b+
 track's item 14) (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"), and ADR 0025
-requests AR-06 to AR-08 and AR-12. On 01b033c plus the commit that last changed this sentence
-(docs and comments only; 2026-12-16), `cargo test --workspace` gives 960 passed, 0 failed, 23
-ignored, and the workspace also passes `cargo check` and `cargo clippy` for
-`x86_64-pc-windows-gnu` (the owner's machine runs Windows, AGENTS.md §3); no Windows test run has
-been done.
+requests AR-06 to AR-08 and AR-12. On d051008 (2026-12-16), `cargo test --workspace` gives 960
+passed, 0 failed, 23 ignored (the sum of its 89 "test result" lines), and the workspace also
+passes `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs
+Windows, AGENTS.md §3); no Windows test run has been done.
 ADR 0024 sets the flagship demo's scope (an owner instruction) and plan: milestone M3b, a playable
 building prototype, follows M3; M4b, an explorable destructible sandbox, follows M3b and M4; a
 non-gating M4b+ track and the owner review point RV-1 follow; M9 is the full demo. Its §23.2 maps
