@@ -25,9 +25,9 @@ pub const ADVERSARIAL_CLASSES: u64 = 10;
 ///
 /// | class | origin | direction |
 /// |---|---|---|
-/// | 0 | integer (`frac` ±0.0) in or next to the extent | axis-aligned; the other two components special |
+/// | 0 | integer (`frac` ±0.0, or a positive subnormal that the flush makes +0.0) in or next to the extent | axis-aligned; the other two components special |
 /// | 1 | half-integer (`frac` 0.5) | axis-aligned; the other two special |
-/// | 2 | integer | 45° in two axes (equal magnitudes); the third special |
+/// | 2 | integer (as class 0) | 45° in two axes (equal magnitudes); the third special |
 /// | 3 | half-integer | 45° in three axes |
 /// | 4 | per axis 0, 0.5, 0.25 or the largest f32 below 1 | 45° in two or three axes |
 /// | 5 | random | random, with one to three components special |
@@ -51,7 +51,7 @@ pub fn adversarial_ray(extent: &Extent, seed: u64, index: u64) -> Ray {
         1 => g.axis_ray([0.5, 0.5, 0.5], false),
         2 => {
             let cell = g.cell_near(2);
-            let frac = Vec3::from_array([0, 1, 2].map(|_| g.signed_zero()));
+            let frac = Vec3::from_array([0, 1, 2].map(|_| g.zero_frac()));
             Ray::new(cell, frac, g.diag_dir(2))
         }
         3 => {
@@ -136,8 +136,11 @@ impl Gen {
         if self.rng.next_bool() { 1.0 } else { -1.0 }
     }
 
-    fn signed_zero(&mut self) -> f32 {
-        if self.rng.chance(0.25) { -0.0 } else { 0.0 }
+    /// An integer-origin fraction: +0.0 (1/2), −0.0 (1/4), or the smallest or largest positive
+    /// subnormal (1/8 each), which are valid and flushed to +0.0 after validation (ADR 0020
+    /// Verification: "±0.0 and ±subnormal components"; a negative subnormal `frac` is invalid).
+    fn zero_frac(&mut self) -> f32 {
+        self.pick(&[0.0, 0.0, 0.0, 0.0, -0.0, -0.0, f32::from_bits(1), f32::from_bits(0x007F_FFFF)])
     }
 
     /// A "special" direction component (zeros, subnormals, values around and below 1e-8).
@@ -225,9 +228,9 @@ impl Gen {
         }
     }
 
-    fn axis_ray(&mut self, frac: [f32; 3], signed_zero: bool) -> Ray {
+    fn axis_ray(&mut self, frac: [f32; 3], zero_frac: bool) -> Ray {
         let cell = self.cell_near(2);
-        let frac = if signed_zero { [0, 1, 2].map(|_| self.signed_zero()) } else { frac };
+        let frac = if zero_frac { [0, 1, 2].map(|_| self.zero_frac()) } else { frac };
         let dir = self.axis_dir();
         Ray::new(cell, Vec3::from_array(frac), dir)
     }

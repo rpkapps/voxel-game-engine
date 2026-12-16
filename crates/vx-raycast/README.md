@@ -84,7 +84,8 @@ schedule.
 ### Ray generators
 
 * **Adversarial** (`adversarial_ray(extent, seed, i)`, class `i % 10`): integer and
-  half-integer origins with axis-aligned and 45° directions; `frac` 0, 0.5, 0.25 and near 1;
+  half-integer origins with axis-aligned and 45° directions; `frac` ±0.0, a positive subnormal
+  (valid, flushed to +0.0), 0.5, 0.25 and near 1;
   origins on chunk, brick and extent boundaries; random origins and directions with special
   components (±0.0, ±smallest subnormal, ±`f32::MIN_POSITIVE`, ±1e-30, ±1e-9, ±5e-9, the
   largest f32 below 1e-8 and 1e-8 itself); origins outside the extent on 1–3 axes up to 2²³
@@ -127,6 +128,7 @@ ray along +x from (0.5, 5.5, 5.5): V (11, 0), T1 (2, 3), B (2, 4), C (2, 4), A (
 | `tests/side.rs` | `SectorAccel` equals a dense port of the prototype's `aadf_build` (brute-force emptiness, occupancy from `material_via_view` only) for sector occupancy, sector AADF (cap 31 reached) and brick AADF (cap 3); the reference boxes are empty; cell masks equal brute force; `ChunkCubes` radii equal brute force (cap 15 reached); vx-voxel's entry AADF boxes hold only Empty chunks; N2 words are aligned 4³ groups and blocks; builds are deterministic |
 | `tests/determinism.rs` | `compare_modes_with` and `compare_oracle_with` give identical reports with 0, 1, 2 and 3 workers and with schedule fuzzing; adversarial and camera rays are pure functions of their parameters |
 | `tests/camera.rs` | every ray of a 1024 × 1024 view has \|dir\|² ≤ 1 (and > 1 − 1e-6); orientation of yaw, pitch and image axes; modes equal V on camera rays over a terrain |
+| `tests/review.rs` (independent review, AGENTS.md rule 8) | a second canonical stepper written from §11's text alone (own validation, flush, guard, stepping; materials through `VoxelQuery::material`) equals every mode, `cast` and `cast_reference` bit for bit, and agrees on every rejection, on random rays (with invalid fields at the validation boundaries) and adversarial rays over 8 world kinds and 3 extents; far rays 2²³ − k voxels out on 1–3 axes (equal consecutive crossings inside the extent, and exact cross-axis ties when the far axes share distance and magnitude) in every mode; −0.0 entries from inside and outside with `t_max` ±0.0 (t bits +0.0, faces); a second guarded f64 oracle equals the crate's oracle (hit, face and tied flag) and V differs from it only on rays tied even when `t_max` decisions count only inside the extent; C's radii, A's sector AADF, brick AADF and cell masks equal brute force over voxels with an independent greedy growth, where the caps 15 and 31 bind; `compare_modes(_with)` equals a plain sequential loop (mismatch counts, first examples in ray order across blocks, step statistics) for 0–4 workers and schedule fuzzing, with a view whose lying AADF makes B mismatch; hand-computed step counts (B's AADF vs C's cube, an empty 32³ group, a full two-material brick, A's sector clamp, a Uniform start, entry from outside); the adversarial set covers every item of ADR 0020's list |
 
 Mutation checks (each change made by hand, tests run, change reverted):
 lexicographic count replaced by `t ≤ t*`; estimate without correction; `argmin` with strict
@@ -136,11 +138,23 @@ argmin ties; no leave-extent stop in the count; no `t_max` check after a skip; A
 box mirrored. Each one fails at least one test (listed with the failing tests in the
 implementation report of the commit that added this crate).
 
+Reviewer's mutation checks (`tests/review.rs`; each change applied, the review tests run, the
+change reverted): `canon` removed in V; `argmin` strict on X; flush before the `frac` sign check;
+guard sign `d > 0.0`; `t ≤ t*` count; entry lexmax with `>`; oracle ε without `max(|t|, 1)`;
+oracle `t_max` decisions only inside the extent; oracle argmin-tie ε halved and strict; Chebyshev
+radius up to 16; cell-mask bit order x, z, y; report blocks merged in reverse; p99 index `n·99/100`;
+C's radius + 1; A's brick box not clamped to its sector; V not counting outside voxels; B without
+the 32³-group skip; B entering full bricks; no leave-extent stop in the count; no `t_max` check
+after a skip. Each fails at least one review test. Seven of them (report merge order, p99 index,
+A's clamp, B's group skip, B's full bricks, the oracle's argmin-tie ε and its inside-only
+`t_max` decisions) passed every test that existed before the review.
+
 Long tests (`#[ignore]`, run in release):
 
 ```text
 cargo test --release -p vx-raycast --test modes -- --ignored    # every_mode_equals_v_on_a_million_rays
 cargo test --release -p vx-raycast --test oracle -- --ignored   # v_matches_the_oracle_on_a_million_rays
+cargo test --release -p vx-raycast --test review -- --ignored   # reviewer stepper and oracle, 10^6 rays each; far rays
 ```
 
 ### Recorded results (deterministic counts)
@@ -153,6 +167,17 @@ are given.
 |---|---|
 | `cargo test --release -p vx-raycast --test modes -- --ignored` | 2,760,000 valid rays per mode (27 worlds; random rays with `t_max` +∞ and 37.5, adversarial rays with all 10 `t_max`), 921,159 hits in mode V, **0 mismatches** in T1, B, C and A |
 | `cargo test --release -p vx-raycast --test oracle -- --ignored` | random: 1,000,000 rays over 100 random worlds, 341,930 hits, 65,868 tied, 2,729 tied mismatches, **0 untied mismatches**; adversarial: 400,000 rays (2 worlds × 20,000 × 10 `t_max`), 63,311 hits, 165,506 tied, 1,283 tied mismatches, **0 untied mismatches** |
+
+Re-run by the independent reviewer on 2026-12-16 on the same VM, on the review tree. That tree's
+adversarial set has positive subnormal fractions in classes 0 and 2. The `modes` and `oracle`
+counts are unchanged, because a subnormal `frac` flushes to +0.0 and the generator draws the
+same random numbers. Counts only; the VM was shared with other jobs, so no times are given.
+
+| command | result |
+|---|---|
+| `cargo test --release -p vx-raycast --test modes -- --ignored` | 2,760,000 valid rays per mode, 921,159 hits, **0 mismatches** |
+| `cargo test --release -p vx-raycast --test oracle -- --ignored` | random: 1,000,000 rays, 341,930 hits, 65,868 tied, 2,729 tied mismatches; adversarial: 400,000 rays, 63,311 hits, 165,506 tied, 1,283 tied mismatches; **0 untied mismatches** |
+| `cargo test --release -p vx-raycast --test review -- --ignored` | stepper: 1,000,800 rays in every mode and through `cast` and `cast_reference`, 189,369 hits, 23,865 rejected by both, **0 mismatches**; far rays: 512 rays, 326 hits, 8,643 equal consecutive crossings inside the extent, **0 mismatches**; oracle: 1,008,932 valid rays, the crate's oracle equal to the reviewer's on every ray, 224,116 hits, 244,822 tied (`t_max` decisions at every voxel) and 168,771 tied (only inside the extent), 690 V mismatches, all tied under the narrower reading, **0 untied mismatches** |
 
 ## Benchmark
 
@@ -167,6 +192,14 @@ cargo bench -p vx-raycast --bench raycast -- --mode icount --out <file.jsonl> # 
 ```
 
 Without `--out`, vx-bench appends to `docs/benchmarks/results/`.
+
+Reviewer's run, 2026-12-16T04:44Z, 4-core Xeon VM (x86-64-v3, Rust 1.97.0, valgrind 3.22.0),
+tree 69f4ff7 plus this review's uncommitted changes (the adversarial generator and tests, which
+the benchmark does not use), command
+`cargo bench -p vx-raycast --bench raycast -- --mode icount --icount-iters 1 --out <file>`:
+12,288 rays, 8,317 hits; steps per ray V 306.85, B 30.74 (outer 19.24, inner 11.50); one pass
+over the rays costs 695,383,936 instructions in V and 282,045,670 in B (`ir_exact` true).
+Instruction counts are not CPU times.
 
 ## Limitations
 
