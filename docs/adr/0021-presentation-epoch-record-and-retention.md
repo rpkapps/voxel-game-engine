@@ -4,7 +4,7 @@
   the M1 freeze (like ADR 0020). Every revision is listed under "Revision history". At the freeze
   (SYN §6 M1 gate 5) it becomes Accepted; later changes need a superseding ADR (AGENTS.md rule 5,
   ADR 0003 §2). Its amendments of other documents are in force now ("Supersedes / Related").
-- **Date:** 2026-12-16 (revision 5)
+- **Date:** 2026-12-16 (revision 6)
 - **Decides:** what ADR 0006 §6, ADR 0020 §8 and the TODOs of ARCHITECTURE §5.3 and §6.4 leave to
   this ADR:
   - the epoch record, its types and its M1 subset (§1, §2);
@@ -32,8 +32,8 @@
   reviews of revision 1, "contract" (21 findings) and "lifecycle" (9 findings). Revision 3
   resolves the items that two independent checks of revision 2 left open. Revision 4 resolves
   two checks of the committed revision 3, "content" and "integration", and applies the lead's
-  rulings on them. Revision 5 resolves the re-check of revision 4. "Revision history" lists what
-  changed.
+  rulings on them. Revision 5 resolves the re-check of revision 4, and revision 6 the two low
+  findings of the re-check of revision 5. "Revision history" lists what changed.
 
 ## Context
 
@@ -1026,6 +1026,12 @@ code holds `Epoch` values to publish them.
   fails if any file under `crates/`, `vx-epoch`'s included, contains a `pub use` whose path names
   `EpochRead`, `epoch_read` or `epoch_reference`: a `pub use epoch_read::EpochRead as _` at
   `vx-epoch`'s root would bring the trait into scope through `use vx_epoch::*` without naming it.
+  A text check cannot see every path (`use self::epoch_read as er; pub use er::*;` names none of
+  the three), so V16 also includes compile-fail doctests in `vx-epoch`: `use vx_epoch::*;` and a
+  call of an `EpochRead` method on an `Epoch` must not compile, and neither must
+  `use vx_voxel::*; use vx_epoch::*;` and a call of a `PresentationView` method on a `VoxelWorld`.
+  Each sits beside a doctest that compiles with the explicit import. V16 also fails on any glob
+  `pub use` (`pub use ...::*`) in `vx-epoch` or `vx-voxel`.
 - B-EPOCH-1 is a benchmark of `vx-epoch` itself, so `vx-bench` is not listed and gains no edge.
   `vx-test` (by M4), `vxe` (M3) and `vx-ctl` (M7) gain their edges to `vx-epoch` in
   ARCHITECTURE §3 when they first use it (ADR 0019 L3).
@@ -1221,9 +1227,10 @@ consumer fewer than W ticks behind gets `Lagged`.
   frame its mirror equals S(t) for its own t. It runs twice: with A_max unset, where every
   resync re-uploads the whole image (C6); and with A_max = 3, where the resyncs skip at least one
   brick and every brick skipped by C6 has the content of the image.
-- **V16 Access:** the source-scan test of §10.4, and the checks of §5 and §10.4 that no
+- **V16 Access:** the source-scan test of §10.4, the checks of §5 and §10.4 that no
   `pub use` under `crates/` names `PresentationView`, `epoch_view`, `EpochRead`, `epoch_read` or
-  `epoch_reference`.
+  `epoch_reference`, the check that `vx-epoch` and `vx-voxel` have no glob `pub use`, and
+  §10.4's compile-fail doctests, which catch a re-export the text checks miss.
 - **V17 Allocation:** in steady state `publish` and `flush` allocate nothing and `finish_tick`
   allocates the new epoch's blocks only, at most six (counting allocator), reported against
   ME-5.
@@ -1243,7 +1250,8 @@ Revision 3's file was revision 2's (sha256
 `b237d301e8d6cc1b10e09314a5c863e3f943b197a9e7b989c496d8f5c9714697`) with revision 3's rules and
 checks, and revision 2's was revision 1's (sha256
 `d83f89c06485bd49d4845aa2e57c7ae2c051ba65986f5773f0a5f18104bf0774`) with revision 2's rules.
-Revision 5 of this ADR changes no rule the model implements and keeps revision 4's file and run.
+Revisions 5 and 6 of this ADR change no rule the model implements; they keep revision 4's file
+and run.
 Command: `python3 -I epoch_model.py` (full run; `--quick` for shorter runs), in
 `docs/research/prototypes/proto-adr0021/`, which also keeps revisions 1, 2 and 3's files and
 full-run outputs under `history/` (its README maps each figure to its output). Python 3.13.18,
@@ -1578,7 +1586,7 @@ reports are not rewritten, so 06 is not amended.
     notes (Supersedes / Related).
 - **Revision 4 (2026-12-16).** Resolves two checks of the committed revision 3, "content"
   (12 findings) and "integration" (16 findings and one deferred item), and applies the lead's
-  rulings on them. Two rules are made explicit (the first two items); no other rule changes:
+  rulings on them. Three rules are made explicit (the first three items); no other rule changes:
   - §6 rules 5 and 6, V13: an empty queue, which occurs only until the first tick epoch reaches
     it, continues the slot's image, so a consumer that starts before tick 1 while no tick runs
     takes I(0) and nothing is built (content 1). The model checks it, with revision 3's reading
@@ -1633,7 +1641,18 @@ reports are not rewritten, so 06 is not amended.
   - ACCEPTANCE PF-3 and its row name `EpochProducer::flush` (with any image it builds), not the
     epoch log's `flush` (N4). The Supersedes / Related preamble names ADR 0020's forward
     references as the exception to "stays as written" (N1). Revision 4's entry says that it
-    makes two rules explicit and that the model does not keep the pulled `Arc`s (N2).
+    makes three rules explicit and that the model does not keep the pulled `Arc`s (N2, and the
+    lead's follow-up).
   - Not changed: the model's two texts that still say "a draining ring" wait for its next
     revision, which keeps revision 4's sha256 values valid; the prototype README records them
     (N6). STATUS.md stays with the lead (integration 5).
+- **Revision 6 (2026-12-16, lead).** Resolves the two low findings of the re-check of revision 5;
+  no rule the model implements changes:
+  - §10.4 and V16: a text check cannot see a private alias followed by a glob re-export
+    (`use self::epoch_read as er; pub use er::*;`), so V16 adds compile-fail doctests in
+    `vx-epoch` for `EpochRead` and `PresentationView`, each beside a doctest that compiles with
+    the explicit import, and fails on any glob `pub use` in `vx-epoch` or `vx-voxel` (R2-1).
+  - Revision 4's entry counts three rules made explicit, not two, and revision 5's entry says so
+    (R2-2).
+  - STATUS.md lists `vx-epoch` as not started and `vx-voxel` as partial until §5's additions
+    exist (integration 5).
