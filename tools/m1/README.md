@@ -29,14 +29,19 @@ B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). B-REP-LIT runs B-REP-1 on the W
   `--world W-TG@x,y,z+sx,sy,sz` (chunks). These use four generic "box views" instead of the
   fixture views. `--only gate2,aadf,rep,fmt,id,ds5` runs a subset; a subset run never marks
   the world complete.
+* **ADR 0027 budget counters:** `--only budget` (alone, and only when named: it replays
+  B-ID-1's blasts and runs its own DS5 storm) writes `budget.json`; its `summary.json` says
+  `"budget_complete": true` when no parameter is reduced. See "ADR 0027 budget counters" below.
 * **Reduced parameters:** `--gate2-side` below 1024, `--adversarial` below 10,000,
-  `--no-view-oracle`, an `--aadf-size` other than 960x544 or `--ds5-blasts` below 600 make a
-  reduced run: every record lists them in `reduced_parameters`, `summary.json` is never
-  `"complete": true`, and every pass prints as "pass (reduced parameters: not a gate result)".
+  `--no-view-oracle`, an `--aadf-size` other than 960x544, `--ds5-blasts` below 600,
+  `--budget-check-every` above 100 or `--budget-regen-stride` above 61 make a reduced run:
+  every record lists them in `reduced_parameters`, `summary.json` is never `"complete": true`,
+  and every pass prints as "pass (reduced parameters: not a gate result)".
   Seeds and `--workers` are not reductions.
 * **No benchmark records here:** results go to `OUT_DIR`. The Run stage filed
   `docs/benchmarks/0007-*.md` (gate 2), `0008-*` (B-AADF-1) and `0009-*` (B-REP-1, B-FMT-1,
-  B-ID-1) from `docs/benchmarks/results/0007-0009-m1-stage-c/` (see "Filing" below).
+  B-ID-1) from `docs/benchmarks/results/0007-0009-m1-stage-c/`, and `0010-*` (ADR 0027 budget
+  counters) from `docs/benchmarks/results/0010-budget/` (see "Filing" below).
 
 ## Record fields (ADR 0004)
 
@@ -209,6 +214,43 @@ Source: ADR 0006 (B-ID-1), ADR 0020 Consequences, c-gpu F2.
   brick unless an id is unstable, and the allowed-area count holds by construction. The
   discriminating check here is `unstable_ids`; insert traces are needed to test the area rule.
 
+### ADR 0027 budget counters (`budget.json`, `--only budget`)
+
+Source: the ADR 0027 brief §3 (counters for the measure stage). Counters only (evidence class
+(a)); module documentation in `budget.rs`, `budget_dedup.rs` and `budget_storm.rs`.
+
+* **Predicates** per non-empty LOD-0 brick: N1a (no Table A surface voxel; outside the extent
+  reads empty), N1b (full, and the six face-neighbour bricks inside the extent and full), and
+  N1a with outside = solid (context: it defers the extent's walls, which the views see).
+* **Accountings:** R (B-REP-1's: 8 B per entry + blob, checked against every serialised blob),
+  marker A (deferred payloads dropped, `brick_ref` and id kept), marker B (a 64 B deferred mask;
+  deferred bricks leave both arrays), exposed-only ids I2, and the layout candidates
+  (`occ_aligned_8` +4 B, cell mask +8 B on every payload or partial bricks only,
+  exposed-only compaction), each also after N1a with marker A. B-FMT-1's pool bytes equal
+  these sums plus `round16(8 n) − 8 n` for n chunks.
+* **Rows:** whole world; ring 0 of `ClipmapRings` per PROVISIONAL preset and view eye (B-0009's
+  12 window rows); the default `SimWindow` around the extent centre and each eye (context).
+* **Dedup (exact):** payload byte strings; XXH64 only shards and sorts, groups are runs of equal
+  bytes; per row (pool scope) and per chunk (context); every payload, after N1a, after N1b.
+* **Rays:** B-FMT-1's primary and sun walks (`fmt::walk_b`); walks that read a deferred brick's
+  `brick_ref` or payload, per predicate (expected 0 for N1a and N1b).
+* **Regeneration:** every 61st chunk (extent order) with an N1a brick is regenerated with
+  `Fixture::chunk` and its N1a bricks compared byte for byte with the store.
+* **Storm:** B-ID-1's blasts are replayed (same carves and ticks, no renders), then B-0008's
+  DS5 storm; per blast and policy (P1 N1a with exposure lists, P2 N1b with the same lists,
+  P3 N1b with the neighbour invariant): admission bound, touched, exposed or invariant,
+  un-deferred bricks, their payload bytes, regenerated voxels and chunks; per blast: changed and
+  exposure bricks, ids the exposed-only policy allocates, copy-on-write upload bytes,
+  payloads un-shared and dedup bytes lost. Statistics: sum, mean, p99, max, the largest sum over
+  10 consecutive blast indices, the worst blast, per-blast arrays. Every un-deferred brick is
+  regenerated and compared; every 100 blasts and at the end the region's predicates are
+  recomputed and compared with the deferred sets. The `WorkMeter` per blast is recorded for
+  the identity with B-0008.
+* **Verdict** ("budget consistency"): modelled blobs equal the serialised ones, N1a bricks are
+  full, N1b ⊆ N1a, no walk reads an N1a or N1b deferred brick, regenerated bricks equal the
+  stored ones, the storm's sets equal the recomputed predicates, the whole-world counts equal
+  B-REP-1's (`rep::Counts`).
+
 ## Independent review
 
 `review.rs` (tests only) recomputes, from the definitions and without the harness's code, the
@@ -219,6 +261,35 @@ release), and the per-pixel primary and sun steps of every mode (its own f32 mod
 mean, p99, max, util and eff for whole views (synthetic and a W-TG sub-box), and compares them
 with the harness.
 
+`budget_ref.rs` (tests only) does the same for the budget counters: from a dense copy of the
+content it recomputes the surface voxels, N1a, N1b, every byte accounting (bricks re-encoded
+with `vx_voxel::encode_brick`), rows by membership, dedup with a `BTreeMap` over byte strings
+(the harness is also run with a constant and a length hash), the ray reads (zero, and non-zero
+with every brick marked deferred), and a reduced storm on the dense array with each carve
+applied by shape membership (every per-blast counter, the sets and bytes after the storm).
+Hand-made worlds check sets and bytes by hand (one hole in a full checkerboard; full bricks
+under a partial brick and at the walls; a one-brick carve exposing six neighbours), and planted
+faults (four classification faults, a storm that ignores the exposure lists) must be detected.
+
+`budget_review.rs` (tests only; the second agent's review of B-0010, AGENTS.md rule 8) shares
+no code with `budget.rs`, `budget_dedup.rs`, `budget_storm.rs` or `budget_ref.rs`: plain loops
+over a dense copy of the grid recompute every counter from its definition and compare it with
+the `budget.json` that `budget::run` writes (not with the harness's structs). It covers the N2
+order (against ADR 0020 §2's formula), ADR 0020 §3's payload length per brick (checked against
+`encode_brick`), chunk kinds, R, R^A, R^B, R^I, the ten layouts, every row's membership (rings
+from `ClipmapRings`, windows from `SimWindow::DEFAULT`), exact dedup per configuration with a
+`BTreeSet` of byte strings, the walk counts (its own `Tracer` walks), the regeneration sample,
+and the whole storm replayed on the dense grid: its own blast columns and carves, the AABB
+bound, exposure per ADR 0020 §8, T, X, I, M and every per-policy and shared counter blast by
+blast, its statistics, and the content after the storm. Worlds: `synthetic:tiny` (8 blasts in
+debug, 150 in release, and 8 more with a length-only hash), `synthetic:hills`, three W-TG
+sub-boxes (one at the extent corner) and one sub-box of each other fixture (release). Each test
+fails if its worlds left a counter class unexercised (no N1a payload, no duplicate, no M or
+X/I under some policy). `tools/m1/budget-mutants.py` plants nine faults in the harness, one at
+a time (a wrong N1a or N1b rule, R^B or marker B bytes, compaction, the P3 invariant, the
+admission bound, hash-only dedup, the id count), runs the budget tests in release and prints
+which tests failed; it exits 1 if a fault is not caught.
+
 ### Instruction counts (`icount.json`, `--icount`)
 
 `valgrind --tool=cachegrind --cache-sim=no` on `--icount-mode M --icount-rays 20000` minus the
@@ -228,8 +299,8 @@ same with 0 rays, on synthetic:hills: instructions per ray and per step, per mod
 
 The records B-0007 (gate 2, B-ORACLE-1), B-0008 (B-AADF-1) and B-0009 (B-REP-1, B-FMT-1,
 B-ID-1) were filed from one run of the driver into
-`docs/benchmarks/results/0007-0009-m1-stage-c/`. Three standard-library Python scripts do the
-filing work, so that it can be repeated:
+`docs/benchmarks/results/0007-0009-m1-stage-c/`. Standard-library Python scripts do the filing
+and review work, so that it can be repeated:
 
 * **`tools/m1/stage-c-fill.py FIXTURE_DIR LOG EXIT_STATUS NOTE`** fills the ADR 0004 §9 fields
   the harness leaves `null`: `exit_status` (the process's exit status, or `null` if it was not
@@ -254,6 +325,17 @@ filing work, so that it can be repeated:
   by leaf (`world`, `params`, `counters`, `verdicts`, `reduced_parameters`; provenance, timing
   and environment fields are skipped) and prints every leaf that differs: the reproducibility
   check between runs.
+* **`tools/m1/budget-tables.py RESULTS_DIR SECTION [B0009_DIR]`** prints the ADR 0027 budget
+  record's tables (B-0010) from `budget.json`, `world.json` and `summary.json`, with the
+  identities against B-0008's and B-0009's raw records in `B0009_DIR` (default
+  `docs/benchmarks/results/0007-0009-m1-stage-c`); the sections are listed in its header. Every
+  number it prints is a recorded counter or arithmetic on recorded counters.
+* **`tools/m1/budget-mutants.py [M1 ...] [--logs DIR]`** plants the budget harness's nine
+  review faults one at a time and reports which tests catch each (see "Independent review").
+* **Two invocations into one `OUT_DIR`:** `stage-c.sh` truncates `OUT_DIR/verdicts.tsv` when it
+  starts, so a second `--fixtures` invocation drops the first one's verdict lines; keep them
+  from the driver's log (B-0010 did: `verdicts-run-1a.tsv`). Each `summary.json` holds its
+  fixture's verdicts either way.
 
 ## W-LIT (B-REP-LIT, record 0011)
 

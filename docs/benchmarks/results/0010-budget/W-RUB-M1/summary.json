@@ -1,0 +1,16 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "world": "W-RUB-M1",
+  "complete": false,
+  "budget_complete": true,
+  "only": ["budget"],
+  "reduced_parameters": [],
+  "date": "2026-12-16T12:05:09Z",
+  "peak_rss_bytes": 632573952,
+  "gates": [
+    {
+      "gate": "budget consistency",
+      "verdict": "pass"
+    }
+  ]
+}

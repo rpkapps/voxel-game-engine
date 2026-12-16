@@ -1,0 +1,28 @@
+=== start 2026-12-16T12:00:56Z load: 2.10 3.81 5.22 5/168 1567 commit c679d56d3d373111e90312a5ba7c0745051be4dc
+               total        used        free      shared  buff/cache   available
+Mem:     16868511744   924213248   786681856    17010688 15520964608 15944298496
+stage-c: building the harness (release)
+   Compiling vx-raycast v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_2fabfaf8-a3d-2/crates/vx-raycast)
+    Finished `release` profile [optimized] target(s) in 16.47s
+m1_stage_c: W-TG: world built
+m1_stage_c: W-TG: budget: static pass done
+m1_stage_c: W-TG: budget: dedup done
+m1_stage_c: W-TG: budget: rays done
+m1_stage_c: W-TG: budget: B-ID-1 blasts replayed (16 applied, 0 skipped)
+m1_stage_c: W-TG: budget: storm start state classified
+m1_stage_c: W-TG: budget: storm done
+m1_stage_c: W-TG: budget done
+W-TG	budget consistency	pass
+m1_stage_c: W-RUB-M1: world built
+m1_stage_c: W-RUB-M1: budget: static pass done
+m1_stage_c: W-RUB-M1: budget: dedup done
+m1_stage_c: W-RUB-M1: budget: rays done
+m1_stage_c: W-RUB-M1: budget: B-ID-1 blasts replayed (15 applied, 1 skipped)
+m1_stage_c: W-RUB-M1: budget: storm start state classified
+m1_stage_c: W-RUB-M1: budget: storm done
+m1_stage_c: W-RUB-M1: budget done
+W-RUB-M1	budget consistency	pass
+stage-c: verdicts (world, gate, verdict):
+W-TG	budget consistency	pass
+W-RUB-M1	budget consistency	pass
+=== driver exit 0 end 2026-12-16T12:05:09Z load: 6.89 4.72 5.18 9/214 16759
