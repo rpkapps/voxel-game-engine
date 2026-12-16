@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # M0 exit gate 2 (docs/research/SYNTHESIS.md §6, ADR 0002 §7, ADR 0019 L20): the dmath, RNG and
 # hash goldens are exact across the x86-64-v3 and AVX-512 builds.
 #
@@ -23,17 +23,24 @@
 # into FMA. The control must be DETECTED (dump differs, FMA counted); it is not part of the gate.
 #
 # Gate 2 passes iff every variant a-e passes its tests (and the exhaustive sweep where run),
-# the dumps and golden tables are byte-identical to (a), the instruction counts show that c and d
-# contain EVEX (AVX-512) code and e no VEX/EVEX code in vx-core and the example, no variant has an
-# FMA instruction in that code, the dump binary does not link libm, and the control is detected.
+# the dumps and golden tables are byte-identical to (a) (and the table printer exits 0), the
+# instruction counts (of a non-empty disassembly) show that c and d contain EVEX (AVX-512) code and
+# e no VEX/EVEX code in vx-core and the example, no variant has an FMA instruction in that code,
+# the dump binary does not link libm, and the control is detected. The verdict is "pass" only if,
+# in addition, every gate variant ran, the sweep ran in (a) and (c), and HEAD was the same clean
+# commit at the start and at the end of the run; otherwise it is "incomplete" (or "fail").
 #
-# Usage, from the repository root (Linux x86-64 with AVX-512 for c and d; objdump, jq, awk):
+# bash with pipefail (ADR 0004 §9): a command that fails inside a pipeline aborts the run instead
+# of feeding empty input to the next stage (an empty disassembly would count 0 FMA and 0 EVEX
+# instructions and satisfy the "none" checks vacuously).
+#
+# Usage, from the repository root (Linux x86-64 with AVX-512 for c and d; bash, objdump, jq, awk):
 #   tools/m0/gate2-goldens.sh > summary.json      # JSON summary on stdout, progress on stderr
 # Environment:
 #   GATE2_OUT        output directory (default target/gate2): <v>/ cargo target dirs, run/ logs
 #   GATE2_EXHAUSTIVE variants that also run the exhaustive sweep (default "a c"; "" for none)
 #   GATE2_VARIANTS   variants to run (default "a b c d e x"); a subset gives verdict "incomplete"
-set -eu
+set -euo pipefail
 
 if [ ! -f Cargo.toml ] || [ ! -f crates/vx-core/examples/golden_dump.rs ]; then
     echo "gate2: run from the repository root" >&2
@@ -52,6 +59,15 @@ mkdir -p "$RUN"
 
 # Flags from the environment would replace .cargo/config.toml (the baseline of a and b).
 unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CARGO_BUILD_RUSTFLAGS CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS
+unset CARGO_BUILD_TARGET # the binaries are looked up under <target-dir>/<profile>/
+for name in $(compgen -e); do
+    case $name in
+        CARGO_PROFILE_*)
+            echo "gate2: unset $name: it would change the profiles of the variants" >&2
+            exit 2
+            ;;
+    esac
+done
 LLD="-C link-arg=-fuse-ld=lld" # as in .cargo/config.toml, so only the target CPU differs
 # Other crates' pinned values (CRC/Adler known answers, decode fixtures with CRCs, the DEFLATE
 # empty-input bytes, the WAVE header bytes, SplitMix64/dither reference values) and in-run
@@ -62,6 +78,10 @@ splitmix_reference_values dither_sequence_matches_documentation tpdf_dither_is_d
 canonical_16_bit_stereo_header writer_is_deterministic determinism::"
 
 log() { echo "gate2: $*" >&2; }
+
+# grep that succeeds when nothing matches (exit 1) but still fails on errors (exit 2), for
+# pipelines under pipefail.
+grep0() { grep "$@" || [ $? -eq 1 ]; }
 
 variant_flags() {
     case $1 in
@@ -157,6 +177,10 @@ insn_counts() {
 json_lines() { jq -R -s -c 'split("\n") | map(select(length > 0))'; }
 
 START_LOAD=$(cut -d' ' -f1-3 /proc/loadavg)
+# Provenance at the start and at the end: the builds read the tree during the whole run.
+START_COMMIT=$(git rev-parse HEAD)
+START_DIRTY=false
+[ -z "$(git status --porcelain)" ] || START_DIRTY=true
 START_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 for v in $VARIANTS; do
@@ -178,7 +202,7 @@ for v in $VARIANTS; do
         test_exit=$?
     fi
     counts=$(test_counts "$RUN/$v.test.log")
-    failed_tests=$(grep -E '^test .* \.\.\. FAILED$' "$RUN/$v.test.log" | sed 's/^test //; s/ \.\.\. FAILED$//' | sort | json_lines)
+    failed_tests=$(grep0 -E '^test .* \.\.\. FAILED$' "$RUN/$v.test.log" | sed 's/^test //; s/ \.\.\. FAILED$//' | sort | json_lines)
 
     # 2. Exhaustive f32 sweep (release variants listed in GATE2_EXHAUSTIVE).
     ex_json=null
@@ -192,15 +216,19 @@ for v in $VARIANTS; do
                 ex_exit=$?
             fi
             # Drop the trailing wall time of each line (not a result; ADR 0004 §5).
-            ex_lines=$(grep '^exhaustive f32' "$RUN/$v.exhaustive.log" | sed 's/; [0-9.]*s$//' | json_lines)
+            ex_lines=$(grep0 '^exhaustive f32' "$RUN/$v.exhaustive.log" | sed 's/; [0-9.]*s$//' | json_lines)
             ex_json=$(jq -n -c --argjson exit "$ex_exit" --argjson lines "$ex_lines" '{exit: $exit, lines: $lines}')
         fi
     done
 
-    # 3. Golden-table printer output.
-    vcargo "$flags" test --locked -p vx-core $prof --lib --target-dir "$td" \
-        -- --ignored --exact dmath::tests::print_golden_vectors --nocapture 2> /dev/null \
-        | grep -E '^(\("|(pow|atan2)(64|32): |digest(64|32|2) )' > "$RUN/$v.golden-tables.txt" || true
+    # 3. Golden-table printer output (its exit status is a gate criterion too).
+    if vcargo "$flags" test --locked -p vx-core $prof --lib --target-dir "$td" \
+        -- --ignored --exact dmath::tests::print_golden_vectors --nocapture > "$RUN/$v.golden-tables.log" 2>&1; then
+        tables_exit=0
+    else
+        tables_exit=$?
+    fi
+    grep0 -E '^(\("|(pow|atan2)(64|32): |digest(64|32|2) )' "$RUN/$v.golden-tables.log" > "$RUN/$v.golden-tables.txt"
 
     # 6 (run here, while the variant's dependencies are fresh). Supplementary crates.
     log "variant $v: supplementary vx-image, vx-wav, vx-jobs determinism tests"
@@ -212,8 +240,8 @@ for v in $VARIANTS; do
         supp_exit=$?
     fi
     supp_counts=$(test_counts "$RUN/$v.supplementary.log")
-    supp_failed=$(grep -E '^test .* \.\.\. FAILED$' "$RUN/$v.supplementary.log" | sed 's/^test //; s/ \.\.\. FAILED$//' | sort | json_lines)
-    supp_names=$(grep -E '^test .* \.\.\. ok$' "$RUN/$v.supplementary.log" | sed 's/^test //; s/ \.\.\. ok$//' | sort | json_lines)
+    supp_failed=$(grep0 -E '^test .* \.\.\. FAILED$' "$RUN/$v.supplementary.log" | sed 's/^test //; s/ \.\.\. FAILED$//' | sort | json_lines)
+    supp_names=$(grep0 -E '^test .* \.\.\. ok$' "$RUN/$v.supplementary.log" | sed 's/^test //; s/ \.\.\. ok$//' | sort | json_lines)
 
     # 4. Golden dump.
     log "variant $v: golden dump"
@@ -230,6 +258,7 @@ for v in $VARIANTS; do
     log "variant $v: objdump"
     testbin=$(vcargo "$flags" test --locked -p vx-core $prof --lib --no-run --target-dir "$td" --message-format=json 2> /dev/null \
         | jq -r 'select(.reason == "compiler-artifact" and .profile.test and (.target.kind | index("lib"))) | .executable' | tail -n 1)
+    [ -n "$testbin" ] && [ -x "$testbin" ] || { echo "gate2: vx-core unit-test binary not found ($testbin)" >&2; exit 1; }
     dump_insns=$(insn_counts "$bin")
     test_insns=$(insn_counts "$testbin")
     needed=$(objdump -p "$bin" | awk '$1 == "NEEDED" { print $2 }' | json_lines)
@@ -241,7 +270,7 @@ for v in $VARIANTS; do
         --arg buildinfo "$buildinfo" --arg vload "$vload" \
         --argjson test_exit "$test_exit" --argjson counts "$counts" --argjson failed_tests "$failed_tests" \
         --argjson exhaustive "$ex_json" \
-        --arg tables_sha "$(sha256sum "$RUN/$v.golden-tables.txt" | cut -d' ' -f1)" \
+        --argjson tables_exit "$tables_exit" --arg tables_sha "$(sha256sum "$RUN/$v.golden-tables.txt" | cut -d' ' -f1)" \
         --argjson tables_lines "$(wc -l < "$RUN/$v.golden-tables.txt" | tr -d ' ')" \
         --arg dump_sha "$dump_sha" --arg dump_total "$dump_total" \
         --argjson dump_lines "$dump_lines" --argjson dump_bytes "$dump_bytes" \
@@ -258,7 +287,7 @@ for v in $VARIANTS; do
                    command: ("cargo test --locked --no-fail-fast -p vx-image -p vx-wav -p vx-jobs "
                              + (if $profile == "release" then "--release " else "" end) + "-- " + $supp_filters)}),
           exhaustive_f32: $exhaustive,
-          golden_tables: {lines: $tables_lines, sha256: $tables_sha},
+          golden_tables: {exit: $tables_exit, lines: $tables_lines, sha256: $tables_sha},
           dump: {lines: $dump_lines, bytes: $dump_bytes, sha256: $dump_sha, total_line: $dump_total},
           objdump: {dump_binary: $dump_insns, vx_core_test_binary: $test_insns},
           dump_binary_needed_libraries: $needed, dump_binary_libm_imports: $libm_syms}' > "$RUN/$v.json"
@@ -275,8 +304,8 @@ cmp_json=$(
         first=$( (cmp "$RUN/a.dump" "$RUN/$v.dump" 2> /dev/null || true) | head -n 1)
         diff_lines=0
         if [ "$same" = false ] && [ -f "$RUN/a.dump" ]; then
-            diff_lines=$(diff "$RUN/a.dump" "$RUN/$v.dump" | grep -c '^>' || true)
-            diff "$RUN/a.digests" "$RUN/$v.digests" | grep '^>' | sed 's/^> //' > "$RUN/$v.digest-diff.txt" || true
+            diff_lines=$( { diff "$RUN/a.dump" "$RUN/$v.dump" || [ $? -eq 1 ]; } | awk '/^>/ { n++ } END { print n + 0 }')
+            { diff "$RUN/a.digests" "$RUN/$v.digests" || [ $? -eq 1 ]; } | grep0 '^>' | sed 's/^> //' > "$RUN/$v.digest-diff.txt"
         fi
         jq -n -c --arg v "$v" --argjson same "$same" --argjson tables "$tables" --arg first "$first" \
             --argjson diff_lines "$diff_lines" \
@@ -290,7 +319,7 @@ cmp_json=$(
 machine=$(jq -n -c \
     --arg cpu "$(awk -F': ' '/^model name/ { print $2; exit }' /proc/cpuinfo)" \
     --arg fms "$(awk -F': ' '/^cpu family/ { f = $2 } /^model\t/ { m = $2 } /^stepping/ { s = $2; print f "/" m "/" s; exit }' /proc/cpuinfo)" \
-    --arg flags "$(awk -F': ' '/^flags/ { print $2; exit }' /proc/cpuinfo | tr ' ' '\n' | grep -E '^(sse4_1|popcnt|avx|avx2|fma|bmi2|avx512f|avx512dq|avx512bw|avx512vl|avx512_fp16)$' | tr '\n' ' ' | sed 's/ $//')" \
+    --arg flags "$(awk -F': ' '/^flags/ { print $2; exit }' /proc/cpuinfo | tr ' ' '\n' | grep0 -E '^(sse4_1|popcnt|avx|avx2|fma|bmi2|avx512f|avx512dq|avx512bw|avx512vl|avx512_fp16)$' | tr '\n' ' ' | sed 's/ $//')" \
     --arg cpus "$(nproc)" --arg mem "$(awk '/^MemTotal/ { print $2 " kB" }' /proc/meminfo)" \
     --arg kernel "$(uname -sr)" --arg libc "$(ldd --version 2>&1 | head -n 1)" \
     --arg virt "$( (systemd-detect-virt 2> /dev/null || true) | head -n 1)" \
@@ -299,12 +328,14 @@ machine=$(jq -n -c \
 toolchain=$(jq -n -c --arg rustc "$(rustc -V)" --arg llvm "$(rustc -Vv | awk '/^LLVM/ { print $3 }')" \
     --arg cargo "$(cargo -V)" --arg objdump "$(objdump --version | head -n 1)" --arg jq "$(jq --version)" \
     '{rustc: $rustc, llvm: $llvm, cargo: $cargo, objdump: $objdump, jq: $jq}')
-dirty=false
-[ -z "$(git status --porcelain)" ] || dirty=true
+END_COMMIT=$(git rev-parse HEAD)
+END_DIRTY=false
+[ -z "$(git status --porcelain)" ] || END_DIRTY=true
 
 jq -s \
     --arg date "$START_DATE" --arg end_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    --arg commit "$(git rev-parse HEAD)" --argjson dirty "$dirty" \
+    --arg commit "$START_COMMIT" --arg end_commit "$END_COMMIT" \
+    --argjson dirty_start "$START_DIRTY" --argjson dirty_end "$END_DIRTY" \
     --arg load_start "$START_LOAD" --arg load_end "$END_LOAD" \
     --arg exhaustive "$EXHAUSTIVE" --arg variants "$VARIANTS" \
     --argjson machine "$machine" --argjson toolchain "$toolchain" --argjson comparisons "$cmp_json" '
@@ -322,7 +353,9 @@ jq -s \
             and (.exhaustive_f32.lines | all(test("results != \\(f64 std as f32\\): 0;"))))),
         dumps_identical: ($gate[1:] | map(cmpv(.)) | map(select(. != null)) | all(.dump_identical_to_a)),
         golden_tables_identical: (($gate[1:] | map(cmpv(.)) | map(select(. != null)) | all(.golden_tables_identical_to_a))
-            and ($g | all(.golden_tables.lines > 0))),
+            and ($g | all(.golden_tables.exit == 0 and .golden_tables.lines > 0))),
+        disassembly_nonempty: ($g | all(.objdump.dump_binary.vx_core.insns > 0 and .objdump.dump_binary.example.insns > 0
+            and .objdump.vx_core_test_binary.vx_core.insns > 0)),
         avx512_code_in_c_and_d: (["c", "d"] | map(v(.)) | map(select(. != null))
             | all((.build_info | test("\\+avx512f")) and code(.).evex > 0)),
         no_avx512_in_a_and_b: (["a", "b"] | map(v(.)) | map(select(. != null))
@@ -344,16 +377,22 @@ jq -s \
             and .supplementary_other_crates.passed > 0)),
         note: "not part of the gate-2 verdict"
       } as $supp
-    | ($gate | all(. as $id | $vs | any(.id == $id))) as $complete
+    | ($gate | all(. as $id | $vs | any(.id == $id))) as $all_ran
+    | (["a", "c"] | all(v(.) != null and v(.).exhaustive_f32 != null)) as $sweep_ran
+    | ($commit == $end_commit and ($dirty_start | not) and ($dirty_end | not)) as $clean
+    | ($all_ran and $sweep_ran and $clean) as $complete
     | {
         gate: "M0 exit gate 2: dmath, RNG and hash goldens exact across the x86-64-v3 and AVX-512 builds",
-        verdict: (if ($checks | all(.)) and $control.control_detected and $complete then "pass"
-                  elif ($checks | all(.)) and (($complete | not) or ($control.control_ran | not)) then "incomplete"
-                  else "fail" end),
-        checks: ($checks + $control + {all_gate_variants_ran: $complete}),
+        verdict: (if ($checks | all(.)) | not then "fail"
+                  elif $control.control_ran and ($control.control_detected | not) then "fail"
+                  elif $control.control_ran and $complete then "pass"
+                  else "incomplete" end),
+        checks: ($checks + $control + {all_gate_variants_ran: $all_ran, exhaustive_ran_in_a_and_c: $sweep_ran,
+                 same_clean_commit_at_start_and_end: $clean}),
         supplementary_other_crates: $supp,
         date_utc: $date, end_date_utc: $end_date,
-        git: {commit: $commit, dirty: $dirty},
+        git: {commit: $commit, dirty: ($clean | not), commit_at_end: $end_commit,
+              dirty_at_start: $dirty_start, dirty_at_end: $dirty_end},
         machine: $machine, toolchain: $toolchain,
         load_1_5_15min: {start: $load_start, end: $load_end},
         command: "tools/m0/gate2-goldens.sh",
