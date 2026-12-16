@@ -332,6 +332,11 @@ and review work, so that it can be repeated:
   number it prints is a recorded counter or arithmetic on recorded counters.
 * **`tools/m1/budget-mutants.py [M1 ...] [--logs DIR]`** plants the budget harness's nine
   review faults one at a time and reports which tests catch each (see "Independent review").
+* **`python3 -I tools/m1/adr0027-derive.py [RESULTS_DIR] [SECTION ...]`** prints every
+  [DERIVED ADR 0027] number of ADR 0027 from B-0010's `budget.json` records (default
+  `docs/benchmarks/results/0010-budget`); the sections are listed in its header. Standard library
+  only; each constant names its source, and the script asserts ring radii, window sizes and that
+  the pool split sums to the pool.
 * **Two invocations into one `OUT_DIR`:** `stage-c.sh` truncates `OUT_DIR/verdicts.tsv` when it
   starts, so a second `--fixtures` invocation drops the first one's verdict lines; keep them
   from the driver's log (B-0010 did: `verdicts-run-1a.tsv`). Each `summary.json` holds its
