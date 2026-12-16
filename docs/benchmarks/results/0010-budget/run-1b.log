@@ -1,0 +1,33 @@
+=== start 2026-12-16T12:08:32Z load: 7.27 5.80 5.49 9/190 23484 commit c679d56d3d373111e90312a5ba7c0745051be4dc
+               total        used        free      shared  buff/cache   available
+Mem:     16868511744  1210642432   743944192    17010688 15277080576 15657869312
+Swap:              0           0           0
+stage-c: building the harness (release)
+    Finished `release` profile [optimized] target(s) in 0.03s
+stage-c: W-CITY: waiting for /tmp/claude-0/s/285910156668/scratchpad/locks/big-fixture.lock
+m1_stage_c: W-CITY: world built
+m1_stage_c: W-CITY: budget: static pass done
+m1_stage_c: W-CITY: budget: dedup done
+m1_stage_c: W-CITY: budget: rays done
+m1_stage_c: W-CITY: budget: B-ID-1 blasts replayed (15 applied, 1 skipped)
+m1_stage_c: W-CITY: budget: storm start state classified
+m1_stage_c: W-CITY: budget: storm done
+m1_stage_c: W-CITY: budget done
+W-CITY	budget consistency	pass
+stage-c: W-TG-L: waiting for /tmp/claude-0/s/285910156668/scratchpad/locks/big-fixture.lock
+m1_stage_c: W-TG-L: world built
+m1_stage_c: W-TG-L: budget: static pass done
+m1_stage_c: W-TG-L: budget: dedup done
+m1_stage_c: W-TG-L: budget: rays done
+m1_stage_c: W-TG-L: budget: B-ID-1 blasts replayed (16 applied, 0 skipped)
+m1_stage_c: W-TG-L: budget: storm start state classified
+m1_stage_c: W-TG-L: budget: storm done
+m1_stage_c: W-TG-L: budget done
+W-TG-L	budget consistency	pass
+stage-c: verdicts (world, gate, verdict):
+W-CITY	budget consistency	pass
+W-TG-L	budget consistency	pass
+=== driver exit 0 end 2026-12-16T12:54:48Z load: 9.70 10.67 10.88 7/194 26458
+               total        used        free      shared  buff/cache   available
+Mem:     16868511744  2148773888  6892068864    17010688  8190803968 14719737856
+Swap:              0           0           0
