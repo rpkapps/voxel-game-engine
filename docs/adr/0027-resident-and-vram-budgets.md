@@ -190,16 +190,35 @@ Tags as the ADR README. B-0010's tables are its "Results"; [DERIVED ADR 0027] nu
   all four views, an exact tie: the ring holds the whole fixture); without the edge estimate
   12.863 / 11.479 / 11.225 B. W-CITY's worst is 4.959 / 4.987 / 5.077 B. Per surface voxel the
   modelled rows span 1.185–2.544 B (terrain worst 2.278 / 2.234 / 2.544).
-- **Ids in the modelled rows** (second check of revision 4, C4-2) [DERIVED ADR 0027, section
-  `ids`]. The generation row (Decision 10) and the `light_page` counts (E11) come from the
-  in-extent rows, so for a world that fills the ring they hold only if the solid below the extent
-  holds no ids in the GPU form: F9 (c) entries (Decision 3), which cover the ring's interior only
-  (E9), or an exposed-only id policy (Decision 9). Below the extent the modelled rows hold 9–21 /
-  30–42 / 73–85 ring layers on the terrain family (9–22 / 30–43 / 73–86 on W-CITY). If those
-  chunks keep ADR 0020 §6's 512 ids each, they add 0.25 B of generation and 0.50 B of
-  `light_page` per column per layer: 2.25–5.25 / 7.50–10.50 / 18.25–21.25 B of generation per
-  column on the terrain rows, and Decision 10's rule would give a generation row of 6.5 / 11.5 /
-  22.5 B (63.9 / 390.1 / 2,887.3 MB live) instead of 1.0 B.
+- **Ids in the modelled rows** (second and third checks of revision 4, C4-2, N1) [DERIVED ADR
+  0027, section `ids`]. The generation row (Decision 10) and the `light_page` counts (E11) come
+  from the in-extent rows, so for a world that fills the ring they hold only if the solid below
+  the extent holds no ids in the GPU form. Below the extent the modelled rows hold 9–21 / 30–42 /
+  73–85 ring layers on the terrain family (9–22 / 30–43 / 73–86 on W-CITY). If those chunks keep
+  ADR 0020 §6's 512 ids each, they add 0.25 B of generation and 0.50 B of `light_page` per
+  column per layer: 2.25–5.25 / 7.50–10.50 / 18.25–21.25 B of generation per column on the
+  terrain rows, and Decision 10's rule would give a generation row of 6.5 / 11.5 / 22.5 B (63.9 /
+  390.1 / 2,887.3 MB live) instead of 1.0 B. Two policies meet the condition:
+  - an exposed-only id policy for the GPU form's arrays (Decision 9), however Decision 4 (a) is
+    evaluated: b0 stays 13.5 / 12.0 / 11.5 B and the generation row 1.0 B;
+  - F9 (c) entries (Decision 3) for every chunk of that solid, which needs Decision 4 (a)
+    evaluated on world content. E13's ring-edge estimate then does not apply either, and the rule
+    on the filled rows would give b0 = 13.0 / 12.0 / 11.5 B, with the generation row at 1.0 B
+    (Decision 10 keeps 13.5 B on LOW while `vx-gpu`'s evaluation is open).
+- **(c) in the ring's interior alone does not meet it** (third check of revision 4, N1; the
+  second check's text said it did) [DERIVED ADR 0027, section `ids`]. The solid below the extent
+  meets ring 0's own boundary: its bottom face (one chunk layer per column) and the lateral faces
+  of the layers below the extent, 1.720–2.679 / 2.304–2.826 / 2.640–2.910 boundary chunk layers
+  per column on the terrain rows. With Decision 4 (a) on resident data those chunks cannot see
+  their outer face neighbour and keep their face bricks undeferred, so they cannot be (c):
+  - kept as Uniform entries with 512 ids each (the bottom face alone adds 0.25 B of generation per
+    column, above the generation row's headroom of 0.159 / 0.230 / 0.242 B), they take the largest
+    generation row to 1.467 / 1.466 / 1.485 B, and the rule gives 2.0 B on every tier;
+  - re-encoded as marker B Nodes whose 64 single-material face bricks keep ids (720 B per chunk
+    beyond its entry), they take the worst modelled rows to 13.387 B (W-TG eye_aerial_25m) /
+    12.030 B (W-RUB-M1 eye_far_from_site) / 11.766 B (W-RUB-M1 eye_site_grazing_20m, tied with
+    two other views), so the rule gives b0 = 13.5 / 12.5 / 12.0 B, above MID's and HIGH's, and
+    the generation row 1.5 / 1.0 / 1.0 B (largest 0.914 / 0.857 / 0.849 B).
 - Marker B saves 2.052–2.636 / 2.252–2.495 / 2.395–2.497 B per column over marker A on the
   terrain family's rows; exact dedup after N1a saves 0.310–1.000 / 0.500–0.777 / 0.336–0.644 B
   per column [DERIVED ADR 0027, section `levers`].
@@ -310,21 +329,29 @@ row leaves (0.528 / 0.467 / 0.246 B):
 - The boundary rows: (c) needs every brick of the chunk deferred, so with Decision 4 (a) on
   resident data a chunk on ring 0's lateral faces (8.00 / 4.35 / 2.25% of chunk columns) or bottom
   face keeps its face brick layer as a marker B Node of 208 + 512 + 64 × p B, p = 0 for
-  single-material bricks (inline) or 80–1,040 B (pad16 payloads of two or more materials).
+  single-material bricks (inline) or 80–1,040 B (pad16 payloads of two or more materials). With
+  (a) on world content the boundary chunks are (c) too and these rows do not arise (E2).
+- "Fits" in this table means within b0, i.e. within the headroom, not within Decision 10's margin
+  of at least 0.1 B (third check of revision 4, N7) [DERIVED ADR 0027, section `deep`]. With that
+  margin marker B fits 8 / 7 / 2 layers, and the boundary with single-material face bricks would
+  take the rule to 14.0 / 12.5 / 12.0 B (LOW's fit by 0.015 B is within b0 only).
 - Ids: a (c) entry holds no ids (Decision 3), so it adds no generation. A layer whose bricks keep
   ids in the GPU form (Uniform entries, i.e. Uniform chunks not made (c), and marker A Nodes) adds
   0.25 B of generation per column; the LOD 0 generation row's headroom is 0.159 / 0.230 / 0.242 B,
-  so 0 such layers fit on any tier. Their `light_page` comes on top (E11). (c) covers only the
-  ring's interior: over ring 0's R layers, its boundary chunks (2.919 / 2.956 / 2.977 chunk layers
-  per column, lateral faces and bottom face) hold 0.730 / 0.739 / 0.744 B of generation per column
-  as Uniform entries, above that headroom on every tier, and 0.091 / 0.092 / 0.093 B as marker B
-  Nodes whose 64 face bricks keep ids, within it (second check of revision 4, C4-2) [DERIVED ADR
-  0027, section `ids`].
-- So over ring 0's whole depth of deep multi-material solid only (c) fits, and only in the ring's
-  interior, on every tier; marker B fits 10 / 9 / 4 layers and marker A none. With the ring's
-  boundary, (c) fits only on LOW and only with single-material face bricks. The fixtures do not
-  exercise this (≈ 4.5 m of solid per column); `vx-gen` content with deep terrain measures it (M2,
-  Decision 15).
+  so 0 such layers fit on any tier. Their `light_page` comes on top (E11). On resident data (c)
+  covers only the ring's interior: over ring 0's R layers, its boundary chunks (2.919 / 2.956 /
+  2.977 chunk layers per column, lateral faces and bottom face) hold 0.730 / 0.739 / 0.744 B of
+  generation per column as Uniform entries, above that headroom on every tier, and 0.091 / 0.092 /
+  0.093 B as marker B Nodes whose 64 face bricks keep ids (second check of revision 4, C4-2)
+  [DERIVED ADR 0027, section `ids`]. The marker B Nodes' ids are within the headroom but not
+  within Decision 10's margin of at least 0.1 B, which leaves room for 0.059 / 0.130 / 0.142 B: a
+  re-derivation by the rule would give LOW a generation row of 1.5 B (0.932 B plus the margin) and
+  keep MID and HIGH at 1.0 B (third check of revision 4, N7).
+- So over ring 0's whole depth of deep multi-material solid only (c) fits on every tier: in the
+  whole ring with Decision 4 (a) on world content, in the ring's interior only on resident data;
+  marker B fits 10 / 9 / 4 layers and marker A none. On resident data, with the ring's boundary,
+  (c) fits only on LOW and only with single-material face bricks. The fixtures do not exercise this
+  (≈ 4.5 m of solid per column); `vx-gen` content with deep terrain measures it (M2, Decision 15).
 
 **E10. Generation cost** (for W2): 80 k regenerated bricks per second per core [EST r05 N1]; LOD 0
 chunk generation 1.9–2.2 ms per chunk on one thread [MEAS r05 §4.2, on 05's generator].
@@ -401,9 +428,10 @@ chunk generation 1.9–2.2 ms per chunk on one thread [MEAS r05 §4.2, on 05's g
   shortfalls are lower bounds); on MID, 05's shortfall plus three rings is at least 1,509.5 MB
   against a reserve of 1,000 MB.
 - **Third claimant** (revision 4, C03): re-sizing the lighting row for `light_page` (E11). With
-  one entry per id, the reserve left after the shortfall and that claim is 607.9 / 511.9 MB on
-  LOW (7 / 6 rings), 617.8 / 286.8 MB on MID (2 / 1) and 4,127.4 / 2,875.2 MB on HIGH (3 / 2),
-  at 01's / 05's figures; with exposed bricks only, HIGH keeps 4 / 2 rings.
+  one entry per id, the reserve left after the shortfall and that claim is at most 607.9 / 511.9
+  MB on LOW (at most 7 / 6 rings), 617.8 / 286.8 MB on MID (2 / 1) and 4,127.4 / 2,875.2 MB on
+  HIGH (3 / 2), at 01's / 05's figures; with exposed bricks only, HIGH keeps at most 4 / 2 rings.
+  These are upper bounds, since the shortfalls are lower bounds (third check of revision 4, N3).
 
 **E13. Ring edges** (revisions 3 and 4) [EST ADR 0027, sections `edges`, `ring`; DERIVED, section
 `deep`]:
@@ -417,9 +445,11 @@ chunk generation 1.9–2.2 ms per chunk on one thread [MEAS r05 §4.2, on 05's g
   whenever (a) is evaluated on resident data.
 - Ring 0 follows the view and the simulation window follows a `FocusPoint` (ADR 0020 §12). LOW's
   ring 0 (49 chunks wide) lies inside the window (61), whose CPU store holds the neighbours, only
-  while the view's chunk is within 6 chunks (9.6 m) of the focus point's chunk on each horizontal
-  axis; the builder view can break that. MID's (91) and HIGH's (177) rings are wider than the
-  window.
+  while the ring's centre chunk c_0 is within 6 chunks (9.6 m) of the focus point's chunk on each
+  horizontal axis; c_0 lags the view's chunk by up to h = 1 chunk (it moves when their Chebyshev
+  distance exceeds h, ADR 0020 §12), so the condition is on c_0, not on the view's chunk (third
+  check of revision 4, N4). The builder view can break it. MID's (91) and HIGH's (177) rings are
+  wider than the window.
 - The ring's bottom face in deep solid is the same case: one undeferred brick layer, 1.25–16.25 B
   per column if its bricks hold two or more materials (pad16 payloads of 80–1,040 B per 64
   columns); E9 sizes both faces under (c). The fixtures' rows hold the analogue at the extent
@@ -483,11 +513,17 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
     again). For a Uniform chunk it costs no byte more than its Uniform entry and drops its 512 ids
     from the GPU form's per-id arrays (E2, E9). On exposure the uploader replaces it by the chunk's
     own form: a marker B Node (`word0` bit 4) for a chunk that is a Node in the CPU store, so for
-    such chunks (c) is used only with marker B; the Uniform entry (its material and base B, ADR 0021
-    §2's logical entry) for a chunk that is Uniform in the CPU store, whose bricks are inline, so
-    none is PENDING. ADR 0020's owner picks the bit; ADR 0020 §4 keeps entry kind 3 for "not
-    resident" (M2) and lets reserved entry bits change only by revising or superseding ADR 0020, so
-    (c) after the freeze needs a superseding ADR.
+    such chunks (c) is used only with marker B; the Uniform entry (its material and base B) for a
+    chunk that is Uniform in the CPU store, whose bricks are inline, so none is PENDING. The
+    exposing epoch need not carry that entry: ADR 0021 §2's `entries` lists only chunks whose
+    logical entry was written in the transition, and a chunk that stays Uniform while a neighbour's
+    edit exposes it is not among them. The uploader takes B as the `kept` EXPOSURE entry's id minus
+    that brick's N2 index (the brick at N2 index i of a Uniform chunk has id B + i, ADR 0020 §4,
+    §6), or keeps B from the entry it replaced, which it needs anyway if it restores the entry
+    without an epoch (on resident data, Decision 4 (b)'s gap: a face neighbour's eviction) (third
+    check of revision 4, N2). ADR 0020's owner picks the bit; ADR 0020 §4 keeps entry kind 3 for
+    "not resident" (M2) and lets reserved entry bits change only by revising or superseding ADR
+    0020, so (c) after the freeze needs a superseding ADR.
   - (d) (revision 4) **the id a deferred brick's hit writes:** a ray hit on a PENDING brick, on a
     brick of an F9 (c) entry, or on a marker B deferred brick (which has no `brick_id`) writes
     `BrickId::INVALID` to the visibility buffer, and history keyed by (`BrickId`, generation) (ADR
@@ -512,11 +548,13 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
   against the headroom the worst modelled row leaves (0.528 / 0.467 / 0.246 B), marker A fits no
   layer (24.84 / 46.58 / 91.09 B per column beyond the entries) and marker B fits 10 / 9 / 4 of
   24 / 45 / 88 layers (1.22 / 2.29 / 4.47 B over all of them). (c) costs 0 B beyond b0, whose
-  dense entry table already holds its entries, so it fits the ring's interior on every tier; with
-  the ring's boundary (E9, E13) it fits only on LOW with single-material face bricks (0.513 B,
-  by 0.015 B) and exceeds MID by 0.053 B and HIGH by 0.278 B, and with two or more materials every
-  tier by at least 3.634 / 3.748 / 4.000 B (revision 4; revision 3 claimed (c) fits HIGH, which it
-  did not: 0.17 B against 0.105 B).
+  dense entry table already holds its entries, so it fits on every tier wherever it applies: the
+  whole ring with Decision 4 (a) on world content, the ring's interior on resident data. On
+  resident data, with the ring's boundary (E9, E13), it fits only on LOW with single-material face
+  bricks (0.513 B, by 0.015 B: within b0, not within Decision 10's 0.1 B margin, E9) and exceeds
+  MID by 0.053 B and HIGH by 0.278 B, and with two or more materials every tier by at least 3.634
+  / 3.748 / 4.000 B (revision 4; revision 3 claimed (c) fits HIGH, which it did not: 0.17 B
+  against 0.105 B).
   **Gap (revision 2):** marker B also removes deferred inline bricks from `brick_ref`, and F10
   (Decision 5) carries content only for payload bricks, so the renderer has no material for an
   exposed deferred inline brick. Adopting marker B therefore also needs either F10 extended to
@@ -535,7 +573,12 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
   On data that is resident only, (a) leaves ring 0's lateral edge bricks undeferred (≈ 0.111 /
   0.059 / 0.030 B per column; 0.109 / 0.054 / 0.029 B on the worst modelled rows, which b0 counts
   since revision 4) and, in deep solid, the brick layer at the ring's bottom face (1.25–16.25 B
-  per column if multi-material), which (c) cannot hold (E9, E13; revision 3).
+  per column if multi-material), which (c) cannot hold (E9, E13; revision 3). For the same reason
+  the chunks of the solid below the content on ring 0's boundary cannot be (c), so on resident
+  data the generation row's no-ids condition needs exposed-only ids (E2, Decision 10; third check
+  of revision 4, N1). Evaluating (a) on world content at ring 0's boundary reads the face layers of
+  the chunks just outside the ring, which on MID and HIGH lie outside the simulation window (E13);
+  that read is part of (e)'s cost.
 - (b) **When.** The deferred set of a chunk is computed when its blob is uploaded whole (image,
   stream-in, re-upload) and shrinks under epoch transitions: a deferred brick leaves it when it
   appears in `changed` (its new content arrives by copy-on-write), in `retired`, or in `kept` with
@@ -636,8 +679,10 @@ rule, with the bytes after N1a (E6). Against Decision 10's b0 on the terrain fam
 per ring column (LOW / MID / HIGH) and takes each tier's worst modelled row over b0 (by 0.0762 /
 0.0505 / 0.2281 B); `occ_aligned_8` adds 0.156–0.202 / 0.163–0.183 / 0.150–0.171 B and fits (by
 0.3260 / 0.2841 / 0.0745 B). Adopting the cell mask therefore needs a re-split by Decision 10's
-rule, paid by marker B's or dedup's saving or by Decision 14's order; `occ_aligned_8` uses most of
-HIGH's headroom. (Revision 4: b0 rose with the modelled ring rows, E2. Against revision 3's b0 and
+rule (14.0 / 12.5 / 12.0 B), paid by marker B's or dedup's saving or by Decision 14's order;
+`occ_aligned_8` uses most of HIGH's headroom, and there it fits by less than the rule's 0.1 B
+margin, so re-applying the rule with it would give 12.0 B (third check of revision 4, N7).
+(Revision 4: b0 rose with the modelled ring rows, E2. Against revision 3's b0 and
 in-extent rows, `occ_aligned_8` exceeded b0 on LOW by 0.0002 B and on HIGH by 0.0663 B, fitting
 MID by 0.0004 B, and the cell mask exceeded it by 0.4024 / 0.3342 / 0.3689 B. Revision 1 compared
 E6's whole-world deltas with the ring-row headroom.)
@@ -661,9 +706,12 @@ also at M3.
   (M3) therefore decide, on `vx-gen` content with deep terrain, whether these arrays are indexed by
   exposed-only ids (I1, I2) or paged by the ids the GPU form holds; one entry per id over every id
   does not fit deep content. In the GPU form an F9 (c) entry holds no ids (Decision 3), so deep
-  solid as (c) adds no generation in the ring's interior (its boundary, E9); the LOD 0 generation
-  row has room for no chunk layer whose bricks keep ids (0.159 / 0.230 / 0.242 B against 0.25 B
-  per layer, E9).
+  solid as (c) adds no generation wherever (c) applies: the whole ring with Decision 4 (a) on
+  world content, the ring's interior only on resident data, where the boundary chunks keep ids
+  (E2, E9); the LOD 0 generation row has room for no chunk layer whose bricks keep ids (0.159 /
+  0.230 / 0.242 B against 0.25 B per layer, E9). So with (a) on resident data the generation row
+  holds for a world that fills the ring only with exposed-only ids in the GPU form's arrays
+  (third check of revision 4, N1).
 - **Index scope: a condition on the M2 `vx-world` ADR and on `vx-gpu`** (revision 4, C04). The
   generation rows of Decisions 10 and 11 hold only if each array is indexed by the resident set
   (ring 0 in the GPU, the simulation window in the CPU store), not by every id ever allocated.
@@ -688,11 +736,24 @@ measured component gets its measured worst case and the unmeasured component the
   LOW's further 0.5 B comes from E13's ring-edge estimate (12.972 B), an [EST]. LOD 0's generation
   array gets its largest measured value by the same rule: **1.0 B per ring column** on every tier
   (E11; revision 3). That value comes from the in-extent rows, so it holds for a world that fills
-  the ring only if the solid below the content holds no ids in the GPU form (F9 (c) entries in the
-  ring's interior, or an exposed-only id policy, Decision 9); if those chunks keep ADR 0020 §6's
-  512 ids, the same rule gives 6.5 / 11.5 / 22.5 B (E2; second check of revision 4, C4-2). Planes
-  take ME-6's cap at the tier's largest σ. The allocator takes α = 6.2% of live bytes and ADR 0006
-  §4 10% of the pool. The coarser levels take the rest.
+  the ring only if the solid below the content holds no ids in the GPU form (E2; second and third
+  checks of revision 4, C4-2, N1). Two policies meet that: exposed-only ids for the GPU form's
+  arrays (Decision 9), however Decision 4 (a) is evaluated; or F9 (c) entries for every chunk of
+  that solid, which needs Decision 4 (a) evaluated on world content, since on resident data the
+  chunks on ring 0's own boundary (its bottom face, the lateral faces of the layers below the
+  content) cannot be (c). On world content E13's estimate does not apply and the rule would give
+  b0 = 13.0 / 12.0 / 11.5 B, so the b0 above covers either evaluation. (c) in the ring's interior
+  alone meets neither row: with the boundary chunks as Uniform entries with ids the rule gives a
+  generation row of 2.0 B on every tier, and as marker B Nodes b0 = 13.5 / 12.5 / 12.0 B (above
+  MID's and HIGH's) with a generation row of 1.5 / 1.0 / 1.0 B (E2). If every chunk of that solid
+  keeps ADR 0020 §6's 512 ids, the rule gives 6.5 / 11.5 / 22.5 B. Planes take ME-6's cap at the
+  tier's largest σ. The allocator takes α = 6.2% of live bytes and ADR 0006 §4 10% of the pool.
+  The coarser levels take the rest.
+- **What "fits" means** (third check of revision 4, N7). Content fits an allocation (b0, or the
+  generation row) when its bytes stay within it; for b0, ME-3a (ii) then passes. Decision 10's rule
+  sets an allocation at least 0.1 B above the rows it is derived from, so content that fits by
+  less than 0.1 B would raise the allocation when the rule is re-applied with it; where that
+  happens this ADR names the value the rule would then give (E9, Decision 8).
 - **Why LOD 0 gets its measured need:** it is the only level measured; destruction happens there
   and its bytes are set by Decisions 1–3; the coarser levels' bytes depend on choices still open
   (shell-only encoding, ADR 0005 §4; B-FAR's O2; visibility-driven residency, B-RES; levels and q,
@@ -727,7 +788,7 @@ measured component gets its measured worst case and the unmeasured component the
 | … per LOD-k column (target for B-FAR and B-RES, generation and entry tables included) | 5.60 B | 4.81 B | 4.47 B | [DERIVED ADR 0027] |
 | … mean of 05's figures over the tier's levels | 7.96 B | 8.15 B | 8.44 B | [EST r05] |
 | … mean of 01's shell figures over the tier's levels | 6.58 B | 6.50 B | 6.38 B | [MEAS r01 Table B, synthetic; 7 B for k ≥ 4, EST r01] |
-| Shortfall in pool bytes at 01's / 05's figures, **a lower bound** (no coarser-level generation) | ≥ 68.6 / 164.6 | ≥ 338.0 / 669.0 | ≥ 1,154.0 / 2,406.3 | [DERIVED ADR 0027] |
+| Shortfall in pool bytes at 01's / 05's figures, **a lower bound** (no coarser-level generation or entry tables) | ≥ 68.6 / 164.6 | ≥ 338.0 / 669.0 | ≥ 1,154.0 / 2,406.3 | [DERIVED ADR 0027] |
 | … added per 0.01 B of generation per LOD-k column | 0.70 | 2.00 | 6.06 | [DERIVED ADR 0027] |
 | … at LOD 0's measured generation (0.841 / 0.770 / 0.758 B) | 127.1 / 223.1 | 492.0 / 823.0 | 1,613.1 / 2,865.4 | [DERIVED ADR 0027; ASSUMPTION ADR 0027: LOD 0's generation per column at every level] |
 | VRAM reserve (ME-1, ARCHITECTURE §8.3) | 680 | 1,000 | 5,450 | [ALLOC] |
@@ -753,8 +814,9 @@ row: the rest was 345.1 / 866.8 / 2,486.8 MB and the shortfall 51.2–147.2 / 27
   a 1,000 MB reserve (E12);
 - by the lighting pool's `light_page` growth (C03, E11): 3.5 / 44.2 / 168.5 MB at one entry per
   id, 0.0 / 1.9 / 9.8 MB for exposed bricks only, ring 0 alone. With the per-id claim, MID's
-  reserve after 05's shortfall is 286.8 MB (one ring) and HIGH's keeps 3 / 2 rings instead of
-  4 / 2 (E12).
+  reserve after 05's shortfall is at most 286.8 MB (at most one ring) and HIGH keeps at most 3 / 2
+  rings instead of 4 / 2 (E12): upper bounds, since the shortfalls are lower bounds (third check
+  of revision 4, N3).
 
 The owner sees this through ADR 0024 Q1. The split is Proposed and interim until B-FAR and B-RES
 (M2 exit) measure the coarser levels; the vista and residency ADR of ADR 0023 §12 item 8 records
@@ -813,6 +875,9 @@ window costs R:
   neighbours became resident, and ME-3a must hold on both; if it evaluates (a) on world content,
   one order suffices and the record says so. B-0010's rows are the whole-world evaluation over the
   in-extent layers; the modelled ring rows add the entry table and E13's ring-edge estimate (E2).
+  The record also states which of E2's two policies keeps the solid below the content free of ids
+  (exposed-only ids, or F9 (c) throughout with (a) on world content) and measures the GPU form's
+  generation array against Decision 10's row (third check of revision 4, N1).
 - **Why these thresholds.**
   - (ii) and ME-3b are the pool rules: Decisions 10 and 11 derive them from ME-1 and ME-2's rows
     and the measured counters. They are present values of a formula: when the presets change (M8)
@@ -895,7 +960,8 @@ PF-7's verdict is M8's; the M8 preset ADR weighs this against Decision 10.
 
 If B-FAR and B-RES (M2) measure the coarser levels above Decision 10's target, the shortfall is
 closed in this order, each step only if its gate passes, until the pool holds. Every shortfall
-figure here is a lower bound that leaves out the coarser levels' generation (Decision 10):
+figure here is a lower bound that leaves out the coarser levels' generation and their rings'
+dense entry tables (Decision 10, E8):
 
 1. **Marker B** in the GPU form at every level, with F9 (c) for chunks whose bricks are all
    deferred (LOD 0: −23.8 / −90.1 / −362.7 MB of pool at the smallest ring-row saving, E2
@@ -949,9 +1015,9 @@ generation row; revision 3 had no sparse-table step, and its steps 4–6 are ste
 | Coarser levels' bytes per LOD-k column | [EST r05] / [MEAS r01, synthetic], with no generation or entry table; target 5.60 / 4.81 / 4.47 B, generation and entry table included; shortfall a lower bound, +0.70 / 2.00 / 6.06 MB per 0.01 B of coarser generation | B-FAR, B-RES (M2 exit); vista and residency ADR |
 | Allocator overhead α | 6.2% [MEAS r05, simulated] | B-STR-3 (M2/M3) |
 | Compressed cache size | 256 / 512 / 2,000 MB [EST r05]; 190.0 MB left on LOW | B-STR-4 (M2) |
-| Deep-terrain content; marker A vs B and F9 (c) | not in any fixture; over ring 0's depth only (c) fits, in the ring's interior; the ring's boundary fits only on LOW, single-material (E9) | `vx-gen` B-REP (M2); B-ISA, B-RES (M3) |
+| Deep-terrain content; marker A vs B and F9 (c) | not in any fixture; over ring 0's depth only (c) fits: in the whole ring with Decision 4 (a) on world content, in the ring's interior on resident data, where the ring's boundary fits b0 only on LOW, single-material (E9) | `vx-gen` B-REP (M2); B-ISA, B-RES (M3) |
 | Ring 0's entry table: dense or sparse | dense, counted in b0 (0.096 / 0.178 / 0.346 B per column); the ring-edge share an [EST] (E2, E13) | `vx-gpu` and B-ISA (M3; Decision 14 step 4); ME-3a by Decision 12's protocol |
-| Per-id arrays: index policy; `light_page`'s pool | generation 1.0 B per column in both splits, if indexed by the resident set (M1's `IdAllocator` is not: 202.4 MB on W-TG-L's whole world) and, in the GPU, if the solid below the content holds no ids (with ADR 0020 §6's ids the rule gives 6.5 / 11.5 / 22.5 B, E2); `light_page` 16.5 / 52.2 / 194.5 MB live at one entry per id against c-gpu F2's corrected 10 / 37 / 128 MB (r04: 8 / 8 / 16 MB), a claim of 3.5 / 44.2 / 168.5 MB on the VRAM reserve (E11) | M2 `vx-world` ADR and `vx-gpu` (M3) on deep `vx-gen` content; M5 lighting ADR (B-L14) |
+| Per-id arrays: index policy; `light_page`'s pool | generation 1.0 B per column in both splits, if indexed by the resident set (M1's `IdAllocator` is not: 202.4 MB on W-TG-L's whole world) and, in the GPU, if the solid below the content holds no ids: exposed-only ids, or F9 (c) throughout with Decision 4 (a) on world content ((c) in the ring's interior alone gives 2.0 B, or b0 13.5 / 12.5 / 12.0 B with marker B boundary Nodes; with ADR 0020 §6's ids the rule gives 6.5 / 11.5 / 22.5 B, E2); `light_page` 16.5 / 52.2 / 194.5 MB live at one entry per id against c-gpu F2's corrected 10 / 37 / 128 MB (r04: 8 / 8 / 16 MB), a claim of 3.5 / 44.2 / 168.5 MB on the VRAM reserve (E11) | M2 `vx-world` ADR and `vx-gpu` (M3) on deep `vx-gen` content; M5 lighting ADR (B-L14) |
 | N1a evaluation cost at upload (Decision 4 (e)) | not measured | `vx-gpu` with B-STR-5 (M3) |
 | `Annular` LOD ≥ 1 rings | 20.2–24.7% of the coarser levels [DERIVED, ASSUMPTION for the overlap], less with relief beyond ring k − 1's vertical span (E12) | an ADR that defines `Annular`; B-RES, DS5 under pool pressure (M2–M3) |
 | The VRAM reserve's division (shortfall, vista rings, `light_page`) | three claimants (Decision 10) | vista and residency ADR (M2 exit) with the M5 lighting ADR; the owner (ADR 0024 Q1) |
@@ -986,8 +1052,9 @@ generation row; revision 3 had no sparse-table step, and its steps 4–6 are ste
 - **The world pool does not close on terrain at the provisional presets on current estimates**
   (E8): at least 68.6–2,406.3 MB short depending on tier and estimate, LOD 0's generation
   included; a lower bound, since the coarser levels' generation is not (0.70 / 2.00 / 6.06 MB per
-  0.01 B per LOD-k column). ME-1 holds only through Decision 14 (steps 5–7 on MID and HIGH unless
-  B-RES's residency gain is large).
+  0.01 B per LOD-k column), nor are the coarser rings' dense entry tables (6.7 / 35.6 / 209.4 MB).
+  ME-1 holds only through Decision 14 (steps 5–7 on MID and HIGH unless B-RES's residency gain is
+  large).
 - **The modelled ring rows raise b0** by 0.5 B on every tier (13.5 / 12.0 / 11.5 B; +4.9 / +17.0
   / +64.2 MB live): MID's and HIGH's through ring 0's dense entry table, LOW's through E13's
   ring-edge estimate, an [EST] (E2, Decision 10).
@@ -998,10 +1065,13 @@ generation row; revision 3 had no sparse-table step, and its steps 4–6 are ste
   at 05's) are upper bounds.
 - The per-id arrays cost 1.0 B per column in both splits today, if indexed by the resident set
   (M1's `IdAllocator` is world-wide: 202.4 MB on W-TG-L, a PF-8 risk) and, in the GPU, if the
-  solid below the content holds no ids (F9 (c) in the ring's interior or exposed-only ids; with
-  ADR 0020 §6's ids the rule gives 6.5 / 11.5 / 22.5 B per column, E2), and, at one entry per id,
+  solid below the content holds no ids: exposed-only ids, or F9 (c) throughout with Decision 4 (a)
+  on world content. (c) in the ring's interior alone does not suffice: the rule then gives 2.0 B
+  of generation, or b0 = 13.5 / 12.5 / 12.0 B with the ring's boundary as marker B Nodes; with
+  ADR 0020 §6's ids it gives 6.5 / 11.5 / 22.5 B per column (E2). At one entry per id they also
   grow with deep content by 0.25 B (generation) and 0.50 B (`light_page`) per column per chunk
-  layer (E11); the id policy (Decision 9) becomes a memory decision. At ring 0 alone, one
+  layer (E11). The id policy (Decision 9) and the evaluation of Decision 4 (a) become memory
+  decisions. At ring 0 alone, one
   `light_page` entry per id is 1.65 / 1.41 / 1.52× c-gpu F2's corrected line (10 / 37 / 128 MB;
   2.1 / 6.5 / 12.2× r04's 8 / 8 / 16 MB) and takes 3.5 / 44.2 / 168.5 MB from the VRAM reserve;
   keyed by exposed bricks, 0.0 / 1.9 / 9.8 MB.
@@ -1012,12 +1082,13 @@ generation row; revision 3 had no sparse-table step, and its steps 4–6 are ste
   0.0505 / 0.2281 B) exceeds them and forces a re-split.
 - Marker A's bytes grow with solid depth (0.648 B per column per metre of multi-material solid,
   E9), which the fixtures do not exercise. Over ring 0's depth of deep multi-material solid only
-  F9 (c) fits, and only in the ring's interior; marker B fits 10 / 9 / 4 layers and marker A none;
-  the ring's boundary fits only on LOW with single-material face bricks (by 0.015 B) and exceeds
-  MID and HIGH by 0.053 / 0.278 B, or every tier by at least 3.634 / 3.748 / 4.000 B with two or
-  more materials (E9). So the Elden Ring-style world (cliffs, castle mounds) may force marker B with
-  (c), F10's `Uniform(m)` extension (Decisions 3, 5) and a re-split for the boundary on MID and
-  HIGH.
+  F9 (c) fits: in the whole ring with Decision 4 (a) on world content, in the ring's interior only
+  on resident data; marker B fits 10 / 9 / 4 layers and marker A none. On resident data the
+  ring's boundary fits b0 only on LOW with single-material face bricks (by 0.015 B, less than the
+  rule's 0.1 B margin) and exceeds MID and HIGH by 0.053 / 0.278 B, or every tier by at least
+  3.634 / 3.748 / 4.000 B with two or more materials (E9). So the Elden Ring-style world (cliffs,
+  castle mounds) may force marker B with (c), F10's `Uniform(m)` extension (Decisions 3, 5), and
+  either (a) on world content or a re-split for the boundary.
 - ME-3b and the generation row leave LOW's cache 66.0 MB below 05's estimate; RAM levers are M2
   decisions.
 - The epoch carries exposure content (F10): up to 69,680 B more per DS5 blast in the worst case.
@@ -1033,8 +1104,10 @@ generation row; revision 3 had no sparse-table step, and its steps 4–6 are ste
   Decision 12 names (proposed as ACCEPTANCE §7 items 26 and 27, beside items 24 and 25 on ME-3);
   how the VRAM reserve is divided among Decision 14's step 6, the vista rings and `light_page`,
   with the owner's Q1 (proposed as the README's open question 32); Decision 4 (b)'s growth rule
-  and LOW's b0 resting on E13's estimate (revision 4); and F9 (c) for Uniform chunks, which E2's
-  id condition relies on in the ring's interior (second check of revision 4).
+  and LOW's b0 resting on E13's estimate (revision 4: with Decision 4 (a) on world content the rule
+  gives 13.0 B on LOW and F9 (c) meets E2's id condition; on resident data only exposed-only ids
+  meet it, third check of revision 4); and F9 (c) for Uniform chunks, which E2's id condition
+  relies on when Decision 4 (a) is evaluated on world content.
 - ADR 0014's owner and the M5 lighting ADR: `light_page`'s key (exposed bricks or every id) and
   the lighting pool's indirection line against c-gpu F2's corrected 10 / 37 / 128 MB (E11).
 - ADR 0024 §22 and the README: add F9 and F10 to the freeze list; README index row and reserved
@@ -1053,12 +1126,12 @@ generation row; revision 3 had no sparse-table step, and its steps 4–6 are ste
   `vx-gen` B-REP with deep terrain; the `vx-world` ADR decides CPU-store dedup and exposed-only ids
   for ME-3b and the per-id arrays' index, bounded by the window (Decision 9's condition).
 - M3: `vx-gpu` implements Decisions 3–4 (marker A, `BrickId::INVALID` for deferred hits,
-  `pending_reads`, the CPU twin's GPU-form path, the ring-motion test and the face re-evaluation
-  of Decision 4 (b), the cost of Decision 4 (e)), bounds its generation array by the resident set
-  with no ids for the solid below the content (E2's condition: F9 (c) or exposed-only ids), and
-  answers whether ring entry tables are dense or sparse (Decision 14 step 4); it measures
-  ME-3a by Decision 12's protocol; B-ISA decides marker B, F9 (c), the sparse table and the layout
-  variants; B-COW-1 and B-STR-5 time the exposure upload.
+  `pending_reads`, the CPU twin's GPU-form path, the ring-motion test and the face re-evaluation of
+  Decision 4 (b), the cost of Decision 4 (e)), bounds its generation array by the resident set with
+  no ids for the solid below the content (E2's condition: exposed-only ids, or F9 (c) throughout
+  with Decision 4 (a) on world content), and answers whether ring entry tables are dense or sparse
+  (Decision 14 step 4); it measures ME-3a by Decision 12's protocol; B-ISA decides marker B, F9 (c),
+  the sparse table and the layout variants; B-COW-1 and B-STR-5 time the exposure upload.
 - ADR 0023's AR-16 (with ACCEPTANCE ME-3): ME-3a's per-column values and Decision 10's split hold
   no vegetation (Decision 12); a forested case is reported beside B-REP-LIT before B-VEG (M5), and
   the tree share of the pool is set with the vista and residency ADR (ADR 0023 §12 item 8).
@@ -1086,8 +1159,9 @@ generation row; revision 3 had no sparse-table step, and its steps 4–6 are ste
    as gate 2); `pending_reads` = 0 on every fixture view; a PENDING hit, a hit on an F9 (c) entry
    and a hit on a marker B deferred brick write `BrickId::INVALID`, and history treats it as a
    disocclusion; ME-3a measured on real GPU-form bytes, with the ring's whole entry table, and
-   compared with the modelled ring rows (E2); serialised blobs with bit 30 or `word0` bit 4 set
-   rejected.
+   compared with the modelled ring rows (E2); the GPU form's generation array measured against
+   Decision 10's row, with Decision 4 (a)'s evaluation and E2's id policy stated; serialised blobs
+   with bit 30 or `word0` bit 4 set rejected.
 4. **M2:** B-FAR and B-RES report bytes per LOD-k column, generation and entry tables included,
    against Decision 10's target; ME-3a and ME-3b on `vx-gen` content with deep terrain;
    B-STR-4's cache size against Decision 11; the generation arrays' size against the resident set
@@ -1183,9 +1257,9 @@ rule, L55 W-LIT lower bounds), 0014 (`light_page`, O9), B-0009, B-0010, B-0011; 
   - Second check of revision 4 (C4-1 to C4-12), no decision's numbers change:
     - C4-2: the generation row and the `light_page` counts come from the in-extent rows, so for a
       world that fills the ring they hold only if the solid below the content holds no ids in the
-      GPU form (F9 (c) in the ring's interior, or exposed-only ids); with ADR 0020 §6's ids,
-      Decision 10's rule would give 6.5 / 11.5 / 22.5 B of generation per column (E2, E9,
-      Decisions 9, 10 and 15, the Consequences).
+      GPU form (F9 (c) in the ring's interior, or exposed-only ids; the third check corrects the
+      first, N1); with ADR 0020 §6's ids, Decision 10's rule would give 6.5 / 11.5 / 22.5 B of
+      generation per column (E2, E9, Decisions 9, 10 and 15, the Consequences).
     - C4-3: F9 (c) applies to a chunk whose bricks are all full and deferred, whether the CPU store
       holds it as a Node or as a Uniform chunk; on exposure the uploader restores the chunk's own
       form (Decision 3, E9).
@@ -1201,3 +1275,26 @@ rule, L55 W-LIT lower bounds), 0014 (`light_page`, O9), B-0009, B-0010, B-0011; 
     - The script asserts each ring row's layers below and above the extent and names exact ties;
       sections `ring`, `ids`, `deep` and `annular` gain figures; the other sections' output is
       unchanged.
+  - Third check of revision 4 (N1 to N7), no adopted value changes (b0 13.5 / 12.0 / 11.5 B,
+    generation 1.0 B, the split and everything derived from them stay):
+    - N1: (c) in the ring's interior does not meet the generation row's no-ids condition. With
+      Decision 4 (a) on resident data the chunks of the solid below the content on ring 0's own
+      boundary (its bottom face, the lateral faces of the layers below) cannot be (c): as Uniform
+      entries with ids the rule gives a generation row of 2.0 B, as marker B Nodes b0 = 13.5 /
+      12.5 / 12.0 B and a generation row of 1.5 / 1.0 / 1.0 B. Only exposed-only ids in the GPU
+      form's arrays, or (c) throughout with (a) on world content (where the rule would give LOW
+      13.0 B), meet it (E2, E9; Decisions 3, 4 (a), 9, 10, 12, 15; the Consequences, Follow-ups
+      and Verification 3).
+    - N2: a Uniform chunk's base B on exposure comes from the `kept` EXPOSURE entry's id minus its
+      N2 index, or is kept by the uploader; it is not in the exposing epoch's `entries` (Decision
+      3 (c)).
+    - N3: the reserve left and the rings that fit after the `light_page` claim are labelled upper
+      bounds (E12, Decision 10). N4: E13's window condition is on the ring's centre c_0, which
+      lags the view by up to h = 1 chunk. N6: the shortfall's lower bound also leaves out the
+      coarser rings' entry tables (Decisions 10, 14, the Consequences). N7: "fits" means within
+      the allocation, not within Decision 10's 0.1 B margin; where the margin is not kept the ADR
+      names the value the rule would then give (Decision 10; E9; Decision 8). N5 concerned the
+      report of the proposed texts.
+    - The script prints the boundary of the solid below the extent (section `ids`), the rule's
+      margin (sections `ids`, `deep`, `levers`) and c_0's lag (section `edges`); the other output
+      is unchanged.

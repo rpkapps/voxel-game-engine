@@ -236,6 +236,7 @@ def ring_rows(recs):
                 "cell_col": (lay["cell_mask_partial_only_after_n1a_marker_a"] - ra) / c,
                 # Per-id dense arrays outside R (ADR 0006 §1): generation, 2 B per id.
                 "gen_col": r["ids"]["generation_bytes_every_brick"] / c,
+                "gen_exact": Fraction(r["ids"]["generation_bytes_every_brick"], c),
                 "exposed_col": r["ids"]["exposed_bricks"] / c,
                 "nonempty_col": r["nonempty_bricks"] / c,
                 "deferred_col": p["deferred_bricks"] / c,
@@ -592,7 +593,86 @@ def section_ids(recs, rows):
         print(f"- {t}: {n:.3f} boundary chunk layers per column ({r} x "
               f"{100 * lateral_chunk_share(t):.2f}% lateral + 1 bottom); generation as Uniform "
               f"entries {uni:.3f} B, as marker B Nodes {nod:.3f} B; headroom {room:.3f} B")
+    print("\nThird check of revision 4 (finding N7): 'fits' above means within the allocation "
+          "(the headroom), not within Decision 10's margin of at least 0.1 B. Room by the rule "
+          "(allocation - 0.1 B - largest row), and the rule on the largest row plus the marker B "
+          "Nodes' boundary ids:\n")
+    for t in TIERS:
+        r = RING_R[t]
+        n = r * lateral_chunk_share(t) + 1
+        g = tier_max(rows, t, "gen_col", FIXTURES)["gen_col"]
+        nod = n * 64 * GEN_B_PER_ID / COLUMNS_PER_CHUNK
+        print(f"- {t}: room by the rule {alloc_rule(g) - 0.1 - g:.3f} B; largest + marker B ids "
+              f"{g + nod:.3f} B, rule {alloc_rule(g + nod)} B (allocation {alloc_rule(g)} B)")
+    section_ids_boundary_below(rows)
     print()
+
+
+def section_ids_boundary_below(rows):
+    """Third check of revision 4 (finding N1): the ring's own boundary of the solid below the
+    extent in the modelled filled ring (section `ring`)."""
+    print("\nThird check of revision 4 (finding N1): the boundary of the solid below the extent in "
+          "the modelled filled ring. With Decision 4 (a) on resident data the solid below the "
+          "extent is exposed at ring 0's own boundary: its bottom face (one chunk layer per "
+          "column) and the lateral faces of the layers below the extent (8R of (2R + 1)^2 chunk "
+          "columns per layer). Those chunks keep their face brick layer undeferred, so they "
+          "cannot be F9 (c) entries; (c) in the ring's interior alone leaves them either as "
+          "Uniform entries with ADR 0020 §6's 512 ids each (no bytes beyond the entry; generation "
+          f"{IDS_PER_CHUNK * GEN_B_PER_ID:,} B per chunk) or re-encoded as marker B Nodes whose "
+          "64 single-material face bricks keep ids (208 + 8 x 64 = 720 B beyond the entry; "
+          f"generation {64 * GEN_B_PER_ID} B per chunk). Boundary chunk layers per column of a "
+          "row = 1 + share x layers below the extent. b0 side over the terrain rows (as b0), "
+          "generation side over every fixture's rows (as the generation row); exact fractions "
+          "name ties:\n")
+    print("| tier | boundary chunk layers per column, terrain rows | Uniform entries: largest "
+          "generation (row) | rule | marker B Nodes: worst modelled row + boundary (row) | rule "
+          "(b0 now) | marker B Nodes: largest generation (row) | rule |")
+    print("|---|---|---|---|---|---|---|---|")
+    node_b = 144 + 64 + 8 * 64  # header and masks, `deferred_brick_mask`, 64 x (`brick_ref`, id)
+    for t in TIERS:
+        r = RING_R[t]
+        sh = Fraction(8 * r, (2 * r + 1) ** 2)
+        terr = [x for x in rows if x["tier"] == t and x["fx"] in TERRAIN]
+        every = [x for x in rows if x["tier"] == t]
+
+        def bl(x):
+            return 1 + sh * x["below"]
+
+        def top(sel, f):
+            best = max(f(x) for x in sel)
+            tie = [f"{x['fx']} {x['eye']}" for x in sel if f(x) == best]
+            return best, tie
+
+        def uni(x):
+            return x["gen_exact"] + bl(x) * Fraction(IDS_PER_CHUNK * GEN_B_PER_ID,
+                                                     COLUMNS_PER_CHUNK)
+
+        def nod_b0(x):
+            return x["fill_edge_exact"] + bl(x) * Fraction(node_b, COLUMNS_PER_CHUNK)
+
+        def nod_gen(x):
+            return x["gen_exact"] + bl(x) * Fraction(64 * GEN_B_PER_ID, COLUMNS_PER_CHUNK)
+
+        layers = [float(bl(x)) for x in terr]
+        gu, tu = top(every, uni)
+        bb, tb = top(terr, nod_b0)
+        gb, tg = top(every, nod_gen)
+        print(f"| {t} | {min(layers):.3f}-{max(layers):.3f} | {float(gu):.3f} ({' = '.join(tu)}) "
+              f"| {alloc_rule(float(gu))} B | {float(bb):.3f} ({' = '.join(tb)}) | "
+              f"{alloc_rule(float(bb))} B ({B0_ALLOC[t]} B) | {float(gb):.3f} ({' = '.join(tg)}) "
+              f"| {alloc_rule(float(gb))} B |")
+    print("\nThe bottom face alone holds one chunk layer per column: "
+          f"{IDS_PER_CHUNK * GEN_B_PER_ID / COLUMNS_PER_CHUNK:.2f} B of generation as Uniform "
+          f"entries, {node_b / COLUMNS_PER_CHUNK:.3f} B of blob as marker B Nodes. With Decision 4 "
+          "(a) evaluated on world content every chunk of the solid below can be (c) (no ids, no "
+          "bytes beyond the entry) and E13's ring-edge estimate does not apply, so the rule "
+          "applies to the filled rows without the edge estimate (section `ring`):\n")
+    for t in TIERS:
+        f = b0_worst(rows, t, "fill_col")
+        g = tier_max(rows, t, "gen_col", FIXTURES)["gen_col"]
+        print(f"- {t}: worst filled row {f['fill_col']:.3f} B, b0 by the rule "
+              f"{alloc_rule(f['fill_col'])} B (resident data with exposed-only ids: "
+              f"{B0_ALLOC[t]} B); generation row {alloc_rule(g)} B either way")
 
 
 def section_pool(rows):
@@ -953,7 +1033,8 @@ def section_levers(recs, rows):
             print(f"- {t} {name}: +{min(x[key] for x in sel):.3f}-{max(x[key] for x in sel):.3f} "
                   f"B per column; worst modelled row + variant {v:.4f} ({worst['fx']} "
                   f"{worst['eye']}) against b0 {B0_ALLOC[t]}: "
-                  f"{'exceeds' if v > B0_ALLOC[t] else 'fits'} by {abs(v - B0_ALLOC[t]):.4f}")
+                  f"{'exceeds' if v > B0_ALLOC[t] else 'fits'} by {abs(v - B0_ALLOC[t]):.4f}; "
+                  f"the rule on it {alloc_rule(v)} B")
     print("\nRevisions 2 and 3 (for comparison): R^A N1a in extent plus the variant on each tier's "
           "largest row against b0 = 13.0 / 11.5 / 11.0:")
     for t in TIERS:
@@ -1029,6 +1110,20 @@ def section_deep(rows):
               f"materials at least {s1:.2f} B; against the headroom of {hr:.3f} B: "
               f"single-material {verdict(s0, hr)}, two or more materials "
               f"{verdict(s1, hr, 'at least ')}")
+    print("\nThird check of revision 4 (finding N7): 'fits' above means within b0 (the headroom), "
+          "not within Decision 10's margin of at least 0.1 B. With that margin, marker B layers "
+          "that fit, and the rule on the worst modelled row plus the ring's boundary with "
+          "single-material face bricks:\n")
+    for t in TIERS:
+        r = RING_R[t]
+        sh = 8 * r / (2 * r + 1) ** 2
+        worst = b0_worst(rows, t)["fill_edge_col"]
+        hr = B0_ALLOC[t] - worst
+        pb = (b - u) / 4096
+        s0 = (r * sh + 1) * (node + 512) / 4096
+        print(f"- {t}: marker B layers within the margin {math.floor((hr - 0.1) / pb)} (of {r}); "
+              f"worst row + boundary {worst + s0:.3f} B, rule {alloc_rule(worst + s0)} B (b0 "
+              f"{B0_ALLOC[t]} B)")
     print()
 
 
@@ -1159,8 +1254,10 @@ def section_edges(rows):
               f"is {w} chunks wide, {where} the window")
     print("\nRevision 4 (finding C08): ring 0 follows the view and the window follows a "
           "`FocusPoint` (ADR 0020 §12), so a ring narrower than the window lies inside it only "
-          "while the view's chunk is within (61 - (2R + 1)) / 2 chunks of the focus point's chunk "
-          "on each horizontal axis:\n")
+          "while the ring's centre chunk c_0 is within (61 - (2R + 1)) / 2 chunks of the focus "
+          "point's chunk on each horizontal axis. Third check of revision 4 (finding N4): c_0 "
+          "lags the view's chunk by up to h = 1 chunk (it moves when their Chebyshev distance "
+          "exceeds h), so the condition is on c_0, not on the view's chunk:\n")
     for t in TIERS:
         w = 2 * RING_R[t] + 1
         k = (SIM_WINDOW_CHUNKS - w) // 2
