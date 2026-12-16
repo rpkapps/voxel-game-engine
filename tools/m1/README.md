@@ -33,7 +33,8 @@ does not exist.
   Seeds and `--workers` are not reductions.
 * **No benchmark records here:** results go to `OUT_DIR`. The Run stage filed
   `docs/benchmarks/0007-*.md` (gate 2), `0008-*` (B-AADF-1) and `0009-*` (B-REP-1, B-FMT-1,
-  B-ID-1) from `docs/benchmarks/results/0007-0009-m1-stage-c/` (see "Filing" below).
+  B-ID-1) from `docs/benchmarks/results/0007-0009-m1-stage-c/`, and `0010-*` (ADR 0027 budget
+  counters) from `docs/benchmarks/results/0010-budget/` (see "Filing" below).
 
 ## Record fields (ADR 0004)
 
@@ -287,5 +288,11 @@ filing work, so that it can be repeated:
   and environment fields are skipped) and prints every leaf that differs: the reproducibility
   check between runs.
 * **`tools/m1/budget-tables.py RESULTS_DIR SECTION [B0009_DIR]`** prints the ADR 0027 budget
-  record's tables (B-0010) from `budget.json`, with the identities against B-0009's raw records
-  in `B0009_DIR` (default `docs/benchmarks/results/0007-0009-m1-stage-c`).
+  record's tables (B-0010) from `budget.json`, `world.json` and `summary.json`, with the
+  identities against B-0008's and B-0009's raw records in `B0009_DIR` (default
+  `docs/benchmarks/results/0007-0009-m1-stage-c`); the sections are listed in its header. Every
+  number it prints is a recorded counter or arithmetic on recorded counters.
+* **Two invocations into one `OUT_DIR`:** `stage-c.sh` truncates `OUT_DIR/verdicts.tsv` when it
+  starts, so a second `--fixtures` invocation drops the first one's verdict lines; keep them
+  from the driver's log (B-0010 did: `verdicts-run-1a.tsv`). Each `summary.json` holds its
+  fixture's verdicts either way.
