@@ -25,9 +25,10 @@
 #   GATE4_ITERS  icount iterations N (runs N/2N/3N)  default 8
 # `run` sets VALGRIND_OPTS=--vgdb=no (valgrind reads extra options from it): with vgdb enabled,
 # the client's /proc/self/maps lists /tmp/vgdb-pipe-shared-mem-vgdb-<pid>-..., which glibc's
-# pthread_getattr_np parses at start-up, so the start-up instruction count depends on the number
-# of digits of the PID (`pid-check`). `run` also clears GLIBC_TUNABLES and the MALLOC_* variables,
-# which change glibc's allocator, except for the diagnostic step that sets GLIBC_TUNABLES itself.
+# pthread_getattr_np parses at start-up, so the start-up instruction count can change with the
+# number of digits of the PID (`pid-check`). `run` also clears GLIBC_TUNABLES and the MALLOC_*
+# variables, which change glibc's allocator, except for the diagnostic step that sets
+# GLIBC_TUNABLES itself.
 # `run` refuses to append to existing result files. Needs cargo, valgrind and jq. Linux only
 # (valgrind); this script is not part of any crate's build.
 set -euo pipefail
@@ -223,7 +224,7 @@ analyze() {
     jq -s -c '{records: length, ir_exact_true: map(select(.harness.ir_exact)) | length, ir_exact_false: map(select(.harness.ir_exact | not)) | length}' "$RUN1"
     jq -s -r "$JQ_DEFS"'. as $all | order as $o | $o[] as $id | [$all[] | select(.id == $id)] as $g
         | select(any($g[]; .harness.ir_exact | not))
-        | "  not exact: \($id) at \([$g[] | select(.harness.ir_exact | not) | .harness.cache.ll_preset] | join(","))  Ir/iter window N..2N \($g[0].per_iter.Ir), window 2N..3N \($g[0].per_iter_check.Ir), relative difference \(($g[0].per_iter_check.Ir / $g[0].per_iter.Ir - 1) * 1e6 | round / 1e6)"' "$RUN1"
+        | "  not exact: \($id) at \([$g[] | select(.harness.ir_exact | not) | .harness.cache.ll_preset] | join(","))  Ir/iter window N..2N \($g[0].per_iter.Ir), window 2N..3N \($g[0].per_iter_check.Ir), difference \($g[0].per_iter_check.Ir - $g[0].per_iter.Ir) (\(($g[0].per_iter_check.Ir - $g[0].per_iter.Ir) / $g[0].per_iter.Ir * 1e9 | round / 1e3) ppm)"' "$RUN1"
 
     echo "== miss counts: window N..2N vs window 2N..3N (run 1; per_iter vs per_iter_check)"
     jq -s -c "$JQ_DEFS"'{records: length,
