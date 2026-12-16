@@ -10,3 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+
+[[bench]]
+name = "jobs"
+harness = false
