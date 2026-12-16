@@ -17,17 +17,17 @@ massive worlds with billions of logical voxels; consistent frame rates during ex
 minimal RAM/VRAM; good on low-end hardware, fully exploiting high-end hardware; near-instant loading
 and seamless streaming. Primary target: modern gaming PCs.
 
-**Graphics** — Elden-Ring-class lighting and atmosphere; voxel-native geometry; no required authored
-textures or UVs; smooth (non-blocky) surfaces; fully dynamic GI; realistic weather, clouds and
-volumetrics; optional cinematic path tracing.
+**Graphics** — lighting and atmosphere technology: fully dynamic GI; realistic weather, clouds and
+volumetrics; optional cinematic path tracing. Voxel-native geometry; no required authored textures
+or UVs; smooth (non-blocky) surfaces. The look comes from the art direction below.
 
-**Art direction (standing instruction from the project owner, 2026-12-16):** the art style should be
-similar to Tiny Glade (https://store.steampowered.com/app/2198150/Tiny_Glade/): a cozy, hand-crafted
-miniature-diorama look. This is the default look and the flagship demo's style target; the lighting
-bar above stays the technical bar. Style is data (palettes, grading, material parameters, procedural
-rules), so other looks stay possible. We derive transferable principles only: no copied assets, UI,
-buildings or visual identity, and no reference screenshots in the repository. Details: ADR 0023 (in
-preparation).
+**Art direction (standing instruction from the project owner, 2026-12-16):** Tiny Glade-style is the
+**only** art direction (https://store.steampowered.com/app/2198150/Tiny_Glade/): a cozy, hand-crafted
+miniature-diorama look, and the flagship demo's style. The earlier "Elden-Ring-class" reference is
+dropped; the lighting technology requirements above are kept unchanged. Style parameters are data
+(palettes, grading, material parameters, procedural rules) for tuning and hot reload, but no other
+look is a goal. We derive transferable principles only: no copied assets, UI, buildings or visual
+identity, and no reference screenshots in the repository. Details: ADR 0023 (in preparation).
 
 **Physics & destruction** — everything destructible; physics-driven (not scripted) destruction;
 realistic structural integrity and progressive collapse; material-specific fracture and deformation;
