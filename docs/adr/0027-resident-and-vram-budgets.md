@@ -20,11 +20,15 @@
 ## Context
 
 **The rule fired.** ADR 0005's Follow-ups pre-registered "within 1.5× of 01 Table A, or the VRAM
-budgets are re-derived" (SYN §3.2, B-REP-1). B-0009 measured the M1 store: the 1.5× rule fails on
-W-CITY and W-TG-L, and ME-3 (≤ 3.0 B per surface voxel and ≤ 16 B per column, accounting R) fails
-on W-TG (4.187 B; 20.89 B), W-RUB-M1 (4.016 B; 21.22 B) and W-TG-L (5.495 B; 20.05 B) and passes
-on W-CITY (2.593 B; 10.23 B) [MEAS B-0009]. ADR 0026 L42 keeps those FAILs and L43 reserves this
-ADR to re-derive the budgets. B-0010 then measured the counters this ADR needs (N1 deferral under
+budgets are re-derived" (SYN §3.2, B-REP-1); ADR 0028 L52 reads the band two-sided. B-0009
+measured the M1 store: the 1.5× rule fails on W-CITY and W-TG-L, above the band, and B-0011's
+W-LIT-CLIFF lies below it (0.418×) [MEAS B-0011 Table 2]. ME-3 (≤ 3.0 B per surface voxel and
+≤ 16 B per column, accounting R) fails on W-TG (4.187 B; 20.89 B), W-RUB-M1 (4.016 B; 21.22 B)
+and W-TG-L (5.495 B; 20.05 B) and passes on W-CITY (2.593 B; 10.23 B) [MEAS B-0009]. ADR 0026
+L42 keeps those FAILs and L43 reserves this ADR to re-derive the budgets. ADR 0028 L54 judges
+ME-3's per-column rule on the filled-world fixtures only, and L55 makes W-LIT's bytes per surface
+voxel lower bounds that cannot show a budget sufficient on their own. B-0010 then measured the
+counters this ADR needs (N1 deferral under
 two predicates and two markers, exact dedup, ids, layouts after deferral, rays, losslessness and
 the DS5 storm under deferral); its verdict "budget consistency" passes on all four fixtures with
 every check at 0 [MEAS B-0010 Table 12].
@@ -144,10 +148,11 @@ Tags as the ADR README. B-0010's tables are its "Results"; [DERIVED ADR 0027] nu
   terrain family's rows; exact dedup after N1a saves 0.310–1.000 / 0.500–0.777 / 0.336–0.644 B
   per column [DERIVED ADR 0027, section `levers`].
 
-**E3. Simulation windows** [MEAS B-0010 Table 5; section `ram`]: the default window covers 61 × 61
-chunk columns = 15,241,216 columns (ADR 0020 §12). R per window column is 19.822–21.331 on the
-terrain family's full windows and 20.257–23.483 on windows clipped by the extent; 10.190–10.470 on
-W-CITY. The largest whole window is 325,111,456 B (W-RUB-M1, extent centre).
+**E3. Simulation windows** [MEAS B-0010 Table 5; per column DERIVED ADR 0027, section `ram`]: the
+default window covers 61 × 61 chunk columns = 15,241,216 columns (ADR 0020 §12). R per window
+column is 19.822–21.331 on the terrain family's full windows and 20.257–23.483 on windows clipped
+by the extent; 10.190–10.470 on W-CITY. The largest whole window is 325,111,456 B (W-RUB-M1,
+extent centre).
 
 **E4. Rays, losslessness, checks** [MEAS B-0010 Tables 9, 10, 12]: 0 of 2,088,960 primary and
 1,425,531–1,744,914 sun walks per fixture read a deferred brick's `brick_ref` or payload, under
@@ -253,7 +258,7 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
   (ties to the smallest `MaterialId`, ADR 0020 §9's rule). Its `full_brick_mask` bit stays set,
   its `brick_id` stays, and its payload is not in the pool. A deferred inline uniform brick is
   unchanged (it has no payload; PENDING is not set). Occupancy stays exact.
-- **Freeze item F9 (requested of ADR 0020's owner, AR-14), "frozen (reserved)":** before the M1
+- **Freeze item F9 (requested of ADR 0020's owner, AR-18), "frozen (reserved)":** before the M1
   freeze ADR 0020 §4 reserves, for the GPU pool form only,
   - (a) inline `brick_ref` bit 30 = PENDING, with the meaning above (marker A);
   - (b) header `word0` bit 4 = "deferred mask present": a 64 B `deferred_brick_mask` (N2 order)
@@ -290,7 +295,7 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
 
 ### 5. Epoch content for exposure: ADR 0021 amendment request (freeze item F10)
 
-- **AR-13 (to ADR 0021's owner):** a `kept` entry with EXPOSURE whose brick is full and
+- **AR-17 (to ADR 0021's owner):** a `kept` entry with EXPOSURE whose brick is full and
   multi-material at `to` (a payload brick with `full = 1`) carries its canonical payload in
   `payloads`, as `changed` does. The owner states its composition under coalescing (the content is
   unchanged while the brick stays in `kept`), its bytes and its tests (ADR 0021 §3 rule 2), and
@@ -345,10 +350,13 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
 freeze items.** They become GPU pool layout variants applied at upload to partial payload bricks
 only (a full brick has no `occ` and an all-ones cell mask), versioned by the pool layout of
 `vx-gpu`; ADR 0020 §3's CPU format is unchanged. B-ISA (M3) keeps or drops each by ADR 0005 §5's
-rule, with the bytes after N1a (E6). Against Decision 10's LOD 0 headroom (0.202 / 0.183 / 0.105 B
-per column), the cell mask (+0.376–0.474 B on the terrain family) exceeds it on every tier and
-`occ_aligned_8` (+0.145–0.171 B) on HIGH, so adopting either needs a re-split by Decision 10's rule,
-paid by marker B's or dedup's saving or by Decision 14's order.
+rule, with the bytes after N1a (E6). Against Decision 10's b0 on the terrain family's ring rows
+[DERIVED ADR 0027, section `levers`]: the cell mask adds 0.423–0.604 / 0.445–0.517 / 0.398–0.474 B
+per ring column (LOW / MID / HIGH) and takes each tier's largest row over b0 (by 0.402 / 0.334 /
+0.369 B); `occ_aligned_8` adds 0.156–0.202 / 0.163–0.183 / 0.150–0.171 B and takes it over b0 on
+LOW (by 0.0002 B) and HIGH (by 0.066 B), with 0.0004 B left on MID. Adopting either therefore
+needs a re-split by Decision 10's rule, paid by marker B's or dedup's saving or by Decision 14's
+order. (Revision 1 compared E6's whole-world deltas with the ring-row headroom.)
 Exposed-only compaction (−4.9 to −6.6% of R^A_N1a, E6) waits for its per-edit cost (ADR 0026 L46),
 also at M3.
 
@@ -421,7 +429,8 @@ window costs R:
 ### 12. ME-3 restated: ME-3a (VRAM) and ME-3b (RAM)
 
 - **ME-3a, VRAM, LOD 0 in the GPU pool form.** Accounting R^A_N1a over ring 0 of each tier preset
-  around each fixture view, and over the whole fixture. Both rules must hold:
+  around each fixture view, and over the whole fixture (judged against every tier's value, i.e.
+  11.0 B in (ii)). Both rules must hold:
   - (i) **≤ 3.0 B per surface voxel**, every tier (kept);
   - (ii) **≤ 13.0 / 11.5 / 11.0 B per column** (LOW / MID / HIGH), Decision 10's b0.
 - **ME-3b, RAM, the CPU store.** Accounting R over the simulation window (the `SimProfile` default)
@@ -443,6 +452,11 @@ window costs R:
   ring rows and 1.195–2.605 on whole fixtures). ME-3b passes (≤ 23.483 B per window column).
   ME-3a is judged on B-0010's modelled R^A_N1a (identity-checked against serialised blobs: 0
   mismatching nodes) until `vx-gpu` produces real GPU-form bytes (M3).
+- **What the passes show.** (ii) and ME-3b pass by construction: their values are these rows'
+  maxima plus at least 0.1 B (Decisions 10, 11), so their passes are not evidence of headroom;
+  they become tests on content they were not derived from (M2 `vx-gen`, M3b B-REP-MASONRY). Rule
+  (i) is not derived from these rows, so its pass is evidence. No fixture holds vegetation, so
+  the per-column values are for content without trees (ADR 0023 AR-16; Decision 15).
 - **The FAILs stand.** B-0009's ME-3 FAILs on R are the M1 store's record under ME-3 as written
   then (ADR 0026 L42); they are not re-judged. From this ADR on, the CPU store answers to ME-3b
   and the GPU form to ME-3a.
@@ -450,7 +464,8 @@ window costs R:
   reported as context; a failure of ME-3a on such content triggers a re-derivation by Decision
   10's rule.
 - **Fixtures.** W-TG, W-RUB-M1, W-CITY and W-TG-L (every ring-0 row of B-0010 Table 4, the whole
-  fixture and the simulation-window rows); the W-LIT scenes (rule (i) only); B-REP-MASONRY (M3b;
+  fixture and the simulation-window rows); the W-LIT scenes (rule (i) only, ADR 0028 L54; their
+  bytes are lower bounds and can show (i) exceeded, never sufficient, L55); B-REP-MASONRY (M3b;
   ACCEPTANCE AD-5); from M2, `vx-gen` content including deep terrain, and W-VISTA. B-REP-1 is
   re-run when ADR 0025's materials land (B-0009).
 
@@ -458,13 +473,18 @@ window costs R:
 
 (R) counts the full-resolution voxels whose **occupancy** is resident in ring 0, deferred bricks
 included: marker A keeps their occupancy exact, and every ray and occupancy query sees them as they
-are. `FrameStats` reports the materials-resident count (occupied voxels minus 512 per PENDING
-brick) beside it. Evidence [DERIVED ADR 0027, section `pf7`]: PF-7 needs 101.7 / 59.0 / 62.3
-occupied voxels per ring column at the provisional presets; the terrain family's rows hold
-154.0–196.4 occupied but only 17.4–24.2 materials-resident voxels per column, so a
-materials-resident (R) would fail PF-7 on every tier under N1a. W-CITY's LOW rows hold 71.8–76.0
-occupied voxels per column (projected 7.07·10⁸ < 10⁹ at 71.8): a PF-7 risk on city content at
-LOW's ring, which would need N0 ≥ 13,919,885 columns (R ≥ 29 chunks) and so more LOD 0 bytes.
+are. `FrameStats` reports the materials-resident count beside it: occupied voxels minus 512 per
+brick whose materials are not resident (marker A: the PENDING bricks, i.e. deferred payload
+bricks; marker B: every deferred brick). Evidence [DERIVED ADR 0027, section `pf7`]: PF-7 needs
+101.7 / 59.0 / 62.3 occupied voxels per ring column at the provisional presets. The terrain
+family's rows hold 154.0–196.4 occupied voxels per column and 100.6–133.5 materials-resident under
+marker A (one row below LOW's need: W-RUB-M1 near the site looking away, 100.6) or 17.4–24.2 under
+marker B; W-CITY's rows hold 42.8–46.1 materials-resident under marker A, below every tier's need.
+So a materials-resident (R) would fail PF-7 on city content at every tier under N1a with either
+marker, and on terrain at every tier under marker B. (Revision 1 gave only the marker B count,
+as if it held for marker A.) W-CITY's LOW rows hold 71.8–76.0 occupied voxels per column
+(projected 7.07·10⁸ < 10⁹ at 71.8): a PF-7 risk on city content at LOW's ring, which would need
+N0 ≥ 13,919,885 columns (R ≥ 29 chunks) and so more LOD 0 bytes.
 PF-7's verdict is M8's; the M8 preset ADR weighs this against Decision 10.
 
 ### 14. Closure order for the pool shortfall (pre-registered)
@@ -502,6 +522,7 @@ shortfall at 01's figures (278.0 and 926.9 MB), so steps 2 or 4 are expected to 
 | Interior content (W-LIT gap) | not measured (B-0011) | W-LIT interior (ADR 0020 Follow-ups) |
 | Tier presets, N0, levels | PROVISIONAL | M8 tier-preset ADR |
 | Real ME-1 total incl. driver | pool counters only | B-MEM-1 soak (M8) |
+| Vegetation bytes (ADR 0023 AR-16) | not in any fixture; ME-3a and Decision 10 hold no tree share; 200 trees per hectare add 5.6 B per column as solid crowns, 11.0–12.7 B as leaf cards [DERIVED R-OI §3.4], ADR 0023 Open items 13 | forested case beside B-REP-LIT (ADR 0023 Open items 13), before B-VEG (M5) |
 
 ## Consequences
 
@@ -533,8 +554,8 @@ shortfall at 01's figures (278.0 and 926.9 MB), so steps 2 or 4 are expected to 
 
 **Follow-ups**
 
-- ADR 0020's owner: freeze item F9 (AR-14) before the M1 freeze.
-- ADR 0021's owner: freeze item F10 (AR-13) before the M1 freeze, or by M3 through a superseding
+- ADR 0020's owner: freeze item F9 (AR-18) before the M1 freeze.
+- ADR 0021's owner: freeze item F10 (AR-17) before the M1 freeze, or by M3 through a superseding
   ADR.
 - ADR 0024 §22 and the README: add F9 and F10 to the freeze list; README index row and reserved
   numbers; two rows in "Known corrections to research reports" (05 §4.6's ring shape and RAM
@@ -548,6 +569,9 @@ shortfall at 01's figures (278.0 and 926.9 MB), so steps 2 or 4 are expected to 
   decides CPU-store dedup and exposed-only ids for ME-3b.
 - M3: `vx-gpu` implements Decisions 3–4 (marker A, `pending_reads`, the CPU twin's GPU-form path);
   B-ISA decides marker B and the layout variants; B-COW-1 and B-STR-5 time the exposure upload.
+- ADR 0023's AR-16 (with ACCEPTANCE ME-3): ME-3a's per-column values and Decision 10's split hold
+  no vegetation (Decision 12); a forested case is reported beside B-REP-LIT before B-VEG (M5), and
+  the tree share of the pool is set with the vista and residency ADR (ADR 0023 §12 item 8).
 
 ## Verification
 
@@ -556,8 +580,8 @@ shortfall at 01's figures (278.0 and 926.9 MB), so steps 2 or 4 are expected to 
    (sections `inputs`, `rings`, `tiers`, `pool`, `pf7`, `ram`, `storm`, `levers`, `deep`); the
    script asserts that each ring row's radius matches the presets, that each window row lies within
    61 × 61 chunk columns and that the pool split sums to the pool. A reviewer re-runs it and checks
-   every number of E2, E3, E5, E6, E8, E9 and Decisions 5, 6, 10, 11, 13 and 14 against its output
-   and B-0010's tables.
+   every number of E2, E3, E5, E6, E8, E9 and Decisions 5, 6, 8, 10, 11, 13 and 14 against its
+   output and B-0010's tables.
 2. **Independent review** (AGENTS.md rule 8): every [MEAS] number against B-0009, B-0010 and
    B-0011; every rule against ADR 0005, 0006, 0007, 0010, 0020 and 0021 as cited; that no ME-3 FAIL
    of B-0009 is re-judged.
@@ -573,11 +597,21 @@ shortfall at 01's figures (278.0 and 926.9 MB), so steps 2 or 4 are expected to 
 
 Supersedes nothing. Answers ADR 0005's Follow-up "or the VRAM budgets are re-derived" and ADR 0026
 L43; settles L46's two layout candidates and L47's id question for M1. Requests amendments to ADR
-0020 (F9, AR-14) and ADR 0021 (F10, AR-13); proposes restatements of ACCEPTANCE ME-3 and PF-7 and of
+0020 (F9, AR-18) and ADR 0021 (F10, AR-17); proposes restatements of ACCEPTANCE ME-3 and PF-7 and of
 ARCHITECTURE §8.3's world rows. Related: 0006 (ids, pool, reserve), 0007 (rings, windows), 0009
-(O3), 0010 (PENDING, admission), 0023 (§7.1 planes, §12 item 8 vistas), 0024 (§22 freeze items),
-0025 (materials), B-0009, B-0010, B-0011.
+(O3), 0010 (PENDING, admission), 0023 (§7.1 planes, §12 item 8 vistas, AR-16 vegetation), 0024
+(§22 freeze items), 0025 (materials), 0028 (L52 two-sided 1.5× rule, L54 filled-world per-column
+rule, L55 W-LIT lower bounds), B-0009, B-0010, B-0011.
 
 ## Revision history
 
 - **Revision 1 (2026-12-16).** First text, from B-0010 at `c679d56` and the derivation script.
+- **Revision 2 (2026-12-16).** Independent review (AGENTS.md rule 8) after merging ADR 0028 and
+  ADR 0023 revision 4: the amendment requests renumbered AR-17 (ADR 0021, F10) and AR-18 (ADR
+  0020, F9), since ADR 0023 revision 4 filed AR-13 to AR-16; ADR 0028 L52, L54 and L55 in the
+  Context and Decision 12; Decision 13's materials-resident counts per marker (marker A
+  100.6–133.5 on terrain and 42.8–46.1 on W-CITY; revision 1 gave the marker B count only);
+  Decision 8 compared on the ring rows (`occ_aligned_8` also exceeds b0 on LOW, by 0.0002 B);
+  Decision 12 states which passes hold by construction, the whole fixture's threshold and that
+  no fixture holds vegetation (AR-16, Decision 15); E3's per-column values tagged as derived. The
+  script prints the new figures (sections `rings`, `pf7`, `levers`). No decision changes.

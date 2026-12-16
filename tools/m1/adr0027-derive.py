@@ -120,12 +120,24 @@ def ring_rows(recs):
             assert r["meta"]["ring_radius_chunks"] == RING_R[r["tier_preset"]], (fx, r["focus"])
             p = r["predicates"]["n1a"]
             c, s, o = r["columns"], r["surface_voxels"], r["occupied_voxels"]
+            lay = r["layouts_bytes_r_style"]
+            ra = p["bytes_r_marker_a"]
             out.append({
                 "fx": fx, "tier": r["tier_preset"], "eye": r["focus"], "cols": c, "surf": s,
                 "occ": o, "sigma": s / c, "occ_col": o / c, "r_col": r["bytes_r"] / c,
-                "ra_col": p["bytes_r_marker_a"] / c, "rb_col": p["bytes_r_marker_b"] / c,
-                "ra_surf": p["bytes_r_marker_a"] / s, "mat_col": (o - p["deferred_voxels"]) / c,
+                "ra_col": ra / c, "rb_col": p["bytes_r_marker_b"] / c,
+                "ra_surf": ra / s,
+                # Materials-resident voxels per column. Marker A (Decision 3) sets PENDING only on
+                # deferred payload bricks; a deferred inline uniform brick keeps its material in
+                # `brick_ref`. Marker B drops every deferred brick (inline ones too), so all N1a
+                # voxels lose their material there. (Review fix: revision 1 printed only the
+                # marker B count and called it the materials-resident count.)
+                "mat_col": (o - 512 * p["deferred_payload_bricks"]) / c,
+                "mat_col_b": (o - p["deferred_voxels"]) / c,
                 "dedup_n1a_col": r["dedup_exact"]["after_n1a"]["bytes_saved"] / c,
+                # GPU pool layout variants after N1a (Decision 8), per ring-row column.
+                "occ8_col": (lay["occ_aligned_8_partial_only_after_n1a_marker_a"] - ra) / c,
+                "cell_col": (lay["cell_mask_partial_only_after_n1a_marker_a"] - ra) / c,
             })
     return out
 
@@ -155,12 +167,12 @@ def section_inputs(recs):
 def section_rings(rows):
     print("## rings (B-0010 Table 4 rows; per in-extent column)\n")
     print("| fixture | tier | eye | columns | sigma | occupied/col | R/col | R^A/col | R^B/col | "
-          "R^A/surf | materials-resident/col |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|")
+          "R^A/surf | materials-resident/col, marker A | materials-resident/col, marker B |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for x in rows:
         print(f"| {x['fx']} | {x['tier']} | {x['eye']} | {x['cols']:,} | {x['sigma']:.3f} | "
               f"{x['occ_col']:.1f} | {x['r_col']:.3f} | {x['ra_col']:.3f} | {x['rb_col']:.3f} | "
-              f"{x['ra_surf']:.3f} | {x['mat_col']:.1f} |")
+              f"{x['ra_surf']:.3f} | {x['mat_col']:.1f} | {x['mat_col_b']:.1f} |")
     print()
 
 
@@ -265,8 +277,9 @@ def section_pool(rows):
 def section_pf7(rows):
     print("## pf7: PF-7 (R) against ring 0, projected to the full ring\n")
     print("| tier | PF-7 (R) | needed occupied/col | fixture rows: occupied/col min–max | "
-          "materials-resident/col min–max | N0 min at the lowest occupied/col |")
-    print("|---|---|---|---|---|---|")
+          "materials-resident/col min–max, marker A | marker B | "
+          "N0 min at the lowest occupied/col |")
+    print("|---|---|---|---|---|---|---|")
     for t in TIERS:
         need = PF7_R[t] / n0(t)
         sel = [x for x in rows if x["tier"] == t]
@@ -274,14 +287,17 @@ def section_pf7(rows):
         hi = max(sel, key=lambda x: x["occ_col"])
         mlo = min(x["mat_col"] for x in sel)
         mhi = max(x["mat_col"] for x in sel)
+        blo = min(x["mat_col_b"] for x in sel)
+        bhi = max(x["mat_col_b"] for x in sel)
         print(f"| {t} | {PF7_R[t]:.0e} | {need:.1f} | {lo['occ_col']:.1f} ({lo['fx']}) – "
-              f"{hi['occ_col']:.1f} ({hi['fx']}) | {mlo:.1f} – {mhi:.1f} | "
+              f"{hi['occ_col']:.1f} ({hi['fx']}) | {mlo:.1f} – {mhi:.1f} | {blo:.1f} – {bhi:.1f} | "
               f"{PF7_R[t] / lo['occ_col']:,.0f} |")
     print()
     terr = [x for x in rows if x["fx"] in TERRAIN]
     print(f"terrain family over every tier: occupied/col {min(x['occ_col'] for x in terr):.1f}-"
-          f"{max(x['occ_col'] for x in terr):.1f}; materials-resident/col "
-          f"{min(x['mat_col'] for x in terr):.1f}-{max(x['mat_col'] for x in terr):.1f}")
+          f"{max(x['occ_col'] for x in terr):.1f}; materials-resident/col marker A "
+          f"{min(x['mat_col'] for x in terr):.1f}-{max(x['mat_col'] for x in terr):.1f}, marker B "
+          f"{min(x['mat_col_b'] for x in terr):.1f}-{max(x['mat_col_b'] for x in terr):.1f}")
     city_low = [x["occ_col"] for x in rows if x["fx"] == "W-CITY" and x["tier"] == "LOW"]
     lo = min(city_low)
     need_n0 = PF7_R["LOW"] / lo
@@ -294,8 +310,12 @@ def section_pf7(rows):
         for t in TIERS:
             sel = [x for x in rows if x["tier"] == t and x["fx"] == fx]
             lo = min(x["occ_col"] for x in sel)
+            m = min(sel, key=lambda x: x["mat_col"])
             print(f"- {fx} {t}: min occupied/col {lo:.1f}; projected (R) = {lo * n0(t):.3e}; "
-                  f"PF-7 {'met' if lo * n0(t) >= PF7_R[t] else 'NOT met'}")
+                  f"PF-7 {'met' if lo * n0(t) >= PF7_R[t] else 'NOT met'}; materials-resident "
+                  f"(marker A) min {m['mat_col']:.1f} ({m['eye']}), projected "
+                  f"{m['mat_col'] * n0(t):.3e}, "
+                  f"{'met' if m['mat_col'] * n0(t) >= PF7_R[t] else 'NOT met'}")
     print()
 
 
@@ -445,6 +465,19 @@ def section_levers(recs, rows):
         print(f"- {t} terrain: R^A - R^B per column {min(d):.3f}-{max(d):.3f} (pool "
               f"{mb(min(d) * f)} MB); dedup after N1a per column {min(dd):.3f}-{max(dd):.3f} "
               f"(pool {mb(min(dd) * f)} MB)")
+    print("\nLayout variants after N1a on partial bricks (Decision 8), per ring-row column on the "
+          "terrain family, and R^A N1a plus the variant on each tier's largest row against b0:")
+    for t in TIERS:
+        sel = [x for x in rows if x["tier"] == t and x["fx"] in TERRAIN]
+        top = tier_max(rows, t, "ra_col", TERRAIN)
+        for name, key in (("occ_aligned_8", "occ8_col"), ("cell mask", "cell_col")):
+            worst = max(sel, key=lambda x: x["ra_col"] + x[key])
+            v = worst["ra_col"] + worst[key]
+            print(f"- {t} {name}: +{min(x[key] for x in sel):.3f}-{max(x[key] for x in sel):.3f} "
+                  f"B per column; on the largest row ({top['fx']} {top['eye']}) +{top[key]:.3f}; "
+                  f"largest R^A + variant {v:.4f} ({worst['fx']} {worst['eye']}) against b0 "
+                  f"{B0_ALLOC[t]}: {'exceeds' if v > B0_ALLOC[t] else 'fits'} by "
+                  f"{abs(v - B0_ALLOC[t]):.4f}")
     print()
 
 
