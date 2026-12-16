@@ -326,6 +326,100 @@ gap that explains is not measured.
   `views::tests::tg_eyes_follow_the_prototype_rule_on_the_verbatim_prototype` re-derives the
   W-TG-family eyes from the verbatim prototype copy.
 
+## Independent review record (2026-12-16)
+
+Reviewer: a second agent (AGENTS.md rule 8), on the implementation commit `441cfc1` merged as
+`7a72e22`; fixes and tests in the commit after it.
+
+**Checked against the sources** (every source file, this README and the records were read):
+
+* ADR 0020 rev 5 clause by clause (§1 axes, units, keys, Morton order; §2 N2; §3 canonical
+  encoding; §4 canonical representation at build, extent limit, LOD 0 only; §5 AADF by the
+  builder; §8 `content_hash`; §11 views for B-AADF-1; Follow-ups' fixture list; Verification),
+  ADR 0002 §4–§6, ADR 0003 (layers), ADR 0004 (records). Results are listed in the review
+  report to the lead; deviations are under "Limitations" below.
+* **Report 03's building, re-derived independently:** a numpy dense grid written from
+  `build_scene`'s `fill_box` sequence, and a closed form, both give **12,487,008 voxels in
+  27,648 bricks** (scratch script, not in the repository). Closed form: voxels =
+  512·8·512 (foundation) + 3·448·8·448 (slabs) + (448² − 432² + 4·16² + 6·432)·368 (walls,
+  columns, interior wall over the storeys' 368 voxel rows) − 3·16·48·48·8 (windows) −
+  3·6·36·84 (doors); bricks = 64² + 3·56² + (220 + 16 + 108)·46 − 3·16·6·5 − 3·2·4·10.
+* **Provenance:** every parameter in the W-TG table against `build_grid` and `trace_bench::build`
+  (identical), the views against both prototypes' view tables and `ground_at`, the building
+  against `build_scene`, the material rules against `proto-voxrep` (`scene_terrain`,
+  `grass_blade`, `scene_rubble`, `scene_buildings`): as documented. Compared with report 01's
+  terrain_grass scene (Table A supporting counts: 148 k mixed bricks, palette sizes 1 / 2 / 3–4
+  / 5–8 = 1.7 / 71.6 / 17.4 / 9.4 %, mean B8P payload about 102 B), W-TG's 2,794,584 payload
+  bricks have 2.6 / 69.8 / 20.4 / 7.2 % (one brick has 9) and a mean payload of 99.8 B
+  (computed from the `fixture_stats` JSON: k = 1 excludes inline uniform bricks).
+* **Arithmetic:** generation code uses no f32/f64 transcendental, `mul_add`, `floor`, hash map or
+  clock (grep, and the source-scan test `generation_code_uses_no_banned_operation`); `sqrt` and
+  basic operations only; views use `vx_core::dmath::atan`.
+* **Debug and release** give the same sub-box goldens (the default tests pass in both profiles;
+  the dev profile is opt-level 1 with debug assertions).
+
+**Mutation testing.** 24 mutations of `src/`, one at a time, each against the default suite
+(`cargo test -p vx-fixtures`): 18 were caught by the implementer's tests. 6 survived: the
+documented seed rule not applied to the large-scale terrain fBm; the window source keeping its
+decoded brick across chunks; a chunk classified Uniform from its first 511 bricks; W-CITY's
+masonry probability 1/3 instead of 1/2; a window source that generates one chunk per window
+(same content, no parallelism); and W-CITY's building `top` bound lowered by one. The first
+five are now caught by `tests/review.rs`; the last is equivalent (the bound is loose: the roof's
+top voxel is local y 399, the bound local y 407).
+
+**Fixes** (each with a test that failed before it):
+
+* `Fixture::chunk` and `Fixture::chunks` returned an empty chunk for a key above LOD 0; they now
+  panic (ADR 0020 §4; `chunk_panics_above_lod_0`, `chunks_panics_above_lod_0`).
+* `generate::gen_chunk` checked that its block belongs to the key's chunk column with a
+  `debug_assert` only; in release a wrong block silently gave another column's content. Now an
+  `assert` (`gen_chunk_checks_its_block_in_every_profile` failed in release before).
+* `fixture_stats` records lacked ADR 0004's `target_cpu`; they now carry a `build` object
+  (`stats::build_info`, test `build_info_reports_the_x86_64_v3_baseline`).
+
+**Re-measured by the reviewer** on 2026-12-16 (this shared 4-core Xeon VM, release builds with
+the x86-64-v3 baseline; the 1-minute load average was 3.7–12.5 at the runs' starts and ends,
+from other jobs; durations are context, not benchmarks):
+
+`fixture_stats` (example built with `cargo build --release -p vx-fixtures --example
+fixture_stats`, run as `time fixture_stats <ID>` from a clean checkout so that `git_commit` is
+clean). Every content field (all fields except `timing`, `memory`, `machine`, `date_utc`,
+`git_commit` and the new `build`) equals the committed record in `records/`:
+
+| Fixture | Code | `content_hash` | generation_s | counts_s | Wall (`time`) | `VmHWM` (bytes) | Ended (UTC, 2026-12-16) |
+|---|---|---|---|---|---|---|---|
+| W-TG | `7a72e22` | `71eac97154cf844e` | 94.5 | 19.0 | 1 m 54 s | 589,393,920 | 04:37:20 |
+| W-RUB-M1 | `7a72e22` | `78767b6d92cbefd8` | 102.2 | 19.8 | 2 m 2 s | 596,459,520 | 04:39:23 |
+| W-CITY | `7a72e22` | `200e492d85ba8b6d` | 461.7 | 69.9 | 8 m 53 s | 1,332,580,352 | 04:48:15 |
+| W-TG-L | `7a72e22` | `5abe9104b92b20cf` | 1753.5 | 302.7 | 34 m 21 s | 6,603,501,568 | 05:22:36 |
+| W-TG | `2398125` (review fixes) | `71eac97154cf844e` | 125.2 | 26.0 | 2 m 32 s | 584,835,072 | 05:32:03 |
+
+The last run also shows the new `build` object: `"profile": "release"`, `"target_cpu":
+"x86-64-v3"`, features sse4.2, popcnt, avx, avx2, bmi2 and fma. User time was 0.73–0.97 of wall
+time in these runs (W-TG-L: 29 m 29 s user for 34 m 21 s wall; the rest went to other jobs), so
+generation ran on about one core.
+
+The `#[ignore]`d tests, each run once at the review commit `2398125` in its own process (`cargo
+test --release -p vx-fixtures --test fixtures -- --ignored --exact <name> --nocapture`; the
+first row with `--lib` and the test's path):
+
+| Test | Result | Wall (`time` of the `cargo test` command) | Reported by the test | Started (UTC, 2026-12-16) |
+|---|---|---|---|---|
+| `tg::tests::all_columns_equal_the_prototype` | pass | 15.0 s | `h` max 461, `top` max 471, no column clamped (both pile settings) | 05:03:03 |
+| `full_w_tg` | pass | 2 m 35 s | build 128.6 s; `VmHWM` 585,277,440 B; hash `0x71eac97154cf844e`; 64 chunks alone and 2 regions equal the full world | 05:03:18 |
+| `full_w_rub_m1` | pass | 2 m 18 s | build 118.8 s; `VmHWM` 591,089,664 B; hash `0x78767b6d92cbefd8`; sub-box check as above | 05:05:53 |
+| `full_w_city` | pass | 6 m 49 s | build 321.0 s; `VmHWM` 1,343,094,784 B; hash `0x200e492d85ba8b6d`; sub-box check as above | 05:08:11 |
+| `full_w_tg_l` | pass | 29 m 37 s | build 1484.7 s; `VmHWM` 6,597,259,264 B; hash `0x5abe9104b92b20cf`; sub-box check as above | 05:22:40 |
+
+**W-TG-L's memory, explained from the types** (computed, not measured): the 6.6 GB peak is
+the 5.37 GB of node blobs plus `ChunkNode`'s in-memory copies of `brick_ref` and `brick_id`
+(8 B per brick of a Node: 101,220,178 × 8 = 0.81 GB) plus the id allocator's `u16` generation
+per id (0.20 GB, up to 0.40 GB of capacity), plus about 0.1 GB of per-chunk tables. The node
+blobs themselves are large because, with report 01's strata and pebbles, 32.6 M of the 43.2 M
+payload bricks are full bricks with several materials and the 58.0 M uniform bricks all sit in
+Nodes (no chunk is Uniform), each with an id and a 4-byte `brick_ref`. ADR 0020's "about 1.3
+GB" gives no derivation, so the gap cannot be attributed further here.
+
 ## Limitations
 
 * **W-LIT is not implemented** (out of scope of this crate).
@@ -339,4 +433,11 @@ gap that explains is not measured.
   `None` and reports print "not measured" (no OS binding crate, AGENTS.md rule 6).
 * W-CITY's buildings are identical apart from wall material, unrotated, with open windows and no
   exterior door (report 03's building has only its interior door).
-* The views are data; no renderer here uses them yet.
+* The views are data; no renderer here uses them yet. They carry no sun direction:
+  `aadf_vs_masks` traces its sun-shadow rays toward `normalize(0.35, 0.8, 0.25)`, which
+  B-AADF-1 needs as well (review finding, not changed here).
+* **Memory:** W-TG-L peaks at about 6.6 GB; on this 15 GB VM run one W-TG-L build at a time.
+* **Layer:** the brief places this crate at L1; ADR 0003 §2 rule 1 allows edges inside a layer
+  only as SYN §4.2 lists them, and that table does not list `vx-fixtures` (it depends on the L1
+  crates `vx-voxel` and `vx-jobs`). The lead decides between listing it and classifying it as
+  L3 test support (review finding).
