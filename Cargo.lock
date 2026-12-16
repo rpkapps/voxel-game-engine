@@ -17,6 +17,7 @@ name = "vx-core"
 version = "0.1.0"
 dependencies = [
  "glam",
+ "vx-bench",
 ]
 
 [[package]]
@@ -32,6 +33,9 @@ dependencies = [
 [[package]]
 name = "vx-image"
 version = "0.1.0"
+dependencies = [
+ "vx-bench",
+]
 
 [[package]]
 name = "vx-jobs"
@@ -40,6 +44,9 @@ version = "0.1.0"
 [[package]]
 name = "vx-json"
 version = "0.1.0"
+dependencies = [
+ "vx-bench",
+]
 
 [[package]]
 name = "vx-lod"
