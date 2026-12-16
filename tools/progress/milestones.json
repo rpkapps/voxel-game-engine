@@ -11,7 +11,7 @@
       "id": "M1",
       "name": "Voxel contract and CPU twin",
       "state": "in_progress",
-      "note": "stage A done: vx-voxel and vx-lod reviewed and merged, gate 1 (0 mismatches over 10^6 ops) passes on the merged tree; stage B done: vx-raycast and vx-fixtures reviewed and merged; stage C (gate 2 on fixtures, B-AADF-1, B-REP-1, B-FMT-1, B-ID-1) running; ADR 0021 (epochs) verified and in force; vx-epoch being implemented; vx-material gets phys_class and the reserved Masonry pattern value before the freeze (freeze items F1, F3; ADR 0024 §22)"
+      "note": "stage A done: vx-voxel and vx-lod reviewed and merged, gate 1 (0 mismatches over 10^6 ops) passes on the merged tree; stage B done: vx-raycast and vx-fixtures reviewed and merged; stage C (gate 2 on fixtures, B-AADF-1, B-REP-1, B-FMT-1, B-ID-1) running; ADR 0021 (epochs) verified and in force; vx-epoch being implemented; vx-material gets phys_class and the reserved Masonry pattern value before the freeze (freeze items F1, F3; ADR 0024 §22); vx-epoch reserves the BuildFx EventKind id and the environment and attribute-plane-delta part ids before the freeze, and ADR 0021 states alpha as the presentation clock (freeze items F2, F4, F5; requests AR-01 to AR-05; docs/adr/README.md)"
     },
     {
       "id": "M2",
@@ -47,7 +47,7 @@
       "id": "M5",
       "name": "Lighting and atmosphere",
       "state": "not_started",
-      "note": "adds ADR 0023's look transform with region LUT blending, depth of field (tilt-shift in the builder view only), dithering, time of day, shafts, motes, cloud shadows, SC-ART captures (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16) and B-VEG; first full owner look review (AD-8) at exit; P5 TAAU and P7 post; gates (5)-(10) (ADR 0024 §22)"
+      "note": "adds ADR 0023's look transform with region LUT blending, depth of field (tilt-shift in the builder view only; subtle untilted blur allowed at eye level, owner 2026-12-16), dithering, time of day, shafts, motes, cloud shadows, SC-ART captures (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16) and B-VEG; first full owner look review (AD-8) at exit; P5 TAAU and P7 post; gates (5)-(10) (ADR 0024 §22)"
     },
     {
       "id": "M6",
@@ -81,7 +81,7 @@
     },
     {
       "label": "ADRs",
-      "value": "0001-0019 and 0022 verified; 0020 rev 5 and 0021 rev 6 (verified) in force for M1; 0023 and 0024 rev 3 (owner scope accepted; engineering decisions Proposed, awaiting verification)"
+      "value": "0001-0019 and 0022 verified; 0020 rev 5 and 0021 rev 6 (verified) in force for M1; 0023 and 0024 rev 3 (owner scope accepted; engineering decisions Proposed, awaiting verification); 0023 rev 4 in preparation (owner reference images, eye-level depth of field)"
     },
     {
       "label": "Acceptance criteria",

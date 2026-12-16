@@ -11,7 +11,7 @@
 
 - Date: 2026-12-16. Scratch study for the owner's flagship feature list (items 10 and 18; sound
   also touches items 4, 6, 7, 8, 9, 12, 13, 16 and 20) and for AGENTS.md rule 9.
-- Nothing here, and nothing from the videos (frames, audio, crops, stems), goes into the repository.
+- Nothing from the videos (frames, audio, crops, stems) goes into the repository; this note does.
   The repository was not modified.
 - **An agent cannot hear.** This report says nothing about how anything sounds. It gives measured,
   objective properties, what is visible on screen at those times (my reading of extracted frames),

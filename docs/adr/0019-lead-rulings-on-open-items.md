@@ -6,7 +6,7 @@
   L13 is amended in part by ADR 0024 §8: for a `Place` op admitted with a declared slice
   schedule, DE-3's bulk bound counts from the op's first slice and the declared schedule replaces
   the 30-tick bound (ACCEPTANCE DE-3's paced-construction note); unpaced edits keep ≤ 30 ticks
-  from admission.
+  from admission. Proposed until B-ANIM-PLACE (M4b+) and PL-2 (ADR 0024 header).
 - **Date:** 2026-12-15
 - **Decides:** README "Open questions for the lead" 1–21; ACCEPTANCE §7 items 1–16 (item 4 only
   for K: ADR 0022 L35); the verifier's remaining items (DEPENDENCIES.md coverage,

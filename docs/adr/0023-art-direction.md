@@ -20,21 +20,22 @@
   and the presentation time base (§1.1); look in motion (§2.1); the PF-12 allocation per tier
   (§6.1); weathering planes (§7.1); and where each sub-feature of the owner's list that touches
   the look lives (§21; ADR 0024 §23.2 holds the canonical table).
-- **Does not decide:** the building rules, the masonry lattice, `build_rules_hash` and the
-  sandbox's cameras (ADR 0024); the semantics of the `Masonry` fracture pattern (the masonry ADR
-  named by ADR 0024); the world's extent and content and how planned structures are certified
-  (the world-plan ADR named by ADR 0024); the game's name, UI and font (owner decision and a
-  later ADR; Open items 2 and 8); the mechanics of placement, removal, input, toys, replay and
-  photo mode (ADR 0024). Changes to ADR 0021 and to the material-schema ADR (ADR 0025, in
-  preparation) are amendment requests in the companion file, not edits.
+- **Does not decide:** the building rules, the masonry lattice, `build_rules_hash` and the sandbox's
+  cameras (ADR 0024); the semantics of the `Masonry` fracture pattern (the masonry ADR named by ADR
+  0024); the world's extent and content and how planned structures are certified (the world-plan ADR
+  named by ADR 0024); the game's name, UI and font (owner decision and a later ADR; Open items 2 and
+  8); the mechanics of placement, removal, input, toys, replay and photo mode (ADR 0024). Changes to
+  ADR 0021 and to the material-schema ADR (ADR 0025, in preparation) are amendment requests
+  (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"), not edits.
 - **Supersedes in part:** ADR 0014 §8 and ADR 0016 §1, both by addition (§6: look transform, depth
   of field, dithering, one cloud transmittance map, local lights in the froxels; §7: shared tables
   indexed by `phys_class`). The G-G1 rows of ACCEPTANCE and
   ARCHITECTURE and G-G1's coverage note (§20). Only the status lines of the older ADRs change
   (README procedure).
 - **Repository path:** `docs/adr/0023-art-direction.md`.
-- **Companion file:** `0023-amendments.md`: the exact texts for the living documents, applied before
-  ADR 0024's amendments (§20), and the amendment requests to ADR 0021 and ADR 0025.
+- **Amendments:** the exact texts for the living documents were applied in revision 3's integration
+  commit (`f734640`), before ADR 0024's (§20); the working file is not kept. The amendment requests
+  to ADR 0021 and ADR 0025 are in `docs/adr/README.md`, "Amendment requests to ADRs in preparation".
 
 ## Context
 
@@ -163,7 +164,7 @@ agent cannot hear, so the sound studies report objective properties only (AGENTS
 ### Research inputs and their tags
 
 Eight research notes were written for this ADR and ADR 0024 on 2026-12-16 in the lead's scratch
-space. The companion file commits them under `docs/research/art/` and their scripts and text
+space. The integration commit put them under `docs/research/art/` and their scripts and text
 outputs under `docs/research/prototypes/` (`art-stats`, `art-video`), without images, frames or
 audio (§20, A24). Frame counts convert to time at each source's own rate: Steam trailers 60 fps,
 store clips 20 fps, the timelapse 30 fps. Where an independent check corrected a study, the
@@ -171,14 +172,14 @@ corrected value is used.
 
 | Tag | Note | Content | Evidence rules |
 |---|---|---|---|
-| R-VA | `visual-analysis.md` (865 lines) | Measured statistics of the 9 Steam store screenshots S1–S9 (build v1.7.9, 2024; curated, possibly graded JPEGs; display-referred) with `stats.py` (SHA-256 `c0b5f6a5…3d32fe`) → `stats.json` (SHA-256 `d1048088…a1225`); form, material and element-size analysis; mapping to 2.5 cm voxels | [MEAS R-VA] = computed by `stats.py`; [OBS R-VA] = visible in a screenshot; [INF R-VA] = inference |
-| R-TQ | `techniques.md` (772 lines) | Tiny Glade's techniques from 116 developer Steam posts, the store page, 17 80.lv articles and two developer repositories | [READ R-TQ] = a developer-authored primary statement quoted with URL; [INF R-TQ] = inference |
-| R-WR | `world-reference.md` (879 lines) | Elden Ring's world design (via Wikipedia and its citations), aesthetic frameworks, scale bands, coexistence rules, engine implications and derived vista numbers | [READ R-WR] = read from a source with URL; [INF R-WR] = inference; [DERIVED R-WR] = arithmetic shown there |
+| R-VA | `visual-analysis.md` (869 lines) | Measured statistics of the 9 Steam store screenshots S1–S9 (build v1.7.9, 2024; curated, possibly graded JPEGs; display-referred) with `stats.py` (SHA-256 `c0b5f6a5…3d32fe`) → `stats.json` (SHA-256 `d1048088…a1225`); form, material and element-size analysis; mapping to 2.5 cm voxels | [MEAS R-VA] = computed by `stats.py`; [OBS R-VA] = visible in a screenshot; [INF R-VA] = inference |
+| R-TQ | `techniques.md` (776 lines) | Tiny Glade's techniques from 116 developer Steam posts, the store page, 17 80.lv articles and two developer repositories | [READ R-TQ] = a developer-authored primary statement quoted with URL; [INF R-TQ] = inference |
+| R-WR | `world-reference.md` (883 lines) | Elden Ring's world design (via Wikipedia and its citations), aesthetic frameworks, scale bands, coexistence rules, engine implications and derived vista numbers | [READ R-WR] = read from a source with URL; [INF R-WR] = inference; [DERIVED R-WR] = arithmetic shown there |
 | R-VB | `video-builder.md` | Frame study of the two Steam trailers (60 fps): placement, removal and UI motion, camera, time of day | [MEAS R-VB] = computed by its scripts on compressed video; one shot's speed-up cannot be determined |
 | R-VS | `video-audio.md` | Sound study of the same trailers: onsets, durations, centroids, decays, rates; objective properties only | [MEAS R-VS]; [READ R-VS] = read from its spectrograms or listings |
 | R-VX | `video-store-clips.md` | Frame study of the store page's short clips (20 fps), with an independent check whose corrections it records | [MEAS R-VX] (checked values where the check corrected them) |
 | R-TB | `timelapse-build.md` | Frame study of the owner's shorter video (YouTube JYEiXxkCae0, 30 fps, 798 s): build order, detail rules, proportions in door heights (DH), palette by phase, camera; with an independent check (rows K1–K11) | [MEAS R-TB Kn] = a checked row; [MEAS R-TB Dn] = detail rule n; [READ R-TB] = seen in its frames, not counted |
-| R-TA | `timelapse-audio.md` | Sound study of the same video, with an independent check (rows K1–K13) | [MEAS R-TA Kn]; [INFERENCE R-TA] = stated as inference there |
+| R-TA | `timelapse-audio.md` | Sound study of the same video, with an independent check (rows K1–K14) | [MEAS R-TA Kn]; [INFERENCE R-TA] = stated as inference there |
 
 Other tags follow the ADR README. `[DERIVED ADR 0023]` marks arithmetic done here or by the
 committed calculation scripts `package_calc.py`, `critic_calc.py` and `look_calc.py`
@@ -629,6 +630,12 @@ gave tilt-shift presets to free and photo cameras too; that is removed. The came
 swoop and photo mode's mechanics are ADR 0024's (§13, §13.2, §13.5); this section sets their
 depth of field.
 
+**Owner ruling after revision 3** (2026-12-16; AGENTS.md §1): "eye-level blur is fine, keep it
+subtle". Eye-level presets (third person, first person) may use a subtle depth of field with an
+untilted focal plane; this overrides the third-person and first-person rows below and AD-1 (iii)
+and (iv) where they forbid it. Tilt-shift stays in the builder view only. Revision 4 sets the
+strength cap from the study of the owner's reference images (Open items 11).
+
 | View | DoF preset | Aerial perspective | Why |
 |---|---|---|---|
 | Builder (overhead, oblique; ADR 0024 §13) | tilt-shift: a focal band with blur above and below it, never blurring the object being edited, specified as the circle-of-confusion radius ÷ screen height at the frame's top and bottom edges (style data; AD-12's band); a mild default and an optional "diorama" strength, both set at the first full AD-8 review (M5 exit) from a sweep, because the evidence conflicts and the reference's edge-sharpness ratio depends on the measure (§2.1 LP-5; C33); R-VA's edge-sharpness bands (§3.4) stay advisory | mild | the diorama cue without hiding the build (P10); the only view with tilt-shift (owner item 5) |
@@ -750,7 +757,7 @@ command (§14), never a preset.
     fraction (grade, fog, exposure), never the time itself (§14). The builder control is a gesture
     (ADR 0024 §13.1). It rides the epoch as a later-wins environment part, which ADR 0021 §3's
     weather rule requires because the simulation reads it (`gameplay_light_level`, fire, wetness);
-    the companion file requests that part (freeze item F4). GX-12 checks the response; the
+    request AR-02 asks for that part (freeze item F4). GX-12 checks the response; the
     reference sweeps golden hour to night as play (§2.1 LP-4). The planned weather, time of day
     and wetness ADR fixes `SunState` by the M4b entry (ADR 0024 §24). First cut on the M4b+ track
     (Commands), full at M5.
@@ -852,7 +859,7 @@ records (32 B each) but no new physics or acoustic rows and no N² pair-table gr
 table stays shared by physics and audio (gate G-EV: identical f32); this supersedes ADR 0016 §1's
 "e(v) per material pair" in part, by addition. The 32 B render record does not change.
 `phys_class` is freeze item F1 of the M1 freeze (ADR 0024 §22), requested from ADR 0025
-(companion file). **Restyle** (ADR 0024 §6; the reference places plain buildings and restyles
+(request AR-06). **Restyle** (ADR 0024 §6; the reference places plain buildings and restyles
 them 2–10 s of video later [MEAS R-TB §3.3, K3], about 4–18 min of play at the study's estimated
 109× compression [INF R-TB §2.2]) is a material remap within one `phys_class`: it changes render
 records only, never physics, acoustics or structure.
@@ -939,8 +946,8 @@ look of 9e (path wear) and of 16a and 16b (rain and fire as toys, ADR 0024 §10.
 shows no rain, fire, rubble or path wear [READ R-TB §4], so 3d, 3e, 3f and 9e are our own design.
 
 The planes are S (§1.1): layout in ADR 0025, persistence ADR 0017, epoch deltas ADR 0021, each
-requested in the companion file (freeze items F5, F7, F8). One plane block per 8³ brick, allocated
-only when one of its eight 4³ cells (10 cm) is not at its default:
+requested in AR-03 and AR-09 to AR-11 (freeze items F5, F7, F8). One plane block per 8³ brick,
+allocated only when one of its eight 4³ cells (10 cm) is not at its default:
 
 | Field | Bits | Written by | Read by |
 |---|---|---|---|
@@ -1613,21 +1620,21 @@ run (AD-5), the AD-7 (i), (ii) and (iv) lints and the AD-8 form review; ADR 0024
 review of form, building rules and feel, not of light (C24). Soft worn edges, moss, time of day
 and the cold-start pipeline are first cuts on the M4b+ track (§21).
 
-### 20. Amendments (applied on acceptance, before ADR 0024's)
+### 20. Amendments (applied at integration with revision 3, before ADR 0024's)
 
-The exact texts are in the companion file `0023-amendments.md`. They are applied before ADR
-0024's amendments, as ADR 0024's revision 2 plans (its §22, coordination point 6), so every
-anchor is quoted from the repository as it stands. ADR 0024's amendments then merge into the
-places both ADRs change: ARCHITECTURE §3's vx-gen, vx-render and vx-test rows, the §4 diagram,
-§5.4 (ADR 0024 changes its physics row), §10 and §11; ACCEPTANCE §2, §4.5, §6 and §7; STATUS's
-risks; the ADR README; and `milestones.json`. The G-G1 rows are this ADR's alone. Numbers at
-repository commits `0fb3317` and `e02129e`: ACCEPTANCE §4.11 and §7 items 20–22; ARCHITECTURE
-§11 items 22–25; README open questions 26–31; ADR 0024 continues from ACCEPTANCE §4.12, §7 item
-23, ARCHITECTURE §11 item 26 and README open question 32. Summary:
+The exact texts were applied in revision 3's integration commit (`f734640`); the working file is not
+kept. They were applied before ADR 0024's amendments, as ADR 0024's revision 2 plans (its §22,
+coordination point 6), so every anchor is quoted from the repository as it stands. ADR 0024's
+amendments then merge into the places both ADRs change: ARCHITECTURE §3's vx-gen, vx-render and
+vx-test rows, the §4 diagram, §5.4 (ADR 0024 changes its physics row), §10 and §11; ACCEPTANCE §2,
+§4.5, §6 and §7; STATUS's risks; the ADR README; and `milestones.json`. The G-G1 rows are this ADR's
+alone. Numbers at repository commits `0fb3317` and `e02129e`: ACCEPTANCE §4.11 and §7 items 20–22;
+ARCHITECTURE §11 items 22–25; README open questions 26–31; ADR 0024 continues from ACCEPTANCE §4.12,
+§7 item 23, ARCHITECTURE §11 item 26 and README open question 32. Summary:
 
 | # | Document and place | Change |
 |---|---|---|
-| A1 | AGENTS.md §1, "Scale" and "Originality" bullets | "overhead views" → "overhead builder view" (owner item 5); "Details: ADR 0023 (in preparation)." → "Details: ADR 0023." |
+| A1 | AGENTS.md §1, "Originality" bullet | "Details: ADR 0023 (in preparation)." → "Details: ADR 0023." |
 | A2 | AGENTS.md §2, new rule 10 (needs the owner's approval, as it records a standing bar) | the visual quality bar: objective checks (gates AD-1 to AD-5 and AD-9 to AD-14, the advisory AD-6, AD-7's lints) and the owner's review (AD-8, AD-7 (iii)) |
 | A3 | AGENTS.md §4 layout | `docs/research/art/` (with A24) and `docs/art/` (with the first review) |
 | A4 | ACCEPTANCE §3 | G-G1 wording; G-G8 in the G-M6 row's empty right cells |
@@ -1661,6 +1668,10 @@ repository commits `0fb3317` and `e02129e`: ACCEPTANCE §4.11 and §7 items 20�
 The draft's A22 (flagship scope text for ADR 0024) is dropped: ADR 0024 §1–§3 and §21 now hold
 the scope; the changes ADR 0024 needs from this ADR are listed for its author (cross-ADR list
 below, §20.1).
+
+Committed study scripts keep their scratch paths byte for byte: this ADR's Verification pins
+their SHA-256 values, and `docs/research/prototypes/README.md` maps the scratch directories.
+They are records of the runs, not scripts runnable from the repository as committed.
 
 #### 20.1 Cross-ADR list: what ADR 0024 and other ADRs take from this ADR
 
@@ -1713,14 +1724,14 @@ Points added by revision 3:
 17. The signature swoop (ADR 0024 §13.2) interpolates the DoF parameters of §5; juice (ADR 0024
     §13.3) and toys (ADR 0024 §10.1) take their look from §11 items 6–9.
 18. The hero paths (ADR 0024 §17.1) carry this ADR's look checks (§17 item 7).
-19. ADR 0021 is not edited here. Requested with deadlines in the companion file (section
-    "Amendment requests to ADRs in preparation", which points to ADR 0024's amendments file for
-    the full list): freeze item F2, the BuildFx `EventKind` id (M1 gate 5; payload by M3b);
-    freeze item F4, the environment part for `SunState` and `WeatherState` (id before the M1
-    freeze; layout by M4b); freeze item F5, the attribute-plane delta part (id before the M1
-    freeze; layout by M4); a statement that ADR 0021 §7.3's α is the presentation clock of t
-    (before the M1 freeze); the reset and line path for player replay (before M4b+ item 14).
-    What lands after the M1 freeze comes by a superseding ADR (ADR 0021 §3 rule 2).
+19. ADR 0021 is not edited here. Requested with deadlines in `docs/adr/README.md` (section
+    "Amendment requests to ADRs in preparation", requests AR-01 to AR-12): freeze item F2, the
+    BuildFx `EventKind` id (M1 gate 5; payload by M3b); freeze item F4, the environment part for
+    `SunState` and `WeatherState` (id before the M1 freeze; layout by M4b); freeze item F5, the
+    attribute-plane delta part (id before the M1 freeze; layout by M4); a statement that ADR 0021
+    §7.3's α is the presentation clock of t (before the M1 freeze); the reset and line path for
+    player replay (before M4b+ item 14). What lands after the M1 freeze comes by a superseding ADR
+    (ADR 0021 §3 rule 2).
 20. ADR 0025 is not edited here. Requested the same way: freeze items F1 (`phys_class`), F3
     (`Masonry`) and F6 (versioned extension tables), and the `MaterialId` bands and order, tint
     variants sharing `phys_class` and ≤ 4 materials per brick (M1 gate 5); freeze item F7 (by
@@ -1963,8 +1974,8 @@ others stay in scratch and their outputs are quoted in the text.
   line).
 - Owner quotes: compared with the session transcript; commit hashes and times with
   `TZ=UTC git log --date=iso-local -- AGENTS.md`.
-- `check_amendments_0023.py` (revision 3; details and SHA-256 in the companion file's §9): every
-  change of the companion file applies in order to `0fb3317` and `e02129e` with unique
+- `check_amendments_0023.py` (revision 3; run on the working amendments file, not kept): every
+  change applied in order to `0fb3317` and `e02129e` with unique
   anchors; the amended `milestones.json` parses; ACCEPTANCE §7 (1–22), ARCHITECTURE §11 (1–25)
   and the README open questions (1–31) stay consecutive; ACCEPTANCE's AD, GX-12 to GX-16 and
   ME-6 rows equal §3.3's; no prose line of either file is longer than 100 characters.
@@ -2019,6 +2030,11 @@ others stay in scratch and their outputs are quoted in the text.
    only, derived media never committed).
 10. **Size of this ADR:** about 199 KB, over the lead's aim of about 170 KB per ADR file (Revision
     history). The lead accepts it or orders §15 and §16 cut to cross-references.
+11. **Depth of field at eye level:** the owner ruled after revision 3 (2026-12-16; AGENTS.md
+    §1): "eye-level blur is fine, keep it subtle". Revision 4 revises §5's third-person and
+    first-person rows and AD-1 (iii) and (iv), and sets the strength cap at or below the measured
+    eye-level blur of the owner's reference images (study R-OI, in progress; the images are never
+    committed). Tilt-shift stays builder-only.
 
 ## Sources
 
@@ -2139,7 +2155,7 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
     overshoot shell and the riser cap cite their one home in ADR 0024; row 9b follows
     ADR 0024 §23.2 (first cut M3b); §20.1 item 8 uses (a)'s "carry simulated load"; photo mode's
     tilt-shift only from the builder view (§5, §20.1 item 15); §12 item 6's tags; the checks name
-    both commits; the companion file gives ADR 0021's revision and the superseding-ADR route
+    both commits; the amendment requests give ADR 0021's revision and the superseding-ADR route
     after the M1 freeze, and the debris classes requested of ADR 0025.
   - **Size:** about 199 KB, over the lead's aim of about 170 KB per ADR file. §3.3's criteria and
     §21's rows must equal ACCEPTANCE's and ADR 0024 §23.2's text, and §15 and §16 keep the crate,

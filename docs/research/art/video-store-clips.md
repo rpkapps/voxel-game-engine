@@ -9,8 +9,8 @@
 > `docs/research/prototypes/art-video/video-store-clips/`. A path `<scratch>/…` names the study's
 > scratch folder, which is not kept.
 
-Status: analysis note for the flagship-demo builder (owner items 6-11). Scratchpad only. Nothing here
-or in the frames, sheets or data is ever committed. Per AGENTS.md section 1 ("Originality"), the
+Status: analysis note for the flagship-demo builder (owner items 6-11). Committed as R-VX. None of
+the frames, sheets or crops is ever committed. Per AGENTS.md section 1 ("Originality"), the
 output is a set of **transferable principles**. It does not copy assets, UI, layouts or visual
 identity.
 

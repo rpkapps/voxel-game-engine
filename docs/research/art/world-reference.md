@@ -1,5 +1,9 @@
 # World reference: Elden Ring's world, rendered in a Tiny Glade-style look
 
+> **Committed research note (ADR 0023, A24; revision 2 file).** Statements below that this note or
+> its siblings are not committed, or that ADR 0023 is pending, predate the commit of 2026-12-16. A
+> path `<scratch>/...` names the study scratch folder, which is not kept.
+
 - **Purpose.** Input for ADR 0023 (art direction and world reference). This is a research note. It
   makes no decisions and is not committed to the repository.
 - **Date:** 2026-12-16. Repository HEAD read: `ffdd4b8` ("AGENTS.md: restore Elden Ring as the world

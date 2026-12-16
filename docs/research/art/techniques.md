@@ -1,5 +1,9 @@
 # Tiny Glade: published techniques behind the look, and what they mean for our engine
 
+> **Committed research note (ADR 0023, A24; revision 2 file).** Statements below that this note or
+> its siblings are not committed, or that ADR 0023 is pending, predate the commit of 2026-12-16. A
+> path `<scratch>/...` names the study scratch folder, which is not kept.
+
 - **Scope:** how Tiny Glade's look is produced, according to primary and reputable sources, and
   which approaches fit this engine. This feeds the art-direction ADR (cozy diorama style as the
   default look). It is research input only. Nothing here is a decision.

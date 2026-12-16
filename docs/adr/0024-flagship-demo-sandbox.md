@@ -1547,7 +1547,7 @@ headless, testable here); surface presentation and the UI pass once vx-gpu exist
 10. Layering: EN-5 and DT-8 with the new crates (simulation crates build without wgpu and winit,
     and contain no camera types); the Windows `cargo check` passes.
 11. STATUS.md lists every stub above.
-12. SB-16: the owner playtest (Here N) of builder sessions on W-SB with `tools/owner/M3b/`. It is a
+12. SB-16: the owner playtest of builder sessions on W-SB with `tools/owner/M3b/`. It is a
     silent feel review unless M6's A1 phase has delivered (§15). ADR 0023's M3b review (AD-8 at
     M3b) is held inside SB-16 and covers form and building rules only, as ADR 0023 §17 and §19
     say. SB-16 passes when the session is recorded and the owner's verdicts are filed; an AD-8
@@ -1611,7 +1611,7 @@ and character ADRs before M4b work (Follow-ups 4 and 5); the weather ADR at M4b'
    on lavapipe for the character.
 9. SB-8 against the construction throughput threshold set in M4 (ADR 0019 L26).
 10. Layering and the Windows check as in M3b; STATUS.md lists every remaining stub.
-11. SB-17: the owner playtest (Here N): builder sessions, a third-person walk on BS2 and hero path
+11. SB-17: the owner playtest: builder sessions, a third-person walk on BS2 and hero path
     HP-4. HM-7 is run with it and recorded, pass or fail; a fail is a STATUS.md risk with a
     performance task, and HM-7 gates at M9.
 
@@ -1732,16 +1732,17 @@ Until both are accepted:
    riser is the character record's (§7 rule 12).
 6. **Numbering and shared rows.** ADR 0023's amendments are applied first. This ADR's take the next
    free numbers (ACCEPTANCE §4.12 to §4.14, the next free ACCEPTANCE §7 item, the ARCHITECTURE §11
-   items after ADR 0023's) and merge into the rows both ADRs edit; the amendments file says how.
+   items after ADR 0023's) and merge into the rows both ADRs edit; revision 3's integration commit
+   (`f734640`) did so.
 7. **ADR 0023's requirements on vx-build** (LOD-direct realisation beyond the LOD 0 window, the
    per-stone tint rule, at most 4 materials per brick, MaterialId bands, decks at least 2 voxels
    thick, static snow on built matter) go into vx-build's contract before M3b ends; ADR 0023 §11
    item 1 (a)–(c) are inputs to the masonry ADR, and masonry-wall collapse joins PH-4 and
    B-BUILD-7.
 
-**M1 freeze items** (one list for ADR 0021 and ADR 0025; extension tables are preferred so that
-M1 is not delayed). This ADR does not edit ADR 0021 and does not write ADR 0025; the amendments
-file's section "Amendment requests to ADRs in preparation" carries each request with its
+**M1 freeze items** (one list for ADR 0021 and ADR 0025; extension tables are preferred so that M1
+is not delayed). This ADR does not edit ADR 0021 and does not write ADR 0025; `docs/adr/README.md`,
+section "Amendment requests to ADRs in preparation", carries each request (AR-01 to AR-12) with its
 deadline. Freeze items are always written "freeze item Fn".
 
 | Item | Field | Frozen at M1, or extension | Owning ADR |
@@ -1949,7 +1950,7 @@ ADR is accepted; STATUS.md lists the open ones.
 | ADR 0015 | wetness raises ignition thresholds and cools; burning weakens timber | M4 for the field model; before the fire toy (16b) | 16b |
 | ADR 0016 (its M6 revision) | the `construction` event (seat time, aggregation of at most 6 individually rendered events per second per element); slow-motion audio; voice priority by distance to the listener; per-camera mix data; the interface sound policy after Q5; the listener rule; the AU-3 additions (Appendix A) | M6 phase A1, before SB-16 where the track allows | 10c, 18a–18c |
 | ADR 0018 | the hybrid-CPU thread policy on Windows (tick workers prefer performance cores, EcoQoS off); a priority class for the background queue if the ghost misses its bound (§6) | before the first HM-7 run (M4b) | 17d, 8a |
-| ADR 0021 and ADR 0025 (number reserved) | the freeze items F1–F8 (§22), the reset and line path for player replay, the presentation clock of §8.1, the plane layout and age sweep, MaterialId bands and tint variants: amendment requests with deadlines, listed in the amendments file | mostly before the M1 freeze | §22 |
+| ADR 0021 and ADR 0025 (number reserved) | the freeze items F1–F8 (§22), the reset and line path for player replay, the presentation clock of §8.1, the plane layout and age sweep, MaterialId bands and tint variants: amendment requests with deadlines, listed in `docs/adr/README.md` (AR-01 to AR-12) | mostly before the M1 freeze | §22 |
 
 **Decided in this ADR** (recorded where shown): photo-mode semantics (§13.5); the `HeroPath`
 record and HM-2 runner in M3 (§17.1); destruction first inside a tick (§8, XC-5); matter first and
@@ -2023,18 +2024,17 @@ swoop data as style data (ADR 0023 §14); the identifiers of ACCEPTANCE §4.13 a
 8. ADR 0023: the look and the unit sizes of masonry; the coordination points of §22. Before M9,
    the owner names the game and a later ADR decides its UI and font (ADR 0023 Open items;
    planned ADR: UI and font).
-9. Apply the amendments file (the living documents of "Supersedes / Related",
-   `tools/progress/features.json` with its generator, the status lines of ADRs 0001, 0003, 0010,
-   0012 and 0019, and the research commit of the five study notes and their scripts) after the
-   independent verification and after ADR 0023's amendments; the header becomes "Accepted at
-   revision N" in the same commit.
+9. Done at integration (revision 3, 2026-12-16, commit `f734640`): the amendments were applied
+   after ADR 0023's. After the independent verification only the header changes to "Accepted at
+   revision N", and the Proposed qualifiers in the status lines of ADRs 0010, 0012 and 0019 and in
+   ACCEPTANCE DE-3 are removed as their experiments pass.
 10. DEPENDENCIES.md: winit becomes Accepted in the commit that adds vx-platform (ADR 0019 L23),
     which may come before any milestone needed it.
 11. AGENTS.md §4: add vx-build, vx-character, game-sandbox and `tools/owner/` when they exist.
 12. Closed in revision 3: the owner's feature list is mapped (§23.2); the longer video was not
     fetched (Open items).
 13. Write the planned ADRs of §24 by their deadlines, and file the amendment requests to ADR 0021
-    and ADR 0025 (amendments file) before the M1 freeze.
+    and ADR 0025 (`docs/adr/README.md`, AR-01 to AR-12) before the M1 freeze.
 
 ## Verification
 
@@ -2161,7 +2161,8 @@ forks and path ends, fence post spacing, and the sway and growth parameters of t
 
 ## Supersedes / Related
 
-Amendments made by this ADR (applied after the independent verification, and after ADR 0023's):
+Amendments made by this ADR (applied at integration with revision 3, after ADR 0023's; the
+decisions the header lists as Proposed stay Proposed):
 
 | Amended | Change |
 |---|---|
@@ -2175,12 +2176,11 @@ Amendments made by this ADR (applied after the independent verification, and aft
 | ACCEPTANCE Basis, §1.2, §2, §3 (G-M8), §4 (Gate column; notes to DE-2, DE-3, GX-1; ST-7; the AU-3 additions), §4.12 to §4.14 (new), §5, §6, §7 (the next free item) | the SB, HM and PL criteria, workloads W-SB, BS1–BS3 and BS-TOY, the new goal G-M8 |
 | STATUS.md, AGENTS.md §1 and §3, the ADR README, the prototypes README, `tools/progress/milestones.json`, `tools/progress/features.json` and `features.py` (new) | phase, risks, the flagship paragraph, the Xvfb fact, index and tag table, roadmap amendments, path mapping, board entries, the feature board |
 
-Not amended here; their revisions must add what this ADR needs (§24): ADR 0016 §1 (the
-construction event and the AU-3 additions, M6); ADR 0020 §7 (`EditOp::Place` with its three
-modes); ADRs 0012 and 0015 (the bond rule and the `Masonry` semantics through the masonry ADR; N4
-impulses, damage rates, wetness and ignition); ADR 0018 (the Windows thread policy). ADR 0021 and
-ADR 0025 receive amendment requests with deadlines (amendments file). The G-G1 rows belong to ADR
-0023, which adds G-G8.
+Not amended here; their revisions must add what this ADR needs (§24): ADR 0016 §1 (the construction
+event and the AU-3 additions, M6); ADR 0020 §7 (`EditOp::Place` with its three modes); ADRs 0012 and
+0015 (the bond rule and the `Masonry` semantics through the masonry ADR; N4 impulses, damage rates,
+wetness and ignition); ADR 0018 (the Windows thread policy). ADR 0021 and ADR 0025 receive amendment
+requests with deadlines (`docs/adr/README.md`). The G-G1 rows belong to ADR 0023, which adds G-G8.
 
 Related: 0002, 0005, 0006, 0007, 0011, 0012, 0013, 0015, 0016, 0017, 0018, 0019 (L3, L4, L5, L23,
 L26, L27, L29), 0020, 0021, 0022 (L31, L38, L39, L40), 0023 (revision 3, written alongside this
@@ -2241,8 +2241,8 @@ one), 0025 (number reserved for the vx-material schema).
      layouts after the M1 freeze need a superseding ADR (§22; amendments §12); AD-9 (ii) and AD-13
      (vi)–(viii) in §23.2 rows 2d, 3a, 3b and 4c; the vx-render and vx-test rows re-anchored on ADR
      0023 revision 3's A13, keeping ADR 0021's GPU-pool clause (amendments §2.4). The file is
-     203,363 B (`wc -c`), above L-f's aim of about 170 KB: the rest is decisions, the plan in force
-     (§22), the source of `features.json` (§23.2) and the experiments.
+     203,363 B (`wc -c`), above the lead's aim of about 170 KB per ADR: the rest is decisions, the
+     plan in force (§22), the source of `features.json` (§23.2) and the experiments.
 
   Revision 3's checks were re-run at `e02129e` (Verification). Still not independently verified.
 

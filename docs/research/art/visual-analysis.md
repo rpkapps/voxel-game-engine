@@ -1,5 +1,9 @@
 # Tiny Glade: visual analysis of the art style (reference for the engine's default look)
 
+> **Committed research note (ADR 0023, A24; revision 2 file).** Statements below that this note or
+> its siblings are not committed, or that ADR 0023 is pending, predate the commit of 2026-12-16. A
+> path `<scratch>/...` names the study scratch folder, which is not kept.
+
 Date: 2026-12-16. Scope: the 9 screenshots on the Steam store page, plus developer posts and press
 coverage for technique claims. Purpose: derive general, transferable style principles for the
 engine's default look (ADR 0023, pending). This is not a spec for copying Tiny Glade.

@@ -361,3 +361,48 @@ The plan in force is ADR 0024 §22. Earlier changes to individual gates are in A
 | The non-gating M4b+ feature track and the owner review point RV-1 (not milestones); M9 gate 6 collects every M4b+ PL gate, the hero suite, HM-7, HM-6 and AD-14 | 0024 §18, §21, §22 |
 | vx-test's FLIP port moves to M3 and its replay verification to M3b | 0024 §4, §22 |
 | Track 6 (flagship demo); milestones for vx-space, vx-nav, vx-anim, vx-entity, vx-platform and for passes P5–P7 | 0024 §22 |
+
+## Amendment requests to ADRs in preparation
+
+Filed by ADRs 0023 and 0024 at revision 3 (2026-12-16; integration commit `f734640`). The text
+below is section 12 of ADR 0024's amendments file, which is not kept.
+
+ADR 0024 does not edit ADR 0021 (revision 6: in force for M1, revisable in place until the M1
+freeze) and does not write ADR 0025 (its number is reserved for the vx-material schema ADR, in
+preparation). What ADR 0024 needs from them is requested here, each with its deadline. A request to
+ADR 0021 due after the M1 freeze is met by a superseding ADR, as ADR 0021 §3 rule 2 requires. ADR
+0024 §22 lists the M1 freeze items, always written "freeze item Fn". Extension tables are preferred,
+so that M1 is not delayed; an item that cannot be frozen in time is listed at M1 gate 5 as a
+versioned extension with its owner.
+
+| Request | To | What | Deadline |
+|---|---|---|---|
+| AR-01 | ADR 0021 | freeze item F2: an `EventKind` id for `BuildFx` stream records (ADR 0024 §8.1); payload versioned | id at M1 gate 5; payload by M3b |
+| AR-02 | ADR 0021 | freeze item F4: an epoch part for environment state (`SunState`, `WeatherState`), later-wins, per ADR 0021 §3's rule for weather; raises the format number | id before the M1 freeze; layout by M4b (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) |
+| AR-03 | ADR 0021 | freeze item F5: an epoch part for attribute-plane deltas (soot, age, wetness, wear, reserved growth), keyed, later-wins | id before the M1 freeze; layout by M4 (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) |
+| AR-04 | ADR 0021 | a reset and line path for player replay (restore-after, fork; ADR 0024 §14.1), adding the line field of ADR 0021 §6 rule 8 | before the M4b+ track's item 14 (earlier than M7) |
+| AR-05 | ADR 0021 | state that §7.3's interpolation factor α is the presentation clock of t = (N − 1 + α) ÷ 60 used for cosmetic seeds (ADR 0024 §8.1) | before the M1 freeze |
+| AR-06 | ADR 0025 | freeze item F1: `phys_class: u16` per `MaterialId` (CPU table) | M1 gate 5 |
+| AR-07 | ADR 0025 | freeze item F3: the `Masonry` fracture pattern value, reserved | M1 gate 5 |
+| AR-08 | ADR 0025 | freeze item F6: a versioned extension-table mechanism for material data (id, version, a hash folded into `build_rules_hash` or the material hash) | M1 gate 5 |
+| AR-09 | ADR 0025 (with ADR 0015) | freeze item F7: porosity, wetting and drying rates, `ivy_host`, fuel moisture response, char conversion table | an extension by the M4b+ track |
+| AR-10 | ADR 0025 (with ADR 0016) | freeze item F8: `debris_class`, sway, wetness and soot response, flowering, acoustic roughness and friction | extensions by the M4b+ track, M5 and M6 |
+| AR-11 | ADR 0025 | the attribute-plane block layout and the age saturation sweep (ME-6; freeze item F5's layout) | by M4 |
+| AR-12 | ADR 0025 | `MaterialId` bands and order, tint variants sharing one `phys_class`, at most 4 materials per brick (ADR 0023 §7, §8) | M1 gate 5 |
+
+Freeze items (ADR 0024 §22):
+
+| Item | Field | Frozen at M1, or extension | Owning ADR | Requests |
+|---|---|---|---|---|
+| F1 | `phys_class: u16` per `MaterialId` | frozen | ADR 0025 | AR-06 |
+| F2 | `EventKind` id for `BuildFx` records; payload versioned | id frozen; payload by M3b | ADR 0021 | AR-01 |
+| F3 | `Masonry` fracture pattern value | frozen (reserved) | ADR 0025 | AR-07 |
+| F4 | environment epoch part (`SunState`, `WeatherState`), later-wins | id frozen; layout by M4b (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021 | AR-02 |
+| F5 | attribute-plane delta part; plane block layout | id frozen; layout by M4 (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021, ADR 0025 | AR-03, AR-11 |
+| F6 | versioned extension-table mechanism | frozen | ADR 0025 | AR-08 |
+| F7 | simulation extension fields | extension by the M4b+ track | ADR 0025, ADR 0015 | AR-09 |
+| F8 | presentation and audio extension fields | extensions on the M4b+ track, at M5 and at M6 | ADR 0025, ADR 0016 | AR-10 |
+
+AR-04, AR-05 and AR-12 are not freeze items. If ADR 0021's owner declines a request, ADR 0024's
+dependent decision (the sub-features of §23.2 that cite it) is revised in a new revision of ADR
+0024 before the deadline; nothing is assumed accepted.

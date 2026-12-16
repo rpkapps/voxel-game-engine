@@ -393,7 +393,8 @@ Notes:
   scheduled tick when the build quota does not bind [ALLOC ADR 0024]; the declared schedule
   replaces the 30-tick bulk bound for that op, and DE-3 counts from its first slice (waits
   before it are on the wait meter, ADR 0024 §11). Unpaced edits keep ≤ 30 ticks from admission.
-  This amends ADR 0019 L13 in part.
+  This amends ADR 0019 L13 in part. Proposed until B-ANIM-PLACE (M4b+) and PL-2 (ADR 0024
+  header).
 
 ### 4.5 Graphics
 
@@ -640,6 +641,10 @@ and ME-6 in §4.2.
 
 Notes:
 
+- **Eye-level depth of field** (owner ruling after ADR 0023 revision 3, 2026-12-16; AGENTS.md
+  §1): "eye-level blur is fine, keep it subtle". AD-1 (iii) and (iv) below still read as
+  revision 3 wrote them; ADR 0023 revision 4 revises them for eye-level presets and sets the
+  strength cap. Tilt-shift stays in the builder view only.
 - AD-1 (ii)'s 0.01% is an allocation twenty times R-VA's rounding limit [DERIVED ADR 0023:
   0.01 ÷ 0.0005]: specular glints on wet or metal voxels may clip legitimately. AD-1 (iii)'s
   0.5 px is an allocation, not a measured threshold, and the single no-DoF threshold: AD-12 and
