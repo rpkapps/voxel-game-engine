@@ -278,7 +278,9 @@ impl<R> Background<R> {
     }
 
     /// Drops the handle without cancelling: the job still runs (if a worker gets to it before the
-    /// pool is dropped) and its result is discarded.
+    /// pool is dropped) and its result is discarded. If the job has already finished, the result
+    /// (or the job's panic payload) is dropped here, on the calling thread, and a panicking
+    /// destructor propagates from this call.
     pub fn detach(mut self) {
         self.slot = None;
     }

@@ -98,9 +98,11 @@ including a panicking destructor of a discarded job result and a panicking destr
 discarded panic payload (`panic_any` accepts any value): such a payload is dropped inside
 `catch_unwind`, nested payloads likewise up to 8 levels deep, and the rest of an endless chain is
 leaked rather than unwinding through the scheduler. A panicking destructor of a produced result
-(`R`) while a call is already unwinding aborts the process, as everywhere in Rust. This workspace's
-release profile sets `panic = "abort"`, where any panic aborts the process instead (`cargo test`
-builds use unwind).
+(`R`) is not contained: during the cleanup after a job panic it replaces the job's panic (the
+destructor's panic is the one re-raised, and results not yet dropped are leaked; checked by a
+throwaway probe during the review, not by a committed test), and while the panicking chunk itself
+unwinds it aborts the process, as everywhere in Rust. This workspace's release profile sets
+`panic = "abort"`, where any panic aborts the process instead (`cargo test` builds use unwind).
 
 **Shutdown**: dropping the `JobSystem` stops and joins the workers. Running jobs finish first;
 queued fixed/background jobs that have not started stay with their handles (taking the result
@@ -161,7 +163,8 @@ insertion `O(log q)` / `O(1)`.
   (`Spin::None`, the hardest sleep/wake path; `Iterations(64)`; the 30 us default), concurrent
   callers with mixed work, fuzzed schedules under load.
 
-Additional checks run on 2026-12-15 (results are for the committed code):
+Additional checks by the implementer, run on 2026-12-15 on commit b9b75e0 (before the review
+fixes; the independent review's own checks of the current code follow below):
 
 * Mutation checks (one deliberate bug at a time, then the relevant integration test module): all
   13 detected.
@@ -185,9 +188,59 @@ Additional checks run on 2026-12-15 (results are for the committed code):
   harness's channel, stdio capture), because neither tool models std's futex-based `Mutex` /
   `Condvar` / `park` or Rust atomics. These results are neither evidence of a race nor of the
   absence of races; they were not pursued further.
-* Miri: not run. `cargo miri --version` reports that the `miri` component is not available for
-  the installed stable 1.97.0 toolchain, and installing a nightly toolchain was out of scope.
-  ThreadSanitizer (nightly `-Zsanitizer`) was not run for the same reason.
+* Miri and ThreadSanitizer were not run by the implementer, who tried only the stable toolchain.
+  The container has a pinned `nightly-2026-12-01` with Miri and `rust-src` (AGENTS.md section 3);
+  the independent review ran both (below).
+
+Independent review checks, run on 2026-12-16. "e8a7214" is the commit with the two library fixes;
+"final" is the review's last commit, which adds only test fixes (two racy tests, one
+timing-sensitive test), one doc comment and this README on top of it:
+
+* Miri (`cargo +nightly-2026-12-01 miri test -p vx-jobs`, `MIRIFLAGS=-Zmiri-strict-provenance`,
+  data-race detector, Stacked Borrows, weak-memory emulation and leak check on, default
+  isolation), all with exit status 0 (no undefined behaviour, no data race, no leak):
+  * unit tests, e8a7214: 17 passed, 1 ignored (`drop_payload_terminates_on_an_endless_chain`,
+    which leaks by design), 430 s. The raw protocol tests run real helper threads.
+  * `-- miri_smoke panicking_payload fixed:: shutdown::`, e8a7214: 27 integration tests passed,
+    341 s; the three tests changed afterwards were re-run on final: 3 passed.
+  * `-- miri_smoke` with `-Zmiri-many-seeds=0..24` (24 scheduler seeds), on the code before
+    `drop_payload`'s final form (the smoke tests do not reach it): 24 of 24 seeds passed.
+  * An earlier version of `drop_payload` that leaked a nested payload was caught by Miri's leak
+    check (18 leaked 16-byte payload boxes); the final version drops nested payloads instead.
+  The large `determinism`, `ordering`, `nested`, `stress` and most `panics` tests were not run
+  under Miri (too slow in the interpreter); ThreadSanitizer below covers them.
+* ThreadSanitizer (`RUSTFLAGS=-Zsanitizer=thread cargo +nightly-2026-12-01 test -Zbuild-std
+  --target x86_64-unknown-linux-gnu -p vx-jobs`, std rebuilt with TSan; a deliberate `static mut`
+  race in a separate program was reported by the same setup, so detection works). Final: all 18
+  unit tests once and all 58 integration tests 8 times (`--test-threads` 2 twice, 4 six times,
+  1-minute load average up to about 9): all passed, 0 ThreadSanitizer warnings. The heavy tests
+  run here too (16M-element sums, 3000-call stress, concurrent callers), so this covers far more
+  schedules than the Miri subset. Earlier, 6 runs on an intermediate state of the review and 6
+  runs on e8a7214 also gave 0 warnings, but on e8a7214
+  `fixed::panicking_result_destructor_does_not_kill_the_worker` failed in 3 of the 6: the test
+  assumed the worker drops a detached job's result, while a job that finishes before `detach()`
+  has its result dropped by the detaching thread (a throwaway probe that sleeps 50 ms before
+  `detach` reproduces the failure). That test and the review's own exploding-payload variant now
+  hold the only background worker until the handles are detached (the same probe with the gate
+  passes), and `Background::detach` documents the behaviour.
+  `fixed::take_at_due_blocks_until_the_result_exists` asserted `elapsed >= 20 ms` against a
+  50 ms job, which fails if the test thread is descheduled for over 30 ms; it now checks a flag
+  set before the job may finish.
+* Valgrind 3.22 memcheck (`--leak-check=full`, debug build, `--test-threads=1`), on e8a7214 and
+  again on final: 17 unit tests and all 58 integration tests (48 s and 54 s under valgrind):
+  0 invalid reads/writes, 0 uses of uninitialised values,
+  0 bytes definitely or indirectly lost; the only record is std's 48-byte "possibly lost"
+  `init_current` block described above. The 18th unit test,
+  `drop_payload_terminates_on_an_endless_chain`, leaks one 16-byte payload by design (memcheck
+  reports exactly that block as definitely lost when it is included).
+* Repeatability (e8a7214): 10 consecutive `--release` runs of the integration tests and 2 rounds
+  of 3 concurrent debug runs with `--test-threads=8`, all passed, while other agents' builds kept
+  the shared VM's 1-minute load average between about 3 and 12.
+* Regression tests for the two bugs fixed in e8a7214 were checked to fail on b9b75e0: the
+  parallel exploding-payload test hits its 60 s deadlock watchdog, the inline and
+  discarded-result variants fail, and `try_with_config(usize::MAX)` panics with
+  "capacity overflow" (`1 << 40` workers aborted the whole test process with a failed 26 TB
+  allocation).
 
 ## Measured performance
 
@@ -244,6 +297,36 @@ Memory-bound reduction: sum of 16,777,216 `f32` (64 MiB), median ms of 9 runs; e
 
 These are single-machine numbers from a shared VM; they show orders of magnitude, not guarantees.
 
+### Re-measurement by the independent review
+
+Same command, release profile (this branch's `.cargo/config.toml` sets no `target-cpu`, as for the
+implementer's runs), rustc 1.97.0, Linux 6.18.44, 4 vCPU KVM guest. `lscpu` and
+`/proc/cpuinfo` now report "Intel(R) Xeon(R) Processor @ 2.10GHz" where the implementer's runs
+recorded 2.30 GHz, so the VM may be on a different host and absolute times are not comparable
+between the two sets; ratios are. Code: commit e8a7214 (run A on a working tree with the same
+code, run B on the commit). Run A started 2026-12-16 01:18:53 UTC and run B 01:19:56 UTC, both
+with a 1-minute load average of about 1.3; other agents' builds on the shared VM resumed during
+run B. Two further runs (01:20:20 and 01:20:44 UTC) were taken while other agents saturated the
+VM (`vmstat`: 6 to 15 runnable tasks, 0 % idle) and are not used.
+
+| quantity | run A | run B |
+| --- | --- | --- |
+| empty `for_each_ordered`, 64 items, 4 workers, hot, default spin, `Auto` (ns/call, median) | 4549 | 4859 |
+| same, `Len(16)` | 1350 | 1376 |
+| same, workers 1 / 2 / 3, `Auto` | 3617 / 3514 / 4453 | 3624 / 4181 / 4551 |
+| 4 workers after 300 us idle, default spin, p50 / p90 / p99 (ns) | 12679 / 15307 / 34455 | 12607 / 16747 / 51459 |
+| 4 workers hot, `Spin::None`, `Auto` | 14605 | 14378 |
+| compute map, inline median (ms) | 74.89 | 83.87 (max 126.02) |
+| compute map speedup at 1 / 2 / 3 / 4 workers | 2.00 / 2.95 / 3.95 / 3.93 | 1.66 / 2.48 / 2.20 / 2.11 |
+| 16M `f32` sum: naive fold / 0 workers / 4 workers (ms) | 14.44 / 14.53 / 3.87 | 14.97 / 14.89 / 5.63 |
+
+Run A confirms the implementer's speedups (2.00, 2.96, 3.9 at 1, 2, 3-4 workers) and the
+after-idle cost of about 12-13 us. Its back-to-back overhead at 4 workers (4.5-4.9 us) is higher
+than the implementer's 3.2-3.9 us, consistent with the slower CPU reported now but not separately
+verified. Run B's compute section was disturbed by other processes (the inline baseline varied
+from 72 to 126 ms within the run), so its speedups understate the scaling; they are listed only
+to show how much the shared VM can distort a single run.
+
 ## Known limitations and not implemented
 
 * Waking parked workers costs about 10-13 us per call on this VM (kernel futex wake), so short
@@ -275,5 +358,16 @@ These are single-machine numbers from a shared VM; they show orders of magnitude
 * `Due::take_at` after the result was taken panics (the handle is single-use).
 * `JobStats` is a plain struct; there is no JSON export or integration with other crates' stats
   writers yet.
-* Not verified with Miri or ThreadSanitizer (unavailable on the installed stable toolchain);
-  helgrind/DRD output is not usable for std-based synchronization (see Test coverage).
+* A calling thread that waits for chunks running elsewhere blocks in `std::thread::park`. That
+  can consume an `unpark` aimed at user code on the same thread, and a late `unpark` from a helper
+  can make a later `park` in user code return once spuriously. Both are allowed by std's `park`
+  contract (callers must re-check their condition in a loop), but code that relies on a single
+  `unpark` per `park` must not make vx-jobs calls on that thread in between.
+* Miri covers only a subset of the tests (the `raw::` unit tests and the small `miri_smoke`,
+  `fixed`, `shutdown` and payload tests): the large determinism, ordering, stress and nested tests
+  are too slow under the interpreter. ThreadSanitizer runs the whole suite but, like any dynamic
+  checker, only sees the schedules that actually happened. Neither is part of the regular gates;
+  the commands are in Test coverage. Helgrind/DRD output is not usable for std-based
+  synchronization.
+* A panicking destructor of a panic payload that itself panics with a new exploding payload more
+  than 8 times in a row is leaked (bounded containment, see Panics).

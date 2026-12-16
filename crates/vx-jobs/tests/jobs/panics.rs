@@ -264,9 +264,20 @@ fn panicking_payload_destructor_of_a_discarded_job_result_keeps_the_worker() {
     // reference and drops the stored panic. That payload's destructor panics with a payload
     // whose destructor panics again.
     let jobs = JobSystem::with_config(JobConfig::new(1).with_background_threads(1));
+    // Hold the only background-capable worker until the handles are detached, so the worker (not
+    // this thread) drops the stored panics whatever the timing.
+    let (release, gate) = std::sync::mpsc::channel::<()>();
+    let (started_tx, started) = std::sync::mpsc::channel::<()>();
+    let mut held = jobs.launch_fixed(0, move || {
+        started_tx.send(()).unwrap();
+        gate.recv().unwrap();
+    });
+    started.recv().unwrap();
     for _ in 0..3 {
         jobs.spawn_background(|| panic::panic_any(ExplodingPayload(1))).detach();
     }
+    release.send(()).unwrap();
+    held.take_at(0).unwrap();
     let main = std::thread::current().id();
     let probe = jobs.spawn_background(|| std::thread::current().id());
     crate::common::eventually(Duration::from_secs(20), || probe.is_finished());

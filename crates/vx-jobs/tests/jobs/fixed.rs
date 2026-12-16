@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use vx_jobs::{JobConfig, JobSystem};
 
@@ -32,16 +32,27 @@ fn take_before_due_returns_none_without_blocking() {
 fn take_at_due_blocks_until_the_result_exists() {
     let jobs = JobSystem::new(2);
     let (started_tx, started) = mpsc::channel::<()>();
+    let (release, gate) = mpsc::channel::<()>();
+    let released = Arc::new(AtomicBool::new(false));
     let mut due = jobs.launch_fixed(5, move || {
         started_tx.send(()).unwrap();
-        thread::sleep(Duration::from_millis(50));
+        gate.recv().unwrap();
         "done"
     });
-    started.recv().unwrap(); // the job is running on a worker
-    let t = Instant::now();
+    started.recv().unwrap(); // the job is running on a worker and cannot finish until released
+    let flag = Arc::clone(&released);
+    let releaser = thread::spawn(move || {
+        // Long enough that this thread is blocked in `take_at` before the job can finish (the
+        // `fixed_waited` check below relies on that; the result check does not).
+        thread::sleep(Duration::from_millis(200));
+        flag.store(true, Ordering::Release);
+        release.send(()).unwrap();
+    });
     assert_eq!(due.take_at(7), Some("done"));
-    assert!(t.elapsed() >= Duration::from_millis(20), "take_at must have waited for the running job");
+    // Independent of scheduling: the job only returns after the release.
+    assert!(released.load(Ordering::Acquire), "take_at returned before the running job finished");
     assert_eq!(jobs.stats().fixed_waited, 1);
+    releaser.join().unwrap();
 }
 
 #[test]
@@ -276,10 +287,15 @@ fn panicking_result_destructor_does_not_kill_the_worker() {
         }
     }
     let jobs = JobSystem::with_config(JobConfig::new(1).with_background_threads(1));
+    // The only background-capable worker is held until the handles are detached. Otherwise a job
+    // could finish before `detach`, which would then drop the result on this thread.
+    let (release, mut gate) = gated(&jobs);
     for _ in 0..3 {
         // Detached: the worker holds the last reference and drops the result itself.
         jobs.spawn_background(|| PanicOnDrop).detach();
     }
+    release.send(()).unwrap();
+    gate.take_at(0).unwrap();
     let main = thread::current().id();
     let probe = jobs.spawn_background(|| thread::current().id());
     // If the worker had died, nobody would run the probe and this would time out.
