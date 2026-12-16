@@ -11,6 +11,13 @@ record, byte ownership, retention and coalescing).
 - **Kept as run.** The files are byte-identical to the ones that produced the recorded outputs;
   their sha256 values match ADR 0021's Verification section. Check them with
   `sha256sum -c SHA256SUMS` in this directory.
+- **Known wording error, kept as run.** In `epoch_model.py` (revision 4) the `AudioWorker`
+  docstring says "an empty or a draining ring never causes a drop", and one assertion message
+  says "a draining ring: no record is dropped". ADR 0021 §7.5 states the rule: an empty ring, or
+  one with free space, never causes a drop. Case (e) of `full_run.txt` drops 585 records from a
+  ring that the real-time thread drains at up to 2 records per tick. The next model revision,
+  which needs a full re-run and new sha256 values anyway, corrects both texts; editing them now
+  would invalidate the recorded values.
 - **Origin.** Written for ADR 0021 in a session scratchpad on 2026-12-16 and committed with it.
   Unlike the other directories here, it is not a copy of a research report's prototype.
   `aadf_entries.py` and `representation_records.py` were written by ADR 0021's lifecycle review
