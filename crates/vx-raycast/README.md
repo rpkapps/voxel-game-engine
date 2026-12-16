@@ -315,5 +315,15 @@ world (a box added after the tracer was built) shows up as counted primary and s
 with examples, so the cross-check is live; argument parsing refuses W-TG-L; the box and overview
 views stay in, respectively outside, the extent and look at the world.
 
+First renders (2026-12-16, commit 81077b7, `--check-every 1`, 1280 × 720, 2 × 2 samples): 31
+images (W-TG's 4 views, W-RUB-M1's `site_grazing_20m` and `site_aerial_25m`, W-CITY's 4 views,
+the 6 views of each W-LIT scene and the floor-and-box world's 3), 114,278,400 primary and
+44,969,331 shadow rays cross-checked against mode V with 0 mismatches, 0 shadow self-hits, 0
+rejected rays and 0 unknown materials. The 27 of them also rendered from the working tree before
+the commit (25 with `--check-every 4`) are byte-identical to those renders. What they show
+besides the worlds: the W-LIT scenes have no ground, so the grey below the horizon there is the
+miss colour; aerial views of W-RUB-M1 show the world's edge; distant brick and paving joints
+alias into moiré (2 × 2 samples only). The images are not committed.
+
 Not measured: the preview's speed (its wall times are context only; it is not optimised: rows
 in parallel, one `PinholeCamera::ray` per sample).
