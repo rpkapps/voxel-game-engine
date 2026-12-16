@@ -62,7 +62,11 @@ ADR 0026 records the lead's rulings on the results (L42–L47).
   voxel and 20.05–21.22 B per column, against 3.0 and 16) and passes on W-CITY (2.593 and 10.23).
   Table A's 1.5× rule, judged per surface voxel, fails on W-CITY and W-TG-L; per column every
   fixture is within 1.5×. The FAILs stand, and ADR 0027 (reserved) re-derives the budgets (L42).
-- B-FMT-1's checks pass; no aid is adopted at M1, and keep or drop waits for B-ISA (M3) (L46).
+- B-FMT-1's checks pass; no aid is adopted at M1 (L46). `cell_mask_in_blocks` and
+  `node_masks_interleaved` are dropped as dominated; `occ_aligned_8` and
+  `cell_mask_replacing_blocks` are layout candidates for ADR 0027, with their instruction cost
+  from B-ISA (M3); exposed-only compaction waits for the per-edit re-encode cost with neighbour
+  exposure (c-gpu F1); the brick summary and the coverage byte wait for B-FAR (M3).
 - B-ID-1's CPU half passes with 0 unstable ids and supports per-brick identity (L47). Its
   allowed-area rule cannot fail under carve-only edits and is untested until insert traces exist
   (M4/M5).
@@ -74,8 +78,11 @@ ADR 0026 records the lead's rulings on the results (L42–L47).
 - gate 5's freeze: ADR 0025 (the `vx-material` schema), ADR 0021 revision 7 answering AR-01 to
   AR-03 and AR-05, and vx-epoch merged;
 - the code follow-ups of the M0 and M1 errata (the M0 gate 2 script's exit status, vx-bench's
-  Valgrind and output-path fixes, crate README updates, `vx-fixtures`' layer in its README): in
-  progress.
+  Valgrind and output-path fixes, the README updates of vx-core, vx-json, vx-image and vx-jobs): in
+  progress;
+- two crate READMEs disagree with this round (open, for their owners; ADR 0026 Follow-ups):
+  `vx-fixtures`' still says layer L1 (ADR 0026 L50 makes it L3 test support), and
+  `vx-raycast`'s "Not measured" still says no stage C record is filed (B-0007 to B-0009 are).
 
 ## Crates
 

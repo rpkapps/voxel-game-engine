@@ -18,7 +18,7 @@ architect's rulings R1–R5.
 | [0005](0005-voxel-format-b8p.md) | Voxel format B8P | Accepted; header aids Proposed until B-FMT-1 (none adopted at M1); O7 Proposed until B-SMOOTH; amended by 0026 (L42, L46, L51) | D11 (format side of O2, O7) | M1 gates 1, 3, 5 |
 | [0006](0006-brickid-copy-on-write-repack-and-presentation-epochs.md) | BrickId, per-brick COW, repack and presentation epochs | Accepted; `BrickId` placement Proposed until B-ID-1 / B-COW-1 (B-ID-1's CPU half supports it, 0026 L47) | D10, D12, D14 (GPU pool) | M1 gate 5; M2 gate 4 |
 | [0007](0007-lodpolicy-focus-points-and-simprofile-windows.md) | `LodPolicy`, focus points and `SimProfile` windows | Accepted; O2 Proposed (default clipmap) until B-FAR | D20, D2 (windows), R1, O2 | M1 gate 5 |
-| [0008](0008-traversal-acceleration.md) | Traversal acceleration | Proposed — default B until B-ISA (M3) / B2-INS; M1 CPU evidence in §3 (0026 L45); D15 Accepted | O1, D15 | M1 gate 4 (met, B-0008); M3 (B-ISA, timed B-AADF-1); M8 (B2-INS) |
+| [0008](0008-traversal-acceleration.md) | Traversal acceleration | Proposed — default B until B-ISA and B-AADF-1's timed run (M3) / B2-INS; M1 CPU evidence in §3 (0026 L45); D15 Accepted | O1, D15 | M1 gate 4 (met, B-0008); M3 (B-ISA, timed B-AADF-1); M8 (B2-INS) |
 | [0009](0009-lod0-production.md) | LOD0 production | Proposed — interim position until B-STR-2 / B-GEN-X / B-COLD-1 | O3 | M2 gate 2 |
 | [0010](0010-edit-admission-and-slicing.md) | Edit admission and slicing | Accepted; §2's slice order and §3's budget order amended in part by 0024 for `EditOp::Place` and destruction edits applied first in every chunk (Proposed until B-BUILD-4) | D13 | M2 gate 5 |
 | [0011](0011-gpu-api-kernel-and-upload-rules.md) | GPU API, kernel and upload rules | Accepted; O13 Proposed (default segmented buffers) until B-BIND | D16–D19, D21–D23, R3, O13 | M3 gate 5; M8 |
@@ -180,7 +180,7 @@ their experiments decide.
 
 | Question | ADR | Default / interim position | Source of the default | Deciding experiment |
 |---|---|---|---|---|
-| O1 traversal acceleration | 0008 | B: masks + chunk AADF | SYN §2.1 (explicit) | B-AADF-1, B2-INS |
+| O1 traversal acceleration | 0008 | B: masks + chunk AADF | SYN §2.1 (explicit) | B-AADF-1 (CPU counters, B-0008; timed run at M3), B-ISA (M3), B2-INS (M8) |
 | O2 far field | 0007 | clipmap bricks | SYN §2.2 (explicit) | B-FAR |
 | O3 LOD0 production | 0009 | CPU generator (integer occupancy), generation below tick priority, LOW speed cap last (the LOW-only cap is excluded by ADR 0019 L8: a world-wide `SimProfile` speed limit through a new ADR instead; L1's confirmation does not include it, ADR 0022 L34) | derived from SYN §2.3, §5.3 | B-STR-2, B-GEN-X, B-COLD-1 |
 | O4 L2 solver | 0012 | L0/L1/L1.5 first; L2 behind an interface; full RBSM as oracle | derived from SYN §2.4, D28 | B-ST-1, B-ST-5, B-ST-6 |
@@ -349,12 +349,13 @@ is not rewritten.
 | §4.1 rule 1 | dependencies only on lower layers | the §4.2 table has intra-layer edges (open question 14); ADR 0019 L3: allowed if the crate graph stays acyclic and each edge is listed in ARCHITECTURE.md |
 | §2.7 | "01 N4 proposes a dual-grid trilinear surface" | the dual-grid trilinear iso-surface is 02 N4; 01 N4 is the opt-in SDF-residual edit plane (ADR 0005 §4) |
 | §6 M1 gate 5 | "(5) Contracts frozen: ADR 0005 voxel format (D11); 0006 `BrickId`, copy-on-write and epochs (D10, D12); 0007 `LodPolicy` and focus points (D20, D2)." | the gate also freezes ADR 0020 and ADR 0021, the `vx-voxel` and `vx-epoch` contract details: both are in force for M1 and become Accepted at the freeze (their headers) |
+| §2.1 "New measurement" table | "site aerial 25 m, primary eff" | the prototype clamps the eye to y = 511, 299 voxels (7.5 m) above the top of the ground voxel in W1; ADR 0008's table reads "aerial 7.5 m" (ADR 0026 L45; `crates/vx-fixtures/src/views.rs`) |
 | §3.2 B-REP-1 row, Metrics | "VRAM at the LOD0 window" | ring 0 of `ClipmapRings` for each tier preset around the eye (ADR 0007), not the simulation window (ADR 0026 L44); B-0009 Table 3 measures it as resident bytes per column |
 | §3.2 B-REP-1 row, Compares | "B8P bytes (with optional aids) vs 02's format" | moot: ADR 0005 rejected 02's record as the base record (≈ 230 B per brick [EST r02]); B-0009 does not compare it ("Not measured") |
 | §6 M1 gate 2 | "Every traversal mode matches T1 with 0 hit mismatches on 2²⁰ rays per view" | every traversal mode equals mode V exactly, the reference of ADR 0020 §11 (ADR 0026 L51); it passes on the four M1 fixtures [MEAS B-0007] |
 | §3.1 W-CITY | "on terrain"; "≈ 0.80 G (G) voxels [ESTIMATE: 64 × 12.49 M]" | 0.80 G counts the buildings only (64 × 12,487,008 = 799,168,512); the M1 fixture stands on flat ground with streets and has 7,835,758,530 non-empty voxels (`crates/vx-fixtures/records/fixture_stats-w-city.json`) |
 | §6 M0 gate 3 | "(3) The `vx-jobs` ordered-combine test gives 1 bit pattern over 1,000 runs with 1–7 workers and schedule fuzzing." | add "equal to the sequential reference, with work actually run in parallel": the old wording passes a repeatable wrong order and a job system that runs nothing in parallel [MEAS B-0004 Table 7] (ADR 0026 L49) |
-| §4.2 `vx-raycast` row | deps "vx-core, vx-voxel"; "Gameplay ray queries, clamped to the simulation window" | deps vx-core, vx-voxel, vx-jobs; dev-dependencies vx-bench, vx-fixtures, vx-lod (ADR 0026 L50); no gameplay-ray clamp in M1 (M2 world) |
+| §4.2 `vx-raycast` row | deps "vx-core, vx-voxel" | deps vx-core, vx-voxel, vx-jobs; dev-dependencies vx-bench, vx-fixtures, vx-lod (ADR 0026 L50) |
 | §4.2 (no row) | `vx-fixtures` is not listed | L3 test support: deps vx-core, vx-voxel, vx-jobs, vx-json; only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) |
 
 ## Known corrections to research reports
@@ -364,7 +365,8 @@ Research reports are not rewritten; corrections found later are listed here.
 | Where | Report says | Sources say |
 |---|---|---|
 | 01 §4.2 Table A | values in parentheses printed as "KB" (per m²) | they are KiB per m²: terrain 2.94 B per surface voxel × 5.33 surface voxels per column × 1,600 columns per m² ÷ 1,024 = 24.5 (B-0009 "Method") |
-| 02 §4.2 eff column | eff = mean steps ÷ util | computed from utilisations rounded to two decimals: T1 grazing 187.6 ÷ 0.91 = 206, against 207.06 from the unrounded utilisation 0.906 (B-0008 Table 6) |
+| 02 §4.2 eff column | eff = mean steps ÷ util | computed from utilisations rounded to two decimals: T1 grazing 187.6 ÷ 0.91 = 206; B-0008 Table 6 gives 207.06 for the same view, with the utilisation printed to three decimals as 0.906 |
+| 02 §4.2 view "aerial 25 m" | "aerial 25 m" | `trace_bench` clamps the eye to y = 511, 332 voxels (8.3 m) above the top of the ground voxel in its world W0 (W-TG) (ADR 0026 L45; `crates/vx-fixtures/src/views.rs`) |
 | 05 §4.6 LOD 0 VRAM | 56 / 225 / 901 MB for LOW / MID / HIGH at 9.47 B per LOD 0 column | 9.47 B assumes N1 (hidden-brick deferral); 05 measured 16.9 B without N1. M1's store has no N1, and ring 0 measured 19.82–23.54 B per column on the W-TG family [MEAS B-0009 Table 3]; input to ADR 0027 |
 
 ## Amendments to the SYN §6 roadmap

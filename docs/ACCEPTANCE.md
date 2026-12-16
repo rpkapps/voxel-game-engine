@@ -111,8 +111,9 @@ The voxel size is 2.5 cm (D11).
   transfer directly.
 - **The VM's host CPU can change between sessions.** B-0002 (2026-12-15) recorded
   family/model/stepping 6/173/1 at 2.30 GHz with 504 MiB of L3, B-0006 (2026-12-16) 6/207/2 at
-  2.10 GHz with 260 MiB of L3. Every measurement records its `cpu_id`, and a CAL-1 VM factor
-  applies only to measurements on the `cpu_id` it was measured on (B-0006, "Conversion factor").
+  2.10 GHz with 260 MiB of L3. Every measurement must record its `cpu_id` (B-0001, B-0004 and the
+  `vx-fixtures` `fixture_stats` records lack it), and a CAL-1 VM factor applies only to
+  measurements on the `cpu_id` it was measured on (B-0006, "Conversion factor").
 - **CAL-1:** a 5–8 kernel suite (popcount-heavy, pointer-chasing, streaming, branchy scalar, f32 SIMD).
   It runs on this VM and on one LOW and one MID PC, and publishes a per-tier conversion factor
   with a range. A time multiplied by the LOW factor is in **LOW units**.
@@ -170,7 +171,7 @@ definitions except where a report is cited.
 |---|---|---|
 | W-TG | Terrain, grass and scattered rubble (the c-dest world) | 4096 × 512 × 4096 voxels = 102.4 × 12.8 × 102.4 m |
 | W-TG-L | The same generator at horizon scale (c-skep L3) | 16384 × 1024 × 16384 voxels = 409.6 × 25.6 × 409.6 m |
-| W-CITY | 8 × 8 grid of report 03's test building on flat ground with streets; each building is 12,487,008 voxels in 27,648 bricks | 256 × 256 m; the 64 buildings hold 799,168,512 voxels; with the ground, 7,835,758,530 non-empty voxels (M1 fixture, `vx-fixtures` record) |
+| W-CITY | 8 × 8 grid of report 03's test building on flat ground with streets; each building is 12,487,008 voxels in 27,648 bricks [MEAS r03] | 256 × 256 m; the 64 buildings hold 64 × 12,487,008 = 799,168,512 voxels; with the ground, the M1 fixture has 7,835,758,530 non-empty voxels [MEAS `fixture_stats W-CITY`, `crates/vx-fixtures/records/fixture_stats-w-city.json`] |
 | W-RUB | W-TG plus a 10 m-radius, 3 m-tall pile, plus the debris after DS4 | as W-TG |
 | W-LIT | Literature scenes for B-REP-LIT: Sponza-class interiors voxelised at 2.5 cm | per scene |
 | SC1–SC5 | 07's camera paths: forest/grass, dense city, cave/interior, rubble field, water and fire | 60 s each |

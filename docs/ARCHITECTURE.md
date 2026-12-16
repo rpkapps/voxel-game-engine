@@ -10,8 +10,9 @@
   the cross-subsystem interfaces are in §6.
 - **Acceptance criteria** are in [ACCEPTANCE.md](ACCEPTANCE.md). Criterion ids (PF-1, DE-5, …) refer to it.
 - **Evidence tags** are as in ACCEPTANCE.md. All budgets in §8 are allocations [ALLOC] or estimates
-  [EST]/[ESTIMATE]. Engine measurements are the records in `docs/benchmarks/` (B-0001 to B-0009),
-  cited by ACCEPTANCE's Status cells.
+  [EST]/[ESTIMATE]. Measurements are the records in `docs/benchmarks/` (B-0001 to B-0009), cited
+  by ACCEPTANCE's Status cells. B-0001 is not a workspace measurement, and B-0002 calibrates the
+  VM's noise; the engine's own measurements start with B-0003.
 - **TODO** marks anything the sources do not yet specify. Each TODO names the ADR or benchmark
   that must close it.
 - **Lead rulings on the open items** (L1–L30) are in
@@ -155,16 +156,19 @@ Legend:
 - M1: `vx-voxel` (partial), `vx-lod`, `vx-raycast` and `vx-fixtures` (partial) are merged;
   `vx-epoch` is being implemented (not merged); the `vx-material` schema waits for ADR 0025.
 - Every other crate is **not started**.
+- Workspace deps: for merged crates, the edges in their `Cargo.toml` (checked 2026-12-16;
+  dev-dependencies marked "dev"), with SYN §4.2's planned edges in brackets where they differ; for
+  the other crates, the planned edges. Every edge in use is listed here (ADR 0019 L3).
 
 | Layer | Crate | Responsibility (SYN §4.2) | Workspace deps | External | Track | Milestone | Status |
 |---|---|---|---|---|---|---|---|
-| L0 | vx-core | glam re-exports, fixed point, `dmath`, counter RNG, hashing, generational handles and pools, bitsets, Morton | — | glam 0.34 | F | M0 | done |
-| L0 | vx-json | JSON value, lenient parser, canonical writer | — | — | F | M0 | done |
-| L0 | vx-reflect | `macro_rules!` records: defaults, JSON I/O, JSON Schema, field paths | vx-json | — | F | M0 | done |
-| L0 | vx-trace | spans, counters, histograms, work meters, Chrome trace | vx-core, vx-json | — | F | M0 | done |
-| L0 | vx-image | PNG with own DEFLATE, PPM, PFM, FLIP-ready float images | vx-core | — | F | M0 | done |
-| L0 | vx-wav | WAV I/O | vx-core | — | F | M0 | done |
-| L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting; the submitting thread helps execute its batch (ADR 0019 L6) | vx-core, vx-trace | — | F | M0 | done |
+| L0 | vx-core | glam re-exports, fixed point, `dmath`, counter RNG, hashing, generational handles and pools, bitsets, Morton | — (dev: vx-bench) | glam 0.34 | F | M0 | done |
+| L0 | vx-json | JSON value, lenient parser, canonical writer | — (dev: vx-bench) | — | F | M0 | done |
+| L0 | vx-reflect | `macro_rules!` records: defaults, JSON I/O, JSON Schema, field paths | vx-json | glam 0.34 | F | M0 | done |
+| L0 | vx-trace | spans, counters, histograms, work meters, Chrome trace | vx-json (SYN §4.2: vx-core, vx-json) | — | F | M0 | done |
+| L0 | vx-image | PNG with own DEFLATE, PPM, PFM, FLIP-ready float images | — (dev: vx-bench; SYN §4.2: vx-core) | — | F | M0 | done |
+| L0 | vx-wav | WAV I/O | — (SYN §4.2: vx-core) | — | F | M0 | done |
+| L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting; the submitting thread helps execute its batch (ADR 0019 L6) | — (SYN §4.2: vx-core, vx-trace) | — | F | M0 | done |
 | L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | partial |
 | L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | done |
 | L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records | vx-core, vx-voxel | — | C | M1 | in progress (not merged) |
@@ -195,7 +199,7 @@ Legend:
 | L3 | vx-ctl | VXP server | vx-json, vx-reflect, vx-trace | — | 5 | M7 | not started |
 | L3 | vx-test | Golden images (FLIP port), hash goldens, scenario runner, replay verification, `art_stats`, SC-ART captures and the unflagged pop detector (ADR 0023); the `HeroPath` record, the HM-2 runner and the hero suite (ADR 0024 §17.1) | vx-core, vx-json, vx-image, vx-wav, vx-trace | — | 5 | M2 (source scans, ADR 0020 §8); M3 (FLIP port, goldens, `HeroPath`, HM-2 runner); M3b (session files replayed through vxe, replay verification); M4 (offline digest recorder, ADR 0021 §10.3); M7 (scenario runner, VXP sessions, the hero suite) (ADR 0024 §4) | not started |
 | L3 | vx-audio-qa | AR(32) click detector, loudness, mode fit (std only) | vx-core, vx-wav | — | 4 | M6 | not started |
-| L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | vx-core, vx-json, vx-trace | — | F / 5 | M0 | done |
+| L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | — (SYN §4.2: vx-core, vx-json, vx-trace) | — | F / 5 | M0 | done |
 | L3 | vx-fixtures | M1 fixture worlds (W-TG, W-RUB-M1, W-CITY, W-TG-L) and their views; test support: only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) | vx-core, vx-voxel, vx-jobs, vx-json | — | C | M1 | partial |
 | L4 | vxe | Engine runner: headless, VXP, replay; the interactive loop (platform thread, fixed 60 Hz ticks, interpolation, main thread ≤ 4 ms per PF-3) as a library target for game crates (ADR 0024 §4) | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | 3 / 6 | M3 (`--headless`); M3b (interactive loop) | not started |
 | L4 | vxctl | VXP CLI client | vx-json, vx-ctl | — | 5 | M7 | not started |
@@ -913,7 +917,7 @@ B-VEG; the M5 ADR may allocate it from the reserve, and HIGH-120 has none.
 
 | # | Question | SYN default | Interim position (ADR) | Deciding experiment | Pre-registered rule | When |
 |---|---|---|---|---|---|---|
-| O1 | Traversal acceleration | **B:** masks + chunk AADF; sector AADF behind a format flag | — ([0008](adr/0008-traversal-acceleration.md)) | B-AADF-1 (CPU), B2-INS (GPU) | A only if p50 primary GPU ≤ 0.85× B on LOW and MID **and** DS5 exact repair ≤ 2 ticks with the meter under cap. Proxy until GPU data: steps × VALU per step ≤ 0.85× B (B-ISA, Polaris) | M1; M8 |
+| O1 | Traversal acceleration | **B:** masks + chunk AADF; sector AADF behind a format flag | — ([0008](adr/0008-traversal-acceleration.md)) | B-AADF-1 (CPU), B2-INS (GPU) | A only if p50 primary GPU ≤ 0.85× B on LOW and MID **and** DS5 exact repair ≤ 2 ticks with the meter under cap. Proxy until GPU data: steps × VALU per step ≤ 0.85× B (B-ISA, Polaris) | M1 (CPU counters, B-0008); M3 (B-ISA, B-AADF-1's timed run; ADR 0026 L45); M8 |
 | O2 | Far field | **Clipmap bricks** | — ([0007](adr/0007-lodpolicy-focus-points-and-simprofile-windows.md)) | B-FAR | DAG only if ≥ 2× smaller at equal ray cost on W-TG-L and W-CITY at LOD ≥ 3 (01's rule) | M1+; GPU confirms |
 | O3 | LOD0 production on LOW | none stated | Build the integer chunk-local generator; generation below tick priority; LOW speed cap as last resort ([0009](adr/0009-lod0-production.md)), which ADR 0019 L8 excludes: a world-wide `SimProfile` speed limit through a new ADR instead | B-STR-2, B-GEN-X, B-COLD-1 | (a) CPU generation if ≥ 550 m²/s per LOW core; else (c) dual generator if bit-exact and touched ≤ 25% of the LOD0 intake; else (b) baked LOD0 for authored regions + LOW speed cap (excluded by ADR 0019 L8, see above; ADR 0022 L34 records this as an amendment of rule (b)). Saves stay seed + journal | M2 |
 | O4 | L2 structural solver | none stated | L0/L1/L1.5 first; L2 behind a `StructuralSolver` interface; full-RBSM f64 reference ([0012](adr/0012-structural-solver-staging.md)) | B-ST-1, B-ST-5, B-ST-6 | Cheapest that meets: ≤ 48 LOW core-ms to a 10⁻² residual on the 27.6 k-node building (LL 9 MiB); bounded DS5 backlog, converge ≤ 2 s after the last event; 0 missed fractures vs full RBSM on DS4 | M4 |

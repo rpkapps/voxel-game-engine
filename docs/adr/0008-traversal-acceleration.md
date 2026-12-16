@@ -1,8 +1,9 @@
 # ADR 0008: Traversal acceleration
 
-- **Status:** Proposed — default **B (B8P masks + chunk-level AADF)** in force until B-ISA (M3)
-  and B2-INS (real GPU, M8) decide by the rule in §Decision. B-AADF-1's M1 CPU evidence (§3)
-  keeps B (ADR 0026 L45). The trace-first choice (D15) is Accepted.
+- **Status:** Proposed — default **B (B8P masks + chunk-level AADF)** in force until B-ISA and
+  B-AADF-1's timed run with A's work-meter cap (both M3) and B2-INS (real GPU, M8) decide by the
+  rule in §Decision. B-AADF-1's M1 CPU evidence (§3) keeps B (ADR 0026 L45). The trace-first
+  choice (D15) is Accepted.
 - **Date:** 2026-12-15; amended 2026-12-16 (§3 and the dated corrections; ADR 0026 L45)
 - **Decides:** O1 (SYN §2.1) default and rule; D15 (trace-first, no near-field meshing).
 
@@ -100,9 +101,11 @@ B-AADF-1's CPU counters on the four M1 fixtures (960 × 544 rays, four views per
   the bound (0.85 × eff_B / eff_A). C needs 1.102–1.366× B's eff lane-steps per primary ray, so
   chunk AADF still beats chunk Chebyshev. On W-RUB-M1 (the prototype's world W1) the harness
   reproduces SYN §2.1's A, B and C eff values (B-0008 Table 6).
-- **DS5 repair** (600 sphere carves of radius 40 voxels; counted work, mean per blast) [MEAS
-  B-0008 Table 5]. A's exact repair equals a rebuild on every fixture, but it costs 104–364× B's
-  SAT cell writes and 210–332× B's slab tests:
+- **DS5 repair** (600 drawn sphere carves of radius 40 voxels; counted work, mean per applied
+  blast) [MEAS B-0008 Table 5]. A blast whose drawn column holds no voxel is skipped, not redrawn
+  (W-TG and W-RUB-M1 7, W-CITY 103, W-TG-L 4), and the storm runs on each fixture as B-ID-1 left
+  it (B-0009 Table 7), not as built. A's exact repair equals a rebuild on every fixture, but it
+  costs 104–364× B's SAT cell writes and 210–332× B's slab tests:
 
   | Fixture | A slab tests | A SAT cell writes | B slab tests | B SAT cell writes |
   |---|---|---|---|---|

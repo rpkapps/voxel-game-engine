@@ -159,8 +159,9 @@ dependencies; memory safety; fast compilation and iteration; major subsystems bu
   AVX-512, 15 GB RAM); record that context.
 - The VM's host CPU can change between sessions: B-0002 (2026-12-15) recorded family/model/stepping
   6/173/1 at 2.30 GHz with 504 MiB of L3, B-0006 (2026-12-16) 6/207/2 at 2.10 GHz with 260 MiB of
-  L3. Every measurement records its `cpu_id`, and a CAL-1 VM factor applies only to measurements
-  on the `cpu_id` it was measured on (ACCEPTANCE §1.6; B-0006, "Conversion factor").
+  L3. Every measurement must record its `cpu_id` (B-0001, B-0004 and the `vx-fixtures`
+  `fixture_stats` records lack it), and a CAL-1 VM factor applies only to measurements on the
+  `cpu_id` it was measured on (ACCEPTANCE §1.6; B-0006, "Conversion factor").
 - Rust stable toolchain 1.97.0 (pinned in `rust-toolchain.toml`) for all builds; `cargo`, `clippy`
   and `rustfmt` are available. Miri is not available on stable: a pinned `nightly-2026-12-01` with
   Miri is installed only for `cargo +nightly-2026-12-01 miri test -p <crate>` (ADR 0019 L19).

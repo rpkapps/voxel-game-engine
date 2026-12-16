@@ -73,7 +73,8 @@ chosen where only a later benchmark can decide (L45–L47).
     come from the stage C harness, which times whole records (B-0008 "Read first"). It moves to
     M3 with B-ISA, as a dedicated benchmark in ADR 0004 §5 wall mode on an idle machine, with a
     work-meter cap for A's repair defined there.
-  - M1 gate 4 ("B-AADF-1 on CPU plus ADR 0008", SYN §6) is satisfied by B-0008 plus this note.
+  - M1 gate 4 ("B-AADF-1 on CPU plus ADR 0008", SYN §6) is satisfied by B-0008 plus ADR 0008
+    §3, the evidence note.
   - B-ISA is M3 (ADR 0020's amendments table), not M1.
   - ADR 0008's table row "aerial 25 m" (SYN §2.1; world W1, which `vx-fixtures` rebuilds as
     W-RUB-M1): the prototypes clamp the eye to y = 511, so the "25 m" aerial eye is 299 voxels
@@ -143,10 +144,13 @@ chosen where only a later benchmark can decide (L45–L47).
   (gate 3; W-LIT does not exist) and on ADR 0027 (L42, L43). Gate 5's freeze is unchanged by this
   ADR.
 - ME-3 is a known failure on terrain content with M1's store until ADR 0027 decides.
-- Applied in place with this ADR (edits, not decisions of it): ADR 0008's evidence note and
-  corrections; ADR 0020 revision 6 (§11 clarifications, measured Follow-ups and Consequences);
-  ACCEPTANCE ME-3, GX-1, W-CITY, DT-9 and §1.6; ARCHITECTURE §3, §5.1 and §6.3; AGENTS.md §3 and
-  §4; STATUS.md; the README's correction tables; one pointer in each amended ADR.
+- Applied in place with this ADR (edits, not decisions of it): ADR 0008's status, evidence note
+  (§3) and corrections; ADR 0020 revision 6 (§11 clarifications and the implemented validation
+  order, measured Follow-ups and Consequences); ACCEPTANCE's header, §1.6, W-CITY, ME-3 and its
+  notes, GX-1, DT-9 and §7 item 24; ARCHITECTURE's header, §2, §3, §5.1, §6.3, §9 (O1), §10 and
+  §11 item 6; AGENTS.md §3 and §4; STATUS.md; the ADR README (index, reserved numbers, O1 row,
+  correction tables, roadmap amendments); `tools/progress/milestones.json`; one pointer in each
+  amended ADR.
 
 **Follow-ups**
 
@@ -157,6 +161,8 @@ chosen where only a later benchmark can decide (L45–L47).
 - M4/M5: B-ID-1's allowed-area rule under insert traces (L47).
 - `crates/vx-fixtures/README.md` still says "layer L1" and leaves the choice to the lead; its
   owner aligns it with L50.
+- `crates/vx-raycast/README.md`'s "Not measured" still says that no record of the stage C
+  measurements is filed; its owner points it to B-0007, B-0008 and B-0009.
 
 ## Verification
 
@@ -170,7 +176,9 @@ The independent review checks:
 4. L50's edges against every `crates/*/Cargo.toml`, and L45's eye heights against
    `crates/vx-fixtures/src/views.rs`.
 5. That each in-place edit listed under Consequences says what this ADR says, that ADR 0020
-   revision 6 changes no rule, and that the accepted ADRs received only a pointer.
+   revision 6 changes no rule except recording the implemented validation order in §11 (checked
+   against `PreparedRay::new` in `crates/vx-raycast/src/ray.rs`), and that the accepted ADRs
+   received only a pointer.
 
 ## Revision history
 

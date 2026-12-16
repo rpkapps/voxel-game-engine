@@ -657,7 +657,8 @@ every non-empty voxel stops them.
   - **B-ID-1**: CPU half recorded in B-0009 (ADR 0026 L47; revision 6).
 - **Gate 2:** 1024 × 1024 = 2²⁰ rays per view, every mode against mode V. Passes on the four
   fixtures: 0 mismatches over 17,177,216 rays per mode [MEAS B-0007; revision 6].
-- ARCHITECTURE.md §5.1, §5.2 and §6.3 are updated to this ADR when M1 freezes.
+- ARCHITECTURE.md §5.1, §5.2 and §6.3 are updated to this ADR when M1 freezes. §6.3's CPU-twin
+  rows and §5.1's `raycast` line already follow §11 (since revision 6; ADR 0026).
 
 ## Verification
 
@@ -797,7 +798,8 @@ Related: 0002, 0003, 0019 (L14, L15), 0021, 0026 (L42–L47 read stage C against
     `vx-lod` nesting check names its walk and bypasses validation for the failing h;
   - the "leaves open" list names ADR 0010's DE-7 K and edit budget.
 - **Revision 6 (2026-12-16).** Errata after M1 stages B and C, and the stage C results (ADR 0026).
-  No rule changes:
+  No rule changes except one addition: §11 now fixes the order of the validation checks (`frac`,
+  `dir`, `t_max`, `cell`), which the ADR left open, as `vx-raycast` implements it:
   - §11: `t_max` is validated by value and not flushed (a positive subnormal behaves like 0; a
     negative subnormal is rejected); the order of the validation checks decides the `CastError`
     variant; the oracle's `t_max` decisions apply at every visited voxel, and its check is
