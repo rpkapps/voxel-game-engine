@@ -11,7 +11,7 @@
       "id": "M1",
       "name": "Voxel contract + CPU twin",
       "state": "in_progress",
-      "note": "stage A (vx-voxel, vx-lod) being implemented and reviewed against ADR 0020 revision 5; ADR 0021 (epochs) being drafted"
+      "note": "stage A done: vx-voxel and vx-lod reviewed and merged, gate 1 (0 mismatches over 10^6 ops) passed in review; stage B (vx-raycast, fixtures) in progress; ADR 0021 (epochs) in revision after two reviews"
     },
     {
       "id": "M2",

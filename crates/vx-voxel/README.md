@@ -280,8 +280,9 @@ rule makes the short gate fail (checked by hand during development).
 
 ## Performance notes
 
-No benchmark numbers are recorded for this crate (the workspace bench harness `vx-bench` is a
-skeleton). Work is metered deterministically per apply in `WorkMeter`: ops, (chunk, op) pairs,
+No benchmark numbers are recorded for this crate. The crate was written while `vx-bench` was a
+skeleton; `vx-bench` is now merged, and this crate's benchmarks come with M1's B-REP-1, B-FMT-1
+and B-AADF-1 records (stage C). Work is metered deterministically per apply in `WorkMeter`: ops, (chunk, op) pairs,
 membership evaluations, bricks materialised and encoded, AADF slab tests, AADF entries
 recomputed and summed-area cells updated. These are counters, not timings.
 

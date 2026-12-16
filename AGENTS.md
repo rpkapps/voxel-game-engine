@@ -183,6 +183,7 @@ crates/              engine crates (each has a README with its contract, tests a
   vx-wav             WAVE I/O
   vx-jobs            deterministic job system
   vx-bench           benchmark harness and regression gate
+  vx-voxel           M1 voxel contract: keys, B8P codec, chunk entries, AADF, ids, edits, hashing
   vx-lod             LodPolicy, clipmap rings, focus points, simulation windows (M1)
 docs/
   research/          domain research reports, cross-critiques (critiques/), SYNTHESIS.md, and
