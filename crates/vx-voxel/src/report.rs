@@ -67,9 +67,12 @@ pub struct PresentationDeltaParts<'a> {
 
 /// The presentation-only result of an apply (§8). Opaque: it has no public fields, and its parts
 /// are reachable only through [`PresentationDelta::for_vx_epoch_only`]. Its `Debug` output shows
-/// only the list lengths (no keys, ids or generations), so formatting it cannot leak ids either.
+/// only the apply counter and the list lengths (no keys, ids or generations), so formatting it
+/// cannot leak ids either.
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct PresentationDelta {
+    /// The world's apply counter after the apply (ADR 0021 §5).
+    pub(crate) apply_seq: u64,
     pub(crate) changed: Vec<DeltaChangedBrick>,
     pub(crate) retired: Vec<(BrickKey, BrickId)>,
     pub(crate) allocated: Vec<(BrickKey, BrickId)>,
@@ -81,6 +84,7 @@ impl core::fmt::Debug for PresentationDelta {
     /// Lengths only: ids and generations stay behind the `vx-epoch` accessor (§8, ADR 0006 §1).
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("PresentationDelta")
+            .field("apply_seq", &self.apply_seq)
             .field("changed", &self.changed.len())
             .field("retired", &self.retired.len())
             .field("allocated", &self.allocated.len())
@@ -91,6 +95,15 @@ impl core::fmt::Debug for PresentationDelta {
 }
 
 impl PresentationDelta {
+    /// The world's apply counter after this apply (ADR 0021 §5, amending ADR 0020 §8): a built
+    /// world has counter 0 and every apply adds 1, including one that changes nothing. The epoch
+    /// producer checks it to detect a skipped, reordered or late-reported apply. It is a count of
+    /// applies, not an id, so it is not behind the accessor below.
+    #[inline]
+    pub fn apply_seq(&self) -> u64 {
+        self.apply_seq
+    }
+
     /// **For `vx-epoch` only.** Simulation code must never read ids, generations or allocation
     /// order (ADR 0006 §1). Rust visibility cannot restrict a `pub fn` to one crate, so a
     /// source-scan test in `vx-voxel` fails if any `.rs` file under `crates/` outside

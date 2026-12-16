@@ -22,14 +22,15 @@ ADRs 0002, 0003, 0005, 0006, 0007, 0008, 0010, 0019 and 0022 and ARCHITECTURE §
 | `key` | `BrickKey`, `ChunkKey`, `RegionKey` (`lod`, `x`, `y`, `z`; `Ord` = lod, then Morton), `MaterialId` (`u16`, 0 = empty), `morton_u128_xyz`, constants |
 | `n2` | `n2(x, y, z)`, `n2_inv(i)`, `FACE_LAYER_MASKS` |
 | `brick` | `encode_brick(&[MaterialId; 512]) -> EncodedBrick {Empty, Uniform, Payload}`, `BrickPayload::decode` (strict), `BrickPayload::parse_trusted`, `material_at` via rank, `BrickDecodeError` |
-| `entry` | `ChunkEntry` (8 bytes): `empty`, `uniform`, `node`, `from_bits` (validating), `kind`, `value`, `aadf` |
+| `entry` | `ChunkEntry` (8 bytes): `empty`, `uniform`, `node`, `from_bits` (validating), `kind`, `value`, `aadf`; `LogicalEntry {Empty {aadf}, Uniform {material, base}, Node}` (`from_value`; the Node reference dropped, ADR 0021 §5) |
 | `node` | `ChunkNode` (one serialised blob): `decode` (strict), `blob`, `masks`, `brick_refs`, `brick_ids`, `brick(i)`, `BlobError` |
 | `extent` | `Extent` (chunk-aligned, ≤ 2¹⁵ voxels per axis), `VoxelBox` |
 | `aadf` | `Sat` (summed-area table), `grow` (the prototype's greedy growth), `build_all`, `upkeep_set` |
 | `id` | `BrickId` (the allocator is crate-internal) |
 | `edit` | `Shape::{sphere, capsule, voxel_box}` (validating), `EditOp::{carve, fill}`, `MatSet`, `MatFilter`, `ceil_div`, `floor_div`, `EditOp::{aabb, clipped_aabb, touched_chunks, work_estimate}` |
 | `scratch` | `ChunkScratch`, `apply_op_to_chunk` (the per-chunk primitive) |
-| `report` | `EditReport`, `ChangedBrick`, `PresentationDelta` (opaque; `for_vx_epoch_only()`; its `Debug` prints list lengths only), `WorkMeter`, `ApplyResult` |
+| `report` | `EditReport`, `ChangedBrick`, `PresentationDelta` (opaque; `for_vx_epoch_only()`; `apply_seq()`; its `Debug` prints `apply_seq` and list lengths only), `WorkMeter`, `ApplyResult` |
+| `epoch_view` | for `vx-epoch` only (ADR 0021 §5; not re-exported): `PresentationView {apply_seq, extent, entry, brick, for_each_chunk, for_each_brick}` (implemented by `VoxelWorld`), `N2_IN_MORTON_ORDER` |
 | `query` | `VoxelQuery {material, brick, overlap}`, `BrickView {Empty, Uniform, Mixed}`, `MixedBrick`, `IAabb`, `OverlapSummary`, `VoxelStats` |
 | `lod` | `lod_parent([MaterialId; 8])` |
 | `view` | `VoxelGridView` (read-only entries / nodes / payloads for `vx-raycast`), `NodeView`, `material_via_view` |
@@ -58,6 +59,7 @@ ADRs 0002, 0003, 0005, 0006, 0007, 0008, 0010, 0019 and 0022 and ARCHITECTURE §
 | §7 per-chunk primitive; apply = ops → commit pass → AADF upkeep | `scratch::apply_op_to_chunk`; `VoxelWorld::apply` / `apply_with` |
 | §8 `EditReport` | `report::EditReport` (no ids) |
 | §8 `PresentationDelta`, accessor for `vx-epoch` only, source-scan test | `report::PresentationDelta::for_vx_epoch_only`, `tests/source_scan.rs` |
+| ADR 0021 §5: `apply_seq` (0 when built, +1 per apply including no-op applies), `LogicalEntry`, `PresentationView` (not re-exported; no `pub use` names it), source scan of `PresentationView` / `epoch_view` | `PresentationDelta::apply_seq`, `entry::LogicalEntry`, `epoch_view` (`impl PresentationView for VoxelWorld` in `world.rs`), `tests/source_scan.rs`, `tests/epoch_view.rs` |
 | §8 `content_hash` | `VoxelWorld::content_hash` (XXH64 `StableHasher::new()` over the logical stream), `VoxelWorld::content_hash_stream` |
 | §9 LOD rule | `lod::lod_parent` |
 | §10 queries, `stats()` | `query::VoxelQuery` (implemented by `VoxelWorld`), `VoxelWorld::stats` |
@@ -85,7 +87,7 @@ ADRs 0002, 0003, 0005, 0006, 0007, 0008, 0010, 0019 and 0022 and ARCHITECTURE §
 
 ## Tests (what each proves)
 
-Unit tests (`src/`, 33):
+Unit tests (`src/`, 36):
 * `key`: Morton `Ord` (of all three key types) equals the literal `u128` definition on all
   pairs of edge and extreme keys (`EDGES` in `key.rs` × y ∈ {MIN, −1, 0, 1, MAX} × z ∈ {MIN, 0,
   MAX, −64}) at lod 0, 1, 7, 15, and on random keys with random lod 0..=15, incl. sort order;
@@ -96,7 +98,11 @@ Unit tests (`src/`, 33):
 * `brick`: empty/uniform have no payload; canonical width codes; `material_at` via rank equals
   the content (300 random bricks); `parse_trusted` with granule padding.
 * `entry`: all 16⁶ Empty nibble combinations round-trip; Uniform/Node layouts; reserved bits
-  rejected per kind; Uniform material 0 and out-of-range bases rejected; distance 16 panics.
+  rejected per kind; Uniform material 0 and out-of-range bases rejected; distance 16 panics;
+  `LogicalEntry::from_value` drops the Node reference and keeps the other kinds.
+* `epoch_view`: `N2_IN_MORTON_ORDER` equals a sort of the 512 brick keys of chunks at the ends
+  of the key space (a permutation; position 2 is (0,1,0), not N2's (2,0,0)); bricks of
+  consecutive chunks in Morton order follow the chunk order.
 * `id`: builder block then lowest-free reuse; generations wrap and are never reset; exhaustion.
 * `aadf`: SAT sums equal brute force, also after incremental updates; all-empty grid distances
   are capped by the extent and by 15.
@@ -167,10 +173,21 @@ tested; chunks outside the extent unchanged).
 * invariance: the same batches applied with chunk order Morton / reversed / two shuffles and
   1–4 threads give equal `ApplyResult`s (report, delta, meter), entries, blobs and hashes.
 
-`tests/source_scan.rs` (2): the scan function over `crates/` finds no file outside `vx-voxel`
-and `vx-epoch` naming the accessor; on a fixture tree it flags exactly the planted files
-(including a look-alike crate name `vx-voxel-extra` and nested modules), ignores non-`.rs`
-files, and excludes the scanning file itself.
+`tests/source_scan.rs` (4): the scan function over `crates/` finds no file outside `vx-voxel`
+and `vx-epoch` naming the accessor, `PresentationView` or `epoch_view`; on a fixture tree it
+flags exactly the planted files (including a look-alike crate name `vx-voxel-extra` and nested
+modules), ignores non-`.rs` files, and excludes the scanning file itself. A token-level scan
+(comments, strings, raw strings and char literals skipped) finds no `pub use` under `crates/`
+that names `PresentationView` or `epoch_view` and no glob `pub use` in `vx-voxel` or
+`vx-epoch` (ADR 0021 §5, §10.4); on a fixture tree it flags exactly the planted re-exports.
+
+`tests/epoch_view.rs` (5, ADR 0021 §5): `apply_seq` counts every apply (0 when built; empty and
+no-op batches included) and the delta carries it; `PresentationView::entry` is the world's
+entry without the Node reference for every kind and panics outside the extent; `brick` agrees
+with `VoxelQuery::brick`'s content and with the ids and generations the deltas report (across
+Uniform → Node, retirement and id reuse; a Uniform chunk's brick n2 is (base + n2, generation
+1)); `for_each_brick` yields a chunk's bricks in Morton order of `BrickKey` (512 for a Uniform
+chunk, none for an Empty one).
 
 `tests/gate1.rs`: M1 gate 1 (below), plus a 1,500-op run that is part of every `cargo test`.
 
@@ -315,10 +332,11 @@ whole-brick (rank) fast paths.
   (a Uniform chunk's base id, also returned by `VoxelGridView::entry`), `ChunkNode::brick_ids()`
   (through `VoxelWorld::chunk_node()`) and the bytes of `VoxelWorld::chunk_blob()`. The
   source-scan test covers only the accessor. Raised as the ADR README's open question 25.
-* **ADR 0021 §5 not implemented yet.** ADR 0021 (in force for M1) adds to this crate
-  `PresentationDelta::apply_seq`, `LogicalEntry` with `LogicalEntry::from_value`, and the trait
-  `epoch_view::PresentationView` (not re-exported; implemented by `VoxelWorld`), and extends the
-  source scan to `PresentationView` and `epoch_view`. None of these exists yet.
+* **Method names of `PresentationView`.** ADR 0021 §5's `PresentationView::brick`, `entry` and
+  `extent` share their names with `VoxelQuery::brick` and `VoxelGridView::{entry, extent}`, all
+  implemented by `VoxelWorld`: code with two of these traits in scope must call them by path
+  (`PresentationView::brick(&world, key)`). `apply_seq` has no inherent twin by design, so a
+  re-export of the trait is caught by `vx-epoch`'s compile-fail doctest.
 * **No partial apply.** `apply` runs every op on every touched chunk and commits once; there is
   no public API to apply a batch to a subset of chunks (a Morton slice) and commit it, which
   M2's admission and slicing over ticks (`vx-world`) will need.

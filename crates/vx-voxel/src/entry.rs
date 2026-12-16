@@ -54,6 +54,40 @@ pub enum EntryValue {
     NotResident,
 }
 
+/// A chunk's logical entry (ADR 0021 §2, §5): [`EntryValue`] without the node reference, which is
+/// store-internal. `vx-epoch` records it and re-exports this type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LogicalEntry {
+    /// An Empty chunk with its AADF distances (+x, −x, +y, −y, +z, −z), each 0..=15.
+    Empty {
+        /// The six AADF distances.
+        aadf: [u8; 6],
+    },
+    /// A Uniform chunk.
+    Uniform {
+        /// The chunk's material (non-zero).
+        material: MaterialId,
+        /// Id of the brick at N2 index 0; the brick at N2 index i has id `base + i`.
+        base: BrickId,
+    },
+    /// A Node chunk (the node reference is store-internal and absent).
+    Node,
+}
+
+impl LogicalEntry {
+    /// The logical entry of an entry value: drops `node_ref`, and returns `None` for
+    /// [`EntryValue::NotResident`], which no M1 store produces.
+    #[inline]
+    pub fn from_value(v: EntryValue) -> Option<LogicalEntry> {
+        match v {
+            EntryValue::Empty(aadf) => Some(LogicalEntry::Empty { aadf }),
+            EntryValue::Uniform { material, base } => Some(LogicalEntry::Uniform { material, base }),
+            EntryValue::Node { .. } => Some(LogicalEntry::Node),
+            EntryValue::NotResident => None,
+        }
+    }
+}
+
 /// Why [`ChunkEntry::from_bits`] rejected a value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -265,6 +299,24 @@ mod tests {
         assert!(ChunkEntry::from_bits(ok).is_ok());
         let bad = 1 | (5u64 << 16) | (((MAX_UNIFORM_BASE + 1) as u64) << 32);
         assert_eq!(ChunkEntry::from_bits(bad), Err(EntryError::UniformBaseOutOfRange));
+    }
+
+    /// ADR 0021 §5: `LogicalEntry::from_value` keeps the Empty and Uniform fields, drops the
+    /// node reference and maps "not resident" to `None`.
+    #[test]
+    fn logical_entry_from_value_drops_the_node_reference() {
+        let d = [1, 2, 3, 4, 5, 15];
+        assert_eq!(LogicalEntry::from_value(EntryValue::Empty(d)), Some(LogicalEntry::Empty { aadf: d }));
+        let u = EntryValue::Uniform { material: 9, base: BrickId(512) };
+        assert_eq!(
+            LogicalEntry::from_value(u),
+            Some(LogicalEntry::Uniform { material: 9, base: BrickId(512) })
+        );
+        for r in [0u32, 7, u32::MAX] {
+            let v = ChunkEntry::node(r).value();
+            assert_eq!(LogicalEntry::from_value(v), Some(LogicalEntry::Node));
+        }
+        assert_eq!(LogicalEntry::from_value(ChunkEntry::NOT_RESIDENT.value()), None);
     }
 
     #[test]

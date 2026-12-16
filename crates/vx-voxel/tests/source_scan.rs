@@ -1,8 +1,16 @@
-//! ADR 0020 §8: the `PresentationDelta` accessor is for `vx-epoch` only. Rust visibility cannot
-//! restrict a `pub fn` to one crate, so this source scan fails if any `.rs` file under `crates/`
-//! outside `crates/vx-voxel` and `crates/vx-epoch` names the accessor. The scanning test excludes
-//! its own file, and new crates are covered without editing the test. It lives in `vx-voxel`
-//! until `vx-test` exists (M2).
+//! ADR 0020 §8 and ADR 0021 §5, §10.4 (V16): presentation-only names stay with `vx-epoch`.
+//!
+//! - The `PresentationDelta` accessor, the trait `PresentationView` and its module `epoch_view`
+//!   are for `vx-epoch` only. Rust visibility cannot restrict a `pub` item to one crate, so this
+//!   source scan fails if any `.rs` file under `crates/` outside `crates/vx-voxel` and
+//!   `crates/vx-epoch` names one of them (bare names, so a glob import followed by
+//!   `use epoch_view::PresentationView` is caught too).
+//! - No `.rs` file under `crates/` (allowed crates included) may contain a `pub use` whose path
+//!   names `PresentationView` or `epoch_view`, and `vx-voxel` may contain no glob `pub use`
+//!   (`pub use ...::*`): either would let `use vx_voxel::*` bring the trait into scope.
+//!
+//! The scanning test excludes its own file, and new crates are covered without editing the test.
+//! It lives in `vx-voxel` until `vx-test` exists (M2).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,7 +20,15 @@ fn accessor() -> String {
     ["for", "vx", "epoch", "only"].join("_")
 }
 
-/// Crates allowed to name the accessor.
+/// The bare names only the allowed crates may contain: the accessor, the trait and its module.
+fn needles() -> [String; 3] {
+    [accessor(), "PresentationView".to_string(), "epoch_view".to_string()]
+}
+
+/// Names no `pub use` anywhere under `crates/` may contain (ADR 0021 §5).
+const NO_PUB_USE: [&str; 2] = ["PresentationView", "epoch_view"];
+
+/// Crates allowed to name the accessor, the trait and its module.
 const ALLOWED: [&str; 2] = ["vx-voxel", "vx-epoch"];
 
 /// Result of a scan.
@@ -41,13 +57,13 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// Scans every `.rs` file under `root/crates` except those of the allowed crates and
-/// `self_file`, and returns the files that name the accessor.
+/// `self_file`, and returns the files that name the accessor, the trait or its module.
 fn scan(root: &Path, self_file: &Path) -> Scan {
     let crates = root.join("crates");
     let self_file = fs::canonicalize(self_file).ok();
     let mut files = Vec::new();
     walk(&crates, &mut files);
-    let needle = accessor();
+    let needles = needles();
     let mut s = Scan::default();
     for f in files {
         let rel = f.strip_prefix(&crates).expect("under crates/");
@@ -60,13 +76,160 @@ fn scan(root: &Path, self_file: &Path) -> Scan {
         }
         s.scanned += 1;
         let text = fs::read_to_string(&f).unwrap_or_else(|e| panic!("read {}: {e}", f.display()));
-        if text.contains(&needle) {
+        if needles.iter().any(|n| text.contains(n.as_str())) {
             s.offenders.push(f.strip_prefix(root).unwrap().to_path_buf());
         }
     }
     s
 }
 
+/// The tokens of a Rust source outside comments, string, raw-string and char literals:
+/// identifiers (and numbers) as words, every other non-whitespace character on its own.
+/// Lifetimes (`'a`) are not char literals.
+fn tokens(src: &str) -> Vec<String> {
+    let c: Vec<char> = src.chars().collect();
+    let ident = |ch: char| ch.is_alphanumeric() || ch == '_';
+    let (mut i, mut out) = (0usize, Vec::new());
+    while i < c.len() {
+        let next = c.get(i + 1).copied();
+        if c[i] == '/' && next == Some('/') {
+            while i < c.len() && c[i] != '\n' {
+                i += 1;
+            }
+        } else if c[i] == '/' && next == Some('*') {
+            // Block comments nest in Rust.
+            let mut depth = 0usize;
+            while i < c.len() {
+                if c[i] == '/' && c.get(i + 1) == Some(&'*') {
+                    depth += 1;
+                    i += 2;
+                } else if c[i] == '*' && c.get(i + 1) == Some(&'/') {
+                    depth -= 1;
+                    i += 2;
+                    if depth == 0 {
+                        break;
+                    }
+                } else {
+                    i += 1;
+                }
+            }
+        } else if c[i] == '"' {
+            i += 1;
+            while i < c.len() && c[i] != '"' {
+                i += if c[i] == '\\' { 2 } else { 1 };
+            }
+            i += 1;
+        } else if c[i] == '\'' && next == Some('\\') {
+            // Escaped char literal: quote, backslash, escaped char, then up to the closing quote.
+            i += 3;
+            while i < c.len() && c[i] != '\'' {
+                i += 1;
+            }
+            i += 1;
+        } else if c[i] == '\'' && c.get(i + 2) == Some(&'\'') {
+            i += 3;
+        } else if ident(c[i]) {
+            let start = i;
+            while i < c.len() && ident(c[i]) {
+                i += 1;
+            }
+            let word: String = c[start..i].iter().collect();
+            // Raw strings: r"..", r#".."#, br"..", with any number of hashes.
+            if (word == "r" || word == "br") && matches!(c.get(i), Some('"') | Some('#')) {
+                let mut hashes = 0usize;
+                while c.get(i) == Some(&'#') {
+                    hashes += 1;
+                    i += 1;
+                }
+                if c.get(i) == Some(&'"') {
+                    i += 1;
+                    loop {
+                        if i >= c.len() {
+                            break;
+                        }
+                        if c[i] == '"' && (1..=hashes).all(|h| c.get(i + h) == Some(&'#')) {
+                            i += 1 + hashes;
+                            break;
+                        }
+                        i += 1;
+                    }
+                    continue;
+                }
+                // `r#ident` (a raw identifier): keep the identifier.
+                out.push(word);
+                continue;
+            }
+            out.push(word);
+        } else {
+            if !c[i].is_whitespace() {
+                out.push(c[i].to_string());
+            }
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Every `pub use` statement (also `pub(crate) use` and the like) of a source, as the tokens
+/// between `use` and `;`.
+fn pub_uses(src: &str) -> Vec<Vec<String>> {
+    let t = tokens(src);
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < t.len() {
+        if t[i] == "pub" {
+            let mut j = i + 1;
+            if t.get(j).is_some_and(|x| x == "(") {
+                while j < t.len() && t[j] != ")" {
+                    j += 1;
+                }
+                j += 1;
+            }
+            if t.get(j).is_some_and(|x| x == "use") {
+                let start = j + 1;
+                let mut k = start;
+                while k < t.len() && t[k] != ";" {
+                    k += 1;
+                }
+                out.push(t[start..k.min(t.len())].to_vec());
+                i = k;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Files under `root/crates` (except `self_file`) with a `pub use` naming one of `names`, and
+/// files under `root/crates/<glob_crate>` for each `glob_crates` entry with a glob `pub use`.
+fn scan_pub_uses(root: &Path, self_file: &Path, names: &[&str], glob_crates: &[&str]) -> Scan {
+    let crates = root.join("crates");
+    let self_file = fs::canonicalize(self_file).ok();
+    let mut files = Vec::new();
+    walk(&crates, &mut files);
+    let mut s = Scan::default();
+    for f in files {
+        if self_file.is_some() && fs::canonicalize(&f).ok() == self_file {
+            continue;
+        }
+        let rel = f.strip_prefix(&crates).expect("under crates/");
+        let krate = rel.components().next().and_then(|c| c.as_os_str().to_str()).unwrap_or("");
+        s.scanned += 1;
+        let text = fs::read_to_string(&f).unwrap_or_else(|e| panic!("read {}: {e}", f.display()));
+        let bad = pub_uses(&text).iter().any(|u| {
+            u.iter().any(|t| names.contains(&t.as_str()))
+                || (glob_crates.contains(&krate) && u.iter().any(|t| t == "*"))
+        });
+        if bad {
+            s.offenders.push(f.strip_prefix(root).unwrap().to_path_buf());
+        }
+    }
+    s
+}
+
+/// ADR 0020 §8, ADR 0021 §5 (V16): no file outside `vx-voxel` and `vx-epoch` names the accessor,
+/// `PresentationView` or `epoch_view`.
 #[test]
 fn no_crate_outside_vx_voxel_and_vx_epoch_names_the_accessor() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -76,11 +239,79 @@ fn no_crate_outside_vx_voxel_and_vx_epoch_names_the_accessor() {
     // The accessor really exists in vx-voxel (so the needle is right).
     let report = fs::read_to_string(root.join("crates/vx-voxel/src/report.rs")).unwrap();
     assert!(report.contains(&format!("pub fn {}(", accessor())));
+    let view = fs::read_to_string(root.join("crates/vx-voxel/src/epoch_view.rs")).unwrap();
+    assert!(view.contains("pub trait PresentationView"));
+    let lib = fs::read_to_string(root.join("crates/vx-voxel/src/lib.rs")).unwrap();
+    assert!(lib.contains("pub mod epoch_view;"));
     let s = scan(&root, &self_file);
     assert!(s.scanned > 0, "the scan read files outside the allowed crates");
-    assert!(s.offenders.is_empty(), "files outside vx-voxel / vx-epoch name the accessor: {:?}", s.offenders);
+    assert!(
+        s.offenders.is_empty(),
+        "files outside vx-voxel / vx-epoch name the accessor, the trait or its module: {:?}",
+        s.offenders
+    );
 }
 
+/// ADR 0021 §5, §10.4 (V16): no `pub use` under `crates/` names `PresentationView` or
+/// `epoch_view`, and `vx-voxel` has no glob `pub use`.
+#[test]
+fn no_pub_use_re_exports_the_presentation_view() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let self_file =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join(file!().trim_start_matches("crates/vx-voxel/"));
+    let s = scan_pub_uses(&root, &self_file, &NO_PUB_USE, &["vx-voxel"]);
+    assert!(s.scanned > 0);
+    assert!(s.offenders.is_empty(), "pub use re-exports the presentation view: {:?}", s.offenders);
+    // The lexer sees vx-voxel's real re-exports (so an empty result is not a lexer failure).
+    let lib = fs::read_to_string(root.join("crates/vx-voxel/src/lib.rs")).unwrap();
+    let uses = pub_uses(&lib);
+    assert!(uses.iter().any(|u| u.iter().any(|t| t == "LogicalEntry")), "{uses:?}");
+    assert!(uses.iter().all(|u| !u.iter().any(|t| t == "*")));
+}
+
+/// The `pub use` scan flags re-exports by name and globs in the listed crates only, and ignores
+/// comments, strings and raw strings.
+#[test]
+fn pub_use_scan_flags_planted_re_exports() {
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("vx_voxel_pub_use_scan_fixture");
+    let _ = fs::remove_dir_all(&root);
+    let write = |rel: &str, text: &str| {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, text).unwrap();
+    };
+    write("crates/vx-voxel/src/lib.rs", "pub mod epoch_view;\npub use entry::{ChunkEntry, LogicalEntry};\n");
+    write("crates/vx-voxel/src/a.rs", "pub use crate::epoch_view::PresentationView as _;\n");
+    write("crates/vx-voxel/src/b.rs", "pub use self::key::*;\n");
+    write("crates/vx-voxel/src/c.rs", "pub(crate) use super::epoch_view;\n");
+    write("crates/vx-epoch/src/lib.rs", "pub use vx_voxel::epoch_view::{self as v};\n");
+    write("crates/vx-epoch/src/glob.rs", "pub use self::x::*; // glob outside vx-voxel: not this scan's\n");
+    write("crates/vx-foo/src/lib.rs", "pub use vx_voxel::{epoch_view::PresentationView};\n");
+    write(
+        "crates/vx-clean/src/lib.rs",
+        "// pub use epoch_view::PresentationView;\n/* pub use x::*; */\nconst S: &str = \"pub use epoch_view;\";\n\
+         const R: &str = r#\"pub use epoch_view::*;\"#;\nuse vx_voxel::epoch_view::PresentationView;\n\
+         fn f<'a>(c: char) -> bool { c == '\\'' || c == '\"' }\npub use vx_voxel::LogicalEntry;\n",
+    );
+    write("crates/vx-test/tests/scan.rs", "pub use epoch_view::PresentationView;\n");
+    let self_file = root.join("crates/vx-test/tests/scan.rs");
+    let s = scan_pub_uses(&root, &self_file, &NO_PUB_USE, &["vx-voxel"]);
+    let want: Vec<PathBuf> = [
+        "crates/vx-epoch/src/lib.rs",
+        "crates/vx-foo/src/lib.rs",
+        "crates/vx-voxel/src/a.rs",
+        "crates/vx-voxel/src/b.rs",
+        "crates/vx-voxel/src/c.rs",
+    ]
+    .iter()
+    .map(PathBuf::from)
+    .collect();
+    assert_eq!(s.offenders, want);
+    assert_eq!(s.scanned, 8, "every file but the self file");
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// The name scan flags planted files outside the allowed crates, for each of the three names.
 #[test]
 fn scan_flags_a_planted_file_in_a_fixture_tree() {
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("vx_voxel_source_scan_fixture");
@@ -115,5 +346,13 @@ fn scan_flags_a_planted_file_in_a_fixture_tree() {
     // Without the self-file exclusion, the scanning file itself is flagged.
     let s = scan(&root, &root.join("does-not-exist.rs"));
     assert!(s.offenders.contains(&PathBuf::from("crates/vx-test/tests/scan.rs")));
+    // The trait and module names are caught too, as bare names.
+    write("crates/vx-trait/src/lib.rs", "use vx_voxel::*;\nuse epoch_view::PresentationView;\n");
+    write("crates/vx-module/src/lib.rs", "fn f() { let _ = vx_voxel::epoch_view::N2_IN_MORTON_ORDER; }\n");
+    write("crates/vx-epoch/src/view.rs", "use vx_voxel::epoch_view::PresentationView;\n");
+    let s = scan(&root, &self_file);
+    assert!(s.offenders.contains(&PathBuf::from("crates/vx-trait/src/lib.rs")));
+    assert!(s.offenders.contains(&PathBuf::from("crates/vx-module/src/lib.rs")));
+    assert!(!s.offenders.iter().any(|p| p.starts_with("crates/vx-epoch")));
     let _ = fs::remove_dir_all(&root);
 }

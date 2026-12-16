@@ -20,6 +20,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-epoch"
+version = "0.1.0"
+dependencies = [
+ "vx-core",
+ "vx-voxel",
+]
+
+[[package]]
 name = "vx-image"
 version = "0.1.0"
 
