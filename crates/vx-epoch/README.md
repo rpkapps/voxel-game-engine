@@ -268,9 +268,9 @@ vx-epoch --lib --test log --test consumers --test stress --test alloc --test ren
 | S10 | C6's upload skip allowed at 65,536 applies (`consumer.rs`) | `upload_skip_bound` |
 | S11 | the stream consumer's lost range starts one tick late (`consumer.rs`) | `stream_consumer_delivers_in_order_and_reports_lost_ranges`, the three V14 tests |
 | S12 | the stream consumer keeps its held epochs at `Lagged` (deviation 16's literal §7.5 undone) (`consumer.rs`) | `stream_consumer_delivers_in_order_and_reports_lost_ranges`, the three V14 tests |
-| S13 | evicted epochs dropped before the lock is released (`producer.rs`) | **none**: no test observes when a free happens relative to the lock (a known gap; rule 2's "drop after unlock" is checked by reading the code only) |
+| S13 | evicted epochs dropped before the lock is released (`producer.rs`) | **none** at the time: no test observed when a free happens relative to the lock. Closed by the review: every drop site now goes through `Publisher::release_drops`, which in the crate's unit tests asserts that the lock is free; with the mutation at T9 8 unit tests fail, at `flush` 3 ("Independent review of stage B") |
 
-Stage B has not been reviewed independently yet (AGENTS.md rule 8).
+Stage B was reviewed independently afterwards: see "Independent review of stage B" at the end.
 
 ## B-EPOCH-1, M1 stage (V19)
 
@@ -473,9 +473,11 @@ consumers; `new(&view, tick0, log)` now exists):
     producer they only check that guard.
 13. **`Retention` is configurable** through `EpochLog::with_retention`, for tests and scaled
     runs; `EpochLog::new` uses `Retention::M1`, the ADR's values. `Retention::check` requires
-    `1 ≤ min_window ≤ max_epochs` and `stash_bytes ≤ queue_bytes`. With the latter, a stash
-    that reaches the queue is never evicted with it, so a waiting image always arrives with
-    its continuation.
+    `1 ≤ min_window ≤ max_epochs` and `stash_bytes ≤ queue_bytes` (the ADR's split). These do
+    **not** keep a waiting image's continuation in the queue (the review's finding R-1, below):
+    at T9 the stash is appended together with the new epoch, one more than the stash's bound,
+    and the queue's count or byte rule can evict the continuation. The image is then dropped and
+    the request flag set again (deviation 26).
 14. **`EpochLog::hold_lock`** is a public hook for tests, benchmarks and stall scripts. It takes
     the lock and holds it until the returned guard drops; the guard exposes nothing. The ADR has
     no such call. The crate-internal, `cfg(test)`-only `fail_next_puts` makes the next image put
@@ -491,7 +493,12 @@ consumers; `new(&view, tick0, log)` now exists):
     restart image carries the lost range, from the first tick not handed on through the image's
     tick. Another reading would hand the held epochs on before restarting and lose fewer ticks;
     it is not implemented. Pinned by `stream_consumer_delivers_in_order_and_reports_lost_ranges`
-    (range (33, 136); 3 epochs dropped).
+    (range (33, 136); 3 epochs dropped). The same reading covers a start image (C1) that a
+    `Lagged` drops before it was handed on: the receiver's first item is then a restart image
+    whose lost range starts at the start image's successor (pinned by the review's
+    `review_stream_start_image_dropped_before_it_was_handed_on`: I(0) held, range (1, 101)).
+    A held restart image dropped by a second `Lagged` passes its range on to the next image,
+    and `lost_ticks` counts it once (review finding R-2).
 17. **`AtomicConsumer`** keeps its start or restart image as a `Frozen` transition with
     `restart: true`. The caller uploads it, switches with `switch` and replaces its shown state.
     C6's upload skip is a separate function, `upload_skip_allowed`, which the caller applies
@@ -535,6 +542,22 @@ consumers; `new(&view, tick0, log)` now exists):
     overflow under contention, stash drops and gap clears are tested single-threaded (V13). The
     ADR asks for "random delays and stalls"; the delays are seeded `yield_now` counts. No test
     sleeps.
+26. **A waiting image whose continuation the queue evicts is dropped** (review finding R-1).
+    §6 rule 5 drops a waiting image "with its continuation" when the stash drops that
+    continuation, and the ADR's text and the model's `_drain` (an assertion) take a stash that
+    reaches the queue to keep it. It need not: at T9 the stash reaches the queue together with
+    the new epoch, so up to `max_epochs` + 1 epochs arrive at once (64 stashed ones with the
+    ADR's values), and the stash's newest W are kept whatever their bytes; the queue's count or
+    byte rule then evicts the stash's oldest epoch, the image's continuation. The implementation
+    asserted it could not happen (a `debug_assert`): debug builds panicked, and release builds
+    put the image in the slot, dropped it in the same drain as not continued and left the
+    request flag cleared, so the request was lost until the consumer requested again. Here the
+    drain drops such an image, sets the flag again and counts it in
+    `ProducerStats::waiting_images_dropped`, as rule 5 does for a stash drop; the serving step
+    of the same `finish_tick`, `flush` or `settle` then finds the stash empty and builds the
+    next image. Pinned by `review_r1_waiting_image_whose_continuation_the_queue_evicts_by_count`
+    (`Retention::M1`, the lock held for 64 ticks) and `..._by_bytes`. An erratum to §6 rule 5
+    and the model is proposed ("Independent review of stage B").
 
 ## Not implemented (later milestones)
 
@@ -566,7 +589,9 @@ consumers; `new(&view, tick0, log)` now exists):
   `v13_stashed_epoch_above_8_mib_and_one_more_are_kept`) and with scaled budgets
   (`v13_retention_by_bytes_scaled`).
 * **B-EPOCH-1 is single-threaded in simulated time.** Lock contention there is simulated with
-  `hold_lock`. Real contention runs only in V13's `settle` test and in V14.
+  `hold_lock`. Real contention runs in V13's `settle` test, in V14 (paced: no stash drop, no
+  gap clear) and in the review's unpaced `tests/review_concurrency.rs` (stash drops, gap clears,
+  waiting images and `Lagged` under contention). None of them measures lock hold times.
 * **The fixture worlds have no Uniform chunks** (vx-fixtures README), so tunnels through Uniform
   ground and `REPRESENTATION`-heavy epochs come from the synthetic world.
 * **Memory is not bounded per consumer.** A consumer's held bytes are bounded only by its own
@@ -665,3 +690,109 @@ commands with `CARGO_BUILD_JOBS=2`).** The 1-minute load average was 2.9–5.9 d
 * `cargo +nightly-2026-12-01 test -p vx-epoch --doc`: 5 pass (2 compile-fail, E0599 checked).
 * No `vx-epoch` test is `#[ignore]`d; the slowest is `decoder_fuzz_byte_flips` (about 26 s in
   debug and about 14 s for all of `review_directed.rs` in release, both load-affected).
+
+## Independent review of stage B (AGENTS.md rule 8, 2026-12-16)
+
+A second agent reviewed the stage-B implementation (commit `da9d0c2`, which holds the reviewed
+stage A), merged into the review branch (merge commit `7a01833`, no conflict). It read ADR 0021
+§6, §7 and Verification V13–V19 and the model's `EpochLog` and `Producer`
+(`docs/research/prototypes/proto-adr0021/epoch_model.py`), wrote its own reference of §6 from
+the ADR alone **before** reading the implementer's stage-B tests, compared the two on random
+schedules, and then attacked the concurrency cases below.
+
+**The reference** (`src/tests/review_log_reference.rs`; unit tests, because the schedules use
+the crate-internal `fail_next_puts`; no code shared with `log.rs` or `producer.rs`): ticks and
+byte counts only, with the queue, the stash, the slot, the waiting image, the request flag and
+every counter of rules 2, 3, 5 and 6. Its byte count is rule 3's with the ADR Context's record
+sizes (20 / 36 / 28 / 24 B), computed through `EpochRead`, and every epoch's `byte_size` must
+equal it. After every step the implementation must equal the reference: every counter, the
+stash's length and bytes, the queue's length and bytes, the waiting image (and its bytes, against
+an image built by an unlogged producer from the world at its tick), the flag, `retained`,
+`slot_tick`, `get` (the same `Arc` for every retained tick), rule 4's bound and the queue's
+contiguity; three consumer cursors compare `image` (content included) and `pull_since` (the
+ticks, the `Arc`s and `Lagged`'s `oldest_from`). Read side by side with the model's `EpochLog`
+and `Producer._serve_image_request`, the reference makes the same decisions except at R-1 below,
+where the model asserts.
+
+**Tests added by the review**
+
+| file | tests | what |
+|---|---|---|
+| `src/tests/review_log_reference.rs` | `review_log_equals_the_adr_reference_on_random_schedules` | 60 seeds × 350 steps on a 2 × 1 × 2-chunk world: ticks of 0–3 random edits, flushes, pauses (flushes without ticks), storms (the lock held at up to 3 × `max_epochs` + 4 consecutive steps), the lock held at T9 or at a `flush` (`hold_lock`) and between a publish and an image's put (`fail_next_puts`), settles, requests and three consumers. Retention random (1–10 epochs, W from 1 to that count, a queue budget below 40,000 B, a stash budget at most the queue's) or `Retention::M1` (11 of the 60 seeds). Totals reached (asserted non-zero): 2,774 stash publishes, 343 stash drops (244 for bytes), 139 gap clears (441 epochs cleared), 2,488 evictions by count and 2,201 by bytes, 321 `flush` and 232 `settle` publishes, 2,768 `flush` lock misses, 701 images built, 685 requests served by the slot, 1,238 deferred, 122 images waited, 6 waiting images dropped, 702 slot images dropped |
+| | `review_lagged_exactly_at_w_and_w_plus_1` | W ∈ {1, 2, 8}, every epoch above the queue's budget: after every tick the queue keeps exactly its newest W (fewer at the start); a consumer W ticks behind pulls all W, one W + 1 behind gets `Lagged { oldest_from: t − W }` and nothing appended |
+| | `review_r1_waiting_image_whose_continuation_the_queue_evicts_by_count`, `..._by_bytes` | R-1 below |
+| `tests/review_consumers.rs` | `review_r2_stream_lost_ticks_counted_once_when_a_held_restart_image_is_dropped` | R-2 below |
+| | `review_atomic_restart_image_dropped_by_a_second_lagged` | C6 under the same race for the atomic consumer: a frozen restart image is dropped by a second `Lagged`, the old state stays shown (I1), the next restart switches to I(207) |
+| | `review_stream_start_image_dropped_before_it_was_handed_on` | a start image (C1) dropped by `Lagged` before it was handed on (met by the contention test under load; deviation 16) |
+| `tests/review_concurrency.rs` | `review_unpaced_contention` | V14 without its pacing (deviation 25): an unpaced producer thread (skipped flushes, random pauses), a holder thread (the lock held for up to 40 or 3,000 yields, across several T9s; requests), an atomic consumer, a stream consumer and a lossy reader, with random delays and stalls; 4 seeds on a scaled retention (6 epochs, 12 KiB + 4 KiB, W = 2) and 1 on `Retention::M1`, 300 ticks each. Asserted: V18 (digests and work meters equal an unlogged run's); every atomic switch shows S(t), the end state is S(n) and equals I(n); every stream tick is covered by the start image, delivered once in order (each epoch equal to the reference's) or in exactly one lost range, and `lost_ticks` is the ranges' total; every lossy read equals the reference fold; the log's accounting closes (appended + stash drops = ticks; evicted + cleared + retained = appended); after the final `settle` no request is left. Coverage asserted: stash drops, gap clears, `Lagged`, resyncs, image builds and evictions by bytes (one run: 575 stash drops, 28 gap clears, 50 `Lagged`, 54 images built; the counts vary with the schedule). About 3 s in release (load-affected) |
+
+**Findings**
+
+| # | severity | finding | status |
+|---|---|---|---|
+| R-1 | medium | A waiting image (rule 5: an image whose put met the lock) arrives at the drain without its continuation when the queue evicts it: at T9 the stash reaches the queue together with the new epoch, so 64 stashed epochs plus E(t + 1) exceed `max_epochs` with the ADR's own values, and the stash's newest W are kept whatever their bytes, so the byte rule can evict too. The implementation asserted it could not happen (`debug_assert`, and `Retention::check`'s doc claimed `stash_bytes ≤ queue_bytes` prevents it): a debug build panicked; a release build put the image in the slot, dropped it in the same drain and left the flag cleared, so the request was not served until the consumer requested again (a consumer that requests once would wait forever). Found by the reference test (seed 7, retention {2 epochs, 26,037 B, 1,455 B, W = 1}). The model has the same gap: its `_drain` asserts "an image arrived without continuation", and a throwaway script driving the model's `EpochLog` (100-B epochs, the ADR's 64 epochs, 32 MiB split 24 + 8, W = 8; I(71) waits and the lock is then held for 64 ticks; and 4-MiB epochs with the lock held for 8 ticks, about 133 ms at 60 Hz) trips that assertion in both cases | **Fixed** (`producer.rs`, deviation 26): the drain drops such an image, sets the flag again and counts it in `waiting_images_dropped`; the same call then builds the next image. Both R-1 tests fail without the fix (checked by reverting it once on the final source: in debug builds both, and the random-schedule test, panic at the implementation's assertion; in release builds both fail `waiting_images_dropped == 1`, and the random-schedule test differs from the reference at seed 7, step 41) and pass with it. Erratum proposed for §6 rule 5 and the model |
+| R-2 | low | `StreamStats::lost_ticks` counted a lost range twice when a restart image still held (taken, not handed on) was dropped by a second `Lagged`: the range goes on to the next image (correct), which counted it again (303 instead of 202 in the test) | **Fixed** (`consumer.rs`): the range is uncounted when its image is dropped. `review_r2_*` fails without the fix (reverted once: 303) |
+| T-1 | low (test gap) | The stage-B mutation S13 (evicted epochs dropped before the lock is released, §6 rule 2) was caught by no test | **Closed**: every drop site goes through `Publisher::release_drops`, which in the crate's unit tests (where no other thread holds the lock) asserts that the lock is free. Mutation re-run on the final source: dropping before the unlock at T9 fails 8 unit tests, at `flush` 3. The same mutation at the image put is equivalent: a put happens only when the slot does not serve the request, and the last drain already dropped a slot image the queue no longer continues, so a put finds the slot empty and drops nothing |
+| N-1 | note | V14 is paced (deviation 25), so no threaded test reached stash drops, gap clears or waiting images under contention | Covered by `review_unpaced_contention` |
+
+The review's own contention test first assumed that the stream consumer's first image is I(0)
+and that every gap yields its own lost range. Under load the first poll comes later (a start
+image I(t₀) covers ticks 1 to t₀), the start image itself can be dropped before it is handed on,
+and a second `Lagged` while a restart image is held extends the same range. Those were test
+errors, not engine defects. Before the assertions were corrected, 15 of 25 release runs failed
+in the first loop (12 with the missing ticks a prefix, the start image's; 3 with one range for
+two gaps), then 23 of 25 release and 15 of 25 debug runs (all prefixes), then 2 of 30 release
+and 2 of 30 debug runs (a start image dropped before it was handed on). Every failure was one of
+these three. The assertions now follow C1 and deviation 16, and the loops below pass.
+
+**Checked without a finding:** `Lagged` exactly at W and W + 1 (above); pull during flush and
+settle with a stalled consumer (the contention test and the reference's held flushes); stop and
+pause (`settle`, then `flush` per round; Q13: the last request is served by the next flush or
+settle); the last tick (stash, waiting image and request left at the last tick, in the
+reference's final `settle` and in the contention test); the image slot's continuation rule
+against the reference at every step; the binary-counter fold, C6's upload skip bound and the
+lossy reader, read against §7 (the lossy reader's folds also in the contention test); rule 4's
+bound after every step; no `unsafe`, no float, no `HashMap` and no clock in `src/` (searched).
+
+**Repeated runs of the threaded tests** (2026-12-16; each test binary run alone in a shell loop,
+outcome recorded per run; the 1-minute load was 5–12 from other sessions, so the durations are
+load-affected and not results):
+
+| binary (library source of the final tree) | runs | outcome | loop time |
+|---|---|---|---|
+| `review_concurrency`, release | 30 | 30 pass | 77 s |
+| `review_concurrency`, debug (the test profile) | 30 | 30 pass | 169 s |
+| `stress` (V14, V18), release | 25 | 25 pass | 345 s |
+| `log` (V13, Q13; `settle` under contention), release | 25 | 25 pass | 18 s |
+| `consumers`, release | 25 | 25 pass | 9 s |
+| `review_consumers` (its first two tests), release | 25 | 25 pass | 2 s |
+| `renderer` (V15), release | 25 | 25 pass | 241 s |
+
+No flake: every failure met in these loops was one of the review's own test errors described
+above, each reproduced in its failure output and fixed in the test before the final loops.
+
+**B-EPOCH-1 re-run** (V19; `cargo run --release -p vx-epoch --example b_epoch_1 -- --world W`
+for the four worlds, built from the final library source, 2026-12-16 11:55–11:59 UTC): every
+run exits 0 with an empty `failures` list, and every counter of the four documents equals the
+implementer's run, field by field (only the date, git, machine, toolchain, load and wall fields
+differ). The wall times (74, 34, 32 and 28 s, 1-minute load 2.8–5.0) are load-affected and not
+results.
+
+**Review test record (2026-12-16, this machine: 4-core Xeon, AVX-512; all on the final tree,
+commands with `CARGO_BUILD_JOBS=2`).** The 1-minute load average was 3.7–7.6 during these runs
+(other sessions on the machine), so the durations below are load-affected and are not results.
+
+* `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings`: pass.
+* `cargo test --workspace` (debug): 953 passed, 0 failed, 23 ignored (418 s). `vx-epoch`'s
+  share: 121 tests (22 unit, 6 `access_scan`, 2 `alloc`, 11 `coherence`, 10 `consumers`, 17
+  `errors`, 1 `exhaustive`, 1 `fixture_coherence`, 2 `golden`, 25 `log`, 1 `renderer`, 1
+  `review_concurrency`, 3 `review_consumers`, 11 `review_directed`, 5 `review_independent`, 3
+  `stress`) and 5 doctests (3 compiling, 2 compile-fail), none ignored.
+* `cargo test -p vx-epoch --release -- --include-ignored`: the same 121 tests and 5 doctests
+  pass (197 s with the build).
+* `cargo check --workspace --all-targets --target x86_64-pc-windows-gnu`: pass.
+* `cargo +nightly-2026-12-01 test -p vx-epoch --doc`: 5 pass (2 compile-fail, E0599 checked).
+* No Miri run: the review added no `unsafe` (the crate is `#![forbid(unsafe_code)]`).
+* No `vx-epoch` test is `#[ignore]`d. The review's slowest test is
+  `review_log_equals_the_adr_reference_on_random_schedules` (all 22 unit tests: 31 s in debug,
+  8 s in release).

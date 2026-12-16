@@ -72,9 +72,12 @@ impl Retention {
     pub const M1: Retention =
         Retention { max_epochs: 64, queue_bytes: 24 << 20, stash_bytes: 8 << 20, min_window: 8 };
 
-    /// Panics unless `1 ≤ min_window ≤ max_epochs` and `stash_bytes ≤ queue_bytes` (with the
-    /// latter, every epoch of a stash that reaches the queue survives its eviction, so a waiting
-    /// image always arrives with its continuation, §6 rule 5).
+    /// Panics unless `1 ≤ min_window ≤ max_epochs` and `stash_bytes ≤ queue_bytes` (the ADR's
+    /// split, 8 ≤ 24 MiB). Neither keeps a waiting image's continuation in the queue: at T9 the
+    /// stash (up to `max_epochs` epochs, or its newest W whatever their bytes) is appended with
+    /// the new epoch, one more than the stash's bound, and eviction can take the continuation;
+    /// the producer then drops the image and sets the request flag again (§6 rule 5; review
+    /// finding R-1).
     pub fn check(&self) {
         assert!(
             self.min_window >= 1 && self.min_window <= self.max_epochs,

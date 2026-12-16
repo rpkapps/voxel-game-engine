@@ -354,7 +354,9 @@ pub struct StreamStats {
     pub pulled_epochs: u64,
     /// `Lagged` met.
     pub gaps: u64,
-    /// Ticks lost in gaps (the ranges' lengths).
+    /// Ticks lost in gaps: the total length of the lost ranges carried by the restart images
+    /// taken and not dropped by a later `Lagged` (a dropped one's range goes on to the next
+    /// image and is counted there).
     pub lost_ticks: u64,
     /// Pulled epochs dropped undelivered at a `Lagged` (their ticks are in the lost ranges).
     pub dropped_on_lag: u64,
@@ -436,7 +438,13 @@ impl StreamConsumer {
                     // The first tick not handed on: the oldest held item's, else the cursor's
                     // successor. A held restart image passes its own lost range on.
                     let first = match self.held.front() {
-                        Some(StreamItem::Image { lost: Some((a, _)), .. }) => *a,
+                        Some(StreamItem::Image { lost: Some((a, b)), .. }) => {
+                            // The held restart image is dropped and its range goes on to the
+                            // next image, which counts it again: uncount it here (review
+                            // finding R-2).
+                            self.stats.lost_ticks -= b - a + 1;
+                            *a
+                        }
                         Some(StreamItem::Image { image, lost: None }) => image.to + 1,
                         Some(StreamItem::Epoch(e)) => e.to,
                         None => cursor + 1,

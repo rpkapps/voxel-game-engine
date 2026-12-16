@@ -161,14 +161,21 @@ impl Publisher {
             }
         }
         if let Some(img) = self.waiting_image.take() {
-            debug_assert!(
-                g.queue.front().is_none_or(|f| f.from.expect("tick epoch") <= img.to),
-                "a waiting image arrived without its continuation"
-            );
-            if let Some(old) = g.slot.replace(img) {
-                self.drops.push(old);
+            if g.queue.front().is_none_or(|f| f.from.expect("tick epoch") <= img.to) {
+                if let Some(old) = g.slot.replace(img) {
+                    self.drops.push(old);
+                }
+                g.stats.slot_puts += 1;
+            } else {
+                // The eviction above took the image's continuation: the stash plus the new
+                // epoch can exceed the queue's count, or its bytes beyond W (the stash keeps
+                // its newest W whatever their bytes). As when the stash drops the continuation
+                // (rule 5), the image goes and the flag is set again; the caller's serving step
+                // finds the stash empty and builds the next image (review finding R-1).
+                self.drops.push(img);
+                self.log.image_requested.store(true, Ordering::SeqCst);
+                stats.waiting_images_dropped += 1;
             }
-            g.stats.slot_puts += 1;
         }
         if g.slot.is_some() && !g.slot_continued() {
             self.drops.push(g.slot.take().expect("some"));
@@ -237,13 +244,28 @@ impl Publisher {
             Some(mut g) => {
                 self.drain(&mut g, stats);
                 drop(g);
-                self.drops.clear(); // evicted epochs are dropped after the lock is released
+                self.release_drops(); // evicted epochs are dropped after the lock is released
             }
             None => {
                 stats.stash_publishes += 1;
                 self.trim_stash(stats);
             }
         }
+    }
+
+    /// Drops what the last locked step removed (evicted and gap-cleared epochs, replaced or
+    /// stale slot images). §6 rule 2: the producer "releases the lock and only then drops the
+    /// evicted epochs", so every caller drops its guard first. The crate's unit tests, where no
+    /// other thread holds the lock, check that the lock is free here (review: mutation S13 of
+    /// the stage-B README, uncaught before, is caught by this check).
+    fn release_drops(&mut self) {
+        #[cfg(test)]
+        assert!(
+            self.drops.is_empty()
+                || !matches!(self.log.inner.try_lock(), Err(std::sync::TryLockError::WouldBlock)),
+            "epochs dropped while the log's lock is held (§6 rule 2: drop after unlock)"
+        );
+        self.drops.clear();
     }
 
     /// Whether the stash holds epochs or an image.
@@ -602,7 +624,7 @@ impl EpochProducer {
             self.stats.flush_publishes += 1;
         }
         drop(g);
-        p.drops.clear();
+        p.release_drops();
         self.serve_image_request(view, false);
         published
     }
@@ -624,7 +646,7 @@ impl EpochProducer {
             self.stats.settle_publishes += 1;
         }
         drop(g);
-        p.drops.clear();
+        p.release_drops();
         self.serve_image_request(view, true);
         published
     }
@@ -677,12 +699,14 @@ impl EpochProducer {
             Some(mut g) => {
                 // Stash empty: the queue ends at E(t) (or is empty, before the first epoch
                 // reached it), so it continues I(t).
-                let old = g.slot.replace(img);
+                if let Some(old) = g.slot.replace(img) {
+                    p.drops.push(old);
+                }
                 g.stats.slot_puts += 1;
                 debug_assert!(g.slot_continued());
                 p.slot_continued = true;
                 drop(g);
-                drop(old);
+                p.release_drops();
             }
             None => {
                 p.waiting_image = Some(img);
