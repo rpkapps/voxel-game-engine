@@ -20,7 +20,7 @@ use vx_bench::{Params, Runner, black_box};
 use vx_image::deflate::{self, Strategy};
 use vx_image::png::{self, ColorType, EncodeOptions, FilterStrategy};
 
-// Required by alloc mode; disabled (one relaxed atomic load per allocator call) otherwise.
+// Required by alloc mode; disabled (two relaxed atomic loads per allocator call) otherwise.
 #[global_allocator]
 static ALLOC: vx_bench::alloc::CountingAlloc = vx_bench::alloc::CountingAlloc::new();
 
@@ -216,5 +216,20 @@ fn register(r: &mut Runner) {
 }
 
 fn main() {
+    // `cargo test --benches` and `cargo test --all-targets` build bench targets in the test profile
+    // and run them without arguments; vx-bench would then run every benchmark in wall mode and append
+    // the results to docs/benchmarks/results/. A debug build run without arguments measures nothing.
+    // Release builds (`cargo bench`, docs/benchmarks/0005-m0-icount-ll-pins.md) do not contain this
+    // check: it is placed after every panic location of this file, so their code is unchanged.
+    #[cfg(debug_assertions)]
+    if std::env::args_os().len() <= 1 {
+        eprintln!(
+            "image_kernels: debug build run without arguments (as `cargo test` does): nothing measured"
+        );
+        eprintln!(
+            "  run `cargo bench -p vx-image --bench image_kernels -- --out <file.jsonl>` or pass options"
+        );
+        return;
+    }
     vx_bench::main(register);
 }
