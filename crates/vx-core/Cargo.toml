@@ -10,3 +10,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+# Integer vector types (IVec3, UVec3, I64Vec3) are re-exported; the workspace entry only enables "std".
+glam = { workspace = true, features = ["i32", "u32", "i64"] }
