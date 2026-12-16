@@ -23,7 +23,8 @@
 //! the current brick (8 B at blob + 16 + 8w); for a non-empty brick the lower `nonempty` words
 //! (rank popcount), the `full` word (blob + 80 + 8w) and `brick_ref[rank]` (4 B at
 //! blob + 144 + 4·rank); for a payload brick its 4-byte header, then the `occ` word of each 4³
-//! block visited (8 B). With an aid, the payload grows by the aid's bytes right after the
+//! block visited (8 B); in the [`Inner::Cells`] walk, which has no block level, the `occ` word
+//! of the 4³ block of each non-empty 2³ cell visited (its voxel tests read it). With an aid, the payload grows by the aid's bytes right after the
 //! header (cell mask 8 B, brick summary 4 B) and every later payload and blob moves; the
 //! exposed-only variant changes payload lengths only. The base layout is checked against the
 //! real blobs (modelled blob length = serialised length, payload offset = 16 × `brick_ref`).
@@ -200,8 +201,25 @@ fn voxel_loop(w: &mut Walk<'_>, p: &BrickPayload<'_>, lo: [i64; 3], hi: [i64; 3]
     }
 }
 
+/// Where [`cell_loop`] runs: inside a 4³ block whose `occ` word the block loop has read
+/// ([`Inner::BlocksCells`]), or over the whole brick ([`Inner::Cells`]), where the voxel tests of
+/// a non-empty 2³ cell read the `occ` word of the cell's 4³ block (a 2³ cell lies in one block).
+enum CellCtx<'r, R> {
+    /// The enclosing block loop read the `occ` word.
+    InBlock,
+    /// No block loop: a non-empty cell reads its block's `occ` word.
+    Brick { rec: &'r mut R, ci: usize, rank: usize, br: u32 },
+}
+
 /// 2³ cells inside `[lo, hi]` (a 4³ block or the brick) by the cell mask, then voxels.
-fn cell_loop(w: &mut Walk<'_>, p: &BrickPayload<'_>, cm: u64, lo: [i64; 3], hi: [i64; 3]) -> Flow {
+fn cell_loop<R: Recorder>(
+    w: &mut Walk<'_>,
+    p: &BrickPayload<'_>,
+    cm: u64,
+    lo: [i64; 3],
+    hi: [i64; 3],
+    ctx: &mut CellCtx<'_, R>,
+) -> Flow {
     loop {
         w.steps.inner += 1;
         if !in_box(w.v, lo, hi) {
@@ -210,7 +228,14 @@ fn cell_loop(w: &mut Walk<'_>, p: &BrickPayload<'_>, cm: u64, lo: [i64; 3], hi: 
         let l = w.v.map(|x| ((x & 7) >> 1) as u32);
         let bit = l[0] + 4 * l[1] + 16 * l[2];
         let (clo, chi) = aligned(w.v, 1);
-        let f = if (cm >> bit) & 1 == 0 { w.skip(clo, chi) } else { voxel_loop(w, p, clo, chi) };
+        let f = if (cm >> bit) & 1 == 0 {
+            w.skip(clo, chi)
+        } else {
+            if let CellCtx::Brick { rec, ci, rank, br } = ctx {
+                rec.read(Access::Occ { ci: *ci, rank: *rank, br: *br, k: voxel_n2(w.v) >> 6 });
+            }
+            voxel_loop(w, p, clo, chi)
+        };
         if f != Flow::Left {
             return f;
         }
@@ -242,7 +267,7 @@ fn block_loop<R: Recorder>(
         } else {
             match cm {
                 None => voxel_loop(w, p, lo, hi),
-                Some(cm) => cell_loop(w, p, cm, lo, hi),
+                Some(cm) => cell_loop::<R>(w, p, cm, lo, hi, &mut CellCtx::InBlock),
             }
         };
         if f != Flow::Left {
@@ -312,7 +337,7 @@ pub fn walk_b<V: VoxelGridView + ?Sized, R: Recorder>(
                                 rec.read(Access::CellMask { ci, rank, br });
                                 let cm = cell_mask_of(&p.occupancy());
                                 let (lo, hi) = aligned(w.v, 3);
-                                cell_loop(&mut w, &p, cm, lo, hi)
+                                cell_loop(&mut w, &p, cm, lo, hi, &mut CellCtx::Brick { rec, ci, rank, br })
                             }
                         }
                     }
@@ -958,6 +983,54 @@ mod tests {
             }
         }
         assert!(cells_fewer > 0, "the cell mask must save steps on some ray");
+    }
+
+    /// A voxel test reads the `occ` word of its 4³ block: every walk that hits a voxel of a
+    /// payload brick has recorded that word, in each in-brick variant (the cell walk without a
+    /// block level once recorded none: its bytes per ray missed every `occ` read).
+    #[test]
+    fn a_voxel_test_reads_its_occ_word() {
+        struct Log(Vec<Access>);
+        impl Recorder for Log {
+            fn read(&mut self, a: Access) {
+                self.0.push(a);
+            }
+        }
+        let world = crate::worlds::tiny_world();
+        let tracer = Tracer::with_modes(&world, &[Mode::V, Mode::B]);
+        let g = Grid::of(&world);
+        let b = *tracer.bounds();
+        let mut rays = Vec::new();
+        for v in crate::views::box_views(&world, 59.0) {
+            let mut c = v.aadf_camera();
+            (c.width, c.height) = (40, 24);
+            rays.extend(c.rays());
+        }
+        let mut checked = [0u64; 3];
+        for ray in &rays {
+            let Ok(p) = tracer.prepare(ray, f32::INFINITY) else { continue };
+            for (i, inner) in [Inner::Blocks, Inner::BlocksCells, Inner::Cells].into_iter().enumerate() {
+                let mut log = Log(Vec::new());
+                let Some(hit) = walk_b(&world, &g, &p, &b, inner, &mut log).hit else { continue };
+                let v = [hit.voxel.x as i64, hit.voxel.y as i64, hit.voxel.z as i64];
+                let key = ChunkKey::lod0(hit.voxel.x >> 6, hit.voxel.y >> 6, hit.voxel.z >> 6);
+                let Some(EntryValue::Node { node_ref }) = world.entry(key).map(|e| e.value()) else {
+                    continue;
+                };
+                let node = world.node(node_ref);
+                let bi =
+                    n2(((v[0] >> 3) & 7) as usize, ((v[1] >> 3) & 7) as usize, ((v[2] >> 3) & 7) as usize);
+                let rank = node.masks.rank(bi);
+                let br = node.brick_ref[rank];
+                if node.masks.is_full(bi) || br & BRICK_REF_UNIFORM != 0 {
+                    continue;
+                }
+                let want = Access::Occ { ci: g.ci(v), rank, br, k: voxel_n2(v) >> 6 };
+                assert!(log.0.contains(&want), "{inner:?}: no read of {want:?} for {ray:?}");
+                checked[i] += 1;
+            }
+        }
+        assert!(checked.iter().all(|&n| n > 0), "{checked:?}");
     }
 
     #[test]

@@ -130,7 +130,11 @@ Source: report 01 §4.1–4.2 (Table A), ACCEPTANCE ME-3, ADR 0005, ADR 0020 §3
 * **Verdicts:** T bytes per surface voxel ≤ 1.5 × Table A's "B8P palette, rank-compacted
   indices" (W-TG, W-RUB-M1, W-TG-L: terrain_grass 2.94; W-CITY: buildings 1.11); ME-3 on R:
   ≤ 3.0 B per surface voxel and ≤ 16 B per column. `table_a_context` gives T's ratios to all
-  four Table A scenes, per surface voxel and per column (context).
+  four Table A scenes, per surface voxel and per column (context). Table A prints KiB per m² in
+  parentheses (its heading says "KB per m²"; terrain 2.94 B × 5.33 surface voxels per column ×
+  1,600 / 1,024 = 24.5), so its bytes per column are `table_a_kib_per_m2` × 1,024 / 1,600
+  (`table_a_b_per_column`: 15.68, 7.23, 9.47, 12.99). The harness at commit `139ab9f` put the
+  KiB value in `table_a_b_per_column` and divided by it (per-column ratios 1.5625× too low).
 * **LOD 0 window** (SYNTHESIS §3.2 "VRAM at the LOD0 window"): the render LOD 0 window is a
   `LodPolicy` value (ADR 0007), so `lod0_window.render_lod0_ring` gives, per PROVISIONAL tier
   preset (LOW, MID, HIGH: R = 24, 45, 88 chunks) and per view eye, the R bytes of ring 0 of
@@ -161,8 +165,9 @@ Source: ADR 0005 §5, c-gpu F1 and E5. Instructions per step are M3 (B-ISA).
 * **Bytes per ray** (E5): distinct 32-byte sectors per 8 × 4 wave over a flat pool (entry table,
   then blobs in chunk order on 16-byte boundaries), × 32 / rays; hit shading excluded. Reads:
   entry; `nonempty` word; lower `nonempty` words (rank); `full` word; `brick_ref`; payload
-  header; cell mask (aid); one `occ` word per 4³ block visited. The base layout is checked
-  against the real blobs.
+  header; cell mask (aid); one `occ` word per 4³ block visited (in the walk where 2³ cells
+  replace the block level: the `occ` word of each non-empty 2³ cell's block, which its voxel
+  tests read). The base layout is checked against the real blobs.
 * Storage deltas: pool bytes per layout (padding included), raw bytes per aid.
 
 ### B-ID-1, M1 form (`b_id_1.json`)

@@ -308,7 +308,10 @@ pub fn lod0_windows_json(w: &VoxelWorld, eyes: &[(String, IVec3)]) -> Json {
 }
 
 /// Report 01 Table A's "B8P palette, rank-compacted indices" row: (scene, B per surface voxel,
-/// B per column), for every scene.
+/// the value Table A prints in parentheses), for every scene. Table A's heading says "bytes per
+/// surface voxel (and KB per m²)"; the parenthesised values are KiB per m² (1,024 B): terrain
+/// 2.94 B × 5.33 surface voxels per column (report 01 §2, Q4) × 1,600 columns per m² / 1,024 =
+/// 24.5, and likewise 11.3, 14.8 and 20.3 for the other scenes. See [`table_a_b_per_column`].
 pub const TABLE_A_B8P: [(&str, f64, f64); 4] = [
     ("terrain_grass", 2.94, 24.5),
     ("buildings", 1.11, 11.3),
@@ -316,16 +319,26 @@ pub const TABLE_A_B8P: [(&str, f64, f64); 4] = [
     ("foliage", 1.72, 20.3),
 ];
 
+/// 2.5 cm voxel columns per m² (40 × 40).
+pub const COLUMNS_PER_M2: f64 = 1600.0;
+
+/// Bytes per 2.5 cm column from Table A's KiB per m²: `kib × 1024 / 1600` (terrain 15.68 B).
+pub fn table_a_b_per_column(kib_per_m2: f64) -> f64 {
+    kib_per_m2 * 1024.0 / COLUMNS_PER_M2
+}
+
 /// T's ratios to every Table A scene (context: the verdict uses the world's own scene).
 pub fn table_a_context(t: f64, surf: f64, cols: f64) -> Json {
     Json::Arr(
         TABLE_A_B8P
             .iter()
-            .map(|&(scene, bs, bc)| {
+            .map(|&(scene, bs, kib)| {
+                let bc = table_a_b_per_column(kib);
                 ObjBuilder::new()
                     .put("scene", Json::str(scene))
                     .put("table_a_b_per_surf", num(bs))
                     .put("t_b_per_surf_ratio", ratio(t / surf, bs))
+                    .put("table_a_kib_per_m2", num(kib))
                     .put("table_a_b_per_column", num(bc))
                     .put("t_b_per_column_ratio", ratio(t / cols, bc))
                     .build()
@@ -450,6 +463,22 @@ mod tests {
     use super::*;
     use vx_voxel::{Extent, MaterialId};
 
+    /// Table A's parenthesised values are KiB per m²: with report 01's measured surface voxels
+    /// per column (terrain 5.33, buildings 6.51, rubble 5.44, foliage 7.52) they equal
+    /// B/surf × surface voxels per column × 1,600 / 1,024 to Table A's rounding, and not with
+    /// 1,000 B or with the value read as bytes per column.
+    #[test]
+    fn table_a_parenthesised_values_are_kib_per_m2() {
+        let surf_per_col = [5.33, 6.51, 5.44, 7.52];
+        for ((scene, bs, kib), spc) in TABLE_A_B8P.into_iter().zip(surf_per_col) {
+            let b_per_col = bs * spc;
+            assert!((table_a_b_per_column(kib) - b_per_col).abs() / b_per_col < 0.01, "{scene}");
+            assert!((kib * 1000.0 / 1600.0 - b_per_col).abs() / b_per_col > 0.015, "{scene}: not KB");
+            assert!((kib - b_per_col).abs() / b_per_col > 0.4, "{scene}: not B per column");
+        }
+        assert!((table_a_b_per_column(24.5) - 15.68).abs() < 1e-12);
+    }
+
     #[test]
     fn counts_agree_with_world_stats_and_hand_computed_bytes() {
         let w = crate::worlds::tiny_world();
@@ -486,9 +515,12 @@ mod tests {
             _ => panic!("table_a_context"),
         };
         assert_eq!(ctx.len(), 4);
-        for (row, (scene, bs, bc)) in ctx.iter().zip(TABLE_A_B8P) {
+        for (row, (scene, bs, kib)) in ctx.iter().zip(TABLE_A_B8P) {
             assert_eq!(row.get("scene").and_then(Json::as_str), Some(scene));
             assert_eq!(row.get("t_b_per_surf_ratio").and_then(Json::as_f64), Some(216.0 / bs));
+            assert_eq!(row.get("table_a_kib_per_m2").and_then(Json::as_f64), Some(kib));
+            let bc = kib * 1024.0 / 1600.0;
+            assert_eq!(row.get("table_a_b_per_column").and_then(Json::as_f64), Some(bc));
             assert_eq!(row.get("t_b_per_column_ratio").and_then(Json::as_f64), Some(216.0 / 4096.0 / bc));
         }
         let ids = id_json(&c, &s);
