@@ -159,6 +159,8 @@ for evidence that a later run can give.
     Their per-column values (per extent, domain and occupied column) are reported as context,
     never as a pass. B-0011's harness verdict `me3_bytes_per_column` "pass" stays in the filed
     record and is context under this ruling.
+  - This clarifies ADR 0026 L42's "Both of its rules must hold": both rules are judged on the
+    filled-world fixtures; on the W-LIT scenes only the per-surface-voxel rule is judged.
 
 - **L55. W-LIT bytes per surface voxel are lower bounds** (findings F4 and F5).
   - They are lower bounds for the same geometry: the materials come from geometry only, each
@@ -188,8 +190,9 @@ Poly Haven API's `polycount` is not used) stay as B-0011 states them.
 - Applied in place with this ADR (edits, not decisions of it): ADR 0020 revision 7 (the W-LIT
   follow-up's status and the Records bullet); ACCEPTANCE's header, W-LIT row, ME-3 row and notes
   and §7 item 25; ARCHITECTURE's header, §3 (`vx-fixtures`), §8.3 (the world-geometry pool's
-  evidence) and §10; STATUS.md; AGENTS.md §4; the ADR README (index, reserved numbers, a
-  correction row for c-skep M2's Sponza suggestion); `tools/progress/milestones.json`; one
+  evidence) and §10; STATUS.md; AGENTS.md §4; `tools/m1/README.md` (the Verdicts bullet); the
+  ADR README (index, reserved numbers, correction rows for SYN §5.4's "B-REP-LIT reconciles the
+  four estimates" and for c-skep M2's Sponza suggestion); `tools/progress/milestones.json`; one
   pointer in ADR 0005 and one in ADR 0026.
 
 **Follow-ups**
@@ -226,5 +229,5 @@ The independent review checks:
 
 ## Supersedes / Related
 
-Supersedes nothing. Clarifies ADR 0026 L42 and ADR 0005's Follow-ups rule (L52; a pointer in
-each). Related: 0020 (revision 7), 0026 (L42, L43), 0027 (in preparation).
+Supersedes nothing. Clarifies ADR 0026 L42 (L52 and L54) and ADR 0005's Follow-ups rule (L52);
+a pointer in each. Related: 0020 (revision 7), 0026 (L42, L43), 0027 (in preparation).

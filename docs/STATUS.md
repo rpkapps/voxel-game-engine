@@ -36,12 +36,12 @@ gate 3's B-REP-LIT is not met as specified (L53); vx-epoch (ADR 0021, M1 scope) 
 two stages, each independently reviewed, and merged (321686a). Before the M1 freeze,
 ADR 0021 must answer requests AR-01 to AR-03 (their ids) and AR-05 (AR-04 is due before the M4b+
 track's item 14) (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"), and ADR 0025
-requests AR-06 to AR-08 and AR-12. On the tree of the commit that adds ADR 0028 (`ec489c1` plus
-one comment in `crates/vx-fixtures/src/voxelize.rs`; its other changes are documents;
-2026-12-16), `CARGO_BUILD_JOBS=2 cargo test --workspace` gives 996 passed, 0 failed, 27 ignored
-(the sum of its 91 "test result" lines), and the workspace also passes `cargo check` and
-`cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs
-Windows, AGENTS.md §3); no Windows test run has been done.
+requests AR-06 to AR-08 and AR-12. On `7dc182e`, the commit that adds ADR 0028 (`ec489c1` plus
+one comment in `crates/vx-fixtures/src/voxelize.rs`; its other changes and the next commit's are
+documents; 2026-12-16), `CARGO_BUILD_JOBS=2 cargo test --workspace` gives 996 passed, 0 failed,
+27 ignored (the sum of its 91 "test result" lines), and the workspace also passes `cargo check`
+and `cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs Windows, AGENTS.md §3);
+no Windows test run has been done.
 ADR 0024 sets the flagship demo's scope (an owner instruction) and plan: milestone M3b, a playable
 building prototype, follows M3; M4b, an explorable destructible sandbox, follows M3b and M4; a
 non-gating M4b+ track and the owner review point RV-1 follow; M9 is the full demo. Its §23.2 maps
@@ -87,6 +87,8 @@ Table 8. ADR 0028 records the lead's rulings (L52–L55):
   Table A's buildings scene on the fort and the facade, and 0.418× terrain_grass on the cliff,
   outside the two-sided 1.5× band, below (L52). The VRAM rows are already being re-derived (ADR
   0027, with B-0011 as an input); B-0009's verdicts are the same under the two-sided reading.
+  The harness's `table_a_1_5x` is one-sided: a two-sided verdict field is a follow-up at the
+  harness's next change, and until then the two-sided reading is the verdict (L52).
 - ME-3 is judged per surface voxel only on these scenes (R 1.548 / 1.425 / 1.223 B); their
   per-column values are context (11.81 / 3.81 / 48.05 B per occupied column) (L54). The W-LIT
   bytes are lower bounds for the same geometry (geometry-only materials, one interior material,
@@ -149,7 +151,7 @@ Risks recorded by ADRs. Each names the benchmark that decides it.
 
 | Risk | Source | Decided by |
 |---|---|---|
-| M1 gate 3 stays open without an openly licensed interior scene and a comparison with published numbers on standard scenes; Bistro's reachable copies need the owner's approval (a host outside the network allowlist; a repository attachment the session's permission check refused) | ADR 0028 L53 | the owner (Bistro's hosts; Sponza's licence); otherwise the lead rules again when every other M1 exit gate is met |
+| M1 gate 3 stays open without an openly licensed interior scene and a comparison with published numbers on standard scenes; Bistro's reachable copies need the owner's approval (a host outside the network allowlist; a repository attachment the session's permission check refused) | ADR 0028 L53 | B-REP-LIT on an openly licensed interior scene, with the comparison with published numbers (Bistro needs the owner's approval of its hosts, Sponza the owner's ruling on its licence); otherwise the lead rules again when every other M1 exit gate is met |
 | ME-3 fails on terrain content with M1's store: resident 4.016–5.495 B per surface voxel and 20.05–21.22 B per column on the W-TG family [MEAS B-0009]; LOD 0 ring 0 needs 2.09–2.49× the bytes per column with which report 05 sized its LOD 0 VRAM | ADR 0026 L42 | ADR 0027 (N1 deferral, dedup, layout candidates, budgets) |
 | AU-2 on MID and HIGH: the estimated audio real-time share (76.8% / 140.6% of a core [DERIVED ADR 0022]) exceeds AU-2's bound of half a core | ADR 0022 L32 | B-AUD-CPU (M6 gate 2) |
 | GX-9 on LOW: at 20 m/s, first-time-seen VSRC tiles already use 85–103% of 04's combined 4k cap for new or dirty tiles [MEAS c-gpu E4]; GX-9 is judged at 40 m/s | ADR 0022 L37 | B-L14 (M5) |

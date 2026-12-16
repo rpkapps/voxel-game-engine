@@ -296,7 +296,7 @@ Notes:
 |---|---|---|---|---|---|---|---|---|---|---|
 | ME-1 | G-P5 | Total application VRAM; also ≤ 90% of `VK_EXT_memory_budget` | ≤ 2.0 GB | ≤ 4.0 GB | ≤ 14 GB | a (pool counters), c | c, g | P: pool counters here; driver overhead on hardware | B-MEM-1 (07); ME-1/ME-2 30 min soak (M8) | not yet measured |
 | ME-2 | G-P5 | Peak RSS (VmHWM) | ≤ 3 GB | ≤ 6 GB | ≤ 12 GB | a | c | Y | B-MEM-1; ME-1/ME-2 soak | not yet measured |
-| ME-3 | G-P2, G-P5 | Resident geometry + material, accounting R (chunk entries plus node blobs; ADR 0026 L42): bytes per surface voxel and bytes per 2.5 cm column; both must hold | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A in either direction (accounting T per surface voxel; ADR 0028 L52), or the VRAM budgets are re-derived; the harness's `table_a_1_5x` checks only the upper side, so records report both readings and the two-sided one is the verdict | **fails** on W-TG (4.187 B; 20.89 B), W-RUB-M1 (4.016 B; 21.22 B) and W-TG-L (5.495 B; 20.05 B), passes on W-CITY (2.593 B; 10.23 B) [MEAS B-0009]; the 1.5× rule fails on W-CITY and W-TG-L (above, under either reading), so the budgets are re-derived (ADR 0027, reserved); B-REP-LIT [MEAS B-0011], on three exterior scenes, judged per surface voxel only (ADR 0028 L54): R 1.548 / 1.425 / 1.223 B on W-LIT-FORT / W-LIT-CLIFF / W-LIT-FACADE, under 3.0 B but lower bounds that alone cannot show the budget sufficient (L55); per column context only (3.10 / 2.24 / 3.32 B per extent column, 11.81 / 3.81 / 48.05 B per occupied column); T is 1.214× / 0.418× / 0.960× Table A, the cliff outside the two-sided band, below (L52); no interior scene, so gate 3's B-REP-LIT is not met as specified (L53) |
+| ME-3 | G-P2, G-P5 | Resident geometry + material, accounting R (chunk entries plus node blobs; ADR 0026 L42): bytes per surface voxel and bytes per 2.5 cm column; both must hold (W-LIT scenes: per surface voxel only, ADR 0028 L54) | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A in either direction (accounting T per surface voxel; ADR 0028 L52), or the VRAM budgets are re-derived; the harness's `table_a_1_5x` checks only the upper side, so records report both readings and the two-sided one is the verdict | **fails** on W-TG (4.187 B; 20.89 B), W-RUB-M1 (4.016 B; 21.22 B) and W-TG-L (5.495 B; 20.05 B), passes on W-CITY (2.593 B; 10.23 B) [MEAS B-0009]; the 1.5× rule fails on W-CITY and W-TG-L (above, under either reading), so the budgets are re-derived (ADR 0027, reserved); B-REP-LIT [MEAS B-0011], on three exterior scenes, judged per surface voxel only (ADR 0028 L54): R 1.548 / 1.425 / 1.223 B on W-LIT-FORT / W-LIT-CLIFF / W-LIT-FACADE, under 3.0 B but lower bounds that alone cannot show the budget sufficient (L55); per column context only (3.10 / 2.24 / 3.32 B per extent column, 11.81 / 3.81 / 48.05 B per occupied column); T is 1.214× / 0.418× / 0.960× Table A, the cliff outside the two-sided band, below (L52); no interior scene and no comparison with published numbers, so gate 3's B-REP-LIT is not met as specified (L53) |
 | ME-4 | G-P5 | RSS slope after warm-up, 30 min of DS5 + ST1 | ≤ 1 MB/min | same | same | a | c | Y | B-MEM-1 | not yet measured |
 | ME-5 | G-P1 | Heap allocations per steady-state frame on the main thread | 0 in hot loops; p99 ≤ 16 | same | same | a | c | Y | counting allocator | not yet measured |
 | ME-6 | G-P5, G-G8 | Weathering and attribute planes (ADR 0023 §7.1): resident bytes per surface voxel on W-TG, W-CITY, DS4 after fire and an ADR 0024 BS2 session rained on and walked on | all: ≤ 0.5 B [ALLOC ADR 0023; dense packed layouts 0.375–0.500 B, DERIVED ADR 0023] | all | all | a | c | Y | M4 (age and soot planes); every field by M9 (M4b+ track) | not yet measured |
@@ -305,11 +305,12 @@ Notes:
 
 - ME-1 to ME-5 are [ALLOC r07 §2.2]; ME-1 and ME-2 are restated in SYN §5.4.
 - ME-3 rests on 01's 1.1–2.9 B per surface voxel and 7–16 B per 2.5 cm column [MEAS r01].
-- ME-3's method (ADR 0026 L42, L44): accounting R, both rules on every fixture; the 1.5× gate
-  uses accounting T per surface voxel against the matching Table A scene. B-REP-1's "VRAM at the
-  LOD 0 window" is ring 0 of `ClipmapRings` per tier preset around the eye (ADR 0007), not the
-  simulation window; B-0009 Table 3 measured it at 19.82–23.54 B per column on the W-TG family
-  and 9.97–10.43 B on W-CITY. ME-3's thresholds stand until ADR 0027.
+- ME-3's method (ADR 0026 L42, L44): accounting R, both rules on every filled-world fixture
+  (W-LIT: ADR 0028 L54); the 1.5× gate uses accounting T per surface voxel against the matching
+  Table A scene. B-REP-1's "VRAM at the LOD 0 window" is ring 0 of `ClipmapRings` per tier
+  preset around the eye (ADR 0007), not the simulation window; B-0009 Table 3 measured it at
+  19.82–23.54 B per column on the W-TG family and 9.97–10.43 B on W-CITY. ME-3's thresholds stand
+  until ADR 0027.
 - ME-3's method after B-0011 (ADR 0028 L52, L54, L55): the 1.5× rule is two-sided (a ratio to
   Table A between 1 / 1.5 and 1.5) on every fixture; the per-column rule is judged on the
   filled-world fixtures (W-TG, W-RUB-M1, W-CITY, W-TG-L), and on the W-LIT scenes (kits and scans

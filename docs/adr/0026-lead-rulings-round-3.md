@@ -200,4 +200,6 @@ The independent review checks:
 Supersedes nothing. Amends ADRs 0002, 0003, 0004, 0005, 0006 and 0018 (a pointer in each).
 Related: 0007, 0008 (evidence note in place), 0019, 0020 (revision 6), 0022, 0027 (reserved).
 
-Amended by ADR 0028 (L52: L42's "within 1.5×" is two-sided, both above and below 01 Table A).
+Amended by ADR 0028 (L52: L42's "within 1.5×" is two-sided, both above and below 01 Table A;
+L54: L42's per-column rule is judged on the filled-world fixtures, and the W-LIT scenes, which
+have no ground, per surface voxel only).
