@@ -165,6 +165,44 @@ impl WorldCounts {
     }
 }
 
+/// The build context a record carries (ADR 0004: every record names its target CPU): the build
+/// profile, the target architecture and OS, the x86 target features the code was compiled with,
+/// and the `x86-64` microarchitecture level they imply (`.cargo/config.toml` sets x86-64-v3).
+pub fn build_info() -> Value {
+    let features: Vec<&str> = [
+        ("sse4.2", cfg!(target_feature = "sse4.2")),
+        ("popcnt", cfg!(target_feature = "popcnt")),
+        ("avx", cfg!(target_feature = "avx")),
+        ("avx2", cfg!(target_feature = "avx2")),
+        ("bmi2", cfg!(target_feature = "bmi2")),
+        ("fma", cfg!(target_feature = "fma")),
+        ("avx512f", cfg!(target_feature = "avx512f")),
+    ]
+    .iter()
+    .filter(|f| f.1)
+    .map(|f| f.0)
+    .collect();
+    let has = |f: &str| features.contains(&f);
+    let level = if !cfg!(target_arch = "x86_64") {
+        "not x86-64"
+    } else if has("avx512f") {
+        "x86-64-v4 or a native build (AVX-512 enabled)"
+    } else if has("avx2") && has("bmi2") && has("fma") {
+        "x86-64-v3"
+    } else if has("sse4.2") && has("popcnt") {
+        "x86-64-v2"
+    } else {
+        "x86-64 baseline"
+    };
+    let mut m = Map::new();
+    m.insert("profile", Value::from(if cfg!(debug_assertions) { "debug assertions on" } else { "release" }));
+    m.insert("target_arch", Value::from(std::env::consts::ARCH));
+    m.insert("target_os", Value::from(std::env::consts::OS));
+    m.insert("target_features", Value::Array(features.iter().map(|&f| Value::from(f)).collect()));
+    m.insert("target_cpu", Value::from(level));
+    Value::Object(m)
+}
+
 /// The peak resident set size of this process in bytes (`VmHWM` of `/proc/self/status`), or
 /// `None` where it is not available (not Linux, or `/proc` unreadable). Peak over the whole
 /// process lifetime: measure one fixture per process for a per-fixture figure.
@@ -226,6 +264,20 @@ mod tests {
         assert_eq!(c.nonempty_voxels(), stats.nonempty_voxels);
         let j = vx_json::to_string(&c.to_json()).unwrap();
         assert!(j.contains("\"node_full_mixed\":256"), "{j}");
+    }
+
+    #[test]
+    fn build_info_reports_the_x86_64_v3_baseline() {
+        // `.cargo/config.toml` builds both the Linux and the Windows targets with
+        // `target-cpu=x86-64-v3` (ADR 0019 L20); a record from another build must say so.
+        let j = vx_json::to_string(&build_info()).unwrap();
+        if cfg!(target_arch = "x86_64") {
+            assert!(j.contains("\"target_cpu\":\"x86-64-v3\""), "{j}");
+            for f in ["avx2", "bmi2", "fma"] {
+                assert!(j.contains(&format!("\"{f}\"")), "{j}");
+            }
+        }
+        assert!(j.contains("\"profile\":"), "{j}");
     }
 
     #[test]

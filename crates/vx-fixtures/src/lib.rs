@@ -132,6 +132,11 @@ impl From<BuildError> for FixtureError {
     }
 }
 
+/// Panics unless `key` is a LOD-0 key (the fixtures are LOD 0 only, ADR 0020 §4).
+fn assert_lod0(key: ChunkKey) {
+    assert!(key.lod == 0, "vx-fixtures generates LOD 0 only (ADR 0020 §4); got {key:?}");
+}
+
 /// A generator of one of the two families.
 #[derive(Clone, Copy, Debug)]
 enum Gen {
@@ -222,17 +227,29 @@ impl Fixture {
         Ok(with_gen!(self.generator(), g => generate::build_world(g, region, jobs))?)
     }
 
-    /// Generates chunk `key` alone (the pure per-chunk function). A chunk outside the extent is
-    /// empty, as the world's queries report it.
+    /// Generates chunk `key` alone (the pure per-chunk function). A LOD-0 chunk outside the
+    /// extent is empty, as the world's queries report it.
+    ///
+    /// # Panics
+    ///
+    /// If `key.lod > 0`: the fixtures are LOD 0 only (ADR 0020 §4), and an empty chunk would be
+    /// mistaken for content (as `VoxelQuery::brick` does, this panics in every build profile).
     pub fn chunk(&self, key: ChunkKey) -> GenChunk {
+        assert_lod0(key);
         if !self.extent().contains_chunk(key) {
             return GenChunk { key, class: ChunkClass::Empty, bricks: Vec::new() };
         }
         with_gen!(self.generator(), g => generate::gen_chunk_alone(g, key))
     }
 
-    /// Generates `keys` on `jobs`, in the order of `keys` (chunks outside the extent are empty).
+    /// Generates `keys` on `jobs`, in the order of `keys` (LOD-0 chunks outside the extent are
+    /// empty).
+    ///
+    /// # Panics
+    ///
+    /// If any key has `lod > 0` (see [`Fixture::chunk`]).
     pub fn chunks(&self, keys: &[ChunkKey], jobs: &JobSystem) -> Vec<GenChunk> {
+        keys.iter().copied().for_each(assert_lod0);
         let e = self.extent();
         let inside: Vec<ChunkKey> = keys.iter().copied().filter(|&k| e.contains_chunk(k)).collect();
         let mut done = with_gen!(self.generator(), g => generate::gen_chunks(g, &inside, jobs)).into_iter();

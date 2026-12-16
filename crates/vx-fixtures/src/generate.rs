@@ -126,8 +126,18 @@ impl GenChunk {
 }
 
 /// Generates chunk `key` (LOD 0) from its chunk column's data (pure).
+///
+/// # Panics
+///
+/// If `key.lod > 0` or `block` is not the data of `key`'s chunk column (checked in every build
+/// profile: a mismatched block would silently give another column's content).
 pub fn gen_chunk<G: ColumnGen>(g: &G, key: ChunkKey, block: &ColumnBlock<G::Col>) -> GenChunk {
-    debug_assert!(key.lod == 0 && key.x == block.cx && key.z == block.cz);
+    assert!(
+        key.lod == 0 && key.x == block.cx && key.z == block.cz,
+        "gen_chunk: {key:?} needs LOD 0 and the block of chunk column ({}, {})",
+        block.cx,
+        block.cz
+    );
     let y0 = key.y * CHUNK_EDGE;
     let mut bricks = Vec::new();
     if block.top >= y0 {

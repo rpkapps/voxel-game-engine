@@ -28,7 +28,7 @@ exist for measurements and tests; they are not the engine's procedural generatio
 | item | what |
 |---|---|
 | `FixtureId::{WTg, WRubM1, WCity, WTgL}` | `ALL`, `name()` (`"W-TG"`, ...), `from_name` (ASCII case-insensitive), `size_chunks`, `extent` |
-| `Fixture { id, seed }` | `canonical(id)` (seed `CANONICAL_SEED` = 0), `build(&JobSystem)`, `build_region(Extent, &JobSystem)` (a sub-box, `FixtureError::RegionOutside` if not inside), `chunk(key)` (one chunk alone; empty outside the extent), `chunks(&keys, &JobSystem)`, `material(p)` (the point function), `views()`, `tg_gen()`, `city_gen()` |
+| `Fixture { id, seed }` | `canonical(id)` (seed `CANONICAL_SEED` = 0), `build(&JobSystem)`, `build_region(Extent, &JobSystem)` (a sub-box, `FixtureError::RegionOutside` if not inside), `chunk(key)` (one chunk alone; empty outside the extent; panics for `lod > 0`), `chunks(&keys, &JobSystem)` (same rules), `material(p)` (the point function), `views()`, `tg_gen()`, `city_gen()` |
 | `generate` | `ColumnGen` (column data + voxel rule), `gen_chunk` (the per-chunk pure function), `gen_chunks` (parallel), `WindowSource` (the `WorldSource` for the builder), `build_world` |
 | `tg`, `city`, `building` | the generators (`TgGen`, `CityGen`) and report 03's building (`building::part`, `material`) |
 | `materials` | provisional ids and the per-voxel material rules (`// STUB`) |
@@ -258,7 +258,7 @@ granule padding) and `node_blob_bytes`; `raw_mode_bricks`; `distinct_materials_p
 histogram `[k, bricks]`, and report 01's buckets 1, 2, 3–4, 5–8 plus 9–16, 17–255, 256+);
 `nonempty_voxels` and `voxels_per_material`; `content_hash`; `timing` (generation, counting and
 hashing seconds, threads); `memory` (VmHWM peak RSS of the process, and RSS after the build);
-the four `views`; `git_commit` (`-dirty` with uncommitted changes); `date_utc`; `machine` (CPU,
+the four `views`; `build` (profile, target features and the x86-64 level they imply, ADR 0004's `target_cpu`; added in review); `git_commit` (`-dirty` with uncommitted changes); `date_utc`; `machine` (CPU,
 logical CPUs, load average at the end). `--surface` adds `VoxelWorld::stats()`'s surface-voxel
 count (slow). These are inputs to B-REP-1 and B-ID-1 (counts of the representation), **not
 benchmark results**; the timings are context for the run, measured on a shared machine.
@@ -311,7 +311,20 @@ gap that explains is not measured.
   `worker_count_independence`, `chunk_locality`, `w_tg_l_extends_w_tg`, `extents_of_built_worlds`,
   `city_buildings_have_report_03s_counts`, `view_goldens`.
 * ignored (release, minutes each): `full_w_tg`, `full_w_rub_m1`, `full_w_city`, `full_w_tg_l`,
-  `tg::tests::all_columns_equal_the_prototype`.
+  `tg::tests::all_columns_equal_the_prototype`. Each `full_*` test also compares 64 chunks
+  generated alone (48 of them non-empty) and two 2 × 2-column regions built with `build_region`
+  against the full world (`check_sub_boxes_of_the_full_world`, added in review).
+* review tests (`tests/review.rs`, independent reviewer): random sub-boxes and the far corner
+  of every fixture against direct per-voxel sampling of the generator (no `top` bound, chunk
+  classes or window source) and against chunks generated alone; 2, 4 and 7 workers; the seed
+  rule on every prototype hash input against a second verbatim copy of the prototype; the seed
+  changes the shape; `chunks` with repeated and unsorted keys; LOD > 0 keys panic; `WorldCounts`
+  against `VoxelWorld::stats` and a brute-force count; chunk classes one voxel away from
+  Uniform; the window source's brick cache across chunks; whole windows per build; W-CITY's
+  wall styles (pinned and re-derived from `rng64`); `gen_chunk`'s block check in release; a
+  source scan of `src/` (non-test code) for banned operations (ADR 0002 §4, §6). Unit test
+  `views::tests::tg_eyes_follow_the_prototype_rule_on_the_verbatim_prototype` re-derives the
+  W-TG-family eyes from the verbatim prototype copy.
 
 ## Limitations
 

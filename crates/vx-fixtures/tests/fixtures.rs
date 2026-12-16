@@ -341,7 +341,45 @@ fn check_full(id: FixtureId) -> VoxelWorld {
         (g.hash, g.chunks_node, g.nonempty_bricks, g.node_partial, g.nonempty_voxels),
         "{id}"
     );
+    check_sub_boxes_of_the_full_world(id, &w);
     w
+}
+
+/// Review addition (chunk locality against the *full* world, which the default tests cannot
+/// build): 48 random non-empty chunks and 16 random chunks of the extent, each generated alone,
+/// and two random 2 × 2-column regions built with `build_region`, equal the full world brick
+/// for brick.
+fn check_sub_boxes_of_the_full_world(id: FixtureId, w: &VoxelWorld) {
+    let t = Instant::now();
+    let f = Fixture::canonical(id);
+    let e = id.extent();
+    let nonempty: Vec<ChunkKey> = w.nonempty_chunks().collect();
+    let all = e.chunks_morton();
+    let mut keys = Vec::new();
+    for i in 0..64u64 {
+        let r = rng64(0xF011, 0, id as u32, i);
+        let pool = if i < 48 { &nonempty } else { &all };
+        keys.push(pool[(r % pool.len() as u64) as usize]);
+    }
+    for key in &keys {
+        let c = f.chunk(*key);
+        for n in 0..512 {
+            assert!(c.brick_materials(n) == w.brick(key.brick(n)).to_materials(), "{id} {key:?} brick {n}");
+        }
+    }
+    let s = id.size_chunks();
+    let jobs = JobSystem::new(3);
+    for i in 0..2u64 {
+        let r = rng64(0xF012, 0, id as u32, i);
+        let (x, z) = ((r % (s[0] - 1) as u64) as i32, ((r >> 32) % (s[2] - 1) as u64) as i32);
+        let sub = region([x, 0, z], [2, s[1], 2]);
+        let ws = f.build_region(sub, &jobs).unwrap();
+        assert_bricks_equal(w, &ws, sub);
+    }
+    eprintln!(
+        "{id}: 64 chunks alone and 2 regions equal the full world ({:.1} s)",
+        t.elapsed().as_secs_f64()
+    );
 }
 
 /// SYNTHESIS §2.1's W0: the prototype printed `W0 built ... mixed 797465`

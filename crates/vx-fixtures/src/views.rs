@@ -143,6 +143,38 @@ mod tests {
     use crate::city::{BUILDING_BASE_Y, Zone};
 
     #[test]
+    fn tg_eyes_follow_the_prototype_rule_on_the_verbatim_prototype() {
+        // Review check: the eye heights from the verbatim copy of `build_grid`'s columns
+        // (`tg::tests::ProtoRegion`, independent of `TgGen`), with the prototypes' `ground_at`
+        // (topmost non-empty voxel below WY) and eye rule `min(ground + above, WY - 1)`.
+        use crate::tg::tests::ProtoRegion;
+        for (wy, pile, protos) in [
+            (512usize, false, TRACE_BENCH_VIEWS),
+            (512, true, AADF_VS_MASKS_VIEWS),
+            (1024, false, TRACE_BENCH_VIEWS),
+        ] {
+            let g = TgGen { wy: wy as i32, pile, seed: 0 };
+            let views = tg_views(&g, &protos);
+            for (v, &(name, [x, z], above, yaw, pitch)) in views.iter().zip(&protos) {
+                let r = ProtoRegion::new(x as usize, z as usize, 1, 1, wy, pile);
+                let ground =
+                    (0..wy).rev().find(|&y| r.occupied(x as usize, y, z as usize)).unwrap_or(0) as i32;
+                let eye_y = (ground + above).min(wy as i32 - 1);
+                assert_eq!(v.name, name);
+                assert_eq!(
+                    v.eye,
+                    [x as f64 + 0.5, eye_y as f64, z as f64 + 0.5],
+                    "{name} wy {wy} pile {pile}"
+                );
+                assert_eq!(
+                    (v.yaw_deg, v.pitch_deg, v.width, v.height, v.hfov_deg),
+                    (yaw, pitch, 960, 544, 90.0)
+                );
+            }
+        }
+    }
+
+    #[test]
     fn vfov() {
         assert!((vfov_deg() - 59.077_564_519_116_19).abs() < 1e-9, "{}", vfov_deg());
     }

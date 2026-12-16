@@ -126,6 +126,7 @@ fn main() -> ExitCode {
     mem.insert("rss_after_build_bytes", opt_u64(rss_after_build));
     o.insert("memory", Value::Object(mem));
     o.insert("views", Value::Array(fixture.views().iter().map(view_json).collect()));
+    o.insert("build", vx_fixtures::stats::build_info());
     o.insert("git_commit", Value::from(git_commit()));
     o.insert("date_utc", Value::from(date_utc()));
     o.insert("machine", machine());
