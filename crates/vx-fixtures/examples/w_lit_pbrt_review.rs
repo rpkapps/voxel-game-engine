@@ -19,7 +19,8 @@
 //! * `--bfs`: a plain breadth-first search over voxels from the domain boundary and the air seed
 //!   (a different algorithm from the row-run fill), compared with every voxel of the fixture;
 //!   also recounts the interior votes from it. Memory: two bits per domain voxel plus the queue
-//!   (W-LIT-BATH only in record 0013; the Bistro region's domain needs about 2 GB of bits).
+//!   (record 0013 ran it on both scenes; the Bistro region's 7,379,590,000 voxels need about
+//!   1.8 GB of bits, and that run peaked at 4,157,688 KiB VmHWM: take the big-fixture lock).
 
 use std::collections::{BTreeMap, VecDeque};
 use std::io::Write;

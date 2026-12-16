@@ -1,0 +1,202 @@
+{
+  "fixture": "W-LIT-BATH",
+  "interior_scene": true,
+  "licence": "CC Zero (Public Domain), as stated in pbrt-v4-scenes README.md (link: Public Domain Mark 1.0); no licence file in the folder; not independently verified",
+  "attribution": "Mareck via Blend Swap (blend 13303); pbrt-v4 conversion: mmp/pbrt-v4-scenes",
+  "triangles": 601642,
+  "voxtri_bytes": 80,
+  "files_read": 875,
+  "file_bytes": 16871502,
+  "named_materials": 41,
+  "camera_eye": [
+    0.0,
+    1.25,
+    -0.5
+  ],
+  "shapes": {
+    "loopsubdiv": 2,
+    "plymesh": 872
+  },
+  "area_light_shapes_triangles": [
+    5,
+    1538
+  ],
+  "alpha_texture_shapes_triangles": [
+    0,
+    0
+  ],
+  "reverse_orientation_shapes": 8,
+  "rotated_shapes": 0,
+  "loop_subdiv_control_levels_triangles": [
+    [
+      2048,
+      2,
+      32768
+    ],
+    [
+      2336,
+      2,
+      37376
+    ]
+  ],
+  "whole_shift": [
+    -311.0,
+    -178.0,
+    -452.0
+  ],
+  "whole_domain": [
+    455,
+    306,
+    552
+  ],
+  "whole_bounds_m": [
+    [
+      -7.714910984039307,
+      -4.399744987487793,
+      -11.240965843200684
+    ],
+    [
+      3.5593700408935547,
+      3.1578309535980225,
+      2.465843915939331
+    ]
+  ],
+  "whole_triangle_sha256": "35ae32a38ba60af726390b751402f63fb2bcae1e31f5913241f48fc17515975e",
+  "fixture_shift": [
+    -311.0,
+    -178.0,
+    -452.0
+  ],
+  "fixture_domain": [
+    455,
+    306,
+    552
+  ],
+  "fixture_triangles": 601642,
+  "fixture_triangle_sha256": "35ae32a38ba60af726390b751402f63fb2bcae1e31f5913241f48fc17515975e",
+  "fixture_origin": [
+    0,
+    0,
+    0
+  ],
+  "extent_chunks": [
+    8,
+    5,
+    9
+  ],
+  "build_bytes_static": 74254396,
+  "air_seed_voxel": [
+    311,
+    228,
+    432
+  ],
+  "shell_voxels": 389736,
+  "shell_bricks": 5302,
+  "interior_voxels": 33335,
+  "occupied_voxels": 423071,
+  "interior_material": 101,
+  "interior_material_name": "wood",
+  "interior_votes_top": [
+    {
+      "material": 101,
+      "name": "wood",
+      "kind": "coateddiffuse",
+      "shell_voxels_next_to_a_cavity": 11399
+    },
+    {
+      "material": 99,
+      "name": "wall_grey",
+      "kind": "coateddiffuse",
+      "shell_voxels_next_to_a_cavity": 4286
+    },
+    {
+      "material": 88,
+      "name": "miroir",
+      "kind": "conductor",
+      "shell_voxels_next_to_a_cavity": 2210
+    },
+    {
+      "material": 84,
+      "name": "marble",
+      "kind": "coateddiffuse",
+      "shell_voxels_next_to_a_cavity": 890
+    },
+    {
+      "material": 97,
+      "name": "vase_white",
+      "kind": "coateddiffuse",
+      "shell_voxels_next_to_a_cavity": 288
+    },
+    {
+      "material": 104,
+      "name": "wood_white",
+      "kind": "coateddiffuse",
+      "shell_voxels_next_to_a_cavity": 144
+    },
+    {
+      "material": 86,
+      "name": "metal_windows",
+      "kind": "coateddiffuse",
+      "shell_voxels_next_to_a_cavity": 130
+    },
+    {
+      "material": 94,
+      "name": "stores",
+      "kind": "coateddiffuse",
+      "shell_voxels_next_to_a_cavity": 126
+    }
+  ],
+  "interior_votes_total": 19754,
+  "materials": {
+    "64": "bathtube (measured)",
+    "65": "bathtube.001 (dielectric)",
+    "66": "bathtube.002 (conductor)",
+    "67": "carpet (diffuse)",
+    "68": "ceilling_white (diffuse)",
+    "69": "drawing (diffuse)",
+    "70": "drawing2 (diffuse)",
+    "71": "feuilles (diffuse)",
+    "72": "feuilles.001 (diffuse)",
+    "73": "ficelle (coateddiffuse)",
+    "74": "floor (coateddiffuse)",
+    "75": "glass_ewt_window (dielectric)",
+    "76": "glass_globe (dielectric)",
+    "77": "glass_globe.001 (dielectric)",
+    "78": "inox (conductor)",
+    "79": "inox_pied (conductor)",
+    "80": "light (coateddiffuse)",
+    "81": "low_light (coateddiffuse)",
+    "82": "low_light.001 (dielectric)",
+    "83": "low_light_plan (dielectric)",
+    "84": "marble (coateddiffuse)",
+    "85": "metal_gold (coateddiffuse)",
+    "86": "metal_windows (coateddiffuse)",
+    "87": "metalic_plate (coateddiffuse)",
+    "88": "miroir (conductor)",
+    "89": "papier (coateddiffuse)",
+    "90": "plastic_black (coateddiffuse)",
+    "91": "pots (coateddiffuse)",
+    "92": "store_knot (coateddiffuse)",
+    "93": "store_knot_plastic (coateddiffuse)",
+    "94": "stores (coateddiffuse)",
+    "95": "tableau1 (coateddiffuse)",
+    "96": "tableau2 (coateddiffuse)",
+    "97": "vase_white (coateddiffuse)",
+    "98": "wall_blue (diffuse)",
+    "99": "wall_grey (coateddiffuse)",
+    "100": "wall_grey.001 (coateddiffuse)",
+    "101": "wood (coateddiffuse)",
+    "102": "wood_baguette (coateddiffuse)",
+    "103": "wood_cadre (coateddiffuse)",
+    "104": "wood_white (coateddiffuse)"
+  },
+  "bfs": {
+    "outside_voxels": 76431889,
+    "shell_voxels": 389736,
+    "interior_voxels": 33335,
+    "mismatched_voxels": 0,
+    "first_mismatch": null,
+    "max_queue": 1113361,
+    "interior_votes_equal": true
+  }
+}

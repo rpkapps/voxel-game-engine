@@ -1540,6 +1540,23 @@ Shape "trianglemesh" "point3 P" [ 1 1 1 0 0 0 1 0 0 ]
         // Self-inclusion stops at the depth limit.
         let fs3 = files(&[("d/x.pbrt", b"Include \"x.pbrt\"\n")]);
         assert!(matches!(parse("d/x.pbrt", &fs3).unwrap_err().kind, PbrtErrorKind::Unsupported(_)));
+        // The limit: 16 files open at once (a chain c0 -> c1 -> ... -> c15) parse, 17 do not.
+        let chain = |n: usize| -> Files {
+            (0..n)
+                .map(|i| {
+                    let body = if i + 1 < n {
+                        format!("Include \"c{}.pbrt\"\n", i + 1)
+                    } else {
+                        "WorldBegin\n".into()
+                    };
+                    (format!("d/c{i}.pbrt"), body.into_bytes())
+                })
+                .collect()
+        };
+        assert!(parse("d/c0.pbrt", &chain(MAX_INCLUDE_DEPTH)).is_ok());
+        let e = parse("d/c0.pbrt", &chain(MAX_INCLUDE_DEPTH + 1)).unwrap_err();
+        assert_eq!((e.file.as_str(), e.line), ("d/c15.pbrt", 1));
+        assert_eq!(e.kind, PbrtErrorKind::Unsupported("Include nesting deeper than 16".into()));
     }
 
     #[test]

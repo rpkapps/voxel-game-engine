@@ -38,7 +38,7 @@
 //! outside too (the bathroom is a closed room), and the interior material is the fixture
 //! material with the most shell voxels next to a cavity.
 //!
-//! **Bistro region.** The whole Bistro at 2.5 cm (about 6,953 × 2,046 × 7,379 voxels) needs far
+//! **Bistro region.** The whole Bistro at 2.5 cm (a 6,955 × 2,048 × 7,381-voxel domain) needs far
 //! more than the 4 GiB build budget, so W-LIT-BISTRO is a column region of it, by a rule written
 //! down before any voxelisation ran (record 0013): a square of `2^k` chunks per side centred on
 //! the `bistro_cafe.pbrt` camera eye's column, all heights the kept triangles reach, with `k`
@@ -497,18 +497,19 @@ mod tests {
     #[test]
     fn the_region_rule_takes_the_largest_side_within_half_the_budget() {
         use crate::gltf::Triangle;
-        // A ground triangle wider than the largest candidate and a small one 100 m up at the
+        // A ground triangle wider than the largest candidate and a small one 66 m up at the
         // eye's column: every candidate keeps both. In the whole placement the shift is -2 on y,
-        // so the triangles lie at q_y = 2 and 4,002; their layers run 1 ..= 4,002 and the
-        // region's domain is 4,002 - 1 + 3 = 4,004 voxels tall.
+        // so the triangles lie at q_y = 2 and 2,642; their layers run 1 ..= 2,642 and the
+        // region's domain is 2,642 - 1 + 3 = 2,644 voxels tall. The 32-chunk side then needs
+        // more than half the budget but less than all of it.
         let mesh = TriangleMesh {
             positions: vec![
                 [-300.0, 0.0, -300.0],
                 [300.0, 0.0, -300.0],
                 [0.0, 0.0, 300.0],
-                [0.0, 100.0, 0.0],
-                [0.5, 100.0, 0.0],
-                [0.0, 100.0, 0.5],
+                [0.0, 66.0, 0.0],
+                [0.5, 66.0, 0.0],
+                [0.0, 66.0, 0.5],
             ],
             triangles: vec![
                 Triangle { v: [0, 1, 2], material: Some(0) },
@@ -517,17 +518,19 @@ mod tests {
         };
         let map = |m: Option<u32>| m.map(|i| MATERIAL_BASE + i as MaterialId);
         let (tried, chunks) = choose_region(&mesh, map, [0.1, 1.0, 0.1]).unwrap();
-        // By hand (voxelize::build_bytes): side 2 * 32 * c + 2 columns, 4,004 layers, 2
+        // By hand (voxelize::build_bytes): side 2 * 32 * c + 2 columns, 2,644 layers, 2
         // triangles of 80 bytes.
         let by_hand = |c: u64| {
-            let (n, ny) = (64 * c + 2, 4004u64);
+            let (n, ny) = (64 * c + 2, 2644u64);
             let (words, rows, bricks) = (n.div_ceil(64), ny * n, n.div_ceil(8).pow(2) * ny.div_ceil(8));
             2 * 80 + bricks * 4 + words * rows * 16 + words * 32 + rows * 17 + n * n * 4 + 32 + 32 + 256 * 48
         };
         let want: Vec<(u32, u64)> = [128u32, 64, 32, 16].iter().map(|&c| (c, by_hand(c as u64))).collect();
         assert_eq!(tried, want);
         assert_eq!(chunks, 16);
-        assert!(want[2].1 > MAX_BUILD_BYTES / 2 && want[3].1 <= MAX_BUILD_BYTES / 2);
+        assert!(want[1].1 > MAX_BUILD_BYTES);
+        assert!(want[2].1 > MAX_BUILD_BYTES / 2 && want[2].1 <= MAX_BUILD_BYTES);
+        assert!(want[3].1 <= MAX_BUILD_BYTES / 2);
         // A scene taller than a domain may be: the placement's refusal.
         let mut tall = mesh.clone();
         tall.positions[3][1] = 1.0e6;

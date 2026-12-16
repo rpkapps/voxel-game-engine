@@ -1,0 +1,20 @@
+{
+ "argv": [
+  "python3",
+  "-I",
+  "tools/m1/w-lit-pbrt-oracle.py",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes",
+  "W-LIT-BISTRO",
+  "check",
+  "docs/benchmarks/results/0013-b-rep-lit-interior/review/W-LIT-BISTRO.boxes",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/oracle/bistro-dump",
+  "docs/benchmarks/results/0013-b-rep-lit-interior/review/review-W-LIT-BISTRO-boxes.json"
+ ],
+ "exit": 0,
+ "wall_s": 73.773,
+ "maxrss_kib": 1067140,
+ "user_s": 71.56,
+ "sys_s": 1.336,
+ "loadavg_before": "0.90 1.25 2.06 1/150 4109",
+ "loadavg_after": "1.27 1.25 2.00 1/153 4205"
+}

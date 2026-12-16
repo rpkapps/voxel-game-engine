@@ -1,0 +1,309 @@
+{
+ "mutations": [
+  {
+   "mutation": "region keeps triangles touching x AND z (mutant: OR)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::a_region_is_the_documented_window_of_the_whole_placement"
+   ],
+   "killed": true,
+   "seconds": 24.6
+  },
+  {
+   "mutation": "region y extent: D_y = y_hi - y_lo + 3 (mutant: + 4)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::a_region_is_the_documented_window_of_the_whole_placement"
+   ],
+   "killed": true,
+   "seconds": 25.7
+  },
+  {
+   "mutation": "region shift s'_y = s_y + y_lo - 1 (mutant: + y_lo)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::a_region_is_the_documented_window_of_the_whole_placement"
+   ],
+   "killed": true,
+   "seconds": 24.3
+  },
+  {
+   "mutation": "build clips to the pad (mutant: no clip)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::a_region_is_the_documented_window_of_the_whole_placement"
+   ],
+   "killed": true,
+   "seconds": 24.8
+  },
+  {
+   "mutation": "air seed seeds the fill (mutant: ignored)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::an_air_seed_empties_its_cavity"
+   ],
+   "killed": true,
+   "seconds": 24.9
+  },
+  {
+   "mutation": "seeded row-run fill uses the seeds (mutant: dropped)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::seeded_fill_equals_brute_force",
+    "voxelize::tests::an_air_seed_empties_its_cavity"
+   ],
+   "killed": true,
+   "seconds": 25.7
+  },
+  {
+   "mutation": "interior ties go to the smaller id (mutant: larger)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::the_interior_comes_from_the_shell_around_the_cavities"
+   ],
+   "killed": true,
+   "seconds": 26.1
+  },
+  {
+   "mutation": "bad seed refused (mutant: accepted on the shell)",
+   "file": "crates/vx-fixtures/src/voxelize.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib voxelize::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "voxelize::tests::an_air_seed_empties_its_cavity"
+   ],
+   "killed": true,
+   "seconds": 25.9
+  },
+  {
+   "mutation": "PLY trailing bytes refused (mutant: accepted)",
+   "file": "crates/vx-fixtures/src/ply.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib ply::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "ply::tests::checks_the_body"
+   ],
+   "killed": true,
+   "seconds": 25.2
+  },
+  {
+   "mutation": "PLY vertex index bound (mutant: > count)",
+   "file": "crates/vx-fixtures/src/ply.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib ply::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "ply::tests::checks_the_body"
+   ],
+   "killed": true,
+   "seconds": 24.6
+  },
+  {
+   "mutation": "PLY non-finite refused (mutant: accepted)",
+   "file": "crates/vx-fixtures/src/ply.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib ply::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "ply::tests::checks_the_body"
+   ],
+   "killed": true,
+   "seconds": 24.7
+  },
+  {
+   "mutation": "pbrt Transform is column-major (mutant: row-major)",
+   "file": "crates/vx-fixtures/src/pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "pbrt::tests::checks_placement_nesting_and_materials",
+    "pbrt::tests::reads_the_sample_scene",
+    "pbrt::tests::transforms_compose_as_pbrt"
+   ],
+   "killed": true,
+   "seconds": 25.1
+  },
+  {
+   "mutation": "WorldBegin resets the CTM (mutant: kept)",
+   "file": "crates/vx-fixtures/src/pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "pbrt::tests::reads_the_sample_scene",
+    "pbrt::tests::transforms_compose_as_pbrt"
+   ],
+   "killed": true,
+   "seconds": 26.0
+  },
+  {
+   "mutation": "LookAt refused after an origin-moving transform (mutant: accepted)",
+   "file": "crates/vx-fixtures/src/pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "pbrt::tests::checks_placement_nesting_and_materials"
+   ],
+   "killed": true,
+   "seconds": 25.5
+  },
+  {
+   "mutation": "undefined named material refused (mutant: shape keeps none)",
+   "file": "crates/vx-fixtures/src/pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "pbrt::tests::checks_placement_nesting_and_materials"
+   ],
+   "killed": true,
+   "seconds": 25.3
+  },
+  {
+   "mutation": "Include depth limit (mutant: 64)",
+   "file": "crates/vx-fixtures/src/pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib pbrt::",
+   "exit": 0,
+   "compiled": true,
+   "failing_tests": [],
+   "killed": false,
+   "seconds": 25.3
+  },
+  {
+   "mutation": "path components '..' refused (mutant: accepted)",
+   "file": "crates/vx-fixtures/src/pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "pbrt::tests::checks_paths_and_includes"
+   ],
+   "killed": true,
+   "seconds": 25.4
+  },
+  {
+   "mutation": "Loop edge vertex 3/8 (mutant: 1/2 for the first end)",
+   "file": "crates/vx-fixtures/src/loop_subdiv.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib loop_subdiv::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "loop_subdiv::tests::tetrahedron_one_level_matches_the_hand_derivation",
+    "loop_subdiv::tests::agrees_with_a_reference_implementation"
+   ],
+   "killed": true,
+   "seconds": 24.6
+  },
+  {
+   "mutation": "Loop beta(3) = 3/16 (mutant: 3/24)",
+   "file": "crates/vx-fixtures/src/loop_subdiv.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib loop_subdiv::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "loop_subdiv::tests::tetrahedron_one_level_matches_the_hand_derivation",
+    "loop_subdiv::tests::zero_levels_only_moves_to_the_limit"
+   ],
+   "killed": true,
+   "seconds": 25.1
+  },
+  {
+   "mutation": "Loop boundary weight 1/8 (mutant: 1/4)",
+   "file": "crates/vx-fixtures/src/loop_subdiv.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib loop_subdiv::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "loop_subdiv::tests::single_triangle_one_level_matches_the_hand_derivation",
+    "loop_subdiv::tests::agrees_with_a_reference_implementation"
+   ],
+   "killed": true,
+   "seconds": 24.9
+  },
+  {
+   "mutation": "pinned SHA-256 compared (mutant: skipped)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::every_read_is_checked_against_the_pins"
+   ],
+   "killed": true,
+   "seconds": 24.7
+  },
+  {
+   "mutation": "pinned size compared (mutant: skipped)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::every_read_is_checked_against_the_pins"
+   ],
+   "killed": true,
+   "seconds": 24.7
+  },
+  {
+   "mutation": "region side fits half the budget (mutant: the whole budget)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib lit_pbrt::",
+   "exit": 0,
+   "compiled": true,
+   "failing_tests": [],
+   "killed": false,
+   "seconds": 24.6
+  },
+  {
+   "mutation": "two-sided Table A verdict (mutant: one-sided)",
+   "file": "crates/vx-raycast/examples/m1_stage_c/rep.rs",
+   "test_command": "cargo test --release -p vx-raycast --example m1_stage_c rep::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "rep::tests::counts_agree_with_world_stats_and_hand_computed_bytes"
+   ],
+   "killed": true,
+   "seconds": 24.3
+  },
+  {
+   "mutation": "ME-3 per column is context on W-LIT (mutant: judged)",
+   "file": "crates/vx-raycast/examples/m1_stage_c/rep.rs",
+   "test_command": "cargo test --release -p vx-raycast --example m1_stage_c rep::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "rep::tests::counts_agree_with_world_stats_and_hand_computed_bytes"
+   ],
+   "killed": true,
+   "seconds": 19.1
+  }
+ ],
+ "killed": 23,
+ "total": 25
+}

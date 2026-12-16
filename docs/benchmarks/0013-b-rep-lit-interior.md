@@ -1,0 +1,487 @@
+# B-0013: B-REP-LIT on an interior and a Bistro region (W-LIT-BATH, W-LIT-BISTRO)
+
+**Question:** ADR 0028 (lead rulings L52–L55, revision 2) keeps the interior part of M1 gate 3
+open until a record files an openly licensed interior scene voxelised at 2.5 cm (L53; ADR 0020's
+W-LIT follow-up), and c-skep M2 asks for B8P bytes on standard scenes next to published numbers.
+The owner approved read access to `github.com/mmp/pbrt-v4-scenes` (L53 path (a), revision 2).
+What do its Contemporary Bathroom (an interior) and its Amazon Lumberyard Bistro (the exterior
+street) cost in the M1 store, measured and judged as B-0011 measures and judges B-REP-LIT, with
+L52's two-sided reading, L54's per-column rule and L55's lower bounds applied?
+
+**Scope:** two fixtures added to `vx-fixtures` (`lit_pbrt.rs`): **W-LIT-BATH**, the whole
+bathroom, and **W-LIT-BISTRO**, a square region of the Bistro chosen by a rule written down before
+any voxelisation ran ("Region rule"). The repository's Bistro is the **exterior** (2,832,120
+triangles, the count `bistro/README.txt` gives for "Exterior"); it is not called an interior here.
+No asset, mesh or texture is committed: the files are fetched and checked by
+`tools/m1/fetch-w-lit-pbrt.sh` against `tools/m1/w-lit-pbrt.pins`.
+
+**Evidence class:** (a) counters (ADR 0004 §1): bytes, voxels, bricks, columns, steps. No timing
+is a result: the 1-minute load was 2.89–3.54 during the stage C run (above 1.5), so every wall
+time below is context.
+
+**Verdict:**
+
+- **B-REP-LIT, judged as L52 rules** (accounting T per surface voxel against report 01 Table A's
+  buildings scene, 1.11 B; two-sided band 1 / 1.5 ≤ ratio ≤ 1.5): **W-LIT-BATH** 1.164 B,
+  **1.048×**; **W-LIT-BISTRO** 1.316 B, **1.186×**. Both lie inside the band under both readings
+  (the harness's one-sided `table_a_1_5x` and its new two-sided `table_a_1_5x_two_sided`, which
+  ADR 0028's follow-up asked for). Neither scene triggers the re-derivation of the VRAM rows (which
+  B-0009 and B-0011 already triggered).
+- **ME-3, as L54 rules:** ≤ 3.0 B per surface voxel (accounting R) passes on both (1.338 B and
+  1.504 B). The per-column rule is **context**, not a verdict, on W-LIT scenes: R per extent /
+  domain / occupied column is 1.68 / 1.97 / 3.33 B on the bathroom and 14.82 / 14.79 / **16.20** B
+  on the Bistro region. The Bistro region is nearly filled (0.914 of its columns are occupied), so
+  its per-column values are close to the 16 B limit and above it per occupied column; finding
+  F3 asks the lead whether such a region counts as a filled world under L54.
+- **L55:** both values are **lower bounds** for the same geometry (one fixture material per pbrt
+  named material, one interior material per scene, alpha-textured triangles voxelised whole, the
+  region's cut buildings left hollow; "Biases"). They may not be used alone to show that a budget
+  is sufficient.
+- **L53, interior:** W-LIT-BATH is an interior scene, voxelised at 2.5 cm, with its licence
+  recorded **as the repository states it**: "CC Zero (Public Domain)", linking the Public Domain
+  Mark 1.0, with no licence file in the folder and no check against Blend Swap's page (not
+  fetched). Whether this closes the interior part of gate 3 with that caveat is the lead's ruling
+  (finding F1). **Published numbers:** no published SVDAG, SSVDAG, HashDAG, NAADF or Aokana size
+  for either scene was fetched in this run, and the ones fetched (other scenes) cannot be compared
+  like with like ("Literature"): c-skep M2's comparison stays open.
+- **Independent checks** (AGENTS.md rule 8): the voxel-space triangle lists hash bit for bit the
+  same in Rust and in an independent Python reader on both scenes; 21 sub-boxes decided by exact
+  rational clipping agree voxel for voxel (0 mismatches in 41,801 shell voxels); a voxel BFS
+  agrees with the solidified fixtures on every voxel of both domains (76,854,960 and
+  7,379,590,000 voxels; 0 mismatches); every new rule's mutation is caught by a test (25 of 25,
+  after two tests added in this record's run).
+- **B-FMT-1 (M1 form):** every walk and layout check passes (0 hit mismatches); keep-or-drop is
+  not decided (needs B-ISA, M3).
+
+**Date:** 2026-12-16. Decisions written 14:38:18 UTC (before any voxelisation of either scene);
+fetch 15:06–15:10; review and oracle runs 15:19–15:35; stage C 15:41:15 to 15:43:22; goldens,
+mutations and re-runs of the checks 15:44–16:08.
+
+**Machine, toolchain, commit:** the cloud dev container (Intel Xeon Processor @ 2.10 GHz, cpu_id
+family 6 / model 207 / stepping 2, cache 266,240 KB, 4 logical CPUs, 16,868,511,744 B RAM
+(`free -b`), Linux 6.18.44-fc-v2641 x86_64); rustc 1.97.0 (2d8144b78 2026-07-07), release,
+`target-cpu = x86-64-v3`. Stage C ran from commit `bd161ebed19aeb36a348efd3d4a31f1843710b19` with
+0 changed files (`run-start-end.txt`; `dirty: false` in every record). The commit filing this
+record changes only test modules, comments and READMEs, and adds this record ("Filing"). The
+tables come from
+`tools/m1/stage-c-tables.py` of that commit (sections `lit-pbrt`, `rep`, `rep-materials`,
+`window`, `fmt`, `fmt-delta`, `fmt-storage`, `env`).
+
+## Read first
+
+- **The VM was loaded** (1-minute load 2.89–3.54 during stage C, 3.04 at its start; another
+  agent's job held the big-fixture lock for a while). Counters do not depend on load; timings are
+  context only.
+- **What this record closes and what it does not.** It files an interior (the bathroom) and a
+  second exterior street scene (the Bistro region) with B-REP-LIT verdicts. It does not show that
+  any VRAM budget is sufficient (L55), does not compare with published numbers (none comparable
+  was fetched), and does not settle the bathroom's licence beyond what its repository states.
+- **ADR 0028** (`docs/adr/0028-lead-rulings-round-4.md`) is on the integration branch
+  (`8eeb0e0`), not in this record's base `ec489c1`; its text was read from that commit.
+
+## Scenes and licences
+
+| fixture | scene file | what it is | licence as stated | attribution |
+|---|---|---|---|---|
+| W-LIT-BATH | `contemporary-bathroom/contemporary-bathroom.pbrt` | a bathroom interior (walls, floor, ceiling, bathtub, basin, mirror, shelves, towels), viewed from inside | `README.md`: "A model of a contemporary bathroom, courtesy of Mareck via [Blend Swap](https://www.blendswap.com/blend/13303). [CC Zero](http://creativecommons.org/publicdomain/mark/1.0/) (Public Domain) license." | Mareck via Blend Swap (blend 13303); pbrt-v4 conversion: mmp/pbrt-v4-scenes |
+| W-LIT-BISTRO | `bistro/bistro_cafe.pbrt` | Amazon Lumberyard's Bistro exterior: a Paris street with shop fronts, a cafe terrace and facades | `bistro/LICENSE.txt`: the Creative Commons Attribution 4.0 International text; `README.md`: "licensed under a CC-BY license" | Amazon Lumberyard Bistro, Open Research Content Archive (ORCA), Amazon Lumberyard, 2017, http://developer.nvidia.com/orca/amazon-lumberyard-bistro; pbrt-v4 conversion: mmp/pbrt-v4-scenes; voxelised (modified) by vx-fixtures |
+
+- **Source:** `github.com/mmp/pbrt-v4-scenes` at commit
+  `30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572`, a partial sparse clone attached with the owner's
+  approval. `tools/m1/w-lit-pbrt.pins` pins 1,731 files (338,262,222 bytes): every `.pbrt` and
+  `.ply` file of the two folders, `README.md`, `bistro/LICENSE.txt` and `bistro/README.txt`, each
+  by size and SHA-256. No texture or image is pinned or fetched.
+- **The bathroom's licence** is recorded exactly as `README.md` states it (SHA-256
+  `570b84a7b0e13b7d69aaf8417c63f6fa48ed15ca58ea585f4c38974a34f33b08`). The link text says "CC
+  Zero" while the URL is the Public Domain Mark 1.0, which is a mark, not the CC0 dedication; the
+  folder holds no licence file; Blend Swap's page was not fetched. **Stated, not independently
+  verified** (finding F1).
+- **The Bistro's licence:** `bistro/LICENSE.txt` (SHA-256
+  `9a9ef3c33320eebe6126b0c7dc327885806bde242283bbe6e4ae77641ad703e4`) is the CC BY 4.0 text;
+  `bistro/README.txt` (SHA-256 `392c16e2b12c5000a5f012f43fa4b39da8b8c0c12c63b7aad827865c06ba949d`)
+  gives the citation used above and "Exterior: 2,799,704 unique, 2,832,120 total" triangles. CC BY
+  4.0 asks for the creator, a licence notice, a link and an indication of changes: the
+  `attribution` string (`PbrtLitScene::attribution`, in every `world.json`) carries them, and the
+  voxelisation is the change. Nothing of the scene is redistributed by this repository.
+
+## Method
+
+### Reading (`ply.rs`, `pbrt.rs`, `loop_subdiv.rs`, `lit_pbrt.rs`)
+
+- **Pinned reads:** every file the reader opens is checked against the pins (size, then SHA-256)
+  before it is parsed; an unpinned path, a size or hash mismatch, or a missing file is a typed
+  error (`LitError::Unpinned`, `PinnedSize`, `PinnedHash`, `Io`). W-LIT-BATH reads 875 files
+  (16,871,502 bytes), W-LIT-BISTRO 853 (321,357,313 bytes): every pinned scene file of each
+  folder (the golden tests check this).
+- **PLY:** binary little-endian 1.0 only; exactly a `vertex` element with float `x y z` (other
+  scalar properties skipped) and a `face` element with a `uchar`/`uint8` count and `int`/`uint`
+  indices; triangles only (pbrt-v4 would turn quads into bilinear patches, refused here);
+  trailing bytes, out-of-range indices and non-finite positions are refused.
+- **pbrt-v4 subset:** the directives the two scenes use, with pbrt's semantics: `Transform` is
+  column-major and replaces the CTM, `Scale` and `Rotate` post-multiply (`Translate`,
+  `ConcatTransform`, `Material` and object instancing are refused: the pinned files do not use
+  them), `WorldBegin` resets the CTM, `AttributeBegin`/`End` save and restore it, `Include`
+  is inlined (paths resolve against the top file's directory; an `Include` inside a file of
+  another directory is refused, so pbrt's two possible readings cannot differ), `NamedMaterial`
+  forward references resolve at the end. Shapes `plymesh`, `trianglemesh` and `loopsubdiv`
+  with strict parameters (pbrt reports unused parameters as errors; so does this reader).
+  Anything else is a typed error: no unknown directive, shape, parameter or path is silently
+  accepted.
+- **Loop subdivision:** a port of pbrt-v4's `LoopSubdivide` (f64): pbrt's vertex rings, its
+  `beta`, its boundary rules and the final push to the limit surface. Tests: one level of a
+  tetrahedron and of a single triangle against hand-derived positions, and a separate
+  implementation from adjacency sets on a tetrahedron (0–3 levels) and on an octahedron, an open
+  pyramid and a grid with a boundary (0–2 levels). The bathroom's two `loopsubdiv`
+  shapes (2,048 and 2,336 control triangles, 2 levels) give 32,768 and 37,376 triangles.
+- **Camera:** the eye of the scene's `LookAt` (refused unless the transform before it fixes the
+  origin and is invertible, and unless `Camera` follows it directly, so that the eye is the camera
+  position in world space).
+
+### Units and scale
+
+Both scenes are in metres: the bathroom's floor lies at y −0.011 to −0.001 and its walls reach
+2.792 m, its bathtub is 1.65 m long; the Bistro's camera eyes are 2.5 to 3.9 m above the street.
+Scale: 40 voxels per scene unit (2.5 cm), as W-LIT (B-0011).
+
+### Materials (provisional)
+
+One fixture material per pbrt `NamedMaterial`, in order of definition: id 64 + index (41 in the
+bathroom, 132 in the Bistro). They are stand-ins for geometry only: B8P bytes depend on how many
+distinct materials meet in a brick, not on what they are; a material schema maps them later (ADR
+0025). The pbrt types (`coateddiffuse`, `conductor`, `dielectric`, `diffuse`, `measured`,
+`coatedconductor`) are recorded in `world.json`. Glass, water and emissive shapes are voxelised
+as solid like any other shape.
+
+### Region rule (written before any voxelisation; `decisions-before-voxelisation.txt`)
+
+The whole Bistro at 2.5 cm is a 6,955 × 2,048 × 7,381-voxel domain whose static build bytes
+exceed the 4 GiB budget (the decision estimated about 26 GB). The rule, logged at 14:38:18 UTC
+before either scene was voxelised: a square of 2·half columns centred on the column of the
+`bistro_cafe.pbrt` camera eye (x = −11.7 m, z = 6.5 m), all heights (y trimmed to the layers the
+kept triangles touch), side the largest of 128, 64, 32, … chunks whose static build bytes
+(`voxelize::build_bytes`) fit **half** of the 4 GiB budget; no fallback. Kept: every triangle
+whose x and z extents touch the square; their parts outside it are clipped at the region's sides
+(the pad layers stay empty). The decision predicted 32 chunks (64 chunks: "~7.6 GB"); the run
+measured 36,467,331,262 B for 128, 8,068,593,784 B for 64 and 2,133,283,288 B for 32 chunks
+(≤ 2^31): **32 chunks** (51.2 m), 1,205,572 of the 2,832,120 triangles kept.
+
+### Solidification (`voxelize.rs`, "Air seeds and the interior rule")
+
+As W-LIT (B-0011), with two additions fixed in the same decision log: (1) the outside is the empty
+voxels 6-connected to the domain boundary **or to the camera eye's voxel** (the bathroom is a
+closed room; its air is reached from the camera); (2) the one interior material per scene is the
+fixture material with the most shell voxels next to a cavity (ties to the smaller id): `wood`
+(id 101; 11,399 of 19,754 votes) in the bathroom and `MASTER_Concrete_Smooth` (id 143; 1,587,319
+of 7,082,008) in the Bistro region.
+
+### Deviations from pbrt's scene (all counted; none changes a pinned file)
+
+| deviation | W-LIT-BATH | W-LIT-BISTRO |
+|---|---|---|
+| alpha-textured shapes voxelised whole (pbrt cuts them by the texture's alpha) | 0 | 243 shapes, 300,828 triangles (0.106 of the scene) |
+| emissive (`AreaLightSource`) shapes voxelised like any shape | 5 shapes, 1,538 triangles | 102 shapes, 20,638 triangles |
+| `ReverseOrientation` (no effect on voxels) | 8 shapes | 0 |
+| shapes under a `Rotate` (would round differently elsewhere) | 0 | 0 |
+| positions parsed as f64 from the decimal text (pbrt reads binary32) | all `trianglemesh`/`loopsubdiv` values | all `trianglemesh` values |
+| region sides: cut buildings are open to the outside, so left hollow | – | yes (not measured how many voxels) |
+
+### Measurement (as B-0009 and B-0011) and the judged Table A scene
+
+The harness is B-0009's (`crates/vx-raycast/examples/m1_stage_c`, `--only rep,fmt`), one process
+per scene, with three changes in this record's code commit: the pbrt worlds; a two-sided verdict
+field `table_a_1_5x_two_sided` beside `table_a_1_5x` (ADR 0028 L52's follow-up); and
+`me3_bytes_per_column` as `context` on the W-LIT worlds (L54; the value stays in `detail`).
+Surface voxel, accountings T and R, hidden bricks and columns are B-0009's definitions (B-0011,
+"Measurement").
+
+**Judged scene: buildings (1.11 B) for both.** Report 01's buildings scene is houses with walls,
+windows, slabs, partitions, furniture boxes and roofs (01 §4.2). The bathroom is a building's
+interior (walls, floor, ceiling, fittings, furniture); the Bistro region is a street of buildings
+(facades, roofs, shop fronts, cafe furniture) over a paved street. The other three Table A scenes
+are context (Table 3). The choice is fixed in `worlds.rs` (`table_a_scene`), before the run.
+
+### Commands
+
+```text
+S=/tmp/claude-0/s/285910156668/scratchpad; W=$S/wlitpbrt   # scratch directories of the run
+tools/m1/fetch-w-lit-pbrt.sh $W/assets --from /home/user/mmp/pbrt-v4-scenes   # fetch/fetch-from.log
+tools/m1/fetch-w-lit-pbrt.sh $W/clone-test                  # fresh sparse clone; fetch-clone.log
+$S/wlitpbrt-bin/tamper.sh                                   # fetch/fail-closed-checks.log
+CARGO_BUILD_JOBS=2 cargo build --release -p vx-fixtures --example w_lit_pbrt_review
+target/release/examples/w_lit_pbrt_review W-LIT-BATH --assets $W/assets --bfs
+flock $S/locks/big-fixture.lock target/release/examples/w_lit_pbrt_review W-LIT-BISTRO \
+    --assets $W/assets [--bfs]                              # review/review-*.json
+O=tools/m1/w-lit-pbrt-oracle.py; A=$W/assets/pbrt-v4-scenes   # python3 -I, std-only
+python3 -I $O $A <scene> reader > review/reader-<scene>.json
+python3 -I $O $A <scene> boxes review/<scene>.boxes > review/boxes-<scene>.json
+target/release/examples/w_lit_pbrt_review <scene> --assets $W/assets \
+    --boxes review/<scene>.boxes --out $W/oracle/<dump> > review/review-<scene>-boxes.json
+python3 -I $O $A <scene> check review/<scene>.boxes $W/oracle/<dump> \
+    review/review-<scene>-boxes.json > review/oracle-<scene>.json
+VX_W_LIT_DIR=$W/assets STAGE_C_LOCK=$S/locks/big-fixture.lock CARGO_BUILD_JOBS=2 \
+    tools/m1/stage-c.sh $W/run0013/stage-c --fixtures "W-LIT-BATH W-LIT-BISTRO" -- --only rep,fmt
+tools/m1/stage-c-fill.py <scene dir> stage-c.log 0 "<note>"   # one call per scene ("Filing")
+VX_W_LIT_DIR=$S/w-lit-assets cargo test --release -p vx-fixtures --test w_lit -- --ignored \
+    --nocapture --test-threads 1                            # goldens.log, the glTF scenes
+VX_W_LIT_DIR=$W/assets flock $S/locks/big-fixture.lock cargo test --release -p vx-fixtures \
+    --test w_lit_pbrt -- --ignored --nocapture --test-threads 1   # goldens.log, these scenes
+python3 -I $S/wlitpbrt-bin/mutate.py <worktree> mutations.json   # mutations.json, -rerun.json
+python3 tools/m1/stage-c-tables.py docs/benchmarks/results/0013-b-rep-lit-interior <section>
+```
+
+The driver scripts (`$S/wlitpbrt-bin/run0013.sh` for stage C, `tamper.sh`, `mutate.py`, `rss.py`
+for peak RSS of child processes) are scratch files, not committed; what they ran is listed above
+and in the result files. Each process expected above 2 GB peak RSS (the Bistro review, BFS,
+goldens and stage C) ran under the big-fixture lock.
+
+## Results
+
+### Table 1: the scenes (reading, placement, voxelisation)
+
+| scene | triangles | shapes | named materials | camera eye (m) | region: chunks per side (tried: chunks, static build bytes) | kept / whole triangles | bounds (m, whole scene) | shift (voxels) | domain (voxels) | extent (chunks) | shell voxels | interior voxels | occupied voxels |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| W-LIT-BATH | 601,642 | loopsubdiv 2, plymesh 872 | 41 | 0.0, 1.25, -0.5 | whole scene | - | 11.27 x 7.56 x 13.71 | -311, -178, -452 | 455 x 306 x 552 | 8 x 5 x 9 | 389,736 | 33,335 | 423,071 |
+| W-LIT-BISTRO | 2,832,120 | plymesh 850, trianglemesh 741 | 132 | -11.7, 2.5, 6.5 | 32 (128: 36,467,331,262; 64: 8,068,593,784; 32: 2,133,283,288) | 1,205,572 / 2,832,120 | 173.76 x 51.09 x 184.42 | -1493, -13, -765 | 2,050 x 1,756 x 2,050 | 32 x 28 x 32 | 49,064,329 | 68,049,426 | 117,113,755 |
+
+The bathroom's bounds include geometry outside the room (the scene is a set built around the
+camera); its outside is reached from the boundary, the room's air from the camera eye. The
+Bistro region's world voxel (x, y, z) is domain voxel (x + 1, y, z + 1) (`LitFixture::origin`).
+
+### Table 2: B-REP-LIT per scene (surface voxels, T and R, verdicts)
+
+| scene | surface voxels | non-empty bricks | hidden bricks (share) | payload bricks | T B / surface voxel | R B / surface voxel | columns: extent / domain / occupied | T B / column: extent / domain / occupied | R B / column: extent / domain / occupied |
+|---|---|---|---|---|---|---|---|---|---|
+| W-LIT-BATH | 369,613 | 5,302 | 44 (0.008) | 5,280 | 1.164 | 1.338 | 294,912 / 251,160 / 148,455 | 1.46 / 1.71 / 2.90 | 1.68 / 1.97 / 3.33 |
+| W-LIT-BISTRO | 41,337,036 | 724,775 | 100,910 (0.139) | 629,459 | 1.316 | 1.504 | 4,194,304 / 4,202,500 / 3,835,614 | 12.97 / 12.94 / 14.18 | 14.82 / 14.79 / 16.20 |
+
+| scene | criterion | verdict | value | rule |
+|---|---|---|---|---|
+| W-LIT-BATH | `table_a_1_5x` (one-sided) | pass | T 1.164 B, ratio 1.048 to buildings (1.110) | at most 1.5× Table A |
+| W-LIT-BATH | `table_a_1_5x_two_sided` (**the verdict**, L52) | **pass** | ratio 1.048 | 1 / 1.5 ≤ ratio ≤ 1.5 |
+| W-LIT-BATH | `me3_bytes_per_surface_voxel` | **pass** | R 1.338 B | ≤ 3.0 B (ACCEPTANCE ME-3) |
+| W-LIT-BATH | `me3_bytes_per_column` | context (L54) | R 1.677 B per extent column | judged on filled-world fixtures only |
+| W-LIT-BISTRO | `table_a_1_5x` (one-sided) | pass | T 1.316 B, ratio 1.186 to buildings (1.110) | at most 1.5× Table A |
+| W-LIT-BISTRO | `table_a_1_5x_two_sided` (**the verdict**, L52) | **pass** | ratio 1.186 | 1 / 1.5 ≤ ratio ≤ 1.5 |
+| W-LIT-BISTRO | `me3_bytes_per_surface_voxel` | **pass** | R 1.504 B | ≤ 3.0 B (ACCEPTANCE ME-3) |
+| W-LIT-BISTRO | `me3_bytes_per_column` | context (L54) | R 14.818 B per extent column | judged on filled-world fixtures only |
+
+Bytes: T 430,148 / R 494,672 on the bathroom; T 54,396,832 / R 62,151,056 on the Bistro region.
+Surface voxels by B-0009's definition (neighbours outside the extent count as empty); with them
+counted as solid the Bistro has 41,319,670 (the bathroom the same 369,613). 20,123 of the
+bathroom's shell voxels have no empty 6-neighbour. Raw-mode bricks: 0 on both. Uniform chunks:
+0 (bathroom), 39 (Bistro).
+
+### Table 3: Table A context (T against every Table A scene)
+
+| scene | Table A scene | Table A B/surf | T B/surf | ratio | Table A KiB/m² (printed "KB") | Table A B/col (KiB x 1024 / 1600) | T B/col | ratio |
+|---|---|---|---|---|---|---|---|---|
+| W-LIT-BATH | terrain_grass | 2.94 | 1.164 | 0.396 | 24.5 | 15.68 | 1.46 | 0.093 |
+| W-LIT-BATH | buildings | 1.11 | 1.164 | 1.048 | 11.3 | 7.23 | 1.46 | 0.202 |
+| W-LIT-BATH | rubble | 1.74 | 1.164 | 0.669 | 14.8 | 9.47 | 1.46 | 0.154 |
+| W-LIT-BATH | foliage | 1.72 | 1.164 | 0.677 | 20.3 | 12.99 | 1.46 | 0.112 |
+| W-LIT-BISTRO | terrain_grass | 2.94 | 1.316 | 0.448 | 24.5 | 15.68 | 12.97 | 0.827 |
+| W-LIT-BISTRO | buildings | 1.11 | 1.316 | 1.186 | 11.3 | 7.23 | 12.97 | 1.793 |
+| W-LIT-BISTRO | rubble | 1.74 | 1.316 | 0.756 | 14.8 | 9.47 | 12.97 | 1.369 |
+| W-LIT-BISTRO | foliage | 1.72 | 1.316 | 0.765 | 20.3 | 12.99 | 12.97 | 0.998 |
+
+Shape counters that set the judged value: 69.71 (bathroom) and 57.03 (Bistro) surface voxels per
+non-empty brick; 2.49 and 10.78 surface voxels per occupied column; 75.01 and 80.38 mean payload
+bytes per payload brick (`lit-pbrt` section).
+
+### Table 4: palette histogram (payload bricks by distinct non-empty materials)
+
+| scene | payload bricks | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| W-LIT-BATH | 5,280 | 4,648 (0.880) | 418 (0.079) | 159 (0.030) | 39 (0.007) | 10 (0.002) | 5 (0.001) | 1 (0.000) |
+| W-LIT-BISTRO | 629,459 | 475,578 (0.756) | 114,401 (0.182) | 32,776 (0.052) | 5,646 (0.009) | 1,028 (0.002) | 30 (0.000) | 0 (0.000) |
+
+### Table 5: LOD 0 window (context; render ring 0 per tier preset, box view `box_level`)
+
+| scene | tier (R chunks) | ring chunks in extent / ring chunks | node chunks | R bytes (MiB) | R B / column |
+|---|---|---|---|---|---|
+| W-LIT-BATH | LOW (24), MID (45), HIGH (88) | 360 / 117,649; 360 / 753,571; 360 / 5,545,233 | 84 | 494,672 (0.47) | 1.68 |
+| W-LIT-BISTRO | LOW (24) | 26,624 / 117,649 | 6,349 | 62,122,592 (59.24) | 14.81 |
+| W-LIT-BISTRO | MID (45), HIGH (88) | 28,672 / 753,571; 28,672 / 5,545,233 | 6,355 | 62,151,056 (59.27) | 14.82 |
+
+No ring lies inside either extent: the window bytes are those of the scene's chunks inside the
+ring, not of a filled window (as B-0011's Table 4). All four views per tier are in the `window`
+section.
+
+## Results: B-FMT-1 (M1 form)
+
+### Table 6: each aid against off (960 × 544, four box views pooled), and storage checks
+
+| scene | config | pool bytes Δ vs off | primary steps mean (Δ) | primary eff (util) | primary B / ray | primary loads / ray | sun eff | sun B / cast ray | hit mismatches vs off |
+|---|---|---|---|---|---|---|---|---|---|
+| W-LIT-BATH | off | 0 | 16.071 (+0.000) | 17.73 (0.906) | 11.336 | 26.97 | 8.02 | 16.126 | 0 |
+| W-LIT-BATH | cell_mask_in_blocks | 4,720 | 16.449 (+0.378) | 18.47 (0.891) | 11.522 | 28.14 | 9.07 | 16.615 | 0 |
+| W-LIT-BATH | cell_mask_replacing_blocks | 4,720 | 16.563 (+0.492) | 18.13 (0.913) | 10.272 | 26.68 | 8.12 | 14.744 | 0 |
+| W-LIT-BATH | exposed_only_compaction | 0 | 16.071 (+0.000) | 17.73 (0.906) | 11.336 | 26.97 | 8.02 | 16.126 | 0 |
+| W-LIT-BATH | brick_summary_n5 | 2,272 | 16.071 (+0.000) | 17.73 (0.906) | 11.261 | 26.97 | 8.02 | 16.030 | 0 |
+| W-LIT-BATH | occ_aligned_8 | 2,272 | 16.071 (+0.000) | 17.73 (0.906) | 11.261 | 26.97 | 8.02 | 16.030 | 0 |
+| W-LIT-BATH | node_masks_interleaved | 0 | 16.071 (+0.000) | 17.73 (0.906) | 11.533 | 26.97 | 8.02 | 15.954 | 0 |
+| W-LIT-BISTRO | off | 0 | 18.421 (+0.000) | 25.06 (0.735) | 26.804 | 28.12 | 19.61 | 44.101 | 0 |
+| W-LIT-BISTRO | cell_mask_in_blocks | 1,119,632 | 18.057 (-0.365) | 24.74 (0.730) | 27.391 | 29.52 | 20.01 | 45.247 | 0 |
+| W-LIT-BISTRO | cell_mask_replacing_blocks | 1,119,632 | 17.294 (-1.127) | 23.08 (0.749) | 23.968 | 27.88 | 17.86 | 38.401 | 0 |
+| W-LIT-BISTRO | exposed_only_compaction | -38,144 | 18.421 (+0.000) | 25.06 (0.735) | 26.792 | 28.12 | 19.61 | 44.054 | 0 |
+| W-LIT-BISTRO | brick_summary_n5 | 578,896 | 18.421 (+0.000) | 25.06 (0.735) | 26.543 | 28.12 | 19.61 | 43.496 | 0 |
+| W-LIT-BISTRO | occ_aligned_8 | 578,896 | 18.421 (+0.000) | 25.06 (0.735) | 26.543 | 28.12 | 19.61 | 43.496 | 0 |
+| W-LIT-BISTRO | node_masks_interleaved | 0 | 18.421 (+0.000) | 25.06 (0.735) | 27.489 | 28.12 | 19.61 | 44.539 | 0 |
+
+| scene | primary rays | sun rays cast | base walk == mode B (rays checked; mismatches) | modelled base layout == blobs (mismatching nodes) | payload bricks | payload bytes | verdict |
+|---|---|---|---|---|---|---|---|
+| W-LIT-BATH | 2,088,960 | 912,526 | 3,001,486; 0 | 0 | 5,280 | 396,076 | pass |
+| W-LIT-BISTRO | 2,088,960 | 1,178,320 | 3,267,280; 0 | 0 | 629,459 | 50,598,636 | pass |
+
+## Independent checks (AGENTS.md rule 8)
+
+### Table 7: what was checked, how, and the result
+
+| check | method | W-LIT-BATH | W-LIT-BISTRO |
+|---|---|---|---|
+| voxel-space triangles, whole placement | SHA-256 over every triangle's f64 vertices and material, Rust (`w_lit_pbrt_review`) vs Python (`w-lit-pbrt-oracle.py reader`: own PLY reader, pbrt tokenizer and Loop subdivision) | equal: `35ae32a3…975e` (601,642) | equal: `a928bf48…4209` (2,832,120) |
+| the fixture's triangles (region: kept, region coordinates) | same, plus shift, domain and the region rule's candidates | equal (whole scene) | equal: `2b344621…7e9c` (1,205,572); candidates and 32 chunks equal |
+| shell voxels in sub-boxes | 24³ boxes (random triangles, materials meeting, thinnest triangle, a face-plane triangle; for the region one box per side where a kept triangle crosses the clip plane) decided by exact rational clipping (`w-lit-oracle.py`), pad layers dropped | 9 boxes, 897,825 exact tests, 16,507 shell voxels, 3,233 voxels where materials meet: 0 mismatches | 12 boxes, 203,115 exact tests, 25,294 shell voxels, 2,586 where materials meet: 0 mismatches |
+| solidified voxels in the boxes | shell keeps its material; empty voxels are 0 or the interior material; 6-adjacent empty voxels agree | 0 / 0 | 0 / 0 |
+| every voxel of the domain | breadth-first search from the boundary and the eye voxel (`--bfs`), compared with the fixture; interior votes recounted | 76,854,960 voxels: 0 mismatches; votes equal | 7,379,590,000 voxels: 0 mismatches; votes equal |
+| goldens (`tests/w_lit_pbrt.rs`, ignored) | files, bytes, shapes, eye, region, placement, counts, content hash, chunks, bricks, 4,096 sampled voxels world vs fixture | pass (`bc227f53ba733f4e`) | pass (`f726fa2d30e2abe1`) |
+| W-LIT glTF goldens unchanged by the voxeliser changes | `tests/w_lit.rs`, ignored | fort, cliff, facade pass with B-0011's hashes | |
+| oracle self-test | a zeroed shell voxel in a dump; a wrong hash in the summary; the unchanged inputs | exit 1, exit 1, exit 0 | |
+| fetch fails closed | a changed source byte; a wrong file in the destination; a missing file and a symlink; no arguments; a complete rerun | exit 1 (file not kept), 1 (file kept), 1, 2, 0 | |
+| mutations | 25 one-line breaks of new rules (region keep, y extent, shift, pad clip, air seed, seeded fill, tie rule, bad seed, PLY checks, Transform order, WorldBegin, LookAt, materials, Include depth, `..`, Loop weights, pinned size and hash, region budget, two-sided verdict, L54 context) | 23 of 25 caught at first; the two survivors (Include depth, region budget) are caught after tests added in this run (`mutations-rerun.json`) | |
+
+Peak RSS (`ru_maxrss` of the child process, context): review with BFS 187,608 KiB (bathroom) and
+4,157,688 KiB (Bistro); Bistro review without BFS 2,709,788 KiB; oracle reader 407,408 / 1,075,152
+KiB; stage C (VmHWM) 258,322,432 B / 2,638,835,712 B.
+
+## Run environment
+
+### Table 8: records (wall and CPU seconds are context, not results)
+
+| scene | record | start (UTC) | end (UTC) | 1-min load start / end | steal ticks | timing status | wall s | CPU s | git commit | dirty |
+|---|---|---|---|---|---|---|---|---|---|---|
+| W-LIT-BATH | world | 2026-12-16T15:41:33Z | 2026-12-16T15:41:34Z | 3.1 / 3.1 | 0 | not measured | 0.7 | 0.7 | bd161ebed19a | false |
+| W-LIT-BATH | surface_pass | 2026-12-16T15:41:34Z | 2026-12-16T15:41:34Z | 3.1 / 3.1 | 0 | not measured | 0.0 | 0.0 | bd161ebed19a | false |
+| W-LIT-BATH | b_rep_1 | 2026-12-16T15:41:34Z | 2026-12-16T15:41:34Z | 3.1 / 3.1 | 0 | not measured | 0.0 | 0.0 | bd161ebed19a | false |
+| W-LIT-BATH | b_fmt_1 | 2026-12-16T15:41:34Z | 2026-12-16T15:41:55Z | 3.1 / 3.43 | 31 | not measured | 21.4 | 57.1 | bd161ebed19a | false |
+| W-LIT-BISTRO | world | 2026-12-16T15:41:56Z | 2026-12-16T15:42:53Z | 3.43 / 2.89 | 110 | not measured | 57.4 | 64.0 | bd161ebed19a | false |
+| W-LIT-BISTRO | surface_pass | 2026-12-16T15:42:53Z | 2026-12-16T15:42:53Z | 2.89 / 2.89 | 1 | not measured | 0.2 | 0.4 | bd161ebed19a | false |
+| W-LIT-BISTRO | b_rep_1 | 2026-12-16T15:42:53Z | 2026-12-16T15:42:53Z | 2.89 / 2.89 | 0 | not measured | 0.1 | 0.1 | bd161ebed19a | false |
+| W-LIT-BISTRO | b_fmt_1 | 2026-12-16T15:42:53Z | 2026-12-16T15:43:22Z | 2.89 / 3.54 | 53 | not measured | 28.6 | 72.4 | bd161ebed19a | false |
+
+| scene | complete | reduced parameters | peak RSS (VmHWM, B) | content hash | extent (chunks) | workers |
+|---|---|---|---|---|---|---|
+| W-LIT-BATH | false | 0 | 258,322,432 | `bc227f53ba733f4e` | 8 x 5 x 9 | 2 |
+| W-LIT-BISTRO | false | 0 | 2,638,835,712 | `f726fa2d30e2abe1` | 32 x 28 x 32 | 2 |
+
+`complete` is false because `--only rep,fmt` runs B-REP-1 and B-FMT-1 only, as B-0011.
+
+## Verdicts per criterion
+
+| criterion | scene | verdict | where |
+|---|---|---|---|
+| B-REP-LIT: T per surface voxel within 1.5× of Table A buildings, both ways (L52) | W-LIT-BATH | pass (1.048×) | Table 2 |
+| same | W-LIT-BISTRO | pass (1.186×) | Table 2 |
+| ME-3 per surface voxel (≤ 3.0 B, R) | both | pass (1.338 B, 1.504 B) | Table 2 |
+| ME-3 per column (≤ 16 B, R) | both | context, not judged (L54) | Table 2; F3 |
+| B-REP-LIT: bytes at the LOD 0 window | both | recorded (lower bounds: no ring inside its extent) | Table 5 |
+| B-FMT-1 (M1 form) consistency | both | pass | Table 6 |
+| interior scene, openly licensed, at 2.5 cm (ADR 0020 follow-up; L53) | W-LIT-BATH | filed; licence as stated, not verified | "Scenes and licences"; F1 |
+| B8P bytes next to published numbers (c-skep M2) | both | not met: no comparable published number fetched | "Literature" |
+
+## Literature (published numbers, fetched in this run)
+
+- **Aokana** (Fang, Wang, Wang, "Aokana: A GPU-Driven Voxel Rendering Framework for Open World
+  Games", Proc. ACM Comput. Graph. Interact. Tech. 8(1), Article 10, May 2025; arXiv 2505.02017v1),
+  Table 1, page 10:13: storage of San Miguel (16K–64K) and Sponza (16K–32K) for Aokana, HashDAG
+  and SVDAG, e.g. San Miguel at 64K: SVDAG 2,483.90 MB geometry; HashDAG 639.86 MB geometry and
+  2,835.19 MB colour. **No Bistro.** The table gives megabytes per scene and resolution, not
+  surface-voxel counts, so bytes per surface voxel cannot be derived from it.
+- **Hybrid Voxel Formats for Efficient Ray Tracing** (Arbore, Liu, Wefel, Gao, Shaffer; arXiv
+  2410.14128v1, 18 Oct 2024): evaluates San Miguel, Hairball, Buddha and Sponza; **no Bistro**.
+- **Not fetched:** the Eurographics digital library (`diglib.eg.org`: HTTP 503 for a CGF 42(2)
+  paper that a search lists with a Bistro figure), the ACM digital library (HTTP 403 earlier in
+  this run), the TU Delft and Chalmers repositories (not in the session's allowed hosts). A search
+  snippet that quotes Bistro sizes was not used: its source was not fetched.
+- **Like with like:** none of the fetched numbers is for these scenes, this resolution (2.5 cm
+  over a 51.2 m region or an 11 m room), a voxel rule comparable to the conservative one here, or
+  bytes per surface voxel. **No comparison is made**; c-skep M2's items 1–2 stay open.
+
+## Biases of these numbers (L55: lower bounds)
+
+- **Geometry only:** one fixture material per pbrt named material; textures (colour variation
+  within a material) are not voxelised, so palettes are smaller than a coloured scene's.
+- **One interior material per scene:** every cavity is filled with it.
+- **Alpha-textured triangles voxelised whole** (Bistro: 300,828 triangles, 0.106 of the scene;
+  how many lie in the region is not measured): leaf and fabric cards become solid sheets.
+- **The region's cut buildings are hollow:** solids cut by the region's sides open to the
+  outside, so they are not filled (more surface, fewer interior voxels than the same buildings
+  whole; not measured).
+- **Planes on voxel faces** become 2 voxels thick (B-0011 measured this on its scenes, Table 8);
+  not measured on these scenes.
+- **Glass, water and emissive shapes are solid voxels.**
+
+## Not measured
+
+- Any timing as a result (load above 1.5); GPU anything (no GPU in M1).
+- The face-plane doubling on these scenes (B-0011's ½-voxel offset run); how many interior
+  voxels the region's cut buildings lose; how many alpha-textured triangles the region keeps.
+- B-ID-1, gate 2 and B-AADF-1 on these scenes (`--only rep,fmt`).
+- The whole Bistro (refused by the 4 GiB budget) and the Bistro interior (not in this repository's
+  pbrt copy).
+- The bathroom licence beyond `README.md` (Blend Swap's page not fetched).
+- Published sizes for these scenes (none fetched).
+
+## What this decides and what it does not
+
+- **Decides:** on an interior and on a street region of a standard scene, at 2.5 cm, B8P's T per
+  surface voxel lies inside L52's band around Table A's buildings scene (1.048× and 1.186×), and
+  R per surface voxel is under ME-3's 3.0 B. These add two data points to B-0011's three; under
+  L55 they are lower bounds.
+- **Does not decide:** any VRAM budget (L55; ADR 0027 is in preparation), the per-column rule on
+  W-LIT scenes (L54, finding F3), whether the bathroom's stated licence suffices (F1), or the
+  comparison with published numbers (none fetched).
+
+## Findings for the lead
+
+- **F1 (L53, licence):** the interior is filed with the licence its repository states ("CC
+  Zero" text, Public Domain Mark 1.0 link, no licence file, Blend Swap not fetched). Does this
+  close the interior part of gate 3, or is a check of the original Blend Swap page needed?
+- **F2 (c-skep M2):** no published number for these scenes was fetched; the comparison stays open.
+  Hosts that could serve the papers (`diglib.eg.org`, `dl.acm.org`, `repository.tudelft.nl`,
+  `research.chalmers.se`) failed or are not allowed in this session.
+- **F3 (L54):** the Bistro region is 91.4% occupied columns over a paved street, close to a filled
+  world; R per occupied column is 16.20 B (above ME-3's 16 B), per extent column 14.82 B. L54
+  makes both context. Should a W-LIT region with ground count as filled?
+- **F4 (pbrt `Include` paths):** pbrt-v4 resolves `Include` against the search directory (the top
+  file's); the task text said "relative to the including file". The reader refuses an `Include`
+  inside a file of another directory, so both readings give the same result on every accepted
+  scene (both pinned scenes include only from their top directory).
+- **F5 (harness change):** `table_a_1_5x_two_sided` is added beside `table_a_1_5x`, and
+  `me3_bytes_per_column` is `context` on W-LIT worlds (L52's follow-up, L54). B-0009's and
+  B-0011's filed records are unchanged; `stage-c-tables.py` prints the same tables for them
+  (checked byte for byte on sections `rep`, `env`, `fmt`, `id`, `rep-materials`, `window`, `lit`).
+- **F6:** the records name scratch paths (as B-0011, its F6).
+
+## Filing
+
+The stage C records were written under `$W/run0013/stage-c` and copied here unchanged apart from
+the four ADR 0004 §9 provenance fields, which `tools/m1/stage-c-fill.py <scene dir> stage-c.log 0
+"<note>"` filled, one call per scene. The oracle outputs were re-run by the committed oracle
+(`oracle-*.json`, exit 0). The `--bfs` review of both scenes was re-run at 16:00–16:08 on the
+working tree of the filing commit (its non-test code equals `bd161eb` apart from comments) and
+both JSON files compared equal to `review-*-bfs.json` (`cmp`); the Bistro re-run ran under the
+big-fixture lock (wall 436.8 s, VmHWM 4,157,448 KiB, load 1.13 before and 3.03 after: context,
+not results; `review/rerun-*-bfs.rss.json`, written by the scratch `rss.py` wrapper around
+`w_lit_pbrt_review <scene> --assets DIR --bfs`). The other review JSON files were not re-run.
+
+## Raw data
+
+`docs/benchmarks/results/0013-b-rep-lit-interior/`: `W-LIT-BATH/` and `W-LIT-BISTRO/`
+(`world.json`, `surface_pass.json`, `b_rep_1.json`, `b_fmt_1.json`, `summary.json`);
+`verdicts.tsv`; `stage-c.log`; `run-start-end.txt` (commit, `git status` count, `date -u`,
+`uname`, CPU, `free -b`, load averages, rustc); `decisions-before-voxelisation.txt`; `fetch/`
+(`fetch-from.log`, `fetch-clone.log`, `fail-closed-checks.log`); `goldens.log`; `mutations.json`,
+`mutations-rerun.json`; `review/` (`reader-*`, `boxes-*`, `*.boxes`, `review-*` with and without
+boxes and BFS, `oracle-*`, `*.rss.json` peak RSS and wall seconds as context,
+`oracle-selftest.txt`, `rerun-*-bfs.rss.json`).

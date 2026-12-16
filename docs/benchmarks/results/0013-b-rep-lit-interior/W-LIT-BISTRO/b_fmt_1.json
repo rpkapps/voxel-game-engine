@@ -1,0 +1,1236 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_fmt_1",
+  "gate": "B-FMT-1 (M1 form)",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-LIT-BISTRO",
+    "seed": null,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [32,28,32],
+    "content_hash": "f726fa2d30e2abe1",
+    "views": [
+      {
+        "name": "box_grazing_1.7m",
+        "eye": [127.5,1177.5,1023.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_down45",
+        "eye": [1023.5,1791.5,1023.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_aerial",
+        "eye": [204.5,1791.5,204.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_level",
+        "eye": [1023.5,64.5,1023.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ],
+    "w_lit": {
+      "scene": "W-LIT-BISTRO",
+      "source": "github.com/mmp/pbrt-v4-scenes",
+      "commit": "30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572",
+      "top_file": "bistro/bistro_cafe.pbrt",
+      "interior_scene": false,
+      "licence": "CC BY 4.0 (bistro/LICENSE.txt)",
+      "attribution": "Amazon Lumberyard Bistro, Open Research Content Archive (ORCA), Amazon Lumberyard, 2017, http://developer.nvidia.com/orca/amazon-lumberyard-bistro; pbrt-v4 conversion: mmp/pbrt-v4-scenes; voxelised by vx-fixtures",
+      "files_sha256_checked_at_load": 853,
+      "file_bytes": 321357313,
+      "pins_file": "tools/m1/w-lit-pbrt.pins",
+      "triangles": 2832120,
+      "shapes": {
+        "plymesh": 850,
+        "trianglemesh": 741
+      },
+      "area_light": {
+        "shapes": 102,
+        "triangles": 20638
+      },
+      "alpha_texture_ignored": {
+        "shapes": 243,
+        "triangles": 300828
+      },
+      "reverse_orientation_shapes": 0,
+      "rotated_shapes": 0,
+      "loop_subdiv_control_levels_triangles": [],
+      "camera_eye_m": [-11.7,2.5,6.5],
+      "materials": [
+        {
+          "named_material": "Stringlights",
+          "pbrt_type": "coateddiffuse",
+          "material": 64
+        },
+        {
+          "named_material": "Paris_StringLights_01_Orange_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 65
+        },
+        {
+          "named_material": "Paris_StringLights_01_Blue_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 66
+        },
+        {
+          "named_material": "Paris_StringLights_01_White_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 67
+        },
+        {
+          "named_material": "Paris_StringLights_01_Pink_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 68
+        },
+        {
+          "named_material": "Paris_StringLights_01_Red_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 69
+        },
+        {
+          "named_material": "Paris_StringLights_01_Green_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 70
+        },
+        {
+          "named_material": "MASTER_Bistro_Main_Door",
+          "pbrt_type": "coateddiffuse",
+          "material": 71
+        },
+        {
+          "named_material": "Pavement_Curbstones",
+          "pbrt_type": "coateddiffuse",
+          "material": 72
+        },
+        {
+          "named_material": "Pavement_Manhole_Cover",
+          "pbrt_type": "coateddiffuse",
+          "material": 73
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Wet_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 74
+        },
+        {
+          "named_material": "MASTER_Focus",
+          "pbrt_type": "coateddiffuse",
+          "material": 75
+        },
+        {
+          "named_material": "Emissive_StreetLight",
+          "pbrt_type": "coateddiffuse",
+          "material": 76
+        },
+        {
+          "named_material": "Spotlight_Glass_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 77
+        },
+        {
+          "named_material": "LanternEmissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 78
+        },
+        {
+          "named_material": "Trashcan",
+          "pbrt_type": "coateddiffuse",
+          "material": 79
+        },
+        {
+          "named_material": "Banner_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 80
+        },
+        {
+          "named_material": "Spotlight_Main",
+          "pbrt_type": "coateddiffuse",
+          "material": 81
+        },
+        {
+          "named_material": "Spotlight_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 82
+        },
+        {
+          "named_material": "Paris_TrafficSign_A",
+          "pbrt_type": "coateddiffuse",
+          "material": 83
+        },
+        {
+          "named_material": "Paris_Table_Terrace",
+          "pbrt_type": "coateddiffuse",
+          "material": 84
+        },
+        {
+          "named_material": "Paris_StreetSign_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 85
+        },
+        {
+          "named_material": "Paris_StreetPivot",
+          "pbrt_type": "coateddiffuse",
+          "material": 86
+        },
+        {
+          "named_material": "Streetlight_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 87
+        },
+        {
+          "named_material": "Paris_StringLights_01_White_Color",
+          "pbrt_type": "coateddiffuse",
+          "material": 88
+        },
+        {
+          "named_material": "Streetlight_Support_Bulb",
+          "pbrt_type": "coateddiffuse",
+          "material": 89
+        },
+        {
+          "named_material": "Streetlight_Chains",
+          "pbrt_type": "coateddiffuse",
+          "material": 90
+        },
+        {
+          "named_material": "Concrete3",
+          "pbrt_type": "coateddiffuse",
+          "material": 91
+        },
+        {
+          "named_material": "MASTER_Brick_Small_Red_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 92
+        },
+        {
+          "named_material": "Pavement_Ground_Wet",
+          "pbrt_type": "coateddiffuse",
+          "material": 93
+        },
+        {
+          "named_material": "Pavement_Cobble_Leaves_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 94
+        },
+        {
+          "named_material": "Pavement_Cobblestone_01_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 95
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Wet_Leaves_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 96
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Small_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 97
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Big_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 98
+        },
+        {
+          "named_material": "Pavement_Brick_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 99
+        },
+        {
+          "named_material": "Pavement_Cobblestone_02",
+          "pbrt_type": "coateddiffuse",
+          "material": 100
+        },
+        {
+          "named_material": "Sidewalkbarrier",
+          "pbrt_type": "coateddiffuse",
+          "material": 101
+        },
+        {
+          "named_material": "Shopsign_Pharmacy_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 102
+        },
+        {
+          "named_material": "Shopsign_Book_Store_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 103
+        },
+        {
+          "named_material": "Antenna_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 104
+        },
+        {
+          "named_material": "Shopsign_Bakery",
+          "pbrt_type": "coateddiffuse",
+          "material": 105
+        },
+        {
+          "named_material": "MASTER_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 106
+        },
+        {
+          "named_material": "Shopsign_Ties_Shop",
+          "pbrt_type": "coateddiffuse",
+          "material": 107
+        },
+        {
+          "named_material": "Plantpots",
+          "pbrt_type": "coateddiffuse",
+          "material": 108
+        },
+        {
+          "named_material": "NapkinHolder",
+          "pbrt_type": "coateddiffuse",
+          "material": 109
+        },
+        {
+          "named_material": "MenuSign_02_Mesh",
+          "pbrt_type": "coateddiffuse",
+          "material": 110
+        },
+        {
+          "named_material": "MenuSign_02_Glass",
+          "pbrt_type": "dielectric",
+          "material": 111
+        },
+        {
+          "named_material": "MenuSign_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 112
+        },
+        {
+          "named_material": "Balcony_Concrete",
+          "pbrt_type": "coateddiffuse",
+          "material": 113
+        },
+        {
+          "named_material": "Balcony_Trims",
+          "pbrt_type": "coateddiffuse",
+          "material": 114
+        },
+        {
+          "named_material": "Balcony_Ornaments",
+          "pbrt_type": "coateddiffuse",
+          "material": 115
+        },
+        {
+          "named_material": "Balcony_Green_Wood",
+          "pbrt_type": "coateddiffuse",
+          "material": 116
+        },
+        {
+          "named_material": "MASTER_Glass_Dirty_MASKED",
+          "pbrt_type": "dielectric",
+          "material": 117
+        },
+        {
+          "named_material": "Paris_LiquorBottle_01_Glass_Wine",
+          "pbrt_type": "dielectric",
+          "material": 118
+        },
+        {
+          "named_material": "Paris_LiquorBottle_01_Caps",
+          "pbrt_type": "coateddiffuse",
+          "material": 119
+        },
+        {
+          "named_material": "Paris_LiquorBottle_01_Labels",
+          "pbrt_type": "coateddiffuse",
+          "material": 120
+        },
+        {
+          "named_material": "Foliage_Paris_Flowers",
+          "pbrt_type": "coateddiffuse",
+          "material": 121
+        },
+        {
+          "named_material": "Foliage_Flowers.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 122
+        },
+        {
+          "named_material": "ElectricBox",
+          "pbrt_type": "coateddiffuse",
+          "material": 123
+        },
+        {
+          "named_material": "Concrete",
+          "pbrt_type": "coateddiffuse",
+          "material": 124
+        },
+        {
+          "named_material": "Concrete_Striped",
+          "pbrt_type": "coateddiffuse",
+          "material": 125
+        },
+        {
+          "named_material": "Concrete2",
+          "pbrt_type": "coateddiffuse",
+          "material": 126
+        },
+        {
+          "named_material": "MASTER_Black_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 127
+        },
+        {
+          "named_material": "Chimneys_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 128
+        },
+        {
+          "named_material": "Plaster",
+          "pbrt_type": "coateddiffuse",
+          "material": 129
+        },
+        {
+          "named_material": "Paris_Chair_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 130
+        },
+        {
+          "named_material": "MASTER_Grain_Metal",
+          "pbrt_type": "coatedconductor",
+          "material": 131
+        },
+        {
+          "named_material": "MASTER_Curtains",
+          "pbrt_type": "coateddiffuse",
+          "material": 132
+        },
+        {
+          "named_material": "MASTER_Concrete_Plaster",
+          "pbrt_type": "coateddiffuse",
+          "material": 133
+        },
+        {
+          "named_material": "MASTER_Roofing_Shingle_Grey",
+          "pbrt_type": "coateddiffuse",
+          "material": 134
+        },
+        {
+          "named_material": "MASTER_Wood_Painted_Green",
+          "pbrt_type": "coateddiffuse",
+          "material": 135
+        },
+        {
+          "named_material": "MASTER_Room_Interior",
+          "pbrt_type": "coateddiffuse",
+          "material": 136
+        },
+        {
+          "named_material": "MASTER_Brick_Large_Beige_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 137
+        },
+        {
+          "named_material": "MASTER_Doors",
+          "pbrt_type": "coateddiffuse",
+          "material": 138
+        },
+        {
+          "named_material": "MASTER_Concrete",
+          "pbrt_type": "coateddiffuse",
+          "material": 139
+        },
+        {
+          "named_material": "MASTER_Forge_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 140
+        },
+        {
+          "named_material": "MASTER_Wood_Brown",
+          "pbrt_type": "coateddiffuse",
+          "material": 141
+        },
+        {
+          "named_material": "MASTER_Concrete_Grooved",
+          "pbrt_type": "coateddiffuse",
+          "material": 142
+        },
+        {
+          "named_material": "MASTER_Concrete_Smooth",
+          "pbrt_type": "coateddiffuse",
+          "material": 143
+        },
+        {
+          "named_material": "MASTER_Concrete_Plaster1_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 144
+        },
+        {
+          "named_material": "MASTER_Plastic",
+          "pbrt_type": "coateddiffuse",
+          "material": 145
+        },
+        {
+          "named_material": "MASTER_Frosted_Glass",
+          "pbrt_type": "dielectric",
+          "material": 146
+        },
+        {
+          "named_material": "MASTER_Awning_Fabric_Red",
+          "pbrt_type": "coateddiffuse",
+          "material": 147
+        },
+        {
+          "named_material": "MASTER_Boulangerie",
+          "pbrt_type": "coateddiffuse",
+          "material": 148
+        },
+        {
+          "named_material": "MASTER_Awning_Beams",
+          "pbrt_type": "coateddiffuse",
+          "material": 149
+        },
+        {
+          "named_material": "MASTER_Roofing_Metal_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 150
+        },
+        {
+          "named_material": "MASTER_Details_Dark",
+          "pbrt_type": "coateddiffuse",
+          "material": 151
+        },
+        {
+          "named_material": "MASTER_Rollup_Door",
+          "pbrt_type": "coateddiffuse",
+          "material": 152
+        },
+        {
+          "named_material": "MASTER_Building_Details",
+          "pbrt_type": "coateddiffuse",
+          "material": 153
+        },
+        {
+          "named_material": "MASTER_Wood_Painted_Cyan",
+          "pbrt_type": "coateddiffuse",
+          "material": 154
+        },
+        {
+          "named_material": "MASTER_Glass_Dirty",
+          "pbrt_type": "dielectric",
+          "material": 155
+        },
+        {
+          "named_material": "MASTER_Awning_Fabric_Cyan",
+          "pbrt_type": "coateddiffuse",
+          "material": 156
+        },
+        {
+          "named_material": "MASTER_Wood_Painted3",
+          "pbrt_type": "coateddiffuse",
+          "material": 157
+        },
+        {
+          "named_material": "MASTER_Bronze_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 158
+        },
+        {
+          "named_material": "MASTER_Wood_Painted_Green_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 159
+        },
+        {
+          "named_material": "MASTER_Concrete_Smooth_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 160
+        },
+        {
+          "named_material": "MASTER_Book_Covers",
+          "pbrt_type": "coateddiffuse",
+          "material": 161
+        },
+        {
+          "named_material": "MASTER_Concrete_White",
+          "pbrt_type": "coateddiffuse",
+          "material": 162
+        },
+        {
+          "named_material": "MASTER_Brick_Small_Red",
+          "pbrt_type": "coateddiffuse",
+          "material": 163
+        },
+        {
+          "named_material": "MASTER_Brick_Large_White",
+          "pbrt_type": "coateddiffuse",
+          "material": 164
+        },
+        {
+          "named_material": "MASTER_Light_Bulb",
+          "pbrt_type": "coateddiffuse",
+          "material": 165
+        },
+        {
+          "named_material": "MASTER_Glass_Exterior",
+          "pbrt_type": "coatedconductor",
+          "material": 166
+        },
+        {
+          "named_material": "MASTER_Side_Letters",
+          "pbrt_type": "coateddiffuse",
+          "material": 167
+        },
+        {
+          "named_material": "MASTER_Concrete1",
+          "pbrt_type": "coateddiffuse",
+          "material": 168
+        },
+        {
+          "named_material": "MASTER_Focus_Ornament",
+          "pbrt_type": "coateddiffuse",
+          "material": 169
+        },
+        {
+          "named_material": "MASTER_Metal_Pipe",
+          "pbrt_type": "coateddiffuse",
+          "material": 170
+        },
+        {
+          "named_material": "MASTER_Wood_Polished",
+          "pbrt_type": "coateddiffuse",
+          "material": 171
+        },
+        {
+          "named_material": "MASTER_Concrete_Yellow",
+          "pbrt_type": "coateddiffuse",
+          "material": 172
+        },
+        {
+          "named_material": "MASTER_Roofing_Shingle_Green",
+          "pbrt_type": "coateddiffuse",
+          "material": 173
+        },
+        {
+          "named_material": "MASTER_Trim_Cornice",
+          "pbrt_type": "coateddiffuse",
+          "material": 174
+        },
+        {
+          "named_material": "Bollards",
+          "pbrt_type": "coatedconductor",
+          "material": 175
+        },
+        {
+          "named_material": "Bistro_Sign_Main",
+          "pbrt_type": "coateddiffuse",
+          "material": 176
+        },
+        {
+          "named_material": "Bistro_Sign_Letters",
+          "pbrt_type": "coateddiffuse",
+          "material": 177
+        },
+        {
+          "named_material": "Awnings_Hotel_Fabric",
+          "pbrt_type": "coateddiffuse",
+          "material": 178
+        },
+        {
+          "named_material": "Awnings_Fabric",
+          "pbrt_type": "coateddiffuse",
+          "material": 179
+        },
+        {
+          "named_material": "Awnings_Beams",
+          "pbrt_type": "coateddiffuse",
+          "material": 180
+        },
+        {
+          "named_material": "Ashtray",
+          "pbrt_type": "coateddiffuse",
+          "material": 181
+        },
+        {
+          "named_material": "Antenna_Plastic_Blue",
+          "pbrt_type": "coateddiffuse",
+          "material": 182
+        },
+        {
+          "named_material": "Antenna_Plastic",
+          "pbrt_type": "coateddiffuse",
+          "material": 183
+        },
+        {
+          "named_material": "Foliage_Linde_Tree_Large_Trunk",
+          "pbrt_type": "coateddiffuse",
+          "material": 184
+        },
+        {
+          "named_material": "Foliage_Linde_Tree_Large_Orange_Leaves.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 185
+        },
+        {
+          "named_material": "Foliage_Linde_Tree_Large_Green_Leaves.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 186
+        },
+        {
+          "named_material": "Foliage_Ivy_branches",
+          "pbrt_type": "coateddiffuse",
+          "material": 187
+        },
+        {
+          "named_material": "Foliage_Ivy_leaf_a.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 188
+        },
+        {
+          "named_material": "Foliage_Bux_Hedges46.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 189
+        },
+        {
+          "named_material": "Vespa",
+          "pbrt_type": "coateddiffuse",
+          "material": 190
+        },
+        {
+          "named_material": "Vespa_Odometer",
+          "pbrt_type": "coateddiffuse",
+          "material": 191
+        },
+        {
+          "named_material": "Vespa_Odometer_Glass",
+          "pbrt_type": "dielectric",
+          "material": 192
+        },
+        {
+          "named_material": "Foliage_Leaves.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 193
+        },
+        {
+          "named_material": "Foliage_Trunk",
+          "pbrt_type": "coateddiffuse",
+          "material": 194
+        },
+        {
+          "named_material": "Vespa_Headlight",
+          "pbrt_type": "coateddiffuse",
+          "material": 195
+        }
+      ],
+      "interior_material": 143,
+      "interior_votes": [
+        [64,372],
+        [65,282],
+        [66,312],
+        [67,455],
+        [68,266],
+        [69,224],
+        [70,545],
+        [71,45222],
+        [72,43246],
+        [73,179],
+        [74,8192],
+        [75,3050],
+        [76,14756],
+        [77,881],
+        [78,307],
+        [80,8950],
+        [81,2212],
+        [82,101],
+        [83,381],
+        [86,13835],
+        [87,64266],
+        [88,1178],
+        [89,235],
+        [90,56],
+        [92,139692],
+        [93,6186],
+        [94,96],
+        [96,4785],
+        [97,9930],
+        [98,8563],
+        [99,6293],
+        [101,50935],
+        [104,12867],
+        [105,9344],
+        [106,5906],
+        [108,27941],
+        [110,2186],
+        [111,31],
+        [112,1713],
+        [113,4359],
+        [114,6749],
+        [115,11797],
+        [116,654],
+        [117,36581],
+        [118,2272],
+        [119,20],
+        [121,8396],
+        [122,787],
+        [123,7028],
+        [124,76419],
+        [125,80382],
+        [126,15761],
+        [127,34616],
+        [128,31],
+        [129,31712],
+        [130,251],
+        [131,144095],
+        [132,279212],
+        [133,148104],
+        [134,46582],
+        [135,45064],
+        [136,17665],
+        [137,419890],
+        [138,3061],
+        [139,834900],
+        [140,105],
+        [141,566],
+        [142,248783],
+        [143,1587319],
+        [144,146029],
+        [145,3175],
+        [146,16],
+        [148,2026],
+        [149,139],
+        [150,6001],
+        [151,33922],
+        [153,4999],
+        [154,19151],
+        [157,284007],
+        [158,5067],
+        [159,316497],
+        [160,1128117],
+        [163,115700],
+        [165,60],
+        [166,12734],
+        [168,734],
+        [169,2031],
+        [170,46],
+        [171,5887],
+        [172,12306],
+        [173,3159],
+        [174,271],
+        [175,1752],
+        [176,13147],
+        [177,44],
+        [178,722],
+        [179,26238],
+        [180,19379],
+        [182,1146],
+        [183,19936],
+        [187,2373],
+        [188,24475],
+        [189,185958],
+        [190,8174],
+        [192,1],
+        [193,86399],
+        [194,1030],
+        [195,28]
+      ],
+      "air_seed_voxel": [1025,113,1025],
+      "region": {
+        "rule": "square of columns centred on the camera eye's column; side: the largest of 128, 64, 32, ...                      chunks whose static build bytes fit half of the 4 GiB budget; all heights",
+        "tried_chunks_and_static_build_bytes": [
+          [128,36467331262],
+          [64,8068593784],
+          [32,2133283288]
+        ],
+        "chunks_per_side": 32,
+        "anchor_column_whole_placement": [2033,3780],
+        "lo_voxel_whole_placement": [1009,293,2756],
+        "whole_shift_voxels": [-2501.0,-305.0,-3520.0],
+        "whole_domain_voxels": [6955,2048,7381],
+        "whole_triangles": 2832120,
+        "kept_triangles": 1205572
+      },
+      "origin_voxels": [1,0,1],
+      "extent_size_chunks": [32,28,32],
+      "shift_voxels": [-1493.0,-13.0,-765.0],
+      "domain_voxels": [2050,1756,2050],
+      "domain_columns": 4202500,
+      "bounds_min_m": [-62.45824609375,-7.561872801474908,-87.93698587336482],
+      "bounds_max_m": [111.301953125,43.53235103009371,96.48147604066273],
+      "shell_voxels": 49064329,
+      "interior_voxels": 68049426,
+      "occupied_voxels": 117113755
+    }
+  },
+  "git": {
+    "commit": "bd161ebed19aeb36a348efd3d4a31f1843710b19",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T15:42:53Z",
+  "date_end": "2026-12-16T15:43:22Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-1/target/release/examples/m1_stage_c --world W-LIT-BISTRO --out /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/run0013/stage-c --only rep,fmt",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [2.89,3.07,3.3],
+    "load_end": [3.54,3.21,3.34],
+    "steal_ticks": 53,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null,
+    "valgrind_opts": null,
+    "glibc_tunables": null,
+    "malloc_vars": {}
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 28564.206587,
+    "cpu_ms": 72440
+  },
+  "reduced_parameters": [],
+  "params": {
+    "image": "960 x 544 per view, primary and sun rays",
+    "bytes_per_ray_method": "c-gpu E5: distinct 32-byte sectors per 8 x 4 tile wave, no reuse between waves; hit shading excluded"
+  },
+  "counters": {
+    "primary_rays": 2088960,
+    "sun_rays_cast": 1178320,
+    "base_walk_vs_tracer_mode_b_rays_checked_primary_and_sun": 3267280,
+    "base_walk_vs_tracer_mode_b_mismatches_primary_and_sun": 0,
+    "base_layout_vs_real_blob_mismatching_nodes": 0,
+    "storage": {
+      "payload_bricks": 629459,
+      "payload_bytes": 50598636,
+      "cell_mask_raw_bytes": 5035672,
+      "brick_summary_raw_bytes": 2517836,
+      "coverage_byte_bytes": "0 (payload header reserved bits 13-31 hold it; a separate byte would be 1 B per payload brick before padding)",
+      "exposed_only_bricks_where_chosen": 500,
+      "exposed_only_raw_delta_bytes": -38404,
+      "pool_bytes": {
+        "base": 62151056,
+        "cell_mask": 63270688,
+        "brick_summary": 62729952,
+        "exposed_only": 62112912
+      }
+    },
+    "configs": [
+      {
+        "config": "off",
+        "meaning": "ADR 0020 as shipped: mode B (brick -> 4^3 blocks by occ -> voxels); occ at payload + 4",
+        "layout": "Base",
+        "walk": "Blocks",
+        "pool_bytes": 62151056,
+        "pool_bytes_delta_vs_off": 0,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 18.421300551470587,
+          "p99": 75,
+          "max": 378
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 25.059145220588235,
+          "simd32_utilisation": 0.7351128855079986,
+          "lane_steps": 52347552,
+          "steps": 38481360,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 26.803952205882354,
+        "primary_loads_per_ray": 28.115028052236518,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 8.514025160845588,
+          "p99": 80,
+          "max": 294
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 19.613556985294117,
+          "simd32_utilisation": 0.4340887870175332,
+          "lane_steps": 40971936,
+          "steps": 17785458,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 44.10113381763867,
+        "sun_loads_per_cast_ray": 24.271799680901623,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "cell_mask_in_blocks",
+        "meaning": "ADR 0005 §5 aid: 8 B 4^3-cell mask after the header (occ at + 12), extra 2^3-cell level inside each non-empty 4^3 block",
+        "layout": "CellMask",
+        "walk": "BlocksCells",
+        "pool_bytes": 63270688,
+        "pool_bytes_delta_vs_off": 1119632,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 18.056640625,
+          "p99": 74,
+          "max": 358
+        },
+        "primary_steps_mean_delta_vs_off": -0.364659926470587,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 24.736320465686273,
+          "simd32_utilisation": 0.7299646950340819,
+          "lane_steps": 51673184,
+          "steps": 37719600,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 27.391360294117646,
+        "primary_loads_per_ray": 29.51591605392157,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 8.714293715533088,
+          "p99": 79,
+          "max": 273
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 20.009466911764704,
+          "simd32_utilisation": 0.43550853973073406,
+          "lane_steps": 41798976,
+          "steps": 18203811,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 45.24725371715663,
+        "sun_loads_per_cast_ray": 25.881989612329416,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "cell_mask_replacing_blocks",
+        "meaning": "ADR 0005 §5 aid: 8 B 4^3-cell mask after the header (occ at + 12), 2^3 cells replace the 4^3-block level",
+        "layout": "CellMask",
+        "walk": "Cells",
+        "pool_bytes": 63270688,
+        "pool_bytes_delta_vs_off": 1119632,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 17.29415402879902,
+          "p99": 74,
+          "max": 369
+        },
+        "primary_steps_mean_delta_vs_off": -1.1271465226715662,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 23.083256740196077,
+          "simd32_utilisation": 0.7492077146412277,
+          "lane_steps": 48220000,
+          "steps": 36126796,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 23.96750919117647,
+        "primary_loads_per_ray": 27.884103094362747,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 7.8081131280637255,
+          "p99": 76,
+          "max": 269
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 17.861044730392155,
+          "simd32_utilisation": 0.4371588138278119,
+          "lane_steps": 37311008,
+          "steps": 16310836,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 38.40059746079164,
+        "sun_loads_per_cast_ray": 24.54168816620273,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "exposed_only_compaction",
+        "meaning": "ADR 0005 §5 aid (c-gpu F1): encoder variant, only where the index width is >= 4 bits and smaller; LOD 0 walk unchanged",
+        "layout": "Exposed",
+        "walk": "Blocks",
+        "pool_bytes": 62112912,
+        "pool_bytes_delta_vs_off": -38144,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 18.421300551470587,
+          "p99": 75,
+          "max": 378
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 25.059145220588235,
+          "simd32_utilisation": 0.7351128855079986,
+          "lane_steps": 52347552,
+          "steps": 38481360,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 26.792432598039216,
+        "primary_loads_per_ray": 28.115028052236518,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 8.514025160845588,
+          "p99": 80,
+          "max": 294
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 19.613556985294117,
+          "simd32_utilisation": 0.4340887870175332,
+          "lane_steps": 40971936,
+          "steps": 17785458,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 44.05385294317333,
+        "sun_loads_per_cast_ray": 24.271799680901623,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "brick_summary_n5",
+        "meaning": "ADR 0005 §5 aid for 02 N5 (far LOD only): 4 B after the header, walk unchanged at LOD 0; its LOD 0 deltas are the 4 B and the 8-byte occ alignment they cause (identical to occ_aligned_8), not a summary effect",
+        "layout": "Summary",
+        "walk": "Blocks",
+        "pool_bytes": 62729952,
+        "pool_bytes_delta_vs_off": 578896,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 18.421300551470587,
+          "p99": 75,
+          "max": 378
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 25.059145220588235,
+          "simd32_utilisation": 0.7351128855079986,
+          "lane_steps": 52347552,
+          "steps": 38481360,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 26.543367034313725,
+        "primary_loads_per_ray": 28.115028052236518,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 8.514025160845588,
+          "p99": 80,
+          "max": 294
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 19.613556985294117,
+          "simd32_utilisation": 0.4340887870175332,
+          "lane_steps": 40971936,
+          "steps": 17785458,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 43.496123294181544,
+        "sun_loads_per_cast_ray": 24.271799680901623,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "occ_aligned_8",
+        "meaning": "ADR 0020 §3 candidate: 4 B pad after the header so occ starts at payload + 8 (no occ word straddles a 32-byte sector); same bytes as brick_summary_n5",
+        "layout": "OccAligned8",
+        "walk": "Blocks",
+        "pool_bytes": 62729952,
+        "pool_bytes_delta_vs_off": 578896,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 18.421300551470587,
+          "p99": 75,
+          "max": 378
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 25.059145220588235,
+          "simd32_utilisation": 0.7351128855079986,
+          "lane_steps": 52347552,
+          "steps": 38481360,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 26.543367034313725,
+        "primary_loads_per_ray": 28.115028052236518,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 8.514025160845588,
+          "p99": 80,
+          "max": 294
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 19.613556985294117,
+          "simd32_utilisation": 0.4340887870175332,
+          "lane_steps": 40971936,
+          "steps": 17785458,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 43.496123294181544,
+        "sun_loads_per_cast_ray": 24.271799680901623,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      },
+      {
+        "config": "node_masks_interleaved",
+        "meaning": "c-gpu L3 candidate: nonempty word w and full word w adjacent (blob + 16 + 16w, + 8); payloads and bytes as off",
+        "layout": "MasksInterleaved",
+        "walk": "Blocks",
+        "pool_bytes": 62151056,
+        "pool_bytes_delta_vs_off": 0,
+        "primary_steps": {
+          "count": 2088960,
+          "mean": 18.421300551470587,
+          "p99": 75,
+          "max": 378
+        },
+        "primary_steps_mean_delta_vs_off": 0.0,
+        "primary_waves": {
+          "eff_lane_steps_per_ray": 25.059145220588235,
+          "simd32_utilisation": 0.7351128855079986,
+          "lane_steps": 52347552,
+          "steps": 38481360,
+          "lanes": 2088960
+        },
+        "primary_bytes_per_ray": 27.488556985294117,
+        "primary_loads_per_ray": 28.115028052236518,
+        "sun_steps_all_lanes": {
+          "count": 2088960,
+          "mean": 8.514025160845588,
+          "p99": 80,
+          "max": 294
+        },
+        "sun_waves": {
+          "eff_lane_steps_per_ray": 19.613556985294117,
+          "simd32_utilisation": 0.4340887870175332,
+          "lane_steps": 40971936,
+          "steps": 17785458,
+          "lanes": 2088960
+        },
+        "sun_bytes_per_cast_ray": 44.538610903659446,
+        "sun_loads_per_cast_ray": 24.271799680901623,
+        "hit_mismatches_vs_off_primary_and_sun": 0
+      }
+    ]
+  },
+  "verdicts": {
+    "verdict": "pass",
+    "rule": "consistency: base walk == Tracer mode B (hits and steps); aids keep the hits; modelled base layout == real blobs",
+    "detail": 0
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-LIT-BISTRO: world built\nm1_stage_c: W-LIT-BISTRO: B-REP-1 done\nm1_stage_c: W-LIT-BISTRO: B-FMT-1 done",
+  "artifact_exists": true,
+  "provenance_note": "Filed by record 0013: exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+}

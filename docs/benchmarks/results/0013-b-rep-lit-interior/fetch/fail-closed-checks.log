@@ -1,0 +1,22 @@
+2026-12-16T15:44:13Z
+case 1 (changed source byte): exit 1; dest README.txt present: no; dest files: 1730
+case 2 (wrong file in destination): exit 1; README.md still 'wrong': yes
+case 3 (missing file, symlink): exit 1; dest materials.pbrt present: no
+case 4 (no arguments): exit 2
+case 5 (complete destination, rerun): exit 0
+--- log1 (last 3 lines)
+fetch-w-lit-pbrt: /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/tamper2/src1 is at 'unknown', not 30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572; checking contents anyway
+fetch-w-lit-pbrt: bistro/README.txt: SHA-256 910887db7ca1b8a4846b99939948ab752716cbb2d6b20e827d850b5fd247bbe4, pinned 392c16e2b12c5000a5f012f43fa4b39da8b8c0c12c63b7aad827865c06ba949d (not kept)
+fetch-w-lit-pbrt: FAILED: some of the 1731 pinned files are missing or do not match
+--- log2 (last 3 lines)
+fetch-w-lit-pbrt: /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes is at 'unknown', not 30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572; checking contents anyway
+fetch-w-lit-pbrt: README.md present but size 5, pinned 12747 (not replaced; delete it to fetch again)
+fetch-w-lit-pbrt: FAILED: some of the 1731 pinned files are missing or do not match
+--- log3 (last 3 lines)
+fetch-w-lit-pbrt: README.md missing or not a regular file in /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/tamper2/src3
+fetch-w-lit-pbrt: bistro/materials.pbrt missing or not a regular file in /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/tamper2/src3
+fetch-w-lit-pbrt: FAILED: some of the 1731 pinned files are missing or do not match
+--- log5 (last 3 lines)
+fetch-w-lit-pbrt: /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes is at 'unknown', not 30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572; checking contents anyway
+fetch-w-lit-pbrt: all 1731 pinned files present in /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes, sizes and SHA-256 match
+2026-12-16T15:45:46Z

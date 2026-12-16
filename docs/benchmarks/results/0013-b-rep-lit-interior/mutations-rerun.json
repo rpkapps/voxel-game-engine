@@ -1,0 +1,30 @@
+{
+ "mutations": [
+  {
+   "mutation": "Include depth limit (mutant: 64)",
+   "file": "crates/vx-fixtures/src/pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "pbrt::tests::checks_paths_and_includes"
+   ],
+   "killed": true,
+   "seconds": 24.8
+  },
+  {
+   "mutation": "region side fits half the budget (mutant: the whole budget)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test --release -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::the_region_rule_takes_the_largest_side_within_half_the_budget"
+   ],
+   "killed": true,
+   "seconds": 25.2
+  }
+ ],
+ "killed": 2,
+ "total": 2
+}
