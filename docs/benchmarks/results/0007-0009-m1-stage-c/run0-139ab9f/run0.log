@@ -1,0 +1,42 @@
+stage-c: building the harness (release)
+    Finished `release` profile [optimized] target(s) in 0.01s
+m1_stage_c: W-TG: world built
+m1_stage_c: W-TG: gate 2 view grazing_1.7m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 view down45_3m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 view aerial_25m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 view rubble_1.7m done (0 mismatches)
+m1_stage_c: W-TG: gate 2 adversarial done
+m1_stage_c: W-TG: B-AADF-1 steps done
+m1_stage_c: W-TG: B-REP-1 done
+m1_stage_c: W-TG: B-FMT-1 done
+m1_stage_c: W-TG: B-ID-1 done
+m1_stage_c: W-TG: DS5 done
+W-TG	gate 2 (modes == V)	pass
+W-TG	B-ORACLE-1	pass
+W-TG	B-AADF-1 steps (hits == V)	pass
+W-TG	B-REP-1 table_a_1_5x	pass
+W-TG	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-TG	B-REP-1 me3_bytes_per_column	FAIL
+W-TG	B-FMT-1 consistency	pass
+W-TG	B-ID-1 CPU part	pass
+W-TG	DS5 repair == rebuild	pass
+m1_stage_c: W-RUB-M1: world built
+m1_stage_c: W-RUB-M1: gate 2 view site_grazing_20m done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 view site_aerial_25m done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 view near_site_look_away done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 view far_from_site done (0 mismatches)
+m1_stage_c: W-RUB-M1: gate 2 adversarial done
+m1_stage_c: W-RUB-M1: B-AADF-1 steps done
+m1_stage_c: W-RUB-M1: B-REP-1 done
+m1_stage_c: W-RUB-M1: B-FMT-1 done
+m1_stage_c: W-RUB-M1: B-ID-1 done
+m1_stage_c: W-RUB-M1: DS5 done
+W-RUB-M1	gate 2 (modes == V)	pass
+W-RUB-M1	B-ORACLE-1	pass
+W-RUB-M1	B-AADF-1 steps (hits == V)	pass
+W-RUB-M1	B-REP-1 table_a_1_5x	pass
+W-RUB-M1	B-REP-1 me3_bytes_per_surface_voxel	FAIL
+W-RUB-M1	B-REP-1 me3_bytes_per_column	FAIL
+W-RUB-M1	B-FMT-1 consistency	pass
+W-RUB-M1	B-ID-1 CPU part	pass
+W-RUB-M1	DS5 repair == rebuild	pass

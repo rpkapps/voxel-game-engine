@@ -1,0 +1,420 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_rep_1",
+  "gate": "B-REP-1",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-RUB-M1",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [64,8,64],
+    "content_hash": "78767b6d92cbefd8",
+    "views": [
+      {
+        "name": "site_grazing_20m",
+        "eye": [2900.5,214.0,2100.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "site_aerial_25m",
+        "eye": [2200.5,511.0,2200.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -30.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "near_site_look_away",
+        "eye": [2900.5,246.0,3400.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "far_from_site",
+        "eye": [600.5,255.0,3600.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "139ab9f4672c21a80fe3d783582741e4687a543b",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T08:08:24Z",
+  "date_end": "2026-12-16T08:08:24Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/target/release/examples/m1_stage_c --world W-RUB-M1 --out /home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/docs/benchmarks/results/0007-0009-m1-stage-c",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [6.37,5.15,3.79],
+    "load_end": [6.37,5.15,3.79],
+    "steal_ticks": 0,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 6.716459,
+    "cpu_ms": 0
+  },
+  "reduced_parameters": [],
+  "params": null,
+  "counters": {
+    "surface_voxel_definition": "report 01 Table A: an occupied voxel with at least one empty 6-neighbour; neighbours outside the extent count as empty (proto-voxrep Grid::get returns 0 outside)",
+    "surface_voxels": 88636140,
+    "surface_voxels_outside_solid_variant": 68764334,
+    "chunks": 32768,
+    "chunks_empty": 17824,
+    "chunks_uniform": 0,
+    "chunks_node": 14944,
+    "nonempty_bricks": 6301269,
+    "node_uniform_bricks": 3475892,
+    "payload_bricks_full_mixed": 1997649,
+    "payload_bricks_partial": 827728,
+    "raw_mode_bricks": 0,
+    "distinct_materials_per_brick": {
+      "1": 3551748,
+      "2": 1953829,
+      "3-4": 585887,
+      "5-8": 209268,
+      "9-16": 537,
+      "17-255": 0,
+      "256+": 0
+    },
+    "distinct_materials_per_payload_brick": {
+      "1": 75856,
+      "2": 1953829,
+      "3-4": 585887,
+      "5-8": 209268,
+      "9-16": 537,
+      "17-255": 0,
+      "256+": 0
+    },
+    "distinct_materials_note": "per_brick counts every non-empty brick (inline uniform and Uniform-chunk bricks in bucket 1); per_payload_brick counts mixed bricks only, as report 01 Table A's palette-size row (proto-voxrep palette_hist)",
+    "payload_bytes": 283928720,
+    "node_blob_bytes": 355687312,
+    "bytes_t_table_a_style": 311297252,
+    "bytes_r_resident": 355949456,
+    "columns": 16777216,
+    "t_bytes_per_surface_voxel": 3.5120804222747064,
+    "r_bytes_per_surface_voxel": 4.015850148709093,
+    "t_bytes_per_column": 18.55476212501526,
+    "r_bytes_per_column": 21.216240882873535,
+    "t_bytes_per_m2": 29687.619400024414,
+    "r_bytes_per_m2": 33945.985412597656,
+    "mean_payload_bytes_per_payload_brick": 100.49233075798381,
+    "t_bytes_per_nonempty_brick": 49.40231118525491,
+    "r_bytes_per_nonempty_brick": 56.48853524583699,
+    "table_a_context": [
+      {
+        "scene": "terrain_grass",
+        "table_a_b_per_surf": 2.94,
+        "t_b_per_surf_ratio": 1.194585177644458,
+        "table_a_b_per_column": 24.5,
+        "t_b_per_column_ratio": 0.7573372295924595
+      },
+      {
+        "scene": "buildings",
+        "table_a_b_per_surf": 1.11,
+        "t_b_per_surf_ratio": 3.1640364164636994,
+        "table_a_b_per_column": 11.3,
+        "t_b_per_column_ratio": 1.642014347346483
+      },
+      {
+        "scene": "rubble",
+        "table_a_b_per_surf": 1.74,
+        "t_b_per_surf_ratio": 2.018437024295808,
+        "table_a_b_per_column": 14.8,
+        "t_b_per_column_ratio": 1.253700143582112
+      },
+      {
+        "scene": "foliage",
+        "table_a_b_per_surf": 1.72,
+        "t_b_per_surf_ratio": 2.0419072222527364,
+        "table_a_b_per_column": 20.3,
+        "t_b_per_column_ratio": 0.9140276908874512
+      }
+    ],
+    "lod0_window": {
+      "render_lod0_ring_definition": "B-REP-1 'VRAM at the LOD0 window': ring 0 of vx_lod::ClipmapRings for each PROVISIONAL tier preset (LodPolicy, ADR 0007/0020 §12): the cube [c0 - R, c0 + R]^3 chunks around the eye's chunk; bytes are accounting R of the ring's chunks inside the extent (a lower bound when ring_inside_extent is false). ref_05_vram_lod0_mb is report 05 §4.6's estimate (full clipmap window, terrain-like content, 9.47 B per LOD-0 column), a different window geometry: compare bytes_r_per_column with 9.47",
+      "render_lod0_ring": [
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_site_grazing_20m",
+          "eye_voxel": [2900,214,2100],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 16856,
+          "ring_inside_extent": false,
+          "node_chunks": 7593,
+          "bytes_r": 188405792,
+          "mib_r": 179.67776489257813,
+          "columns_in_extent": 8630272,
+          "bytes_r_per_column": 21.830805796155673,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_site_aerial_25m",
+          "eye_voxel": [2200,511,2200],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 19208,
+          "ring_inside_extent": false,
+          "node_chunks": 8506,
+          "bytes_r": 213572560,
+          "mib_r": 203.6786651611328,
+          "columns_in_extent": 9834496,
+          "bytes_r_per_column": 21.716675668992085,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_near_site_look_away",
+          "eye_voxel": [2900,246,3400],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 12040,
+          "ring_inside_extent": false,
+          "node_chunks": 4956,
+          "bytes_r": 123954176,
+          "mib_r": 118.2119140625,
+          "columns_in_extent": 6164480,
+          "bytes_r_per_column": 20.1078073089701,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_far_from_site",
+          "eye_voxel": [600,255,3600],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 8704,
+          "ring_inside_extent": false,
+          "node_chunks": 3768,
+          "bytes_r": 88348016,
+          "mib_r": 84.25523376464844,
+          "columns_in_extent": 4456448,
+          "bytes_r_per_column": 19.824760885799634,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_site_grazing_20m",
+          "eye_voxel": [2900,214,2100],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 32768,
+          "ring_inside_extent": false,
+          "node_chunks": 14944,
+          "bytes_r": 355949456,
+          "mib_r": 339.45985412597656,
+          "columns_in_extent": 16777216,
+          "bytes_r_per_column": 21.216240882873535,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_site_aerial_25m",
+          "eye_voxel": [2200,511,2200],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 32768,
+          "ring_inside_extent": false,
+          "node_chunks": 14944,
+          "bytes_r": 355949456,
+          "mib_r": 339.45985412597656,
+          "columns_in_extent": 16777216,
+          "bytes_r_per_column": 21.216240882873535,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_near_site_look_away",
+          "eye_voxel": [2900,246,3400],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 28672,
+          "ring_inside_extent": false,
+          "node_chunks": 12701,
+          "bytes_r": 308418752,
+          "mib_r": 294.13104248046875,
+          "columns_in_extent": 14680064,
+          "bytes_r_per_column": 21.00936017717634,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_far_from_site",
+          "eye_voxel": [600,255,3600],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 23320,
+          "ring_inside_extent": false,
+          "node_chunks": 10279,
+          "bytes_r": 253037920,
+          "mib_r": 241.31576538085938,
+          "columns_in_extent": 11939840,
+          "bytes_r_per_column": 21.192739601200685,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_site_grazing_20m",
+          "eye_voxel": [2900,214,2100],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 32768,
+          "ring_inside_extent": false,
+          "node_chunks": 14944,
+          "bytes_r": 355949456,
+          "mib_r": 339.45985412597656,
+          "columns_in_extent": 16777216,
+          "bytes_r_per_column": 21.216240882873535,
+          "ref_05_vram_lod0_mb": 901.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_site_aerial_25m",
+          "eye_voxel": [2200,511,2200],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 32768,
+          "ring_inside_extent": false,
+          "node_chunks": 14944,
+          "bytes_r": 355949456,
+          "mib_r": 339.45985412597656,
+          "columns_in_extent": 16777216,
+          "bytes_r_per_column": 21.216240882873535,
+          "ref_05_vram_lod0_mb": 901.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_near_site_look_away",
+          "eye_voxel": [2900,246,3400],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 32768,
+          "ring_inside_extent": false,
+          "node_chunks": 14944,
+          "bytes_r": 355949456,
+          "mib_r": 339.45985412597656,
+          "columns_in_extent": 16777216,
+          "bytes_r_per_column": 21.216240882873535,
+          "ref_05_vram_lod0_mb": 901.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_far_from_site",
+          "eye_voxel": [600,255,3600],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 32768,
+          "ring_inside_extent": false,
+          "node_chunks": 14944,
+          "bytes_r": 355949456,
+          "mib_r": 339.45985412597656,
+          "columns_in_extent": 16777216,
+          "bytes_r_per_column": 21.216240882873535,
+          "ref_05_vram_lod0_mb": 901.0
+        }
+      ],
+      "simulation_window_definition": "context, not the B-REP-1 quantity: ADR 0020 §12 default SimWindow (RAM residency, 05 §4.6 RAM table: 140-250 MB LOW), square, half-width 1920 voxels (side 3841 voxels = 96.025 m), all heights; a chunk is in it if the focus clamped into the chunk's x/z range is within the half-width (vx_lod::SimWindow::chunk_intersects)",
+      "simulation_window": [
+        {
+          "focus": "extent_centre",
+          "focus_xz": [2047,2047],
+          "chunks": 29768,
+          "node_chunks": 13570,
+          "bytes_r": 325111456,
+          "mib_r": 310.0504455566406
+        },
+        {
+          "focus": "eye_site_grazing_20m",
+          "focus_xz": [2900,2100],
+          "chunks": 23912,
+          "node_chunks": 10881,
+          "bytes_r": 265230032,
+          "mib_r": 252.9430694580078
+        },
+        {
+          "focus": "eye_site_aerial_25m",
+          "focus_xz": [2200,2200],
+          "chunks": 28800,
+          "node_chunks": 12913,
+          "bytes_r": 312154336,
+          "mib_r": 297.6935729980469
+        },
+        {
+          "focus": "eye_near_site_look_away",
+          "focus_xz": [2900,3400],
+          "chunks": 16072,
+          "node_chunks": 6807,
+          "bytes_r": 171126384,
+          "mib_r": 163.19883728027344
+        },
+        {
+          "focus": "eye_far_from_site",
+          "focus_xz": [600,3600],
+          "chunks": 12160,
+          "node_chunks": 5216,
+          "bytes_r": 126117872,
+          "mib_r": 120.27537536621094
+        }
+      ]
+    }
+  },
+  "verdicts": {
+    "table_a_1_5x": {
+      "verdict": "pass",
+      "rule": "B-REP-1: T bytes per surface voxel within 1.5x of report 01 Table A (B8P palette, rank-compacted indices)",
+      "detail": {
+        "scene": "terrain_grass",
+        "table_a_b_per_surf": 2.94,
+        "measured_t_b_per_surf": 3.5120804222747064,
+        "ratio": 1.194585177644458
+      }
+    },
+    "me3_bytes_per_surface_voxel": {
+      "verdict": "fail",
+      "rule": "ACCEPTANCE ME-3: <= 3.0 B per surface voxel (resident accounting R)",
+      "detail": 4.015850148709093
+    },
+    "me3_bytes_per_column": {
+      "verdict": "fail",
+      "rule": "ACCEPTANCE ME-3: <= 16 B per 2.5 cm column (resident accounting R)",
+      "detail": 21.216240882873535
+    }
+  },
+  "exit_status": null,
+  "stderr_tail": "m1_stage_c: W-RUB-M1: world built\nm1_stage_c: W-RUB-M1: gate 2 view site_grazing_20m done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 view site_aerial_25m done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 view near_site_look_away done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 view far_from_site done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 adversarial done\nm1_stage_c: W-RUB-M1: B-AADF-1 steps done\nm1_stage_c: W-RUB-M1: B-REP-1 done\nm1_stage_c: W-RUB-M1: B-FMT-1 done\nm1_stage_c: W-RUB-M1: B-ID-1 done\nm1_stage_c: W-RUB-M1: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "Run 0 (commit 139ab9f, superseded by run 1 at 50225e6; see docs/benchmarks/0007-m1-gate2-modes-vs-v.md, Run history). exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the Run stage with tools/m1/stage-c-fill.py: exit_status null because the driver had been stopped before this process ended, so its exit status was not observed (summary.json says complete); stderr_tail is this process's 'm1_stage_c: <world>:' lines of run0.log; artifact_exists true (this file exists)."
+}

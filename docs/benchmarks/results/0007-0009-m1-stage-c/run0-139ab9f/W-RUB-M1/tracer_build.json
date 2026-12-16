@@ -1,0 +1,100 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "tracer_build",
+  "gate": "side structures",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-RUB-M1",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [64,8,64],
+    "content_hash": "78767b6d92cbefd8",
+    "views": [
+      {
+        "name": "site_grazing_20m",
+        "eye": [2900.5,214.0,2100.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "site_aerial_25m",
+        "eye": [2200.5,511.0,2200.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -30.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "near_site_look_away",
+        "eye": [2900.5,246.0,3400.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "far_from_site",
+        "eye": [600.5,255.0,3600.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "139ab9f4672c21a80fe3d783582741e4687a543b",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T08:03:19Z",
+  "date_end": "2026-12-16T08:03:21Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/target/release/examples/m1_stage_c --world W-RUB-M1 --out /home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/docs/benchmarks/results/0007-0009-m1-stage-c",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [4.06,4.26,3.11],
+    "load_end": [3.97,4.24,3.11],
+    "steal_ticks": 4,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 1337.61234,
+    "cpu_ms": 1340
+  },
+  "reduced_parameters": [],
+  "params": null,
+  "counters": {
+    "peak_rss_bytes": 649261056
+  },
+  "verdicts": {
+    "verdict": "context",
+    "rule": "Tracer::new (C and A side structures)"
+  },
+  "exit_status": null,
+  "stderr_tail": "m1_stage_c: W-RUB-M1: world built\nm1_stage_c: W-RUB-M1: gate 2 view site_grazing_20m done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 view site_aerial_25m done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 view near_site_look_away done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 view far_from_site done (0 mismatches)\nm1_stage_c: W-RUB-M1: gate 2 adversarial done\nm1_stage_c: W-RUB-M1: B-AADF-1 steps done\nm1_stage_c: W-RUB-M1: B-REP-1 done\nm1_stage_c: W-RUB-M1: B-FMT-1 done\nm1_stage_c: W-RUB-M1: B-ID-1 done\nm1_stage_c: W-RUB-M1: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "Run 0 (commit 139ab9f, superseded by run 1 at 50225e6; see docs/benchmarks/0007-m1-gate2-modes-vs-v.md, Run history). exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the Run stage with tools/m1/stage-c-fill.py: exit_status null because the driver had been stopped before this process ended, so its exit status was not observed (summary.json says complete); stderr_tail is this process's 'm1_stage_c: <world>:' lines of run0.log; artifact_exists true (this file exists)."
+}

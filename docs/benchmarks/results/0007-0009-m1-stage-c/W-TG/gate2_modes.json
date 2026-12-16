@@ -1,0 +1,1039 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "gate2_modes",
+  "gate": "M1 gate 2",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-TG",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [64,8,64],
+    "content_hash": "71eac97154cf844e",
+    "views": [
+      {
+        "name": "grazing_1.7m",
+        "eye": [2048.5,267.0,600.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "down45_3m",
+        "eye": [1500.5,508.0,1500.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "aerial_25m",
+        "eye": [400.5,511.0,400.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "rubble_1.7m",
+        "eye": [1624.5,238.0,900.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -8.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "50225e67717c7e0165684d5bb46de7cdc99051fd",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T08:18:32Z",
+  "date_end": "2026-12-16T08:22:02Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/target/release/examples/m1_stage_c --world W-TG --out /home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/docs/benchmarks/results/0007-0009-m1-stage-c",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [2.04,2.89,3.48],
+    "load_end": [3.39,3.35,3.56],
+    "steal_ticks": 455,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 209434.270247,
+    "cpu_ms": 596120
+  },
+  "reduced_parameters": [],
+  "params": {
+    "view_rays": "1024 x 1024 per view, 90 deg x 90 deg, t_max = +inf",
+    "adversarial_rays": 10000,
+    "adversarial_seed": 1592590343,
+    "adversarial_t_max": ["0e0","-0e0","1e-45","5e-1","1e0","7.5e0","6.4e1","1.5e3","3.4028235e38","inf"],
+    "workers": 2,
+    "timing_note": "gate 2 and B-ORACLE-1 run interleaved in one pass; both records' timing covers the whole pass"
+  },
+  "counters": {
+    "views": [
+      {
+        "view": "grazing_1.7m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 573151,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 980.6389570236206,
+                "p99": 5060,
+                "max": 5781
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 140.27188396453857,
+                "p99": 639,
+                "max": 1314
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 25.817962646484375,
+                "p99": 117,
+                "max": 638
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 31.45964813232422,
+                "p99": 128,
+                "max": 670
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 18.985878944396973,
+                "p99": 82,
+                "max": 551
+              }
+            }
+          ]
+        }
+      },
+      {
+        "view": "down45_3m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 937939,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 1282.9076595306396,
+                "p99": 5008,
+                "max": 5581
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 184.36542987823486,
+                "p99": 637,
+                "max": 830
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 33.052024841308594,
+                "p99": 110,
+                "max": 281
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 38.558082580566406,
+                "p99": 122,
+                "max": 290
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 27.14402675628662,
+                "p99": 88,
+                "max": 211
+              }
+            }
+          ]
+        }
+      },
+      {
+        "view": "aerial_25m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 669534,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 974.8304815292358,
+                "p99": 5943,
+                "max": 7774
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 137.38772296905518,
+                "p99": 761,
+                "max": 1263
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 24.50267505645752,
+                "p99": 108,
+                "max": 446
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 27.78668212890625,
+                "p99": 124,
+                "max": 485
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 18.97366428375244,
+                "p99": 78,
+                "max": 346
+              }
+            }
+          ]
+        }
+      },
+      {
+        "view": "rubble_1.7m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 651710,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 733.2045841217041,
+                "p99": 4097,
+                "max": 5623
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 106.21068286895752,
+                "p99": 533,
+                "max": 820
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 18.602757453918457,
+                "p99": 79,
+                "max": 279
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 22.870837211608887,
+                "p99": 93,
+                "max": 307
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 1048576,
+                "mean": 15.954646110534668,
+                "p99": 61,
+                "max": 224
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "adversarial": [
+      {
+        "t_max": "0e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 2850,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.8885,
+                "p99": 5,
+                "max": 5
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8906,
+                "p99": 3,
+                "max": 9
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8943,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8952,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8821,
+                "p99": 3,
+                "max": 13
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "-0e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 2850,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.8885,
+                "p99": 5,
+                "max": 5
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8906,
+                "p99": 3,
+                "max": 9
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8943,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8952,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8821,
+                "p99": 3,
+                "max": 13
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "1e-45",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 2850,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.8885,
+                "p99": 5,
+                "max": 5
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8906,
+                "p99": 3,
+                "max": 9
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8943,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8952,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8821,
+                "p99": 3,
+                "max": 13
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "5e-1",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 2869,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 2.1668,
+                "p99": 5,
+                "max": 5
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.9318,
+                "p99": 3,
+                "max": 9
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.9122,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.9134,
+                "p99": 3,
+                "max": 13
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.8973,
+                "p99": 3,
+                "max": 13
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "1e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 2878,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 2.489,
+                "p99": 6,
+                "max": 8
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.9809,
+                "p99": 4,
+                "max": 9
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.9297,
+                "p99": 4,
+                "max": 13
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.9319,
+                "p99": 4,
+                "max": 13
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 0.9122,
+                "p99": 4,
+                "max": 13
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "7.5e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 3030,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 6.6346,
+                "p99": 26,
+                "max": 26
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.5274,
+                "p99": 9,
+                "max": 32
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.1033,
+                "p99": 9,
+                "max": 43
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.1151,
+                "p99": 9,
+                "max": 43
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.0525,
+                "p99": 8,
+                "max": 29
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "6.4e1",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 3270,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 40.1472,
+                "p99": 194,
+                "max": 197
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 5.5236,
+                "p99": 31,
+                "max": 128
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.7694,
+                "p99": 25,
+                "max": 85
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.8681,
+                "p99": 25,
+                "max": 85
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 1.5428,
+                "p99": 22,
+                "max": 77
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "1.5e3",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 4932,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 353.4478,
+                "p99": 2605,
+                "max": 4502
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 39.329,
+                "p99": 273,
+                "max": 650
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 7.6522,
+                "p99": 73,
+                "max": 455
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 8.8289,
+                "p99": 77,
+                "max": 455
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 5.928,
+                "p99": 49,
+                "max": 359
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "3.4028235e38",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 5695,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 89167.4153,
+                "p99": 3471150,
+                "max": 16781543
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 70.6211,
+                "p99": 574,
+                "max": 1036
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 10.5365,
+                "p99": 91,
+                "max": 560
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 12.872,
+                "p99": 102,
+                "max": 560
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 8.0532,
+                "p99": 62,
+                "max": 455
+              }
+            }
+          ]
+        }
+      },
+      {
+        "t_max": "inf",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 5695,
+          "mismatches_total": 0,
+          "modes": [
+            {
+              "mode": "V",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 89167.4153,
+                "p99": 3471150,
+                "max": 16781543
+              }
+            },
+            {
+              "mode": "T1",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 70.6211,
+                "p99": 574,
+                "max": 1036
+              }
+            },
+            {
+              "mode": "B",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 10.5365,
+                "p99": 91,
+                "max": 560
+              }
+            },
+            {
+              "mode": "C",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 12.872,
+                "p99": 102,
+                "max": 560
+              }
+            },
+            {
+              "mode": "A",
+              "mismatches": 0,
+              "examples": [],
+              "steps": {
+                "count": 10000,
+                "mean": 8.0532,
+                "p99": 62,
+                "max": 455
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "verdicts": {
+    "verdict": "pass",
+    "rule": "every mode (T1, B, C, A) returns mode V's hit (voxel, face, t bits) on every ray: >= 2^20 rays per view, the adversarial set at every t_max, no ray rejected by validation, 0 mismatches",
+    "detail": {
+      "mismatches": 0,
+      "failed_because": [],
+      "reduced_because": []
+    }
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-TG: world built\nm1_stage_c: W-TG: gate 2 view grazing_1.7m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 view down45_3m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 view aerial_25m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 view rubble_1.7m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 adversarial done\nm1_stage_c: W-TG: B-AADF-1 steps done\nm1_stage_c: W-TG: B-REP-1 done\nm1_stage_c: W-TG: B-FMT-1 done\nm1_stage_c: W-TG: B-ID-1 done\nm1_stage_c: W-TG: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the Run stage with tools/m1/stage-c-fill.py when filing docs/benchmarks/0007-0009: exit_status 0 because the driver tools/m1/stage-c.sh (set -euo pipefail) went on after this process (to the next fixture or the instruction counts); stderr_tail is this process's 'm1_stage_c: <world>:' lines of run1.log, all of its stderr; artifact_exists true (this file exists)."
+}

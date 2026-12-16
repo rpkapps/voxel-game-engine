@@ -27,9 +27,9 @@ does not exist.
   reduced run: every record lists them in `reduced_parameters`, `summary.json` is never
   `"complete": true`, and every pass prints as "pass (reduced parameters: not a gate result)".
   Seeds and `--workers` are not reductions.
-* **No benchmark records here:** results go to `OUT_DIR`. The Run stage files
+* **No benchmark records here:** results go to `OUT_DIR`. The Run stage filed
   `docs/benchmarks/0007-*.md` (gate 2), `0008-*` (B-AADF-1) and `0009-*` (B-REP-1, B-FMT-1,
-  B-ID-1) after review.
+  B-ID-1) from `docs/benchmarks/results/0007-0009-m1-stage-c/` (see "Filing" below).
 
 ## Record fields (ADR 0004)
 
@@ -206,3 +206,30 @@ with the harness.
 
 `valgrind --tool=cachegrind --cache-sim=no` on `--icount-mode M --icount-rays 20000` minus the
 same with 0 rays, on synthetic:hills: instructions per ray and per step, per mode. Context only.
+
+## Filing (Run stage)
+
+The records B-0007 (gate 2, B-ORACLE-1), B-0008 (B-AADF-1) and B-0009 (B-REP-1, B-FMT-1,
+B-ID-1) were filed from one run of the driver into
+`docs/benchmarks/results/0007-0009-m1-stage-c/`. Three standard-library Python scripts do the
+filing work, so that it can be repeated:
+
+* **`tools/m1/stage-c-fill.py FIXTURE_DIR LOG EXIT_STATUS NOTE`** fills the ADR 0004 §9 fields
+  the harness leaves `null`: `exit_status` (the process's exit status, or `null` if it was not
+  observed), `stderr_tail` (the process's `m1_stage_c: <world>:` lines from the driver's log;
+  apart from a usage error or a panic, which stop the driver, the harness writes nothing else
+  to stderr) and `artifact_exists` (`true`), and replaces `provenance_note`. It changes only
+  those four lines of each record and checks that the result still parses. The driver runs under `set -euo pipefail`, so a non-zero exit of a fixture's
+  `| tee` pipeline stops it: a fixture after which the driver went on (to the next fixture,
+  the instruction counts or its final "stage-c: verdicts" summary) exited with status 0.
+* **`tools/m1/stage-c-tables.py RESULTS_DIR SECTION`** prints the records' Markdown tables
+  from the raw JSON (sections: `env`, `gate2`, `adversarial`, `oracle`, `aadf-primary`,
+  `aadf-sun`, `aadf-pooled`, `aadf-adversarial`, `aadf-reference`, `ds5`, `icount`, `rep`,
+  `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `id`). Every number it prints
+  is a recorded counter or arithmetic on recorded counters (ratios, differences, sums), and the
+  two prototype reference tables it prints beside them (SYNTHESIS §2.1's O1 table and report
+  02 §4.2's T1 column) are copied from those documents.
+* **`tools/m1/stage-c-compare.py RUN_A_DIR RUN_B_DIR FIXTURE`** compares two runs' records leaf
+  by leaf (`world`, `params`, `counters`, `verdicts`, `reduced_parameters`; provenance, timing
+  and environment fields are skipped) and prints every leaf that differs: the reproducibility
+  check between runs.

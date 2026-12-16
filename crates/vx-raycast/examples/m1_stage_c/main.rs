@@ -161,8 +161,9 @@ fn sanitize(name: &str) -> String {
 
 /// The instruction-count probe: traces `n` rays spread evenly over the four views' 960 × 544
 /// images (every k-th ray of the concatenated row-major images) in one mode on one thread and
-/// prints the step total. Run it under Valgrind with `n` and with 0 and subtract: the
-/// difference is the instructions of ray generation plus traversal (context for B-ISA, M3).
+/// prints the step total. Run it under Valgrind with `n` and with 0 and subtract: both runs build
+/// the world, the tracer and every camera ray, so the difference is the instructions of the `n`
+/// casts and their loop (context for B-ISA, M3).
 fn icount(o: &Opts, mode: Mode, n: usize) {
     let jobs = JobSystem::new(0);
     let built = worlds::build(&o.world, &jobs);

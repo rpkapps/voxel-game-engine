@@ -1,0 +1,7 @@
+[
+  {"mode": "V", "world": "synthetic:hills", "rays": 20000, "steps": 4730249, "ir_traversal": 1232586666, "ir_per_ray": 61629.33, "ir_per_step": 260.575, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "T1", "world": "synthetic:hills", "rays": 20000, "steps": 837585, "ir_traversal": 701991739, "ir_per_ray": 35099.59, "ir_per_step": 838.114, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "B", "world": "synthetic:hills", "rays": 20000, "steps": 474697, "ir_traversal": 358512946, "ir_per_ray": 17925.65, "ir_per_step": 755.246, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "C", "world": "synthetic:hills", "rays": 20000, "steps": 474697, "ir_traversal": 358552946, "ir_per_ray": 17927.65, "ir_per_step": 755.330, "note": "context only; B-ISA instructions per step are M3"}
+,  {"mode": "A", "world": "synthetic:hills", "rays": 20000, "steps": 303143, "ir_traversal": 228782865, "ir_per_ray": 11439.14, "ir_per_step": 754.703, "note": "context only; B-ISA instructions per step are M3"}
+]

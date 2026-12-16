@@ -1,0 +1,47 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "world": "W-TG-L",
+  "complete": true,
+  "only": [],
+  "reduced_parameters": [],
+  "date": "2026-12-16T09:29:28Z",
+  "peak_rss_bytes": 7975792640,
+  "gates": [
+    {
+      "gate": "gate 2 (modes == V)",
+      "verdict": "pass"
+    },
+    {
+      "gate": "B-ORACLE-1",
+      "verdict": "pass"
+    },
+    {
+      "gate": "B-AADF-1 steps (hits == V)",
+      "verdict": "pass"
+    },
+    {
+      "gate": "B-REP-1 table_a_1_5x",
+      "verdict": "FAIL"
+    },
+    {
+      "gate": "B-REP-1 me3_bytes_per_surface_voxel",
+      "verdict": "FAIL"
+    },
+    {
+      "gate": "B-REP-1 me3_bytes_per_column",
+      "verdict": "FAIL"
+    },
+    {
+      "gate": "B-FMT-1 consistency",
+      "verdict": "pass"
+    },
+    {
+      "gate": "B-ID-1 CPU part",
+      "verdict": "pass"
+    },
+    {
+      "gate": "DS5 repair == rebuild",
+      "verdict": "pass"
+    }
+  ]
+}

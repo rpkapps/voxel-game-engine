@@ -1,0 +1,294 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_oracle_1",
+  "gate": "B-ORACLE-1",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-TG-L",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [256,16,256],
+    "content_hash": "5abe9104b92b20cf",
+    "views": [
+      {
+        "name": "grazing_1.7m",
+        "eye": [2048.5,267.0,600.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "down45_3m",
+        "eye": [1500.5,508.0,1500.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "aerial_25m",
+        "eye": [400.5,1023.0,400.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "rubble_1.7m",
+        "eye": [1624.5,238.0,900.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -8.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "50225e67717c7e0165684d5bb46de7cdc99051fd",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T09:12:55Z",
+  "date_end": "2026-12-16T09:21:34Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/target/release/examples/m1_stage_c --world W-TG-L --out /home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/docs/benchmarks/results/0007-0009-m1-stage-c",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [2.18,2.92,3.5],
+    "load_end": [5.49,5.39,4.48],
+    "steal_ticks": 1098,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 518775.079713,
+    "cpu_ms": 1112890
+  },
+  "reduced_parameters": [],
+  "params": {
+    "view_rays": "1024 x 1024 per view, 90 deg x 90 deg, t_max = +inf",
+    "adversarial_rays": 10000,
+    "adversarial_seed": 1592590343,
+    "adversarial_t_max": ["0e0","-0e0","1e-45","5e-1","1e0","7.5e0","6.4e1","1.5e3","3.4028235e38","inf"],
+    "workers": 2,
+    "timing_note": "gate 2 and B-ORACLE-1 run interleaved in one pass; both records' timing covers the whole pass"
+  },
+  "counters": {
+    "rays_compared": 4294304,
+    "mismatches_tied": 345,
+    "mismatches_untied": 0,
+    "rows": [
+      {
+        "view": "grazing_1.7m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 581944,
+          "hits_oracle": 581944,
+          "tied": 464131,
+          "mismatches_tied": 5,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "view": "down45_3m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 1037870,
+          "hits_oracle": 1037869,
+          "tied": 309701,
+          "mismatches_tied": 59,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "view": "aerial_25m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 686063,
+          "hits_oracle": 686063,
+          "tied": 534496,
+          "mismatches_tied": 76,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "view": "rubble_1.7m",
+        "result": {
+          "rays": 1048576,
+          "invalid": 0,
+          "hits_v": 652484,
+          "hits_oracle": 652484,
+          "tied": 376950,
+          "mismatches_tied": 17,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "0e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 1489,
+          "hits_oracle": 1489,
+          "tied": 2701,
+          "mismatches_tied": 0,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "-0e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 1489,
+          "hits_oracle": 1489,
+          "tied": 2701,
+          "mismatches_tied": 0,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "1e-45",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 1489,
+          "hits_oracle": 1489,
+          "tied": 10000,
+          "mismatches_tied": 0,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "5e-1",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 1502,
+          "hits_oracle": 1502,
+          "tied": 3297,
+          "mismatches_tied": 0,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "1e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 1516,
+          "hits_oracle": 1516,
+          "tied": 3336,
+          "mismatches_tied": 0,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "7.5e0",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 1592,
+          "hits_oracle": 1593,
+          "tied": 3556,
+          "mismatches_tied": 2,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "6.4e1",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 1730,
+          "hits_oracle": 1730,
+          "tied": 3419,
+          "mismatches_tied": 5,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "1.5e3",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 3473,
+          "hits_oracle": 3473,
+          "tied": 4029,
+          "mismatches_tied": 45,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "3.4028235e38",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 4561,
+          "hits_oracle": 4561,
+          "tied": 4035,
+          "mismatches_tied": 68,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      },
+      {
+        "adversarial_t_max": "inf",
+        "result": {
+          "rays": 10000,
+          "invalid": 0,
+          "hits_v": 4561,
+          "hits_oracle": 4561,
+          "tied": 4035,
+          "mismatches_tied": 68,
+          "mismatches_untied": 0,
+          "examples_untied": []
+        }
+      }
+    ]
+  },
+  "verdicts": {
+    "verdict": "pass",
+    "rule": "B-ORACLE-1: mode V differs from the guarded f64 oracle only on tied rays",
+    "detail": 0
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-TG-L: world built\nm1_stage_c: W-TG-L: gate 2 view grazing_1.7m done (0 mismatches)\nm1_stage_c: W-TG-L: gate 2 view down45_3m done (0 mismatches)\nm1_stage_c: W-TG-L: gate 2 view aerial_25m done (0 mismatches)\nm1_stage_c: W-TG-L: gate 2 view rubble_1.7m done (0 mismatches)\nm1_stage_c: W-TG-L: gate 2 adversarial done\nm1_stage_c: W-TG-L: B-AADF-1 steps done\nm1_stage_c: W-TG-L: B-REP-1 done\nm1_stage_c: W-TG-L: B-FMT-1 done\nm1_stage_c: W-TG-L: B-ID-1 done\nm1_stage_c: W-TG-L: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the Run stage with tools/m1/stage-c-fill.py when filing docs/benchmarks/0007-0009: exit_status 0 because the driver tools/m1/stage-c.sh (set -euo pipefail) went on after this process (to the next fixture or the instruction counts); stderr_tail is this process's 'm1_stage_c: <world>:' lines of run1.log, all of its stderr; artifact_exists true (this file exists)."
+}

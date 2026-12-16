@@ -1,0 +1,100 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "tracer_build",
+  "gate": "side structures",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-TG",
+    "seed": 0,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [64,8,64],
+    "content_hash": "71eac97154cf844e",
+    "views": [
+      {
+        "name": "grazing_1.7m",
+        "eye": [2048.5,267.0,600.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "down45_3m",
+        "eye": [1500.5,508.0,1500.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "aerial_25m",
+        "eye": [400.5,511.0,400.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "rubble_1.7m",
+        "eye": [1624.5,238.0,900.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": -8.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ]
+  },
+  "git": {
+    "commit": "139ab9f4672c21a80fe3d783582741e4687a543b",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T07:55:46Z",
+  "date_end": "2026-12-16T07:55:47Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/target/release/examples/m1_stage_c --world W-TG --out /home/user/voxel-game-engine/.claude/worktrees/wf_39789a75-357-3/docs/benchmarks/results/0007-0009-m1-stage-c",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [1.72,2.24,2.0],
+    "load_end": [1.72,2.24,2.0],
+    "steal_ticks": 4,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 1419.3313480000002,
+    "cpu_ms": 1390
+  },
+  "reduced_parameters": [],
+  "params": null,
+  "counters": {
+    "peak_rss_bytes": 640835584
+  },
+  "verdicts": {
+    "verdict": "context",
+    "rule": "Tracer::new (C and A side structures)"
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-TG: world built\nm1_stage_c: W-TG: gate 2 view grazing_1.7m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 view down45_3m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 view aerial_25m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 view rubble_1.7m done (0 mismatches)\nm1_stage_c: W-TG: gate 2 adversarial done\nm1_stage_c: W-TG: B-AADF-1 steps done\nm1_stage_c: W-TG: B-REP-1 done\nm1_stage_c: W-TG: B-FMT-1 done\nm1_stage_c: W-TG: B-ID-1 done\nm1_stage_c: W-TG: DS5 done",
+  "artifact_exists": true,
+  "provenance_note": "Run 0 (commit 139ab9f, superseded by run 1 at 50225e6; see docs/benchmarks/0007-m1-gate2-modes-vs-v.md, Run history). exit_status, stderr_tail and artifact_exists (ADR 0004 §9) filled by the Run stage with tools/m1/stage-c-fill.py: exit_status 0 because the driver (set -euo pipefail) went on to the next fixture after this process; stderr_tail is this process's 'm1_stage_c: <world>:' lines of run0.log; artifact_exists true (this file exists)."
+}
