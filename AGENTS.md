@@ -33,6 +33,11 @@ or UVs; smooth (non-blocky) surfaces. The look comes from the art direction belo
   scale and must be walkable and explorable in third person, including through a city, so the style
   must hold up at eye level, from the builder view and across long vistas; diorama cues such as
   tilt-shift depth of field belong to the overhead views.
+- **Depth of field at eye level** (owner, 2026-12-16, after sending four reference images):
+  "eye-level blur is fine, keep it subtle". A subtle depth of field with an untilted focal plane is
+  allowed in eye-level views; tilt-shift stays in the overhead builder view only (item 5 below).
+  The owner's four reference images (shaders, colours, fidelity of trees and models) are studied
+  for principles only and never committed (ADR 0023).
 - **Originality:** we derive transferable principles from both references only: no copied assets,
   UI, buildings, locations, landmarks, characters or visual identity, and no reference screenshots
   in the repository. Details: ADR 0023 (in preparation).
