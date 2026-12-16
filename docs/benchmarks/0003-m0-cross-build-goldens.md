@@ -9,13 +9,17 @@ DS1–DS10 replays) is the M4 gate B-DET-2 / B-SIMD-DET and is **not** covered h
 instruction counts. No wall-clock number is reported; none was used for any conclusion.
 
 **Verdict: pass.** All five gate builds pass every vx-core test (and the exhaustive `f32` sweep in
-(a) and (c)), print byte-identical golden dumps (649 890 lines, total digest `222027F9F3F50A6B`)
-and golden tables, the AVX-512 builds contain and execute EVEX code in vx-core functions, no build
-has an FMA instruction in vx-core or the example, and the negative control is detected. One
-machine and one toolchain only; Windows was not run (see Limitations).
+(a) and (c)), print byte-identical golden dumps (649 890 lines, total digest `222027F9F3F50A6B`) and
+golden tables, the AVX-512 builds contain and execute EVEX code in vx-core functions, no gate build
+has an FMA instruction in either binary, and the negative control is detected. Two runs of the
+script, by the implementer and by an independent reviewer (AGENTS.md rule 8), gave the same results
+(Appendix C), and planted faults are detected (Independent review). One machine and one toolchain
+only; Windows was not run (see Limitations).
 
-**Date:** 2026-12-16. Script run 02:35:34Z to 03:57:14Z (UTC); the post-hoc checks (Appendix B)
-ran afterwards on the same outputs.
+**Date:** 2026-12-16. **Record run** (the reviewer's, with the reviewed script):
+2026-12-16T05:39:15Z to 06:08:52Z (UTC). **First run** (the implementer's, with the script as first
+written): 02:35:34Z to 03:57:14Z. The post-hoc checks (Appendix B) ran on the record run's
+outputs afterwards.
 
 **Machine:** the cloud dev container (AGENTS.md §3): Intel Xeon @ 2.10GHz, family/model/stepping
 6/207/2 (rustc: `emeraldrapids`), flags incl. `fma avx2 bmi2 avx512f avx512dq avx512bw avx512vl
@@ -25,12 +29,18 @@ Results); load affects timing only, and no timing is used.
 
 **Toolchain:** rustc 1.97.0 (2d8144b78 2026-07-07), LLVM 22.1.6, cargo 1.97.0 (c980f4866
 2026-06-30); linker clang 18.1.3 with LLD 18.1.3 (`.cargo/config.toml`); GNU objdump 2.42,
-jq 1.7, valgrind 3.22.0, GNU gdb 15.1, Python 3.13.18.
+jq 1.7, GNU bash 5.2.21, valgrind 3.22.0, GNU gdb 15.1, Python 3.13.18, llvm-objdump 18.1.3
+(Appendix B, P6).
 
-**Git commit of the measured code:** `8b6af53ae356c45bb7654db671aef4f54fd24309` (adds
-`golden_dump.rs` and the script). The tree was clean when the run started and when it ended
-(`"dirty": false` in the JSON); this document and its results files were added in the next
-commit.
+**Git commit of the measured code:** record run `c0802a8038f8aa8c75f2214016c6728db840a1eb` (the
+reviewed script), in a clone made for the review, with `target/` removed first (Commands). The
+script reads HEAD and `git status` at the start and at the end of the run: the same commit, clean
+both times (`git` in the JSON). The code the script builds is unchanged since the first run's
+commit, `8b6af53ae356c45bb7654db671aef4f54fd24309`: `git diff --stat 8b6af53 c0802a8 --
+crates/vx-core crates/vx-image crates/vx-wav crates/vx-jobs Cargo.toml .cargo rust-toolchain.toml`
+prints nothing, and `Cargo.lock` only gained the vx-voxel and vx-lod entries (crates merged from the
+main branch in between, which these builds do not compile). The first run's script read the tree
+state at the end only (clean). This document and its results files were added in later commits.
 
 **Scope:** one machine, one OS (Linux, glibc 2.39), one toolchain (rustc 1.97.0, LLVM 22.1.6), five
 build variants of the same source plus a negative control. Windows/MSVC, other CPUs and other
@@ -141,11 +151,15 @@ for (x) the contraction flag.
 
 1. `cargo test --locked --no-fail-fast -p vx-core [--release] -- --include-ignored --skip timing_ --skip exhaustive_f32_unary`:
    every unit test and doctest, plus the ignored golden-table printer. Skipped: the three
-   `timing_*` helpers (wall-clock prints, not tests) and the exhaustive sweep (step 2).
+   `timing_*` helpers (wall-clock prints, not tests) and the exhaustive sweep (step 2). The two
+   doctests are compiled by rustdoc, which receives neither `RUSTFLAGS` nor the rustflags of
+   `.cargo/config.toml` (checked with `cargo test --doc -v`: no `-C target-cpu`); they link the
+   variant's vx-core library, but their own code is built for the default `x86-64` CPU.
 2. In (a) and (c), the gate's two builds: `cargo test --locked -p vx-core --release --lib -- --ignored --exact dmath::tests::exhaustive_f32_unary --nocapture`.
    It was not run in (b), (d), (e), to bound the length of the run (one sweep evaluates
    11 × 2^32 inputs).
-3. `print_golden_vectors` with `--nocapture`; its printed tables are compared with (a)'s.
+3. `print_golden_vectors` with `--nocapture`; its printed tables are compared with (a)'s, and its
+   exit status must be 0.
 4. `cargo build --locked -p vx-core --example golden_dump [--release]`, then
    `golden_dump --out <file>`; the file is compared with (a)'s with `cmp` and SHA-256.
 5. `objdump -d -C --insn-width=15` of the dump binary and of the vx-core unit-test binary. Every
@@ -155,45 +169,73 @@ for (x) the contraction flag.
    byte after `67`/segment prefixes: `c4`/`c5` VEX, `62` EVEX (in 64-bit mode both are
    unambiguous). Also counted: operands `%zmm*`, `%k0`–`%k7` and `%xmm16`–`%zmm31` (registers that
    only EVEX can encode), and FMA mnemonics `vf[n]m{add,sub,addsub,subadd}*`.
-   `objdump -p` lists the shared libraries the dump binary needs and `objdump -T` its imported
-   symbols (checked for libm functions).
+   `objdump -p` lists the shared libraries the dump binary needs, `objdump -T` its imported
+   symbols and `objdump -t` the functions it defines; both are checked for libm function names
+   (`sin`, `pow`, `fma`, ...; compiler-builtins defines `fma` in the binary when an explicit
+   `mul_add` meets a CPU without FMA, which the import list does not show).
 6. Supplementary (not gate 2): `cargo test --locked --no-fail-fast -p vx-image -p vx-wav -p vx-jobs [--release] -- <filters>`
    for the tests marked "run" in the inventory above.
 
 **Gate 2 passes** iff in (a)–(e) every vx-core test passes (and the exhaustive sweep where run),
-the dumps and printed golden tables are byte-identical to (a)'s, (c) and (d) contain EVEX code in
-the `vx_core` and `example` groups while (a) and (b) contain none and (e) contains neither VEX nor
-EVEX code there, no variant has an FMA instruction in those groups (dump and test binaries), the
-dump binary does not link libm, and the control (x) is detected (its dump differs from (a)'s and
-its FMA count is above 0). The script evaluates these checks itself (`checks` in the JSON).
+the dumps and printed golden tables are byte-identical to (a)'s (and the table printer exits 0),
+the disassembled groups are not empty, (c) and (d) contain EVEX code in the `vx_core` and
+`example` groups of the dump binary and in the `vx_core` group of the unit-test binary while (a)
+and (b) contain none and (e) contains neither VEX nor EVEX code there, no variant has an FMA
+instruction in any group of either binary, the dump binary neither imports nor defines a libm
+function, and the control (x) is detected (its dump differs from (a)'s and its FMA count is
+above 0). The script evaluates these checks itself (`checks` in the JSON). Its verdict is `pass`
+only if, in addition, all of (a)–(e) and (x) ran, the sweep ran in (a) and (c), and the run
+started and ended on the same clean commit; otherwise it is `incomplete`, or `fail` if a check
+failed. The script runs under bash with `set -euo pipefail` (ADR 0004 §9), so a command that
+fails inside a pipeline stops the run instead of producing empty counts.
 
 ## Commands (exact)
 
-From the repository root, on a clean tree at the commit above:
+From the repository root of a clone at the record commit, on a clean tree. The record run, as
+typed (the clone was made for the review; two earlier attempts in it, on `0de6f31`, were stopped
+before they finished, and `rm -rf target` removed their outputs; the third and fourth commands
+printed `0` and `c0802a8038f8aa8c75f2214016c6728db840a1eb`, and the last line of the log is
+`exit 0`):
 
 ```sh
-tools/m0/gate2-goldens.sh > target/gate2-summary.json 2> target/gate2-progress.log
-cp target/gate2-summary.json docs/benchmarks/results/0003-gate2-summary.json
-cp target/gate2/run/a.digests docs/benchmarks/results/0003-golden-dump-digests.txt
-sh appendix-a.sh     # Appendix A saved as a file: every table and quoted line of the script's results
-bash appendix-b.sh   # Appendix B saved as a file: post-hoc checks P0-P5 on the outputs in target/gate2
+rm -rf target && mkdir -p target && git status --porcelain | wc -l && git rev-parse HEAD && tools/m0/gate2-goldens.sh > target/gate2-summary.json 2> target/gate2-progress.log; echo "exit $?" >> target/gate2-progress.log
 ```
 
-The script printed only its progress lines on stderr and exited with status 0. Appendix A reads
-only the committed JSON; Appendix B reads the dumps and binaries that the script left in
-`target/gate2/` (74 MB per dump; not committed).
+Then, in the same clone (at `c0802a8` the first run's JSON was still committed as
+`0003-gate2-summary.json`; the first `cp` keeps it under the name it has from the review commit
+on):
+
+```sh
+cp docs/benchmarks/results/0003-gate2-summary.json docs/benchmarks/results/0003-gate2-summary-first-run.json
+cp target/gate2-summary.json docs/benchmarks/results/0003-gate2-summary.json
+cp target/gate2/run/a.digests docs/benchmarks/results/0003-golden-dump-digests.txt
+bash appendix-a.sh   # Appendix A saved as a file: every table and quoted line of the script's results
+bash appendix-c.sh   # Appendix C saved as a file: the first run against the record run
+bash appendix-b.sh   # Appendix B saved as a file: post-hoc checks P0-P6 on the outputs in target/gate2
+```
+
+The appendices were saved as files next to the clone, extracted from this document, and run from
+the clone's root with their output redirected (`bash ../appendix-a.sh > ../appA.out`, and so on).
+The script printed only its progress lines on stderr. The copied digest file was byte-identical
+to the committed one (`git status` showed no change). Appendix A reads only the JSON;
+Appendix B reads the dumps and binaries that the script left in `target/gate2/` (74 MB per dump;
+not committed) and the JSON in `target/`; Appendix C reads the two JSON files. The first run was
+`tools/m0/gate2-goldens.sh > target/gate2-summary.json 2> target/gate2-progress.log` and the two
+`cp` lines for the results at `8b6af53` in the implementer's worktree. The planted-fault runs are
+in Appendix D.
 
 ## Results
 
 ### Checks (script output)
 
 ```json
-{"verdict":"pass","checks":{"tests_pass":true,"exhaustive_pass":true,"dumps_identical":true,"golden_tables_identical":true,"avx512_code_in_c_and_d":true,"no_avx512_in_a_and_b":true,"no_vex_or_evex_in_e":true,"no_fma_in_vx_core_or_example":true,"dump_binary_without_libm":true,"control_ran":true,"control_detected":true,"all_gate_variants_ran":true},"supplementary_other_crates":{"pass":true,"note":"not part of the gate-2 verdict"},"git":{"commit":"8b6af53ae356c45bb7654db671aef4f54fd24309","dirty":false},"settings":{"variants":"a b c d e x","exhaustive_in":"a c"}}
+{"verdict":"pass","checks":{"tests_pass":true,"exhaustive_pass":true,"dumps_identical":true,"golden_tables_identical":true,"disassembly_nonempty":true,"avx512_code_in_c_and_d":true,"no_avx512_in_a_and_b":true,"no_vex_or_evex_in_e":true,"no_fma_instructions":true,"dump_binary_without_libm":true,"control_ran":true,"control_detected":true,"all_gate_variants_ran":true,"exhaustive_ran_in_a_and_c":true,"same_clean_commit_at_start_and_end":true},"supplementary_other_crates":{"pass":true,"note":"not part of the gate-2 verdict"},"git":{"commit":"c0802a8038f8aa8c75f2214016c6728db840a1eb","dirty":false,"commit_at_end":"c0802a8038f8aa8c75f2214016c6728db840a1eb","dirty_at_start":false,"dirty_at_end":false},"settings":{"variants":"a b c d e x","exhaustive_in":"a c"}}
 ```
 
-`checks` are the gate criteria above, evaluated by the script; `verdict` is `pass` only if all of
-them hold and the control was detected. `exhaustive_pass` covers the variants where the sweep ran,
-(a) and (c).
+`checks` are the gate criteria above and the completeness items, evaluated by the script; `verdict`
+is `pass` only if every one of them holds. `exhaustive_pass` covers the variants where the sweep
+ran, (a) and (c). In `git`, `commit` and `dirty_at_start` are read before the first build,
+`commit_at_end` and `dirty_at_end` after the last one.
 
 ### Table 1: vx-core tests, exhaustive sweep and golden tables
 
@@ -335,16 +377,16 @@ same test names in every variant: true
 adler32::tests::known_vectors, canonical_16_bit_stereo_header, convert::tests::dither_sequence_matches_documentation, convert::tests::splitmix_reference_values, convert::tests::tpdf_dither_is_deterministic_and_triangular, crc32::tests::known_vectors, deflate::tests::compression_is_deterministic_and_levels_clamp, deflate::tests::empty_input_matches_zlib_encoding, determinism::combine_is_called_exactly_n_minus_1_times, determinism::concatenation_preserves_item_order, determinism::f32_sum_of_16m_elements_is_bit_identical_for_workers_0_to_8, determinism::f64_and_ordered_map_are_identical_across_worker_counts, determinism::identity_is_used_only_for_empty_input, determinism::map_receives_item_indices, determinism::non_associative_combine_matches_reference_shape, encoding_is_deterministic, malformed_fixtures_fail_for_the_intended_reason, manifest_fixtures_decode_as_expected, writer_is_deterministic
 ```
 
-### Table 6: shared libraries of the dump binary
+### Table 6: shared libraries and libm functions of the dump binary
 
-| variant | NEEDED | libm functions imported |
-|---|---|---|
-| a | libgcc_s.so.1, libc.so.6 | 0 |
-| b | libgcc_s.so.1, libc.so.6, ld-linux-x86-64.so.2 | 0 |
-| c | libgcc_s.so.1, libc.so.6 | 0 |
-| d | libgcc_s.so.1, libc.so.6 | 0 |
-| e | libgcc_s.so.1, libc.so.6 | 0 |
-| x | libgcc_s.so.1, libc.so.6 | 0 |
+| variant | NEEDED | libm functions imported | functions with libm names defined |
+|---|---|---|---|
+| a | libgcc_s.so.1, libc.so.6 | 0 | 0 |
+| b | libgcc_s.so.1, libc.so.6, ld-linux-x86-64.so.2 | 0 | 0 |
+| c | libgcc_s.so.1, libc.so.6 | 0 | 0 |
+| d | libgcc_s.so.1, libc.so.6 | 0 | 0 |
+| e | libgcc_s.so.1, libc.so.6 | 0 | 0 |
+| x | libgcc_s.so.1, libc.so.6 | 0 | 0 |
 
 ### Post-hoc checks (Appendix B)
 
@@ -380,16 +422,45 @@ d under gdb: total lines=649889 bytes=73870743 xxh64=222027F9F3F50A6B; 355 break
 d under valgrind: vex amd64->IR: unhandled instruction bytes: 0x62 0xF1 0x7C 0x48 0x11 0x85 0x58 0xFF 0xFF 0xFF; at 0x17C7B4: std::rt::lang_start_internal; 1 SIGILL
 ```
 
+P6 counts the instructions of both binaries of every variant again, with a second disassembler
+(llvm-objdump 18) and a separate parser (Python), and compares them with the script's counts (GNU
+objdump and awk) in the JSON:
+
+```text
+a dump binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 71568 LLVM 71521
+a test binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 173241 LLVM 173194
+b dump binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 76248 LLVM 76200
+b test binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 174281 LLVM 174233
+c dump binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 71554 LLVM 71507
+c test binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 173271 LLVM 173224
+d dump binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 70889 LLVM 70867
+d test binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 171956 LLVM 171934
+e dump binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 72635 LLVM 72606
+e test binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 173139 LLVM 173110
+x dump binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 71568 LLVM 71521
+x test binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): True; other group VEX, EVEX, FMA equal: True, insns GNU 173241 LLVM 173194
+```
+
+The `vx_core` and `example` groups agree in every count in all six variants, and the `other`
+group in its VEX, EVEX and FMA counts. The `other` group's instruction totals differ by 22 to 48
+between the two disassemblers (not investigated; no check and no conclusion uses them).
+
 ### Machine, toolchain and load (script output)
 
 ```text
 {"cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","family_model_stepping":"6/207/2","relevant_flags":"fma sse4_1 popcnt avx avx2 bmi2 avx512f avx512dq avx512bw avx512vl avx512_fp16","cpus":4,"memory":"16473156 kB","kernel":"Linux 6.18.44-fc-v2641","libc":"ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39","virtualization":"docker"}
 {"rustc":"rustc 1.97.0 (2d8144b78 2026-07-07)","llvm":"22.1.6","cargo":"cargo 1.97.0 (c980f4866 2026-06-30)","objdump":"GNU objdump (GNU Binutils for Ubuntu) 2.42","jq":"jq-1.7"}
-load (1/5/15 min) at start 8.33 5.72 4.68, at end 18.10 17.89 16.89; 1-min load at the start of each variant: a 8.33, b 12.45, c 14.91, d 15.99, e 14.64, x 15.36; run 2026-12-16T02:35:34Z to 2026-12-16T03:57:14Z
+load (1/5/15 min) at start 5.99 8.63 9.35, at end 4.14 4.84 5.99; 1-min load at the start of each variant: a 5.99, b 4.26, c 4.64, d 5.91, e 5.03, x 4.58; run 2026-12-16T05:39:15Z to 2026-12-16T06:08:52Z
 ```
 
 ## Interpretation
 
+* **Reproduced.** The record run (the reviewer's, at `c0802a8`, with `target/` removed first)
+  and the first run (the implementer's, at `8b6af53`) agree in every per-variant result: test
+  counts, sweep lines, golden tables, dump sizes and digests, instruction counts of both binaries,
+  libraries, supplementary tests, and the comparisons with (a) (Appendix C); only dates, loads and
+  the commit differ. A second disassembler agrees with the script's counts of the `vx_core` and
+  `example` groups (P6).
 * **The gate's claim holds on this machine and toolchain.** The x86-64-v3 release build (a), its
   debug build (b), the AVX-512 build (c), the `native` build (d, Emerald Rapids) and the baseline
   x86-64 build (e, SSE2 only) print the same 649 890-line dump, byte for byte, and the same golden
@@ -430,6 +501,56 @@ load (1/5/15 min) at start 8.33 5.72 4.68, at end 18.10 17.89 16.89; 1-min load 
 * **Other crates:** the 19 selected pinned-value and determinism tests of vx-image, vx-wav and
   vx-jobs pass in all six builds, the control included (Table 5).
 
+## Independent review (AGENTS.md rule 8)
+
+The reviewer re-ran the script in a clone of its own, with `target/` removed first (the record run
+above), re-ran Appendices A and B on its outputs, added a second disassembler (P6), compared the
+record with the first run field by field (Appendix C), checked the inventory against the test logs
+and fixture manifests, and planted faults to see whether the checks can fail (Appendix D). Every
+table row and quoted output line of the first version of this document (86 lines: Tables 1–5, the
+first three columns of Table 6, the control, the machine and toolchain lines and P0–P5) was
+reproduced verbatim. The other numbers in the text come from these lines or from the digest file
+(whose section line counts match the Method table); the dates, loads and the commit are the record
+run's now. The script and this document were changed as follows.
+
+### Findings and changes
+
+| # | severity | finding | change |
+|---|---|---|---|
+| R1 | medium | The script ran under `/bin/sh` (dash, which has no `pipefail`), against ADR 0004 §9 ("every script sets `set -o pipefail`"). A command that failed inside a pipeline was masked: with `objdump` failing on the unit-test binary (M3), the first script exited 0, recorded 0 instructions of every kind for that binary and passed `no_fma_in_vx_core_or_example` on those zeros. No check required a non-empty disassembly. | bash with `set -euo pipefail`; `grep0` for searches that may match nothing (it still fails on errors); the unit-test binary's path is checked; new check `disassembly_nonempty`. Under M3 the reviewed script stops with exit 1. |
+| R2 | medium | The git commit and `dirty` were read once, at the end of a run of over an hour whose builds read the tree throughout, so a change during the run would not have been seen. The first version of this document said the tree was clean when the run started; the JSON did not record that. | HEAD and `git status` are read at the start and at the end. The verdict is `pass` only for the same clean commit at both points (`same_clean_commit_at_start_and_end`). |
+| R3 | low | An explicit `mul_add` (M6) in the baseline (e) build becomes a call to compiler-builtins' `fma`, which is linked statically. Neither the FMA count of the `vx_core` and `example` groups nor the libm import list showed it. The values do not change, because `fma` is correctly rounded. | `dump_binary_without_libm` also rejects defined functions with libm names (`objdump -t`). `no_fma_instructions` replaces `no_fma_in_vx_core_or_example` and covers every group of both binaries, so it also counts compiler-builtins' FMA code in (e). |
+| R4 | low | The EVEX and VEX checks read only the dump binary. The `other` group's FMA count was reported but not checked. | The checks also read the `vx_core` group of the unit-test binary, and every group is checked for FMA (R3). |
+| R5 | low | `pass` was possible without the exhaustive sweep (`GATE2_EXHAUSTIVE=""` makes `exhaustive_pass` true on an empty list), although the verdict sentence includes the sweep. The golden-table printer's exit status was discarded. A control that ran but was not detected gave `incomplete`, not `fail`, when another item was also missing. | `pass` requires the sweep in (a) and (c) (`exhaustive_ran_in_a_and_c`). The printer must exit 0. An undetected control is always `fail`. |
+| R6 | low | The doctests are compiled without the variant's target flags, because rustdoc receives no `RUSTFLAGS`. | Stated under Steps. |
+| R7 | low | The recorded command writes into `target/`, which does not exist in a fresh clone. Output files written elsewhere in the tree would make the run dirty. | `mkdir -p target` added to Commands. Dirty runs are now detected (R2). |
+| R8 | low, open | The results are a JSON summary, not ADR 0004 §9's `BenchResult` JSONL records. | Not changed. This is a correctness record and is not produced by `vx-bench`. The JSON carries the git commit, command, machine, toolchain, flags, load and exit statuses. Follow-up for the ADR owner. |
+| R9 | low, open | The script exits with status 0 whatever the verdict (D1: `fail` with exit 0); only the JSON's `verdict` reports the outcome. No document says otherwise, but a caller that checks only the exit status would miss a failure. | Not changed: the record run was made with this script, and a change would need another full run. Follow-up: exit non-zero on `fail` at the script's next change. |
+
+### Planted faults
+
+| fault | what it does | expected | observed (Appendix D) |
+|---|---|---|---|
+| M1 | `atan` returns a result 1 ulp off for one input of the dump (`0x7054_2DF5_EA20_E859`), only when compiled with AVX-512 | the dump of (d) differs from (a)'s; the pinned tests do not see it | (d): 4 lines differ from (a): the data line, the `atan` column digest, the section digest and the total. All 86 tests pass in (d). `dumps_identical` is false |
+| M2 | (c) is built for `x86-64-v3` under its AVX-512 name | `avx512_code_in_c_and_d` false | (c) reports `-avx512f` and 0 EVEX instructions, and its dump equals (a)'s; the check is false |
+| M6 | `atan` computes `x * x` with an explicit `mul_add`; the values are unchanged | FMA detected without any value change | the dumps of (a), (c) and (e) are equal. In (a), (c) and (d), the dump binary holds 1 FMA instruction (`vx_core::dmath::f64::atan`) and the unit-test binary 5. (e) defines `fma` and holds 2 FMA instructions in compiler-builtins' runtime dispatch. `no_fma_instructions` and `dump_binary_without_libm` are false |
+| M3 | `objdump` fails on the unit-test binary | the run stops | first script: exit 0, with every count of the unit-test binary 0 and `no_fma_in_vx_core_or_example` true (the verdict was `incomplete` only because one variant ran). Reviewed script: exit 1, no JSON |
+| x | forced contraction (the control) | detected | see "Control (x)" |
+
+The output of Appendix D3:
+
+```text
+{"verdict":"fail","checks":{"tests_pass":true,"exhaustive_pass":true,"dumps_identical":false,"golden_tables_identical":true,"disassembly_nonempty":true,"avx512_code_in_c_and_d":false,"no_avx512_in_a_and_b":true,"no_vex_or_evex_in_e":true,"no_fma_instructions":false,"dump_binary_without_libm":false,"control_ran":false,"control_detected":false,"all_gate_variants_ran":false,"exhaustive_ran_in_a_and_c":false,"same_clean_commit_at_start_and_end":true}}
+c: dump identical to (a): true; differing lines: 0; sections: 
+d: dump identical to (a): false; differing lines: 4; sections: dmath.f64.unary
+e: dump identical to (a): true; differing lines: 0; sections: 
+a: tests 86 passed, 0 failed; -avx512f; EVEX dump binary (vx_core + example) 0, test binary (vx_core) 0; FMA dump binary 1 (vx_core::dmath::f64::atan 1), test binary 5; libm functions imported 0, defined: none
+c: tests 86 passed, 0 failed; -avx512f; EVEX dump binary (vx_core + example) 0, test binary (vx_core) 0; FMA dump binary 1 (vx_core::dmath::f64::atan 1), test binary 5; libm functions imported 0, defined: none
+d: tests 86 passed, 0 failed; +avx512f; EVEX dump binary (vx_core + example) 356, test binary (vx_core) 2674; FMA dump binary 1 (vx_core::dmath::f64::atan 1), test binary 5; libm functions imported 0, defined: none
+e: tests 86 passed, 0 failed; -avx512f; EVEX dump binary (vx_core + example) 0, test binary (vx_core) 0; FMA dump binary 2 (compiler_builtins::math::libm_math::arch::x86::fma::fma_with_fma 1, compiler_builtins::math::libm_math::arch::x86::fma::fma_with_fma4 1), test binary 2; libm functions imported 0, defined: fma
+{"verdict":"incomplete","no_fma_in_vx_core_or_example":true,"unit_test_binary_vx_core":{"insns":0,"vex":0,"evex":0,"zmm":0,"kmask":0,"reg16_31":0,"fma":0}}
+```
+
 ## Limitations and not measured
 
 * **One machine, OS and toolchain.** Linux (glibc 2.39) on one Emerald Rapids VM, rustc 1.97.0 /
@@ -467,27 +588,40 @@ load (1/5/15 min) at start 8.33 5.72 4.68, at end 18.10 17.89 16.89; 1-min load 
   and vx-jobs' reduction results are compared only within one process (`a == b`, or against a
   sequential reference), so these tests do not show that two builds produce the same encoder bytes
   or reduction sums. Not measured.
+* **Planted faults are examples.** They show that each check can fail on a fault of its kind
+  (Independent review), not that every possible difference is caught: a difference on an input
+  that neither the dump nor the pinned tests contain would pass, and the FMA and libm checks see
+  only instructions and symbol names, not every way a result could change.
+* **Doctests** are built for the default `x86-64` CPU in every variant (Steps); only their calls
+  into the vx-core library use the variant's code.
 * **No wall-clock number** is reported or used. The exhaustive sweep prints a duration per
   function; the script removes it before the JSON (ADR 0004 §5). Other agents' jobs loaded the
-  machine (1-min load 8.33 at the start, 18.10 at the end); load changes timings, not values.
+  machine (1-min load 4.14 to 5.99 at the start and end of the record run and at the start of each
+  variant, 8.33 to 18.10 in the first run); load changes timings, not values.
 
 ## Raw data
 
-* `results/0003-gate2-summary.json`: the script's complete JSON output (per-variant test counts,
-  sweep lines, dump and table digests, instruction counts, libraries, comparisons, checks).
+* `results/0003-gate2-summary.json`: the record run's complete JSON output (per-variant test
+  counts, sweep lines, dump and table digests, instruction counts, libraries, comparisons, checks).
+* `results/0003-gate2-summary-first-run.json`: the first run's JSON (commit `8b6af53`, the script
+  as first written; Appendix C compares the two).
 * `results/0003-golden-dump-digests.txt`: the 85 digest lines of (a)'s dump (60 `column`, 24
-  `end`, 1 `total`), printed identically by (b)–(e): the reference for runs elsewhere.
+  `end`, 1 `total`), printed identically by (b)–(e) in both runs: the reference for runs elsewhere.
+* `results/0003-review-planted-faults-summary.json`: the JSON of the planted-fault run D1 (its
+  commit `e38a87f` exists only in the scratch clone: `c0802a8` plus the patch in Appendix D).
+* `results/0003-review-m3-first-script-summary.json`: the first script's JSON under M3 (D2).
 * Not committed (regenerated by the commands above): the dumps, logs, binaries and post-hoc files
   under `target/gate2/`.
 
-## Appendix A: tables from the JSON (`sh`, from the repository root)
+## Appendix A: tables from the JSON (`bash`, from the repository root)
 
 Prints, in order, the lines quoted in Results: Table 1 rows (lines 1–6), the sweep lines and the
 (a)/(c) comparison (7–18), Table 2 (19–24), Table 3 (25–30), Table 3b (31–36), Table 4 (37–38),
 the control (39–42), Table 5 and its test list (43–50), Table 6 (51–56), the checks (57), machine,
 toolchain and load (58–60).
 
-```sh
+```bash
+set -euo pipefail
 S=docs/benchmarks/results/0003-gate2-summary.json
 # Table 1: vx-core tests, exhaustive sweep and golden tables per variant.
 jq -r '.comparisons_with_a as $c | .variants[] | .id as $id | ($c | map(select(.variant == $id)) | .[0]) as $k
@@ -516,7 +650,7 @@ jq -r '.variants[] | select(.id == "x") | "tests: \(.tests.passed) passed, \(.te
 jq -r '.variants[] | "| \(.id) | \(.supplementary_other_crates.passed) | \(.supplementary_other_crates.failed) | \(.supplementary_other_crates.binaries) | \(.supplementary_other_crates.exit) |"' $S
 jq -r '[.variants[] | .supplementary_other_crates.passed_tests] | "same test names in every variant: \(unique | length == 1)", (.[0] | join(", "))' $S
 # Linked libraries and libm imports of the dump binary.
-jq -r '.variants[] | "| \(.id) | \(.dump_binary_needed_libraries | join(", ")) | \(.dump_binary_libm_imports | length) |"' $S
+jq -r '.variants[] | "| \(.id) | \(.dump_binary_needed_libraries | join(", ")) | \(.dump_binary_libm_imports | length) | \(.dump_binary_libm_named_functions_defined | length) |"' $S
 # Verdict, checks, git, machine, toolchain, load.
 jq -c '{verdict, checks, supplementary_other_crates, git, settings}' $S
 jq -c '.machine, .toolchain' $S
@@ -525,12 +659,13 @@ jq -r '"load (1/5/15 min) at start \(.load_1_5_15min.start), at end \(.load_1_5_
 
 ## Appendix B: post-hoc checks (`bash`, from the repository root, after the script)
 
-Needs python3, gdb (with Python) and valgrind. Prints the lines quoted under Table 2 (P0, lines
-1–6), "Control" (P2, lines 9–14) and "Post-hoc checks" (P1, lines 7–8; P3–P5, lines 15–28). The
-shell reports the two valgrind runs' `Illegal instruction` on stderr; that is the expected outcome
-(P5).
+Needs python3, gdb (with Python), valgrind and llvm-objdump. Prints the lines quoted under
+Table 2 (P0, lines 1–6), "Control" (P2, lines 9–14) and "Post-hoc checks" (P1, lines 7–8; P3–P5,
+lines 15–28; P6, lines 29–40). The shell reports the two valgrind runs' `Illegal instruction` on
+stderr; that is the expected outcome (P5).
 
 ```bash
+set -uo pipefail
 R=target/gate2/run
 W=target/gate2/posthoc
 mkdir -p "$W"
@@ -663,4 +798,209 @@ for v in c d; do
     (valgrind --tool=none "$bin" --out /dev/null > "$W/$v.valgrind.out" 2>&1 || true)
     echo "$v under valgrind: $(grep -E 'unhandled instruction bytes' "$W/$v.valgrind.out"); $(grep -m 1 -E '^==[0-9]+==    at ' "$W/$v.valgrind.out" | sed 's/^==[0-9]*==    //; s/ (in .*//'); $(grep -c 'signal 4 (SIGILL)' "$W/$v.valgrind.out") SIGILL"
 done
+# P6: the instruction counts of Tables 3 and 3b again, with a second disassembler (llvm-objdump,
+# LLVM 18) parsed by a separate Python program, compared with the script's counts (GNU objdump
+# and awk) in the JSON. The unit-test binary is the only vx_core-* executable in deps/.
+for v in a b c d e x; do
+    case $v in b) p=debug ;; *) p=release ;; esac
+    tb=$(find "target/gate2/$v/$p/deps" -maxdepth 1 -type f -executable -name 'vx_core-*')
+    python3 -I - target/gate2-summary.json "$v" "target/gate2/$v/$p/examples/golden_dump" "$tb" <<'PY'
+import json, re, subprocess, sys
+PREFIX = {0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65, 0x67}
+def counts(path):
+    out = subprocess.run(["llvm-objdump", "-d", "-C", "--x86-asm-syntax=att", path],
+                         capture_output=True, text=True, check=True).stdout
+    g = {k: dict(insns=0, vex=0, evex=0, fma=0) for k in ("vx_core", "example", "other")}
+    grp = "other"
+    for line in out.splitlines():
+        m = re.match(r"^[0-9a-f]+ <(.*)>:$", line)
+        if m:
+            grp = "vx_core" if "vx_core" in m.group(1) else ("example" if "golden_dump" in m.group(1) else "other")
+            continue
+        m = re.match(r"^\s*[0-9a-f]+:\s((?:[0-9a-f]{2} )+)\s*(\S*)", line)
+        # llvm-objdump prints lock/rep prefixes as lines of their own; GNU objdump does not.
+        if not m or m.group(2) in ("", "lock", "rep", "repe", "repne", "data16"):
+            continue
+        b = [int(x, 16) for x in m.group(1).split()]
+        i = 0
+        while b[i] in PREFIX:
+            i += 1
+        c = g[grp]
+        c["insns"] += 1
+        c["vex"] += b[i] in (0xC4, 0xC5)
+        c["evex"] += b[i] == 0x62
+        c["fma"] += bool(re.match(r"vfn?m(add|sub)", m.group(2)))
+    return g
+summary, v, dump, test = sys.argv[1:5]
+var = [x for x in json.load(open(summary))["variants"] if x["id"] == v][0]
+for name, path, key in (("dump", dump, "dump_binary"), ("test", test, "vx_core_test_binary")):
+    gnu, llvm = var["objdump"][key], counts(path)
+    eq = lambda grp, keys: all(gnu[grp][k] == llvm[grp][k] for k in keys)
+    print(f"{v} {name} binary: vx_core and example groups equal (insns, VEX, EVEX, FMA): "
+          f"{eq('vx_core', llvm['vx_core']) and eq('example', llvm['example'])}; other group VEX, EVEX, FMA equal: "
+          f"{eq('other', ['vex', 'evex', 'fma'])}, insns GNU {gnu['other']['insns']} LLVM {llvm['other']['insns']}")
+PY
+done
+```
+
+## Appendix C: first run against record run (`bash`, from the repository root)
+
+Fields that depend on when the run happened (dates, loads, git) or that the reviewed script added
+(the table printer's exit status, the defined libm-named functions) are removed; everything else
+must be equal: per variant the test counts and failed tests, sweep lines, golden tables, dump
+lines, bytes and digests, instruction counts of both binaries, libraries and supplementary tests,
+plus the comparisons with (a), machine, toolchain and settings.
+
+```bash
+set -euo pipefail
+A=docs/benchmarks/results/0003-gate2-summary-first-run.json
+B=docs/benchmarks/results/0003-gate2-summary.json
+norm='{variants: [.variants[] | del(.load_1min_at_start, .golden_tables.exit, .dump_binary_libm_named_functions_defined)],
+       comparisons_with_a, machine, toolchain, settings}'
+if [ "$(jq -S -c "$norm" "$A")" = "$(jq -S -c "$norm" "$B")" ]; then
+    echo "first run and record run: every per-variant result, comparison, machine, toolchain and setting equal"
+else
+    echo "first run and record run DIFFER"
+fi
+jq -r '"first run:  commit \(.git.commit), \(.date_utc) to \(.end_date_utc), verdict \(.verdict)"' "$A"
+jq -r '"record run: commit \(.git.commit), \(.date_utc) to \(.end_date_utc), verdict \(.verdict)"' "$B"
+```
+
+## Appendix D: planted faults (`bash`)
+
+**D1. M1, M2 and M6 in one run** of (a), (c), (d) and (e), in a scratch clone of the reviewer's
+worktree. The commands as run, with `$W` for the reviewer's worktree (branch
+`worktree-wf_776f8973-0f3-7`) and `$G` for a scratch directory. The mutations were first applied
+on `0de6f31` (by string replacement in a short Python edit) and run once with that commit's
+script; that run's JSON is superseded. The same commit was then cherry-picked onto `c0802a8` (as
+`e38a87f`, which exists only in that clone) and run again with the same target directory: vx-core
+and the example were the same, only the script differed. The patch below is `git diff HEAD~1` of
+`e38a87f`.
+
+```bash
+git clone -q "$W" "$G/g2rev/mut" && cd "$G/g2rev/mut"
+git checkout -q -b mutation 0de6f3150abcb632d92765ed513fddd855cb66b4
+# (edit: the changes of the patch below), then:
+git commit -qam "MUTATIONS M1 M2 M6 (review only, never merged)"
+mkdir -p target && GATE2_VARIANTS="a c d e" GATE2_EXHAUSTIVE="" tools/m0/gate2-goldens.sh > target/mut-summary.json 2> target/mut-progress.log
+git fetch -q "$W" worktree-wf_776f8973-0f3-7
+git checkout -q -b mutation2 c0802a8038f8aa8c75f2214016c6728db840a1eb
+git cherry-pick mutation
+git diff HEAD~1 > ../mutations.patch
+GATE2_VARIANTS="a c d e" GATE2_EXHAUSTIVE="" tools/m0/gate2-goldens.sh > target/mut-summary.json 2> target/mut-progress.log; echo "exit $?" >> target/mut-progress.log
+cp target/mut-summary.json "$W/docs/benchmarks/results/0003-review-planted-faults-summary.json"
+{ diff target/gate2/run/a.dump target/gate2/run/d.dump || true; } | grep '^[<>]' | cut -c1-140
+```
+
+The script exited with status 0 (it reports `fail` in the JSON, not in its exit status). The
+last command printed (the input on line 100 002 of the dump, then its outputs; `atan` is the
+seventh column):
+
+```text
+< 70542DF5EA20E859 BFE3944DE2D280CD BFE94FA291A22BA4 BFE3944DE2D280CD BFE94FA291A22BA4 3FE8C0E649156BB4 3FF921FB54442D18 7FF8000000000000 7F
+> 70542DF5EA20E859 BFE3944DE2D280CD BFE94FA291A22BA4 BFE3944DE2D280CD BFE94FA291A22BA4 3FE8C0E649156BB4 3FF921FB54442D19 7FF8000000000000 7F
+< column dmath.f64.unary atan xxh64=077617FFD6531E7A
+> column dmath.f64.unary atan xxh64=8542A4598114BBF1
+< end dmath.f64.unary lines=131085 xxh64=3082AA4666EFAFAB
+> end dmath.f64.unary lines=131085 xxh64=EF395F2A8C116E97
+< total lines=649889 bytes=73870743 xxh64=222027F9F3F50A6B
+> total lines=649889 bytes=73870743 xxh64=2C1339A55435E2E0
+```
+
+```diff
+diff --git a/crates/vx-core/src/dmath/f64.rs b/crates/vx-core/src/dmath/f64.rs
+index cdae8df..30b5d5a 100644
+--- a/crates/vx-core/src/dmath/f64.rs
++++ b/crates/vx-core/src/dmath/f64.rs
+@@ -462,6 +462,16 @@ const AT: [f64; 11] = [
+ 
+ /// Deterministic arctangent, result in `[-pi/2, pi/2]`.
+ pub fn atan(x: f64) -> f64 {
++    // MUTATION M1 (review, not for commit): a 1-ulp change for one input, AVX-512 builds only.
++    let r = atan_impl(x);
++    if cfg!(target_feature = "avx512f") && x.to_bits() == 0x7054_2DF5_EA20_E859 {
++        f64::from_bits(r.to_bits() ^ 1)
++    } else {
++        r
++    }
++}
++
++fn atan_impl(x: f64) -> f64 {
+     let hx = hi_word(x);
+     let sign = (hx >> 31) != 0;
+     let ix = hx & 0x7fff_ffff;
+@@ -504,7 +514,7 @@ pub fn atan(x: f64) -> f64 {
+             x = -1.0 / x;
+         }
+     }
+-    let z = x * x;
++    let z = x.mul_add(x, 0.0); // MUTATION M6: explicit FMA, value-preserving (x * x >= 0)
+     let w = z * z;
+     let s1 = z * (AT[0] + w * (AT[2] + w * (AT[4] + w * (AT[6] + w * (AT[8] + w * AT[10])))));
+     let s2 = w * (AT[1] + w * (AT[3] + w * (AT[5] + w * (AT[7] + w * AT[9]))));
+diff --git a/tools/m0/gate2-goldens.sh b/tools/m0/gate2-goldens.sh
+index 53768fd..286ff8f 100755
+--- a/tools/m0/gate2-goldens.sh
++++ b/tools/m0/gate2-goldens.sh
+@@ -88,7 +88,7 @@ grep0() { grep "$@" || [ $? -eq 1 ]; }
+ variant_flags() {
+     case $1 in
+         a | b) echo "" ;;
+-        c) echo "-C target-cpu=x86-64-v4 $LLD" ;;
++        c) echo "-C target-cpu=x86-64-v3 $LLD" ;; # MUTATION M2: (c) silently built without AVX-512
+         d) echo "-C target-cpu=native $LLD" ;;
+         e) echo "-C target-cpu=x86-64 $LLD" ;;
+         x) echo "-C target-cpu=x86-64-v3 $LLD -C llvm-args=-fp-contract=fast" ;;
+```
+
+`0x7054_2DF5_EA20_E859` is the input on line 100 002 of the dump (a random input of
+`dmath.f64.unary`); `x.mul_add(x, 0.0)` equals `x * x` for every `x` that reaches that line
+(`x * x >= 0`, no underflow below `|x| = 2^-27`, which returns earlier), so M6 changes
+instructions, not values.
+
+**D2. M3**, a failing `objdump`: a shim placed first in `PATH` fails on the vx-core unit-test
+binary only. Variant (a) only, once with the first run's script and once with the reviewed one
+(`c0802a8`), in a clean scratch clone of `$W` at `8b6af53` whose `target/` held an earlier build
+of (a):
+
+```bash
+mkdir -p "$G/g2rev/shim"
+cat > "$G/g2rev/shim/objdump" <<'SH'
+#!/bin/sh
+# Review mutation M3: objdump fails on the vx-core unit-test binary only.
+for a in "$@"; do
+    case $a in
+        */deps/vx_core-*) echo "shim: simulated objdump failure on $a" >&2; exit 1 ;;
+    esac
+done
+exec /usr/bin/objdump "$@"
+SH
+chmod +x "$G/g2rev/shim/objdump"
+cd "$G/run-8b6af53"   # git clone of $W, checked out at 8b6af53ae356c45bb7654db671aef4f54fd24309
+PATH=$G/g2rev/shim:$PATH GATE2_VARIANTS="a" GATE2_EXHAUSTIVE="" tools/m0/gate2-goldens.sh > ../g2rev/m3-original.json 2> ../g2rev/m3-original.log; echo "exit $?" >> ../g2rev/m3-original.log
+cp "$W/tools/m0/gate2-goldens.sh" tools/m0/gate2-goldens.sh   # the reviewed script, c0802a8
+PATH=$G/g2rev/shim:$PATH GATE2_VARIANTS="a" GATE2_EXHAUSTIVE="" tools/m0/gate2-goldens.sh > ../g2rev/m3-final.json 2> ../g2rev/m3-final.log; echo "exit $?" >> ../g2rev/m3-final.log
+git checkout -q tools/m0/gate2-goldens.sh
+tail -n 1 ../g2rev/m3-original.log; tail -n 2 ../g2rev/m3-final.log; wc -c < ../g2rev/m3-final.json
+cp ../g2rev/m3-original.json "$W/docs/benchmarks/results/0003-review-m3-first-script-summary.json"
+```
+
+```text
+exit 0
+shim: simulated objdump failure on /tmp/claude-0/s/285910156668/scratchpad/run-8b6af53/target/gate2/a/release/deps/vx_core-f0691922e598c9bc
+exit 1
+0
+```
+
+**D3. The lines quoted under "Planted faults"**, from the committed JSON files (from the
+repository root):
+
+```bash
+set -euo pipefail
+F=docs/benchmarks/results/0003-review-planted-faults-summary.json
+M=docs/benchmarks/results/0003-review-m3-first-script-summary.json
+jq -c '{verdict, checks}' $F
+jq -r '.comparisons_with_a[] | "\(.variant): dump identical to (a): \(.dump_identical_to_a); differing lines: \(.differing_lines_vs_a); sections: \(.differing_sections | join(", "))"' $F
+jq -r '.variants[] | "\(.id): tests \(.tests.passed) passed, \(.tests.failed) failed; \(.build_info | sub("^.*target_features="; "") | split(",") | map(select(test("avx512f$")))[0]); EVEX dump binary (vx_core + example) \(.objdump.dump_binary.vx_core.evex + .objdump.dump_binary.example.evex), test binary (vx_core) \(.objdump.vx_core_test_binary.vx_core.evex); FMA dump binary \([.objdump.dump_binary[] | .fma? // empty] | add) (\(.objdump.dump_binary.fma_functions | to_entries | map("\(.key) \(.value)") | join(", "))), test binary \([.objdump.vx_core_test_binary[] | .fma? // empty] | add); libm functions imported \(.dump_binary_libm_imports | length), defined: \(.dump_binary_libm_named_functions_defined | if length == 0 then "none" else join(", ") end)"' $F
+jq -c '{verdict, no_fma_in_vx_core_or_example: .checks.no_fma_in_vx_core_or_example, unit_test_binary_vx_core: .variants[0].objdump.vx_core_test_binary.vx_core}' $M
 ```

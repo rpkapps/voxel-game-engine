@@ -1,0 +1,780 @@
+{
+  "gate": "M0 exit gate 2: dmath, RNG and hash goldens exact across the x86-64-v3 and AVX-512 builds",
+  "verdict": "fail",
+  "checks": {
+    "tests_pass": true,
+    "exhaustive_pass": true,
+    "dumps_identical": false,
+    "golden_tables_identical": true,
+    "disassembly_nonempty": true,
+    "avx512_code_in_c_and_d": false,
+    "no_avx512_in_a_and_b": true,
+    "no_vex_or_evex_in_e": true,
+    "no_fma_instructions": false,
+    "dump_binary_without_libm": false,
+    "control_ran": false,
+    "control_detected": false,
+    "all_gate_variants_ran": false,
+    "exhaustive_ran_in_a_and_c": false,
+    "same_clean_commit_at_start_and_end": true
+  },
+  "supplementary_other_crates": {
+    "pass": true,
+    "note": "not part of the gate-2 verdict"
+  },
+  "date_utc": "2026-12-16T05:39:28Z",
+  "end_date_utc": "2026-12-16T05:42:25Z",
+  "git": {
+    "commit": "e38a87fee37c5fa22301b9dedf2f4f265b016dc5",
+    "dirty": false,
+    "commit_at_end": "e38a87fee37c5fa22301b9dedf2f4f265b016dc5",
+    "dirty_at_start": false,
+    "dirty_at_end": false
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "family_model_stepping": "6/207/2",
+    "relevant_flags": "fma sse4_1 popcnt avx avx2 bmi2 avx512f avx512dq avx512bw avx512vl avx512_fp16",
+    "cpus": 4,
+    "memory": "16473156 kB",
+    "kernel": "Linux 6.18.44-fc-v2641",
+    "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+    "virtualization": "docker"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "llvm": "22.1.6",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "objdump": "GNU objdump (GNU Binutils for Ubuntu) 2.42",
+    "jq": "jq-1.7"
+  },
+  "load_1_5_15min": {
+    "start": "5.99 8.55 9.31",
+    "end": "10.70 10.11 9.82"
+  },
+  "command": "tools/m0/gate2-goldens.sh",
+  "settings": {
+    "variants": "a c d e",
+    "exhaustive_in": ""
+  },
+  "comparisons_with_a": [
+    {
+      "variant": "c",
+      "dump_identical_to_a": true,
+      "golden_tables_identical_to_a": true,
+      "first_difference": null,
+      "differing_lines_vs_a": 0,
+      "differing_sections": []
+    },
+    {
+      "variant": "d",
+      "dump_identical_to_a": false,
+      "golden_tables_identical_to_a": true,
+      "first_difference": "target/gate2/run/a.dump target/gate2/run/d.dump differ: char 23800021, line 100002",
+      "differing_lines_vs_a": 4,
+      "differing_sections": [
+        "dmath.f64.unary"
+      ]
+    },
+    {
+      "variant": "e",
+      "dump_identical_to_a": true,
+      "golden_tables_identical_to_a": true,
+      "first_difference": null,
+      "differing_lines_vs_a": 0,
+      "differing_sections": []
+    }
+  ],
+  "variants": [
+    {
+      "id": "a",
+      "description": "x86-64-v3 release (.cargo/config.toml baseline)",
+      "profile": "release",
+      "rustflags": "(.cargo/config.toml: -C link-arg=-fuse-ld=lld -C target-cpu=x86-64-v3)",
+      "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
+      "load_1min_at_start": 5.99,
+      "tests": {
+        "exit": 0,
+        "binaries": 2,
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 4,
+        "failed_tests": [],
+        "command": "cargo test --locked --no-fail-fast -p vx-core --release -- --include-ignored --skip timing_ --skip exhaustive_f32_unary"
+      },
+      "supplementary_other_crates": {
+        "exit": 0,
+        "binaries": 16,
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 160,
+        "failed_tests": [],
+        "passed_tests": [
+          "adler32::tests::known_vectors",
+          "canonical_16_bit_stereo_header",
+          "convert::tests::dither_sequence_matches_documentation",
+          "convert::tests::splitmix_reference_values",
+          "convert::tests::tpdf_dither_is_deterministic_and_triangular",
+          "crc32::tests::known_vectors",
+          "deflate::tests::compression_is_deterministic_and_levels_clamp",
+          "deflate::tests::empty_input_matches_zlib_encoding",
+          "determinism::combine_is_called_exactly_n_minus_1_times",
+          "determinism::concatenation_preserves_item_order",
+          "determinism::f32_sum_of_16m_elements_is_bit_identical_for_workers_0_to_8",
+          "determinism::f64_and_ordered_map_are_identical_across_worker_counts",
+          "determinism::identity_is_used_only_for_empty_input",
+          "determinism::map_receives_item_indices",
+          "determinism::non_associative_combine_matches_reference_shape",
+          "encoding_is_deterministic",
+          "malformed_fixtures_fail_for_the_intended_reason",
+          "manifest_fixtures_decode_as_expected",
+          "writer_is_deterministic"
+        ],
+        "command": "cargo test --locked --no-fail-fast -p vx-image -p vx-wav -p vx-jobs --release -- known_vectors empty_input_matches_zlib_encoding compression_is_deterministic manifest_fixtures_decode_as_expected malformed_fixtures_fail_for_the_intended_reason encoding_is_deterministic splitmix_reference_values dither_sequence_matches_documentation tpdf_dither_is_deterministic canonical_16_bit_stereo_header writer_is_deterministic determinism::"
+      },
+      "exhaustive_f32": null,
+      "golden_tables": {
+        "exit": 0,
+        "lines": 38,
+        "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
+      },
+      "dump": {
+        "lines": 649890,
+        "bytes": 73870800,
+        "sha256": "12b59aab439108e44f74d2c76ae052f3a389ac436539d5fb72fa16e5a106c6dc",
+        "total_line": "total lines=649889 bytes=73870743 xxh64=222027F9F3F50A6B"
+      },
+      "objdump": {
+        "dump_binary": {
+          "vx_core": {
+            "insns": 6665,
+            "vex": 1587,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 1
+          },
+          "example": {
+            "insns": 26099,
+            "vex": 3010,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 71568,
+            "vex": 72,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {
+            "vx_core::dmath::f64::atan": 1
+          }
+        },
+        "vx_core_test_binary": {
+          "vx_core": {
+            "insns": 66136,
+            "vex": 14116,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 5
+          },
+          "example": {
+            "insns": 0,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 173241,
+            "vex": 386,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {
+            "<vx_core::dmath::tests::special_values_binary::{closure#0} as core::ops::function::FnOnce<()>>::call_once": 2,
+            "<vx_core::dmath::tests::accuracy_f64_inverse_trig::{closure#0} as core::ops::function::FnOnce<()>>::call_once": 1,
+            "vx_core::dmath::f64::atan": 1,
+            "vx_core::dmath::tests::accuracy_f32_all": 1
+          }
+        }
+      },
+      "dump_binary_needed_libraries": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
+    },
+    {
+      "id": "c",
+      "description": "x86-64-v4 release (AVX-512)",
+      "profile": "release",
+      "rustflags": "-C target-cpu=x86-64-v3 -C link-arg=-fuse-ld=lld",
+      "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
+      "load_1min_at_start": 10.58,
+      "tests": {
+        "exit": 0,
+        "binaries": 2,
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 4,
+        "failed_tests": [],
+        "command": "cargo test --locked --no-fail-fast -p vx-core --release -- --include-ignored --skip timing_ --skip exhaustive_f32_unary"
+      },
+      "supplementary_other_crates": {
+        "exit": 0,
+        "binaries": 16,
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 160,
+        "failed_tests": [],
+        "passed_tests": [
+          "adler32::tests::known_vectors",
+          "canonical_16_bit_stereo_header",
+          "convert::tests::dither_sequence_matches_documentation",
+          "convert::tests::splitmix_reference_values",
+          "convert::tests::tpdf_dither_is_deterministic_and_triangular",
+          "crc32::tests::known_vectors",
+          "deflate::tests::compression_is_deterministic_and_levels_clamp",
+          "deflate::tests::empty_input_matches_zlib_encoding",
+          "determinism::combine_is_called_exactly_n_minus_1_times",
+          "determinism::concatenation_preserves_item_order",
+          "determinism::f32_sum_of_16m_elements_is_bit_identical_for_workers_0_to_8",
+          "determinism::f64_and_ordered_map_are_identical_across_worker_counts",
+          "determinism::identity_is_used_only_for_empty_input",
+          "determinism::map_receives_item_indices",
+          "determinism::non_associative_combine_matches_reference_shape",
+          "encoding_is_deterministic",
+          "malformed_fixtures_fail_for_the_intended_reason",
+          "manifest_fixtures_decode_as_expected",
+          "writer_is_deterministic"
+        ],
+        "command": "cargo test --locked --no-fail-fast -p vx-image -p vx-wav -p vx-jobs --release -- known_vectors empty_input_matches_zlib_encoding compression_is_deterministic manifest_fixtures_decode_as_expected malformed_fixtures_fail_for_the_intended_reason encoding_is_deterministic splitmix_reference_values dither_sequence_matches_documentation tpdf_dither_is_deterministic canonical_16_bit_stereo_header writer_is_deterministic determinism::"
+      },
+      "exhaustive_f32": null,
+      "golden_tables": {
+        "exit": 0,
+        "lines": 38,
+        "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
+      },
+      "dump": {
+        "lines": 649890,
+        "bytes": 73870800,
+        "sha256": "12b59aab439108e44f74d2c76ae052f3a389ac436539d5fb72fa16e5a106c6dc",
+        "total_line": "total lines=649889 bytes=73870743 xxh64=222027F9F3F50A6B"
+      },
+      "objdump": {
+        "dump_binary": {
+          "vx_core": {
+            "insns": 6665,
+            "vex": 1587,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 1
+          },
+          "example": {
+            "insns": 26099,
+            "vex": 3010,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 71568,
+            "vex": 72,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {
+            "vx_core::dmath::f64::atan": 1
+          }
+        },
+        "vx_core_test_binary": {
+          "vx_core": {
+            "insns": 66136,
+            "vex": 14116,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 5
+          },
+          "example": {
+            "insns": 0,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 173241,
+            "vex": 386,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {
+            "<vx_core::dmath::tests::special_values_binary::{closure#0} as core::ops::function::FnOnce<()>>::call_once": 2,
+            "<vx_core::dmath::tests::accuracy_f64_inverse_trig::{closure#0} as core::ops::function::FnOnce<()>>::call_once": 1,
+            "vx_core::dmath::f64::atan": 1,
+            "vx_core::dmath::tests::accuracy_f32_all": 1
+          }
+        }
+      },
+      "dump_binary_needed_libraries": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
+    },
+    {
+      "id": "d",
+      "description": "native release (this host's CPU)",
+      "profile": "release",
+      "rustflags": "-C target-cpu=native -C link-arg=-fuse-ld=lld",
+      "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,+avx512f,+avx512vl,+avx512dq,+avx512bw",
+      "load_1min_at_start": 11.07,
+      "tests": {
+        "exit": 0,
+        "binaries": 2,
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 4,
+        "failed_tests": [],
+        "command": "cargo test --locked --no-fail-fast -p vx-core --release -- --include-ignored --skip timing_ --skip exhaustive_f32_unary"
+      },
+      "supplementary_other_crates": {
+        "exit": 0,
+        "binaries": 16,
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 160,
+        "failed_tests": [],
+        "passed_tests": [
+          "adler32::tests::known_vectors",
+          "canonical_16_bit_stereo_header",
+          "convert::tests::dither_sequence_matches_documentation",
+          "convert::tests::splitmix_reference_values",
+          "convert::tests::tpdf_dither_is_deterministic_and_triangular",
+          "crc32::tests::known_vectors",
+          "deflate::tests::compression_is_deterministic_and_levels_clamp",
+          "deflate::tests::empty_input_matches_zlib_encoding",
+          "determinism::combine_is_called_exactly_n_minus_1_times",
+          "determinism::concatenation_preserves_item_order",
+          "determinism::f32_sum_of_16m_elements_is_bit_identical_for_workers_0_to_8",
+          "determinism::f64_and_ordered_map_are_identical_across_worker_counts",
+          "determinism::identity_is_used_only_for_empty_input",
+          "determinism::map_receives_item_indices",
+          "determinism::non_associative_combine_matches_reference_shape",
+          "encoding_is_deterministic",
+          "malformed_fixtures_fail_for_the_intended_reason",
+          "manifest_fixtures_decode_as_expected",
+          "writer_is_deterministic"
+        ],
+        "command": "cargo test --locked --no-fail-fast -p vx-image -p vx-wav -p vx-jobs --release -- known_vectors empty_input_matches_zlib_encoding compression_is_deterministic manifest_fixtures_decode_as_expected malformed_fixtures_fail_for_the_intended_reason encoding_is_deterministic splitmix_reference_values dither_sequence_matches_documentation tpdf_dither_is_deterministic canonical_16_bit_stereo_header writer_is_deterministic determinism::"
+      },
+      "exhaustive_f32": null,
+      "golden_tables": {
+        "exit": 0,
+        "lines": 38,
+        "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
+      },
+      "dump": {
+        "lines": 649890,
+        "bytes": 73870800,
+        "sha256": "e8189b56c26dfc340a0bf38b3c00fd7625dad651d6f7ac75a5ac4fbce7b1ea58",
+        "total_line": "total lines=649889 bytes=73870743 xxh64=2C1339A55435E2E0"
+      },
+      "objdump": {
+        "dump_binary": {
+          "vx_core": {
+            "insns": 6708,
+            "vex": 1486,
+            "evex": 83,
+            "zmm": 0,
+            "kmask": 50,
+            "reg16_31": 0,
+            "fma": 1
+          },
+          "example": {
+            "insns": 25665,
+            "vex": 2757,
+            "evex": 273,
+            "zmm": 35,
+            "kmask": 86,
+            "reg16_31": 137,
+            "fma": 0
+          },
+          "other": {
+            "insns": 70889,
+            "vex": 2252,
+            "evex": 864,
+            "zmm": 732,
+            "kmask": 137,
+            "reg16_31": 120,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {
+            "vpternlogq": 52,
+            "vpbroadcastq": 42,
+            "vmovsd": 35,
+            "vpmullq": 29,
+            "vmovss": 18,
+            "vpsrlq": 18,
+            "vpmuludq": 16,
+            "vxorpd": 15,
+            "vprolq": 10,
+            "vcmpunordpd": 7,
+            "vmovapd": 7,
+            "vmovaps": 7,
+            "vmovdqa64": 7,
+            "vpaddq": 7,
+            "vpandq": 7,
+            "vpxorq": 7,
+            "vinsertf64x4": 6,
+            "vpternlogd": 6,
+            "vpxord": 5,
+            "vbroadcastf64x4": 4,
+            "vpmovqd": 4,
+            "vpopcntq": 4,
+            "vxorps": 4,
+            "vandpd": 3,
+            "vcmpunordsd": 3,
+            "vpermt2q": 3,
+            "vcmpltsd": 2,
+            "vcvtpd2ps": 2,
+            "vgatherqpd": 2,
+            "vgatherqps": 2,
+            "vmovupd": 2,
+            "vmovups": 2,
+            "vpbroadcastd": 2,
+            "vpermt2pd": 2,
+            "vpermt2ps": 2,
+            "vpunpcklqdq": 2,
+            "vaddpd": 1,
+            "vbroadcastss": 1,
+            "vcmpgesd": 1,
+            "vcmpgtsd": 1,
+            "vcmplesd": 1,
+            "vcvtsi2sd": 1,
+            "vpbroadcastw": 1,
+            "vpmovdb": 1,
+            "vpmovqb": 1,
+            "vpsrlvq": 1
+          },
+          "fma_functions": {
+            "vx_core::dmath::f64::atan": 1
+          }
+        },
+        "vx_core_test_binary": {
+          "vx_core": {
+            "insns": 64279,
+            "vex": 10298,
+            "evex": 2674,
+            "zmm": 755,
+            "kmask": 582,
+            "reg16_31": 1298,
+            "fma": 5
+          },
+          "example": {
+            "insns": 0,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 171956,
+            "vex": 5356,
+            "evex": 2431,
+            "zmm": 1980,
+            "kmask": 548,
+            "reg16_31": 120,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {
+            "vpternlogq": 465,
+            "vpsrlq": 242,
+            "vpmuludq": 224,
+            "vpbroadcastq": 149,
+            "vpmullq": 146,
+            "vmovsd": 134,
+            "vpsrlvq": 96,
+            "vpaddq": 94,
+            "vandpd": 81,
+            "vmovdqa64": 79,
+            "vpandq": 79,
+            "vmovdqu64": 78,
+            "vmovss": 56,
+            "vpxorq": 56,
+            "vpsllvq": 54,
+            "vpmovqd": 37,
+            "vporq": 35,
+            "vcvtusi2sdq": 34,
+            "vpsubq": 31,
+            "vpandd": 30,
+            "vpmovq2m": 30,
+            "vcmpltsd": 29,
+            "vxorpd": 26,
+            "vcmpunordsd": 25,
+            "vpaddd": 24,
+            "vcvtqq2pd": 23,
+            "vpmovqb": 22,
+            "vprolq": 20,
+            "vpopcntq": 19,
+            "vpsllvd": 17,
+            "vpord": 13,
+            "vmovdqu8": 10,
+            "vpcmpltub": 10,
+            "vpshufd": 10,
+            "vpxord": 9,
+            "vextracti32x4": 8,
+            "vmulsd": 8,
+            "vpcmpeqb": 8,
+            "vpcmpltb": 8,
+            "vpcmpltuq": 8,
+            "vpmovzxdq": 8,
+            "{evex}": 8,
+            "vmulpd": 7,
+            "vpbroadcastd": 7,
+            "vaddsd": 6,
+            "vmovd": 6,
+            "vmovq": 6,
+            "vpcmpeqq": 6,
+            "vpternlogd": 6,
+            "vaddpd": 5,
+            "vcmpunordpd": 5,
+            "vpcmpneqb": 5,
+            "vpmovm2q": 5,
+            "vpunpcklqdq": 5,
+            "vcvtsi2sd": 4,
+            "vbroadcastss": 3,
+            "vcmpgesd": 3,
+            "vcmplesd": 3,
+            "vcvtusi2sd": 3,
+            "vinserti64x4": 3,
+            "vpbroadcastb": 3,
+            "vpextrd": 3,
+            "vpmulld": 3,
+            "vcmpngepd": 2,
+            "vdivps": 2,
+            "vmovdqa32": 2,
+            "vpcmpeqd": 2,
+            "vpermq": 2,
+            "vpermt2d": 2,
+            "vpsllq": 2,
+            "vptestnmq": 2,
+            "vaddps": 1,
+            "vandps": 1,
+            "vbroadcastsd": 1,
+            "vcmpgtsd": 1,
+            "vcvtudq2pd": 1,
+            "vcvtusi2sdl": 1,
+            "vdivsd": 1,
+            "vextracti64x4": 1,
+            "vmovddup": 1,
+            "vmovw": 1,
+            "vpcmpneqd": 1,
+            "vpermt2q": 1,
+            "vpextrq": 1,
+            "vpinsrq": 1,
+            "vpmovdb": 1,
+            "vpshufb": 1,
+            "vshufpd": 1,
+            "vsubsd": 1
+          },
+          "fma_functions": {
+            "<vx_core::dmath::tests::special_values_binary::{closure#0} as core::ops::function::FnOnce<()>>::call_once": 2,
+            "<vx_core::dmath::tests::accuracy_f64_inverse_trig::{closure#0} as core::ops::function::FnOnce<()>>::call_once": 1,
+            "vx_core::dmath::f64::atan": 1,
+            "vx_core::dmath::tests::accuracy_f32_all": 1
+          }
+        }
+      },
+      "dump_binary_needed_libraries": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
+    },
+    {
+      "id": "e",
+      "description": "x86-64 release (baseline ISA: SSE2, no SSE4.1/POPCNT/AVX)",
+      "profile": "release",
+      "rustflags": "-C target-cpu=x86-64 -C link-arg=-fuse-ld=lld",
+      "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,-sse4.1,-popcnt,-avx,-avx2,-fma,-bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
+      "load_1min_at_start": 12.42,
+      "tests": {
+        "exit": 0,
+        "binaries": 2,
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 4,
+        "failed_tests": [],
+        "command": "cargo test --locked --no-fail-fast -p vx-core --release -- --include-ignored --skip timing_ --skip exhaustive_f32_unary"
+      },
+      "supplementary_other_crates": {
+        "exit": 0,
+        "binaries": 16,
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 160,
+        "failed_tests": [],
+        "passed_tests": [
+          "adler32::tests::known_vectors",
+          "canonical_16_bit_stereo_header",
+          "convert::tests::dither_sequence_matches_documentation",
+          "convert::tests::splitmix_reference_values",
+          "convert::tests::tpdf_dither_is_deterministic_and_triangular",
+          "crc32::tests::known_vectors",
+          "deflate::tests::compression_is_deterministic_and_levels_clamp",
+          "deflate::tests::empty_input_matches_zlib_encoding",
+          "determinism::combine_is_called_exactly_n_minus_1_times",
+          "determinism::concatenation_preserves_item_order",
+          "determinism::f32_sum_of_16m_elements_is_bit_identical_for_workers_0_to_8",
+          "determinism::f64_and_ordered_map_are_identical_across_worker_counts",
+          "determinism::identity_is_used_only_for_empty_input",
+          "determinism::map_receives_item_indices",
+          "determinism::non_associative_combine_matches_reference_shape",
+          "encoding_is_deterministic",
+          "malformed_fixtures_fail_for_the_intended_reason",
+          "manifest_fixtures_decode_as_expected",
+          "writer_is_deterministic"
+        ],
+        "command": "cargo test --locked --no-fail-fast -p vx-image -p vx-wav -p vx-jobs --release -- known_vectors empty_input_matches_zlib_encoding compression_is_deterministic manifest_fixtures_decode_as_expected malformed_fixtures_fail_for_the_intended_reason encoding_is_deterministic splitmix_reference_values dither_sequence_matches_documentation tpdf_dither_is_deterministic canonical_16_bit_stereo_header writer_is_deterministic determinism::"
+      },
+      "exhaustive_f32": null,
+      "golden_tables": {
+        "exit": 0,
+        "lines": 38,
+        "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
+      },
+      "dump": {
+        "lines": 649890,
+        "bytes": 73870800,
+        "sha256": "12b59aab439108e44f74d2c76ae052f3a389ac436539d5fb72fa16e5a106c6dc",
+        "total_line": "total lines=649889 bytes=73870743 xxh64=222027F9F3F50A6B"
+      },
+      "objdump": {
+        "dump_binary": {
+          "vx_core": {
+            "insns": 7197,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "example": {
+            "insns": 26784,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 73179,
+            "vex": 2,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 2
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {
+            "compiler_builtins::math::libm_math::arch::x86::fma::fma_with_fma": 1,
+            "compiler_builtins::math::libm_math::arch::x86::fma::fma_with_fma4": 1
+          }
+        },
+        "vx_core_test_binary": {
+          "vx_core": {
+            "insns": 65464,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "example": {
+            "insns": 0,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 173683,
+            "vex": 2,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 2
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {
+            "compiler_builtins::math::libm_math::arch::x86::fma::fma_with_fma": 1,
+            "compiler_builtins::math::libm_math::arch::x86::fma::fma_with_fma4": 1
+          }
+        }
+      },
+      "dump_binary_needed_libraries": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": [
+        "fma"
+      ]
+    }
+  ]
+}

@@ -6,24 +6,30 @@
     "exhaustive_pass": true,
     "dumps_identical": true,
     "golden_tables_identical": true,
+    "disassembly_nonempty": true,
     "avx512_code_in_c_and_d": true,
     "no_avx512_in_a_and_b": true,
     "no_vex_or_evex_in_e": true,
-    "no_fma_in_vx_core_or_example": true,
+    "no_fma_instructions": true,
     "dump_binary_without_libm": true,
     "control_ran": true,
     "control_detected": true,
-    "all_gate_variants_ran": true
+    "all_gate_variants_ran": true,
+    "exhaustive_ran_in_a_and_c": true,
+    "same_clean_commit_at_start_and_end": true
   },
   "supplementary_other_crates": {
     "pass": true,
     "note": "not part of the gate-2 verdict"
   },
-  "date_utc": "2026-12-16T02:35:34Z",
-  "end_date_utc": "2026-12-16T03:57:14Z",
+  "date_utc": "2026-12-16T05:39:15Z",
+  "end_date_utc": "2026-12-16T06:08:52Z",
   "git": {
-    "commit": "8b6af53ae356c45bb7654db671aef4f54fd24309",
-    "dirty": false
+    "commit": "c0802a8038f8aa8c75f2214016c6728db840a1eb",
+    "dirty": false,
+    "commit_at_end": "c0802a8038f8aa8c75f2214016c6728db840a1eb",
+    "dirty_at_start": false,
+    "dirty_at_end": false
   },
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -43,8 +49,8 @@
     "jq": "jq-1.7"
   },
   "load_1_5_15min": {
-    "start": "8.33 5.72 4.68",
-    "end": "18.10 17.89 16.89"
+    "start": "5.99 8.63 9.35",
+    "end": "4.14 4.84 5.99"
   },
   "command": "tools/m0/gate2-goldens.sh",
   "settings": {
@@ -109,7 +115,7 @@
       "profile": "release",
       "rustflags": "(.cargo/config.toml: -C link-arg=-fuse-ld=lld -C target-cpu=x86-64-v3)",
       "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
-      "load_1min_at_start": 8.33,
+      "load_1min_at_start": 5.99,
       "tests": {
         "exit": 0,
         "binaries": 2,
@@ -168,6 +174,7 @@
         ]
       },
       "golden_tables": {
+        "exit": 0,
         "lines": 38,
         "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
       },
@@ -245,7 +252,8 @@
         "libgcc_s.so.1",
         "libc.so.6"
       ],
-      "dump_binary_libm_imports": []
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
     },
     {
       "id": "b",
@@ -253,7 +261,7 @@
       "profile": "debug",
       "rustflags": "(.cargo/config.toml: -C link-arg=-fuse-ld=lld -C target-cpu=x86-64-v3)",
       "build_info": "golden_dump build: arch=x86_64 debug_assertions=true target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
-      "load_1min_at_start": 12.45,
+      "load_1min_at_start": 4.26,
       "tests": {
         "exit": 0,
         "binaries": 2,
@@ -297,6 +305,7 @@
       },
       "exhaustive_f32": null,
       "golden_tables": {
+        "exit": 0,
         "lines": 38,
         "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
       },
@@ -375,7 +384,8 @@
         "libc.so.6",
         "ld-linux-x86-64.so.2"
       ],
-      "dump_binary_libm_imports": []
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
     },
     {
       "id": "c",
@@ -383,7 +393,7 @@
       "profile": "release",
       "rustflags": "-C target-cpu=x86-64-v4 -C link-arg=-fuse-ld=lld",
       "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,+avx512f,+avx512vl,+avx512dq,+avx512bw",
-      "load_1min_at_start": 14.91,
+      "load_1min_at_start": 4.64,
       "tests": {
         "exit": 0,
         "binaries": 2,
@@ -442,6 +452,7 @@
         ]
       },
       "golden_tables": {
+        "exit": 0,
         "lines": 38,
         "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
       },
@@ -662,7 +673,8 @@
         "libgcc_s.so.1",
         "libc.so.6"
       ],
-      "dump_binary_libm_imports": []
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
     },
     {
       "id": "d",
@@ -670,7 +682,7 @@
       "profile": "release",
       "rustflags": "-C target-cpu=native -C link-arg=-fuse-ld=lld",
       "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,+avx512f,+avx512vl,+avx512dq,+avx512bw",
-      "load_1min_at_start": 15.99,
+      "load_1min_at_start": 5.91,
       "tests": {
         "exit": 0,
         "binaries": 2,
@@ -714,6 +726,7 @@
       },
       "exhaustive_f32": null,
       "golden_tables": {
+        "exit": 0,
         "lines": 38,
         "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
       },
@@ -928,7 +941,8 @@
         "libgcc_s.so.1",
         "libc.so.6"
       ],
-      "dump_binary_libm_imports": []
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
     },
     {
       "id": "e",
@@ -936,7 +950,7 @@
       "profile": "release",
       "rustflags": "-C target-cpu=x86-64 -C link-arg=-fuse-ld=lld",
       "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,-sse4.1,-popcnt,-avx,-avx2,-fma,-bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
-      "load_1min_at_start": 14.64,
+      "load_1min_at_start": 5.03,
       "tests": {
         "exit": 0,
         "binaries": 2,
@@ -980,6 +994,7 @@
       },
       "exhaustive_f32": null,
       "golden_tables": {
+        "exit": 0,
         "lines": 38,
         "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
       },
@@ -1057,7 +1072,8 @@
         "libgcc_s.so.1",
         "libc.so.6"
       ],
-      "dump_binary_libm_imports": []
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
     },
     {
       "id": "x",
@@ -1065,7 +1081,7 @@
       "profile": "release",
       "rustflags": "-C target-cpu=x86-64-v3 -C link-arg=-fuse-ld=lld -C llvm-args=-fp-contract=fast",
       "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
-      "load_1min_at_start": 15.36,
+      "load_1min_at_start": 4.58,
       "tests": {
         "exit": 101,
         "binaries": 2,
@@ -1113,6 +1129,7 @@
       },
       "exhaustive_f32": null,
       "golden_tables": {
+        "exit": 0,
         "lines": 38,
         "sha256": "8352dbbba1ac3211e50f76e2b9335d2c70c501ee3019b9e42dbd8a15d7ada93e"
       },
@@ -1232,7 +1249,8 @@
         "libgcc_s.so.1",
         "libc.so.6"
       ],
-      "dump_binary_libm_imports": []
+      "dump_binary_libm_imports": [],
+      "dump_binary_libm_named_functions_defined": []
     }
   ]
 }

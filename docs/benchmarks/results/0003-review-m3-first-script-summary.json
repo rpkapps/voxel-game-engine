@@ -1,0 +1,186 @@
+{
+  "gate": "M0 exit gate 2: dmath, RNG and hash goldens exact across the x86-64-v3 and AVX-512 builds",
+  "verdict": "incomplete",
+  "checks": {
+    "tests_pass": true,
+    "exhaustive_pass": true,
+    "dumps_identical": true,
+    "golden_tables_identical": true,
+    "avx512_code_in_c_and_d": true,
+    "no_avx512_in_a_and_b": true,
+    "no_vex_or_evex_in_e": true,
+    "no_fma_in_vx_core_or_example": true,
+    "dump_binary_without_libm": true,
+    "control_ran": false,
+    "control_detected": false,
+    "all_gate_variants_ran": false
+  },
+  "supplementary_other_crates": {
+    "pass": true,
+    "note": "not part of the gate-2 verdict"
+  },
+  "date_utc": "2026-12-16T05:22:15Z",
+  "end_date_utc": "2026-12-16T05:22:30Z",
+  "git": {
+    "commit": "8b6af53ae356c45bb7654db671aef4f54fd24309",
+    "dirty": false
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "family_model_stepping": "6/207/2",
+    "relevant_flags": "fma sse4_1 popcnt avx avx2 bmi2 avx512f avx512dq avx512bw avx512vl avx512_fp16",
+    "cpus": 4,
+    "memory": "16473156 kB",
+    "kernel": "Linux 6.18.44-fc-v2641",
+    "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+    "virtualization": "docker"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "llvm": "22.1.6",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "objdump": "GNU objdump (GNU Binutils for Ubuntu) 2.42",
+    "jq": "jq-1.7"
+  },
+  "load_1_5_15min": {
+    "start": "4.84 7.86 8.74",
+    "end": "6.51 8.08 8.80"
+  },
+  "command": "tools/m0/gate2-goldens.sh",
+  "settings": {
+    "variants": "a",
+    "exhaustive_in": ""
+  },
+  "comparisons_with_a": [],
+  "variants": [
+    {
+      "id": "a",
+      "description": "x86-64-v3 release (.cargo/config.toml baseline)",
+      "profile": "release",
+      "rustflags": "(.cargo/config.toml: -C link-arg=-fuse-ld=lld -C target-cpu=x86-64-v3)",
+      "build_info": "golden_dump build: arch=x86_64 debug_assertions=false target_features=+sse2,+sse4.1,+popcnt,+avx,+avx2,+fma,+bmi2,-avx512f,-avx512vl,-avx512dq,-avx512bw",
+      "load_1min_at_start": 4.84,
+      "tests": {
+        "exit": 0,
+        "binaries": 2,
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 4,
+        "failed_tests": [],
+        "command": "cargo test --locked --no-fail-fast -p vx-core --release -- --include-ignored --skip timing_ --skip exhaustive_f32_unary"
+      },
+      "supplementary_other_crates": {
+        "exit": 0,
+        "binaries": 16,
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "filtered_out": 160,
+        "failed_tests": [],
+        "passed_tests": [
+          "adler32::tests::known_vectors",
+          "canonical_16_bit_stereo_header",
+          "convert::tests::dither_sequence_matches_documentation",
+          "convert::tests::splitmix_reference_values",
+          "convert::tests::tpdf_dither_is_deterministic_and_triangular",
+          "crc32::tests::known_vectors",
+          "deflate::tests::compression_is_deterministic_and_levels_clamp",
+          "deflate::tests::empty_input_matches_zlib_encoding",
+          "determinism::combine_is_called_exactly_n_minus_1_times",
+          "determinism::concatenation_preserves_item_order",
+          "determinism::f32_sum_of_16m_elements_is_bit_identical_for_workers_0_to_8",
+          "determinism::f64_and_ordered_map_are_identical_across_worker_counts",
+          "determinism::identity_is_used_only_for_empty_input",
+          "determinism::map_receives_item_indices",
+          "determinism::non_associative_combine_matches_reference_shape",
+          "encoding_is_deterministic",
+          "malformed_fixtures_fail_for_the_intended_reason",
+          "manifest_fixtures_decode_as_expected",
+          "writer_is_deterministic"
+        ],
+        "command": "cargo test --locked --no-fail-fast -p vx-image -p vx-wav -p vx-jobs --release -- known_vectors empty_input_matches_zlib_encoding compression_is_deterministic manifest_fixtures_decode_as_expected malformed_fixtures_fail_for_the_intended_reason encoding_is_deterministic splitmix_reference_values dither_sequence_matches_documentation tpdf_dither_is_deterministic canonical_16_bit_stereo_header writer_is_deterministic determinism::"
+      },
+      "exhaustive_f32": null,
+      "golden_tables": {
+        "lines": 38,
+        "sha256": "11968b2919f9316a36e02081ac6cc825772d915aa7e1d90350922d9386427516"
+      },
+      "dump": {
+        "lines": 649890,
+        "bytes": 73870800,
+        "sha256": "12b59aab439108e44f74d2c76ae052f3a389ac436539d5fb72fa16e5a106c6dc",
+        "total_line": "total lines=649889 bytes=73870743 xxh64=222027F9F3F50A6B"
+      },
+      "objdump": {
+        "dump_binary": {
+          "vx_core": {
+            "insns": 6669,
+            "vex": 1586,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "example": {
+            "insns": 26099,
+            "vex": 3010,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 71568,
+            "vex": 72,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {}
+        },
+        "vx_core_test_binary": {
+          "vx_core": {
+            "insns": 0,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "example": {
+            "insns": 0,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "other": {
+            "insns": 0,
+            "vex": 0,
+            "evex": 0,
+            "zmm": 0,
+            "kmask": 0,
+            "reg16_31": 0,
+            "fma": 0
+          },
+          "evex_mnemonics_vx_core_and_example": {},
+          "fma_functions": {}
+        }
+      },
+      "dump_binary_needed_libraries": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "dump_binary_libm_imports": []
+    }
+  ]
+}
