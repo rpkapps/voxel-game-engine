@@ -15,18 +15,20 @@ and instructions for the owner's hardware run.
 | Goldens in other build variants | **checked in review**: test profile (opt-level 1), release x86-64-v3, and two AVX-512 release builds (one with 16-wide `zmm` f32 code) give all 8 goldens ("Build variants") |
 | icount (cachegrind, LL 32 MiB, N = 16), run twice | **recorded**: both runs identical in every field. The review re-ran `counters` on the implementer's commit (every counter identical) and on the review commit (per-iteration values identical; raw totals shifted by a constant, see "Results: icount") |
 | alloc mode | **recorded**: 0 allocations in every measured loop (both review re-runs identical) |
-| Wall time on this VM | **not measured (VM loaded)**: the script refused with exit 3 at 1-minute load 8.89 (review: 8.54) |
+| Wall time on this VM | **recorded in the review session** (06:17:38–06:23:42 UTC, commit `4a4f6ff`): 48 records, full protocol, `check-wall` ok, every record started at 1-minute load 0.33–1.07 ("Results: wall"). Earlier attempts refused with exit 3 at load 8.89 and 8.54 |
 | Wall path of `tools/m0/gate5-cal1.sh` | tested on the loaded VM with a test hook: 3 full-protocol passes, then the final check rejected the session by the load rule (exit 4) and nothing was recorded (repeated in review with the revised script: same outcome) |
 | Wall time on the owner's PC | not measured; instructions below (owner run) |
 | Wall time on the LOW and MID reference PCs | not measured (M8) |
-| Conversion factor | defined below as a **proposal for the M8 ADR**; not computed, because no wall half exists yet |
+| Conversion factor | defined below as a **proposal for the M8 ADR**; not computed, because no PC half exists yet |
 | Independent review (AGENTS.md rule 8) | done: every recorded command re-run, planted record faults and mutated kernels tried against every check, 11 problems found and fixed in the script, the kernel file or this text ("Review") |
 
-M0 exit gate 5 is therefore **partially done**: the VM wall half still has to be run with
-`tools/m0/gate5-cal1.sh` when the VM is idle.
+M0 exit gate 5 ("the VM half of CAL-1 is recorded", SYN §6) is therefore **met**, with the
+limitations below: one VM session, run by the reviewer (no second agent has checked the wall
+records yet), on a VM shared with other agents. The hardware half is M8.
 
 **Date:** 2026-12-16. Wall attempt started 04:36:39 UTC (refused); counter runs
-04:36:58–04:41:33 UTC. Review re-runs 05:44–06:10 UTC ("Review").
+04:36:58–04:41:33 UTC. Review re-runs 05:44–06:10 UTC ("Review"). Wall half recorded
+06:17:38–06:23:42 UTC.
 
 **Machine:** cloud VM (`systemd-detect-virt`: docker; cpuinfo `hypervisor` flag set).
 - CPU: 4 vCPU Intel Xeon @ 2.10 GHz (family/model/stepping **6/207/2**), 1 thread per core,
@@ -41,9 +43,13 @@ M0 exit gate 5 is therefore **partially done**: the VM wall half still has to be
 codegen-units 1), `target-cpu=x86-64-v3` (AVX2, FMA, BMI2; no AVX-512 target features),
 valgrind-3.22.0, Python 3.13.18 (standard library only, for the checks).
 
-**Git commit of the measured binary:** `84fe9c87628e6ca2cec640998e4f05239848328f`,
-`dirty: false` in all 48 records. The review's re-run files carry their own commits (`4ec435c`,
-`cb17e94`; "Results: icount").
+**Git commits of the measured binaries:** counters `84fe9c87628e6ca2cec640998e4f05239848328f`
+(`dirty: false` in all 48 icount and alloc records); wall `4a4f6ff1a2a538a6f9127b0595ca5d0a3a29536e`
+(`dirty: false` in all 48 wall records). The kernel code is the same in both: the only source
+change between them is in `cal1.rs` outside the measured loops (`--goldens`, tests); the rest is
+the script, this document and result files. The counters re-run on `cb17e94`, whose sources
+equal those of `4a4f6ff`, gives identical per-iteration counts ("Results: icount"). The review's
+re-run files carry their own commits (`4ec435c`, `cb17e94`).
 
 **Scope:** single-threaded CPU kernels only. Multi-core scaling (B-PAR-1), GPU timings and frame
 times are out of scope. CAL-1's factor converts times; it does not validate any budget by
@@ -155,12 +161,13 @@ runs field by field.
 - **The benchmark's own load:** passes run back to back, so every record after the first starts
   while the previous kernel's process has just been running. On an idle VM this alone holds the
   1-minute load near 1.0, which leaves about 0.5 for everything else before the session is
-  discarded. A run is therefore only worth starting when nothing else is running.
+  discarded. A run is therefore only worth starting when nothing else is running. (The recorded
+  session confirms it: the load rose from 0.33 to 1.07 and stayed near 1.0; "Results: wall".)
 
 ### Commands (exact, from the repository root)
 
 ```sh
-tools/m0/gate5-cal1.sh             # wall half: refused, exit status 3 (VM loaded)
+tools/m0/gate5-cal1.sh             # wall half: exit status 3 twice (VM loaded), then exit status 0 at 06:17:38 UTC
 tools/m0/gate5-cal1.sh counters    # icount twice + alloc: exit status 0
 tools/m0/gate5-cal1.sh reference   # review: goldens vs the independent Python reference: exit status 0
 ```
@@ -240,7 +247,62 @@ run and restored afterwards; comparison commands in the appendix):
 `bytes_freed` and `peak_live_bytes_above_start` are 0 in every record (`check-alloc: … ok`).
 The measured loops do not allocate, so allocator speed does not enter the factor.
 
-## Results: wall — not measured (VM loaded)
+## Results: wall
+
+**The recorded session** (`tools/m0/gate5-cal1.sh` on the clean tree at `4a4f6ff`, started
+06:17:38 UTC, exit status 0 at 06:23:42 UTC; run during the review, see "Review"):
+- `/proc/loadavg` was `0.71 1.39 3.65` at the start: the 5- and 15-minute averages show the
+  earlier load of other agents' work decaying. The idle check saw the 1-minute load at 0.71 at
+  t = 0 s and 0.33 at t = 60 s. Passes 1, 2 and 3 started at 1-minute load 0.33, 0.90 and 0.98.
+- The script printed
+  `check-wall: docs/benchmarks/results/0006-cal1-wall.jsonl: 48 records (8 kernels x 2 arms x 3
+  passes), protocol full, one host CPU and parameter set, commit 4a4f6ff…: ok` and wrote
+  `0006-cal1-wall.jsonl` and `0006-cal1-wall-cpuid.json`.
+- All 48 records: commit `4a4f6ff…`, `dirty: false`, release, opt-level 3, `x86-64-v3`, no
+  `avx512*` target feature, full protocol, ABAB, 5 invocations per record with one median each,
+  `pinned_cpu` 3 (`cpus_allowed` 3), `SCHED_OTHER nice=0`, cpu_id 6/207/2, record timestamps
+  06:18:38–06:23:31 UTC.
+- vx-bench's own 1-minute load readings: 0.33–1.07 at the record starts and 0.44–1.07 at the
+  ends. The load rose from 0.33 to about 1.0 during the run and stayed there, which is the
+  benchmark's own single busy CPU ("Method"). Aggregate steal over each record: 8–26 ticks
+  (USER_HZ 100, so 0.08–0.26 s of the 4 vCPUs' time per record).
+- `--cpuid`: GenuineIntel, 6/207/2, not hybrid, runtime features include `avx512f`, build
+  `x86-64-v3` with `built_with_avx512: false`.
+
+Per kernel, from `tools/m0/gate5-cal1.sh summary docs/benchmarks/results/0006-cal1-wall.jsonl`
+(30 per-invocation medians per kernel: 3 passes × 2 arms × 5 invocations; t is their median, in
+ns per iteration):
+
+| kernel | t (ns/iter) | min | max | max/min | A/A ratio B/A per pass | A/A CIs excluding 1 |
+|---|---|---|---|---|---|---|
+| `cal1/popcount` | 13769.7 | 13632.4 | 16185.0 | 1.187 | 0.9959, 1.0049, 0.9971 | 0/3 |
+| `cal1/chase-4m` | 1552527.2 | 1481095.5 | 1680389.0 | 1.135 | 0.9748, 0.9538, 1.0054 | 0/3 |
+| `cal1/chase-64m` | 8763252.5 | 8532915.5 | 10099095.0 | 1.184 | 1.0023, 0.9917, 0.9995 | 0/3 |
+| `cal1/stream-256m` | 27407456.2 | 26534541.5 | 30581752.5 | 1.153 | 1.0232, 1.0069, 0.9695 | 0/3 |
+| `cal1/branchy-rle` | 589468.2 | 576323.5 | 810904.3 | 1.407 | 0.9942, 0.9932, 1.0325 | 0/3 |
+| `cal1/f32-l1` | 8079.5 | 7936.8 | 9745.9 | 1.228 | 0.9986, 1.0308, 1.0062 | 0/3 |
+| `cal1/f32-l2` | 14702.2 | 14597.1 | 17531.2 | 1.201 | 1.0111, 0.9722, 1.0105 | 0/3 |
+| `cal1/voxel-edit` | 22024.9 | 21701.4 | 24046.1 | 1.108 | 1.0037, 1.0091, 0.9954 | 0/3 |
+
+Checks (appendix):
+- An independent recomputation from the records' `per_invocation_medians` gives the same t, min
+  and max for all 8 kernels, and each pass's A/A ratio equals median(B) / median(A) of that
+  pass's invocation medians. All 24 A/A 95 % CIs (vx-bench's hierarchical bootstrap, 2,000
+  resamples) include 1.
+- The pass medians (10 invocation medians each) of a kernel differ by at most 3.4 % (`f32-l1`);
+  `chase-64m` 0.5 %, `stream-256m` 2.5 %, `chase-4m` 2.8 %. This is within one session; it says
+  nothing about drift between sessions (B-0002, "Limitations").
+- The largest max/min values come from single slow invocations: for `branchy-rle` one invocation
+  median of 810904.3 against 683918.2 for the next slowest (19 % above it); `popcount`,
+  `chase-64m`, `f32-l1` and `voxel-edit` also have one invocation 7–13 % above the next
+  slowest. The 1-minute load cannot show short bursts of other work, so such outliers are
+  expected; t, the median of 30, is robust to a few of them.
+
+These are the VM-side inputs to CAL-1 (ns per kernel, ACCEPTANCE §1.6); they become a factor
+only with a PC half. `chase-4m`, `chase-64m` and `stream-256m` are memory-bound: their VM times
+are inputs to the factor's range, never gating evidence (ADR 0004 §1).
+
+**Earlier attempts and tests (not results):**
 
 - `tools/m0/gate5-cal1.sh` at 04:36:39 UTC, on the clean tree at commit `84fe9c8`:
   `/proc/loadavg` was `8.48 6.32 6.82` before the build. After the build, the idle check refused
@@ -286,8 +348,8 @@ The measured loops do not allocate, so allocator speed does not enter the factor
     `docs/benchmarks/results`.
 
   So the hook cannot make a loaded run pass, and a rejected run leaves nothing in the results
-  directory. The timings of both runs are **not recorded**. What remains untested is a run that
-  passes the load rule, which needs an idle VM.
+  directory. The timings of both runs are **not recorded**. A run that passes the load rule
+  needed an idle VM; it is the recorded session above.
 
 - **Review repeats** (timings **not recorded**):
   - `tools/m0/gate5-cal1.sh` on the clean tree at `4ec435c`, 05:44:45–05:44:57 UTC: refused at
@@ -431,8 +493,9 @@ powercfg /getactivescheme
 
 Notes:
 - Use a pushed commit whose benchmark sources (vx-bench, the Cargo files, `rust-toolchain.toml`,
-  `.cargo`) are the same as those of the VM wall run; the same commit is simplest. `factor` checks
-  this with `git diff` and refuses a mismatch or a commit it does not have.
+  `.cargo`) are the same as those of the VM wall run (`4a4f6ff`); the commit that adds this
+  record, or any later one that leaves those files unchanged, qualifies. `factor` checks this with
+  `git diff` and refuses a mismatch or a commit it does not have.
 - `git status --porcelain` should print nothing. The records carry `git.dirty`, and `factor`
   refuses dirty records. Files under `docs\benchmarks\results` do not count as changes, which is
   why the outputs go there.
@@ -466,9 +529,8 @@ Notes:
 
 **What the lead does with it:**
 - `tools/m0/gate5-cal1.sh summary owner-cal1-wall.jsonl` describes the set.
-- Once the VM wall half exists,
-  `tools/m0/gate5-cal1.sh factor docs/benchmarks/results/0006-cal1-wall.jsonl owner-cal1-wall.jsonl`
-  gives the owner-PC factor, range and envelope.
+- `tools/m0/gate5-cal1.sh factor docs/benchmarks/results/0006-cal1-wall.jsonl owner-cal1-wall.jsonl`
+  gives the owner-PC factor, range and envelope against the VM half recorded here.
 - The result goes into a new benchmark record with the owner's machine description. The owner's
   files are committed unchanged under `docs/benchmarks/results/`.
 
@@ -499,19 +561,25 @@ Notes:
    34,191.625 in window N..2N and 34,211.75 in 2N..3N, because the chase position carries over
    between iterations (as in B-0002). Miss baselines for this suite are only comparable at
    N = 16; the gate already marks different N as incomparable.
-4. **No conversion factor exists yet.** Every core-ms threshold in ACCEPTANCE stays
+4. **The VM wall half is one clean session.** Every record started below the load limit, the
+   A/A ratios are 0.954–1.033 with all 24 CIs including 1, and a kernel's pass medians agree
+   within 3.4 %. One session cannot show the drift between sessions that B-0002 found for
+   memory-bound kernels ("Limitations").
+5. **No conversion factor exists yet** (no PC half). Every core-ms threshold in ACCEPTANCE stays
    "unvalidated (CAL-1)".
 
 ## Review (AGENTS.md rule 8)
 
 An independent reviewer re-ran the work on 2026-12-16, 05:44–06:10 UTC, on this VM under load
-(1-minute load 4.5–10.5 from other agents). Base: the implementer's commit `4ec435c`. Fixes: commit
-`cb17e94` (script and kernel file) and the commit that adds this section (this text, one script
-comment and the review result files). No wall time below is a result: every timed run was on a
-loaded VM or used a reduced protocol.
+(1-minute load 4.5–10.5 from other agents). Base: the implementer's commit `4ec435c`. Fixes:
+`cb17e94` (script and kernel file) and `4a4f6ff` (this section, the VM-side checks of `factor`, a
+script comment, the review result files). No wall time in items 1–6 is a result: every timed run
+there was on a loaded VM or used a reduced protocol. The exception is item 7, the wall half
+itself, which the reviewer recorded at 06:17–06:23 UTC once the VM had become idle; it is in a
+later commit of its own.
 
 **1. Recorded commands, re-run from a clean tree** (details under "Results"):
-- `tools/m0/gate5-cal1.sh`: exit 3 (load 8.54), as recorded.
+- `tools/m0/gate5-cal1.sh`: exit 3 (load 8.54), as recorded; at 06:17 UTC exit 0 (item 7).
 - `tools/m0/gate5-cal1.sh counters`, twice: exit 0 on `4ec435c` and on `cb17e94`; every recorded
   per-iteration value reproduced.
 - `tools/m0/gate5-cal1.sh smoke DIR` into a scratch directory, 05:49:45–05:49:54 UTC: exit 0
@@ -588,11 +656,19 @@ converted rows now applies only to class (b) ALU-bound VM evidence (ADR 0004 §1
 limitation on between-session drift of memory-bound kernels (B-0002) is added; "the A/A Ir fence
 for this suite is 0" is corrected (ADR 0004 §4's 0.5 % floor applies, and one session is not an
 A/A history); validity conditions 1, 2 and 6 now say what `factor` enforces; the owner run needs
-`git` on `PATH` and a commit with the same benchmark sources. The gate stays **partially done**:
-gate 5 needs the VM wall half, which has not been measured.
+`git` on `PATH` and a commit with the same benchmark sources. Until item 7, the gate stayed
+**partially done**, because the VM wall half had not been measured.
 
-**Problems found** (all fixed in `cb17e94` or in the commit that adds this section; the VM-side
-load and cpu_id checks of `factor` came in the latter):
+**7. The wall half.** After the review commits, the 1-minute load fell to 0.71 (06:17 UTC), and
+the reviewer ran `tools/m0/gate5-cal1.sh` on the clean tree at `4a4f6ff`. It passed its idle
+check and all three passes and `check-wall` accepted the file, including the commit pin and the
+load rule (record starts 0.33–1.07). The records were then checked independently (provenance,
+load, recomputed statistics; appendix). This is the only wall result in this record. The
+reviewer measured it, so no second agent has checked it yet; it is in its own commit so that it
+can be dropped without touching the review fixes.
+
+**Problems found** (all fixed in `cb17e94` or `4a4f6ff`; the VM-side load and cpu_id checks of
+`factor` came in `4a4f6ff`):
 
 | # | problem | severity | fix |
 |---|---|---|---|
@@ -614,8 +690,9 @@ holds only the last invocation's output.
 
 ## Limitations and not measured
 
-- **Wall time on this VM: not measured (VM loaded).** Without it no factor can be computed, even
-  after the owner's run.
+- **One VM wall session**, recorded by the reviewer and not yet checked by a second agent. The
+  load rule uses the 1-minute load average, which cannot show short bursts of other work on the
+  shared VM; the single slow invocations in "Results: wall" may come from such bursts.
 - The Windows path has not been built or run here (no Windows linker or Wine in the container).
   Only `cargo check` for `x86_64-pc-windows-gnu` passes.
 - Single session, single day. The A/A history that B-STAT-1 asks for does not exist for these
@@ -631,10 +708,11 @@ holds only the last invocation's output.
 - The goldens were checked on x86-64 Linux only: x86-64-v3 builds at opt-level 1 and 3 and two
   AVX-512 release builds on this VM (review). They have not been run on Windows or on another
   CPU. This is a CAL-1 check, not M0 gate 2 (B-DET-2 covers the engine's build variants).
-- **Memory-bound wall time on this VM drifts between runs** (B-0002, previous host CPU, under load:
-  1.27× for a 64 MiB chase and 1.42× for a 16 MiB stream within about 5 minutes; ACCEPTANCE §1.5
-  limits class-b evidence to ALU-bound work). One VM session cannot show this drift for `chase-4m`,
-  `chase-64m` and `stream-256m`, so their f(k) will be less certain than the envelope suggests
+- **Memory-bound wall time on this VM drifts between runs** (B-0002, previous host CPU, under
+  load: 1.27× for a 64 MiB chase and 1.42× for a 16 MiB stream within about 5 minutes; ACCEPTANCE
+  §1.5 limits class-b evidence to ALU-bound work). In the recorded idle session the pass medians
+  of `chase-4m`, `chase-64m` and `stream-256m` agree within 2.8 %, but one session cannot show
+  drift between sessions, so their f(k) will be less certain than the envelope suggests
   ("Conversion factor", options for the ADR).
 
 ## Raw data
@@ -646,8 +724,9 @@ holds only the last invocation's output.
   `results/0006-cal1-icount-rerun.jsonl` and `results/0006-cal1-alloc-rerun.jsonl` (commit
   `4ec435c`), `results/0006-cal1-icount-review.jsonl` and `results/0006-cal1-alloc-review.jsonl`
   (commit `cb17e94`).
-- `results/0006-cal1-wall.jsonl` and `results/0006-cal1-wall-cpuid.json`: **do not exist yet**
-  (wall half not measured).
+- `results/0006-cal1-wall.jsonl`: 48 wall records (3 passes × 8 kernels × arms A, B, in that
+  order); each record's `summary.per_invocation_medians` holds its 5 invocation medians.
+- `results/0006-cal1-wall-cpuid.json`: `cal1 --cpuid` of the wall run.
 
 ## Appendix: analysis commands (run from the repository root; produced every table and check above)
 
@@ -740,5 +819,28 @@ python3 -I $T/checks.py factor $T/lowload.jsonl $T/lowload.jsonl 3 5 "" | jq -c 
 The planted record faults and the mutated kernels of "Review" were one-off edits of copies of
 these files and of `cal1.rs` on temporary branches; they are described there and not kept.
 
-Once the wall half exists: `tools/m0/gate5-cal1.sh summary docs/benchmarks/results/0006-cal1-wall.jsonl`
-prints the per-kernel table (t, min, max, max/min, A/A ratios) and its JSON.
+Wall half (the table in "Results: wall" and its checks):
+
+```sh
+W=docs/benchmarks/results/0006-cal1-wall.jsonl
+# per-kernel table (the script's summary; human table on stderr, JSON on stdout)
+tools/m0/gate5-cal1.sh summary $W > /dev/null
+# provenance, protocol, load and steal
+jq -s -c '{n: length, commits: (map(.git.commit + " dirty=" + (.git.dirty|tostring)) | unique), cpu: (map(.machine.cpu + " " + .machine.cpu_id) | unique), pinned: (map(.env.pinned_cpu) | unique), allowed: (map(.env.cpus_allowed|tostring) | unique), sched: (map(.env.sched) | unique), protocol: (map(.harness.protocol) | unique), interleaving: (map(.harness.interleaving) | unique), invocations: (map(.harness.invocations) | unique), medians_per_record: (map(.summary.per_invocation_medians | length) | unique), build: (map(.toolchain.target_cpu + " " + .toolchain.profile + " opt-level " + .toolchain.opt_level) | unique), avx512_features: (map(.toolchain.target_features | map(select(startswith("avx512"))) | length) | unique), load_start_1min: ([.[].env.load_start[0]] | [min, max]), load_end_1min: ([.[].env.load_end[0]] | [min, max]), steal_ticks: ([.[].env.steal_ticks] | [min, max]), first: (map(.date_utc) | min), last: (map(.date_utc) | max), arms: (map(.arm) | join(""))}' $W
+# independent recomputation: t, min, max per kernel; A/A ratio per pass; pass medians; largest invocation medians
+python3 -I - $W <<'PYEOF'
+import json, statistics, sys
+by = {}
+for line in open(sys.argv[1]):
+    r = json.loads(line)
+    by.setdefault(r["id"], []).append(r)
+for k, rs in by.items():
+    meds = sorted(m for r in rs for m in r["summary"]["per_invocation_medians"])
+    passes = [rs[i:i + 2] for i in range(0, len(rs), 2)]
+    aa = [(round(statistics.median(b["summary"]["per_invocation_medians"]) / statistics.median(a["summary"]["per_invocation_medians"]), 4), b["ab"]["ratio"], b["ab"]["ci_excludes_1"]) for a, b in passes]
+    pm = [statistics.median(a["summary"]["per_invocation_medians"] + b["summary"]["per_invocation_medians"]) for a, b in passes]
+    print(k, len(meds), round(statistics.median(meds), 1), round(meds[0], 1), round(meds[-1], 1), aa,
+          "pass max/min", round(max(pm) / min(pm), 4), "top 3", [round(m, 1) for m in meds[-3:]])
+PYEOF
+cat docs/benchmarks/results/0006-cal1-wall-cpuid.json
+```
