@@ -1,0 +1,190 @@
+# vx-raycast
+
+The CPU twin of voxel traversal: **ADR 0020 revision 5, §11** (with ADR 0002 §5, ADR 0008 and
+ADR 0011 §3). It is the specification the GPU kernel `vx_trace` (M3) must reproduce, the
+reference for every accelerated traversal mode, and the harness that compares them.
+
+* Layer L1 (ADR 0003). Dependencies: `vx-core`, `vx-voxel` (the read-only `VoxelGridView`),
+  `vx-jobs` (parallel comparisons). Dev-dependency: `vx-bench`. No third-party crate of its own;
+  no dependency on fixtures or GPU crates.
+* Class F kernel (ADR 0002 §5): normative f32 arithmetic, no `mul_add`, no reassociation, no
+  epsilons, no step caps. Everything else is integer.
+* `#![forbid(unsafe_code)]`; every public item has a doc comment. Deterministic: results never
+  depend on worker count or schedule (tested).
+
+## Contract summary (ADR 0020 §11)
+
+| Item | Rule | Code |
+|---|---|---|
+| Ray | `Ray { cell: IVec3, frac: Vec3, dir: Vec3 }`, origin `cell + frac`, point `origin + t·dir` | `ray::Ray` (`Ray::from_point` splits an f64 point) |
+| Query | `cast(ray, t_max)`, `t_max` a non-negative f32, may be +∞ | `modes::cast` (mode B), `Tracer::cast(mode, ..)` |
+| Validation (by value, before any flush) | `frac` finite, in [0, 1) (−0.0 is 0, a negative subnormal is rejected, 1.0 is rejected); `dir` finite, \|d\| ≤ 1; `t_max` not NaN, not < 0 (−0.0 accepted); `cell[a]` in [lo − 2²³, hi + 2²³] | `PreparedRay::new` → `CastError::{FracNotFinite, FracNegative, FracNotBelowOne, DirNotFinite, DirTooLarge, TMaxNaN, TMaxNegative, CellOutOfRange}`, checked in this order: frac x, y, z; dir x, y, z; t_max; cell x, y, z |
+| Flush | after validation, subnormal `frac` and `dir` components become +0.0 (so a negative subnormal direction guards to +1e-8) | `PreparedRay::new` |
+| Arithmetic | `guard`, `inv = 1/guard(d)`, `step`, `cross(a, n) = ((n − cell[a]) as f32 − frac[a]) · inv[a]` (`n − cell` exact in i64), `bound`, `argmin` with ties X < Y < Z | `ray::{guard, argmin}`, `PreparedRay::{cross, bound, face}` |
+| Hit | `VoxelHit { voxel, face, t }`, `face = 2a + (step[a] < 0)`, `FACE_NONE = 0xFF` in the start voxel, `t = canon(t_entry)` (−0.0 → +0.0). Equality compares the bits of `t` | `ray::VoxelHit`, `ray::canon` |
+| Mode V | the canonical sequence: one voxel per step; hit if inside, `t_entry ≤ t_max` and non-empty; Miss as soon as `t_entry > t_max` or outside and stepping away | `canonical::trace_v` |
+| Skips | exit boundaries of an empty box, `argmin`, the other axes moved by the **lexicographic** count of crossings before `(t*, a*)` (a floor estimate corrected with `cross`), counting stops at the first boundary leaving the extent (Miss) | `skip::{skip_box, advance_to, count_before, leave_limit}` |
+| Entry | an origin outside (up to 2²³ voxels away) enters at the lexicographically last entering event; the other axes by the same count | `skip::enter` |
+| Modes | T1, B, C, A must equal V exactly | `modes::{Mode, Tracer}` |
+| Oracle | guarded f64 trace, ε = 2⁻²⁰·max(\|t\|, 1); a ray is tied if any decision up to the stopping one is tied | `oracle::{oracle, oracle_prepared, OracleOutcome}` |
+
+### Modes
+
+| Mode | What it skips | Side structure |
+|---|---|---|
+| V | nothing (the reference) | none |
+| T1 | empty bricks as 8³ boxes (Empty chunks and empty bricks of Nodes); mixed bricks voxel by voxel | none |
+| B (default) | Empty chunks by their entry's AADF box (ADR 0020 §5 nibbles +x, −x, +y, −y, +z, −z); in a Node an empty 32³ group (a zero word of `nonempty_brick_mask`), an empty brick, an empty 4³ block (a zero word of the payload's `occ`) | none (the AADF lives in the entry) |
+| C | as B, with the chunk Chebyshev cube (radius ≤ 15, clipped to the extent) instead of the AADF box | `side::ChunkCubes` |
+| A | an empty 32³ sector by its sector AADF (6 × 5 bits, cap 31); in an occupied sector an empty brick by its brick AADF (6 × 2 bits, cap 3, clamped to the sector); a mixed brick by 2³ cells (a 4³ cell mask per brick), then voxels | `side::SectorAccel` |
+
+Uniform chunks, full bricks and inline-uniform bricks are hits at the current voxel. Every
+skip box is clipped to the extent, and every box is known to be empty, so each skip lands on
+exactly the voxel, `t_entry` and face of mode V at the same event.
+
+C and A side structures are built deterministically from the view (`Tracer::new` /
+`Tracer::with_modes`); the A and C builds port `aadf_vs_masks` (`aadf_build`, `ccheb`). **In M1
+they are rebuilt, not maintained**: a `Tracer` borrows its view immutably, so it cannot outlive
+an edit; build a new one after editing.
+
+Chunk entries of kind 3 ("not resident", never produced in M1) are an **opaque stop**: the cast
+returns `None` in every mode, and the side structures count such chunks as occupied.
+`// STUB:` M2 (`vx-world`) defines the result such a stop returns (ADR 0020 §4).
+
+## API
+
+```rust
+use vx_raycast::{cast, Mode, Ray, Tracer, VoxelHit};
+let hit: Option<VoxelHit> = cast(&world, &ray, t_max)?;          // mode B, no side structure
+let tracer = Tracer::new(&world);                                // every mode (builds C and A)
+let traced = tracer.cast_counted(Mode::A, &ray, t_max)?;         // hit + step counters
+let reference = vx_raycast::cast_reference(&world, &ray, t_max)?; // mode V
+let oracle = vx_raycast::oracle(&world, &ray, t_max)?;           // guarded f64 oracle
+let report = vx_raycast::compare_modes(&world, &rays, t_max);    // every mode vs V
+let report = vx_raycast::compare_oracle(&world, &rays, t_max);   // V vs the oracle
+let rays = vx_raycast::adversarial_rays(&extent, seed, count);   // ADR 0002 §5 set
+let rays = vx_raycast::PinholeCamera { /* .. */ }.rays();        // one ray per pixel
+```
+
+| module | main items |
+|---|---|
+| `ray` | `Ray`, `VoxelHit`, `FACE_NONE`, `CastError`, `PreparedRay`, `Bounds`, `guard`, `argmin`, `canon`, `event_before`, `GUARD`, `MAX_CELL_OUTSIDE`, `FRAC_MAX` |
+| `canonical` | `trace_v` (mode V), `Steps`, `Traced`, `Occupancy`, `occupancy` |
+| `skip` | `advance_to`, `count_before`, `leave_limit`, `skip_box`, `step1`, `enter`, `Entry`, `Advance` |
+| `modes` | `Mode`, `Tracer` (`new`, `with_modes`, `prepare`, `cast`, `cast_counted`, `trace`), `cast`, `cast_reference` |
+| `side` | `ChunkCubes`, `SectorAccel`, `greedy_aadf`, `cell_mask_of`, `unpack`, caps |
+| `oracle` | `oracle`, `oracle_prepared`, `OracleOutcome`, `ORACLE_EPS`, `tie_eps` |
+| `rays` | `adversarial_ray(s)`, `ADVERSARIAL_T_MAX`, `ADVERSARIAL_CLASSES`, `PinholeCamera` |
+| `compare` | `compare_modes(_with)`, `ModeReport`, `ModeStats`, `StepStats` (mean, p99, max), `Mismatch`; `compare_oracle(_with)`, `OracleReport`, `OracleMismatch` |
+
+`compare_*` split the rays into blocks of 1024 on a `vx_jobs::JobSystem`, each block a pure
+function of its rays, combined in block order: a report is the same for every worker count and
+schedule.
+
+### Ray generators
+
+* **Adversarial** (`adversarial_ray(extent, seed, i)`, class `i % 10`): integer and
+  half-integer origins with axis-aligned and 45° directions; `frac` 0, 0.5, 0.25 and near 1;
+  origins on chunk, brick and extent boundaries; random origins and directions with special
+  components (±0.0, ±smallest subnormal, ±`f32::MIN_POSITIVE`, ±1e-30, ±1e-9, ±5e-9, the
+  largest f32 below 1e-8 and 1e-8 itself); origins outside the extent on 1–3 axes up to 2²³
+  voxels away (2²³ exactly included), aimed at the extent or away. Run each set with every
+  value of `ADVERSARIAL_T_MAX`: 0, −0.0, the smallest subnormal, 0.5, 1, 7.5, 64, 1500,
+  `f32::MAX`, +∞. Counter-based RNG (`vx_core::Rng`), so any ray can be regenerated alone.
+* **Pinhole camera** (`PinholeCamera { eye_cell, eye_frac, yaw, pitch, vfov, width, height }`):
+  right-handed, y up, yaw 0 looking along +z. Directions are normalised in f64 with
+  `vx_core::dmath` transcendentals, rounded to f32 and shrunk by one ulp at a time until
+  |dir|² ≤ 1, so every ray of a 1024 × 1024 view is valid.
+
+## Step counting convention
+
+`Steps { outer, inner }` per cast, as in the prototypes (`trace_bench`, `aadf_vs_masks`), whose
+"steps" is `outer + inner` (`Steps::total`):
+
+* **outer**: iterations of the top-level loop. Mode V: one per voxel visited, inside or outside
+  the extent, including the voxel at which it sees that it leaves (an empty one-chunk world
+  crossed along +x: 65). Other modes: one per look-up at chunk, sector, 32³-group or brick level
+  that ends in a hit, in a skip of an empty box at that level, or in a descent into a brick.
+* **inner**: iterations of the in-brick loops: one per 4³ block (B, C) or 2³ cell (A) visited,
+  one per voxel tested, and one for the iteration that finds that the ray has left the current
+  group (the prototypes increment before the range check). 0 in mode V.
+* Entry from outside the extent is not counted (the prototypes clip the ray to the world box
+  before their loop); a ray that never enters has 0 steps in T1, B, C and A.
+
+`tests/hand_cases.rs` pins the counts on small cases, e.g. one solid voxel at (10, 5, 5) and a
+ray along +x from (0.5, 5.5, 5.5): V (11, 0), T1 (2, 3), B (2, 4), C (2, 4), A (2, 3).
+
+## Tests (what each proves)
+
+| test | proves |
+|---|---|
+| unit tests (`src/`) | `guard` on literal cases (±0, ±subnormal, around 1e-8, NaN); `argmin` is the lexicographic minimum of (t, axis) on every combination of 5 values; `canon`; `FRAC_MAX`; `from_point`; `count_before` against a scan; one-voxel boxes equal `step1`; AADF pack/unpack; cell masks of single voxels; greedy growth on empty grids; `within_unit` |
+| `tests/validation.rs` | every §11 rejection with its reason, for every mode, `cast`, `cast_reference` and the oracle; documented check order; accepted boundaries: `frac` 0, −0.0, subnormal, largest below 1; \|d\| = 1; `t_max` −0.0, subnormal, `f32::MAX`, +∞; `cell` at lo − 2²³ and hi + 2²³ on each axis (one beyond rejected); subnormals flushed only after validation (−subnormal `dir` → step +1) |
+| `tests/hand_cases.rs` | hand-computed mode V results, each checked in every mode and against the oracle when untied: start-voxel hit (`FACE_NONE`, t = +0.0); each of the six faces with its t; ties X < Y < Z (three-way and two-way, both signs) and the diagonal passing an edge; `t_max` equal to the entry t hits, one ulp less misses; −0.0 entry t canonicalised; Miss on leaving; outside origins entering (one axis, three axes with a three-way tie, leaving on another axis first, entry t > `t_max`, 2²³ away with f32 rounding of the crossings and two voxels entered at the same t); pinned step counts per mode |
+| `tests/skip.rs` | the shared skip function against the brute-force stepper (single `argmin` steps): `count_before` against a linear scan with starts up to 2²³ + 2¹⁵ boundaries from the origin (where consecutive crossings of one axis are equal) and t* on crossings ±1 ulp; `skip_box` in random boxes inside and reaching outside the bounds, with \|d\| < 1e-8 components; one-voxel boxes = single steps; `enter` for origins up to 2¹⁶ away and for exactly tied entering events; origins 2²³ − 3 … 2²³ away: entry plus 2,200 skips where \|n − cell\| > 2²³ and crossings tie |
+| `tests/modes.rs` | every mode equals V bit for bit (voxel, face, t bits, Miss) on empty, full (Uniform), single-voxel, sparse, dense, checkerboard, mixed (every chunk and brick kind), terrain and edited worlds, on a one-chunk, a non-cubic and an elongated extent with negative corners, with random and adversarial rays and several `t_max`; long extents where skips reach their caps; not-resident chunks stop every mode (and do stop rays that would hit behind them). The ignored test runs ≥ 10⁶ rays per mode |
+| `tests/oracle.rs` | mode V against the guarded f64 oracle: no untied mismatches on random small worlds (random rays, finite and infinite `t_max`) and on the adversarial set with every `ADVERSARIAL_T_MAX`; a guarded axis crosses a boundary in V and the oracle alike; the oracle flags equal crossings and `t_max` ties, and not `t_max = 0`. The ignored test runs 10⁶ random rays plus 2 × 20,000 adversarial rays × 10 `t_max` |
+| `tests/side.rs` | `SectorAccel` equals a dense port of the prototype's `aadf_build` (brute-force emptiness, occupancy from `material_via_view` only) for sector occupancy, sector AADF (cap 31 reached) and brick AADF (cap 3); the reference boxes are empty; cell masks equal brute force; `ChunkCubes` radii equal brute force (cap 15 reached); vx-voxel's entry AADF boxes hold only Empty chunks; N2 words are aligned 4³ groups and blocks; builds are deterministic |
+| `tests/determinism.rs` | `compare_modes_with` and `compare_oracle_with` give identical reports with 0, 1, 2 and 3 workers and with schedule fuzzing; adversarial and camera rays are pure functions of their parameters |
+| `tests/camera.rs` | every ray of a 1024 × 1024 view has \|dir\|² ≤ 1 (and > 1 − 1e-6); orientation of yaw, pitch and image axes; modes equal V on camera rays over a terrain |
+
+Mutation checks (each change made by hand, tests run, change reverted):
+lexicographic count replaced by `t ≤ t*`; estimate without correction; `argmin` with strict
+comparisons; entry lexmax with `>`; no `canon` in the accelerated modes; B's AADF nibbles
+swapped; flush before validation; sector AADF growing over an occupied sector; oracle without
+argmin ties; no leave-extent stop in the count; no `t_max` check after a skip; A's brick AADF
+box mirrored. Each one fails at least one test (listed with the failing tests in the
+implementation report of the commit that added this crate).
+
+Long tests (`#[ignore]`, run in release):
+
+```text
+cargo test --release -p vx-raycast --test modes -- --ignored    # every_mode_equals_v_on_a_million_rays
+cargo test --release -p vx-raycast --test oracle -- --ignored   # v_matches_the_oracle_on_a_million_rays
+```
+
+### Recorded results (deterministic counts)
+
+Measured 2026-12-16 on the 4-core Xeon VM (x86-64-v3 build, Rust 1.97.0), on the tree of the
+commit that added this crate. These are counts, which do not depend on machine load; no times
+are given.
+
+| command | result |
+|---|---|
+| `cargo test --release -p vx-raycast --test modes -- --ignored` | 2,760,000 valid rays per mode (27 worlds; random rays with `t_max` +∞ and 37.5, adversarial rays with all 10 `t_max`), 921,159 hits in mode V, **0 mismatches** in T1, B, C and A |
+| `cargo test --release -p vx-raycast --test oracle -- --ignored` | random: 1,000,000 rays over 100 random worlds, 341,930 hits, 65,868 tied, 2,729 tied mismatches, **0 untied mismatches**; adversarial: 400,000 rays (2 worlds × 20,000 × 10 `t_max`), 63,311 hits, 165,506 tied, 1,283 tied mismatches, **0 untied mismatches** |
+
+## Benchmark
+
+`benches/raycast.rs` (vx-bench, `harness = false`): `raycast/v_vs_b`, mode V against mode B on
+a synthetic 512 × 128 × 512 height field with towers, through a 128 × 96 pinhole camera. The
+setup asserts that both modes return the same hits and records the deterministic step counts
+(mean steps per ray of V and B, B's outer and inner) in the record's params.
+
+```text
+cargo bench -p vx-raycast --bench raycast -- --out <file.jsonl>              # wall time
+cargo bench -p vx-raycast --bench raycast -- --mode icount --out <file.jsonl> # instructions
+```
+
+Without `--out`, vx-bench appends to `docs/benchmarks/results/`.
+
+## Limitations
+
+* Single LOD (0) over the M1 extent; no clipmap rings (M2/M3), no clamp of gameplay rays to the
+  simulation window (ARCHITECTURE §6.3 lists it; it needs the M2 world).
+* Side structures of C and A are rebuilt, not maintained under edits (no upkeep cost model).
+* No material filter: every non-empty voxel stops a ray (ADR 0020 §11).
+* "Not resident" chunks: opaque stop returning `None` (stub until M2).
+* The accelerated modes are written for clarity and exactness, not tuned; their step counts are
+  the comparison metric, not their CPU time.
+* `t_max` is not flushed: a subnormal `t_max` behaves exactly like 0, because no `t_entry` is
+  subnormal (|`n − cell − frac`| is 0 or ≥ 2⁻¹²⁶ after the flush, and \|inv\| ≥ 1).
+
+## Not measured
+
+* CPU time per ray of any mode (the benchmark exists; no wall-time result is recorded here).
+* Memory of the C and A side structures, and their build time.
+* GPU behaviour of any kind (the GPU kernel is M3).
+* The ADR 0020 gate 2 runs on the fixtures (W-TG, W-RUB-M1, W-CITY, W-TG-L): the fixtures are
+  another crate; this crate's tests use their own synthetic worlds.
+* B-AADF-1 and B-FMT-1 step records on the fixtures.

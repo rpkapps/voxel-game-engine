@@ -39,6 +39,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-raycast"
+version = "0.1.0"
+dependencies = [
+ "vx-bench",
+ "vx-core",
+ "vx-jobs",
+ "vx-voxel",
+]
+
+[[package]]
 name = "vx-reflect"
 version = "0.1.0"
 dependencies = [
