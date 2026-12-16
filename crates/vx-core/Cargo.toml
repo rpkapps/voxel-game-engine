@@ -17,7 +17,7 @@ glam = { workspace = true, features = ["i32", "u32", "i64"] }
 vx-bench = { path = "../vx-bench" }
 
 # vx-bench kernel benchmarks (wall, icount and alloc modes; docs/benchmarks/0005-m0-icount-ll-pins.md).
-# Pass `--out`: by default vx-bench appends records under docs/benchmarks/results/.
+# Pass `--out` (or set VX_BENCH_OUT): vx-bench has no default destination (vx-bench README).
 [[bench]]
 name = "core_kernels"
 harness = false

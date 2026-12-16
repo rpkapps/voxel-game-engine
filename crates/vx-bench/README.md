@@ -143,8 +143,9 @@ comparisons, so an all-inconclusive candidate passed (review finding, fixed). Ru
   per window: each value times N, rounded to the integer it is within 1e-9 of. Without the
   rounding a one-miss step at N = 7 would be a regression, since `29 / 7 · 7 − 28 / 7 · 7 > 1`
   in f64. A base ≤ 0 (zero, or negative, which the setup subtraction can give) has no ratio: the
-  difference alone is judged, with the note "baseline value is zero" (or "negative"). A record
-  without `harness.iters` gives *invalid* miss comparisons. Ir keeps its purely relative rule.
+  difference alone is judged, with the note "baseline value is zero" (or "negative") when the
+  value changed; an unchanged value, such as the common 0 → 0, gets no note. A record without
+  `harness.iters` gives *invalid* miss comparisons. Ir keeps its purely relative rule.
   `--floor-misses-abs 0` restores the purely relative rule used before 2026-12-16 for positive
   bases; from a zero base any rise then counts, as it did before. Miss comparisons are
   *incomparable* when the two records used different N: per-iteration misses of a kernel whose

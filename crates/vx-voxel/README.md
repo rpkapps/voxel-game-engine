@@ -304,11 +304,18 @@ rule makes the short gate fail (checked by hand during development).
 
 ## Performance notes
 
-No benchmark numbers are recorded for this crate. The crate was written while `vx-bench` was a
-skeleton; `vx-bench` is now merged, and this crate's benchmarks come with M1's B-REP-1, B-FMT-1
-and B-AADF-1 records (stage C). Work is metered deterministically per apply in `WorkMeter`: ops, (chunk, op) pairs,
-membership evaluations, bricks materialised and encoded, AADF slab tests, AADF entries
-recomputed and summed-area cells updated. These are counters, not timings.
+No benchmark timings are recorded for this crate. M1 stage C measured it with counters only
+(run 1 at `50225e6`, on a loaded VM): B-0009
+(`docs/benchmarks/0009-b-rep-1-b-fmt-1-b-id-1.md`) measures its resident store as accounting R
+(8 B per chunk entry plus the serialised node blobs; Table 1), and B-0008
+(`docs/benchmarks/0008-b-aadf-1-cpu.md`) Table 5 gives the sum, mean, p99 and max per DS5 blast
+of this crate's `WorkMeter` counters (mode B: the edit and the chunk AADF upkeep of ADR 0020
+§5). Not measured: any core-ms of this crate. The timed part of B-AADF-1, B's AADF upkeep
+included, moves to M3 with B-ISA, as a dedicated wall-mode benchmark on an idle machine (ADR
+0026 L45). This crate has no bench target of its own; the stage C harness is the example
+`m1_stage_c` of `vx-raycast`. Work is metered deterministically per apply in `WorkMeter`: ops,
+(chunk, op) pairs, membership evaluations, bricks materialised and encoded, AADF slab tests,
+AADF entries recomputed and summed-area cells updated. These are counters, not timings.
 
 Design choices that bound work: membership is tested only inside the clipped AABB and only for
 voxels whose current material the op could change; unmaterialised uniform bricks that an op
@@ -333,7 +340,8 @@ whole-brick (rank) fast paths.
 * The store keeps each Node as one serialised blob and rewrites the whole blob of a chunk with
   a net change (no per-brick copy-on-write in M1).
 * `WorldSource::chunk_hint` is trusted by the builder.
-* No benchmark harness yet (see above); timings were not measured.
+* No timings measured: stage C's records (B-0008, B-0009) are counters, and the timed
+  benchmark is M3 (ADR 0026 L45; "Performance notes" above).
 * **Ids outside the delta.** §8 keeps ids out of `EditReport` and behind the delta's
   `vx-epoch` accessor, but the §4 GPU/disk forms carry them by design: `ChunkEntry::value()`
   (a Uniform chunk's base id, also returned by `VoxelGridView::entry`), `ChunkNode::brick_ids()`

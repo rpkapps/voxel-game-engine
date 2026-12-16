@@ -22,6 +22,11 @@ and `vx-bench-gate --gate-misses` committed run 1 vs the review's run 1 **fails*
 committed miss counts even with command-line lengths matched (R3). The miss counts are baselines
 only for runs in the same environment.
 
+**Note of 2026-12-16 (after the review):** vx-bench, `vx-bench-gate` and
+`tools/m0/gate4-icount.sh` changed after this record (errata 14(a)–(e), commits `7b3e351` and
+`074daee`). Statements that the changes make obsolete are marked "superseded 2026-12-16" and are
+updated in that note; every measured number and the committed JSONL are unchanged.
+
 **Evidence class:** (a) counters (ADR 0004 §1). **No wall-clock number is reported.** Wall mode was
 run only as a smoke test, and its output was discarded.
 
@@ -79,8 +84,10 @@ kernel exists yet. The records are regression baselines, not a performance compa
   (records' `env.load_start` / `env.load_end`). Single-threaded instruction counts and simulated
   misses do not depend on load. ADR 0004 §5 would discard every wall run at this load.
 - **`vx-bench-gate`'s `unchanged` is not "identical".** For icount it means within
-  max(0.5%, fence) for Ir and max(2%, fence) for the miss metrics (`crates/vx-bench/src/gate.rs`).
-  Exact identity is a separate check (`run 1 vs run 2, record by record` below).
+  max(0.5%, fence) for Ir and max(2%, fence) for the miss metrics (`crates/vx-bench/src/gate.rs`;
+  for the miss metrics superseded 2026-12-16: the bound is now at least 1 miss per window of N
+  iterations, see the note). Exact identity is a separate check (`run 1 vs run 2, record by
+  record` below).
 
 ## Method
 
@@ -178,7 +185,9 @@ vgdb --vgdb=no, 10100 processes started first: N.Ir 1352877, 2N.Ir 1622757, 3N.I
 With the default, the 5-digit PIDs cost 4 instructions fewer in every process; the 3- and 4-digit
 cases happen to be equal. With `--vgdb=no` all six raw totals are equal. `VALGRIND_OPTS` does not
 appear in the records (`child_command` shows only the options vx-bench passes): this document and
-the script are its provenance.
+the script are its provenance. (Superseded 2026-12-16 for later records: vx-bench passes
+`--vgdb=no` itself and records `VALGRIND_OPTS`; `pid-check` now measures something else. See the
+note.)
 
 ### alloc and wall
 
@@ -195,6 +204,10 @@ tools/m0/gate4-icount.sh run        # at f7f0bbd: build, measure (below), then `
 tools/m0/gate4-icount.sh pid-check  # the --vgdb=no evidence above, run after `run`
 tools/m0/gate4-icount.sh analyze    # every check and table in "Results", from the JSONL only
 ```
+
+The `pid-check` above is the script of `f7f0bbd`. Superseded 2026-12-16: since `7b3e351` the
+subcommand runs valgrind directly on the core bench's `--help`, so it no longer reproduces the
+output quoted in the previous section (see the note).
 
 Added by the independent review (section R; none of them changes a file under `docs/`):
 
@@ -407,7 +420,9 @@ column each is shown (from the 32 MiB record).
    windows were equal, R1) and in LL misses for 2 (by one miss in 8 iterations). Runs 1 and 2 agree,
    so this does not affect the comparison here, but a later comparison of these kernels' misses
    should expect such steps: one extra LL miss turns 0 into 0.125 per iteration, which the gate
-   reports as a regression from a zero baseline.
+   reports as a regression from a zero baseline. (Superseded 2026-12-16: the gate's absolute floor
+   of 1 miss per window of N iterations judges 0 → 0.125 at N = 8 `unchanged` and 0 → 0.25 a
+   regression; see the note.)
 5. **What the numbers can be used for:** Ir/iter is a baseline that a later change to `vx-core`,
    `vx-json` or `vx-image` can be compared against with `vx-bench-gate`, on a build with the same
    target CPU and the same N: from another checkout the review reproduced the Ir/iter of all 17
@@ -428,7 +443,9 @@ column each is shown (from the 32 MiB record).
   same N. The differences remove start-up's instructions but not all of its effects: per-iteration
   misses (all kernels) and Ir (allocating kernels) also depend on the command line, the environment
   and the executable path (R2, R3). `vx-bench` does not record the client's environment, so a record
-  cannot show whether two runs had the same one.
+  cannot show whether two runs had the same one. (Partly superseded 2026-12-16: records made since
+  then carry `VALGRIND_OPTS`, `GLIBC_TUNABLES` and the `MALLOC_*` variables, not the rest of the
+  environment; this document's records carry none of them. See the note.)
 - The simulated misses were not compared with hardware counters (`perf` was not used).
 - glibc routines run in the variants that glibc selects for valgrind's virtual CPU, not the host's:
   a test program sees `is_x86_feature_detected!("avx512f")` true natively and false under
@@ -442,10 +459,12 @@ column each is shown (from the 32 MiB record).
   --all-targets`), but icount mode needs valgrind and was run on Linux only; alloc and wall modes
   were not run on Windows.
 - The `--vgdb=no` diagnosis rests on the `pid-check` output above; the callgrind comparison and the
-  trial run that led to it were not recorded.
+  trial run that led to it were not recorded. The current `pid-check` (since `7b3e351`) measures
+  the `--help` start-up path instead and shows the same pattern (see the note).
 - `cargo test --release --benches` (or `--all-targets`) still runs these benches without arguments
   in wall mode and appends records under `docs/benchmarks/results/`: the review's guard (R6) only
-  covers debug builds, so that release binaries stay unchanged.
+  covers debug builds, so that release binaries stay unchanged. (Superseded 2026-12-16: without
+  `--out` or `VX_BENCH_OUT`, vx-bench measures and writes nothing in any build; see the note.)
 
 ## Independent review
 
@@ -589,7 +608,8 @@ moved, by −11.189 to +2.506 ppm, and all 7 stayed exact; the alloc records are
 appendix, `check.py`). Simulated misses changed in 17 of 24 kernels, by up to 7%, so
 `--gate-misses` fails. What differed between the two runs: the `--out` argument (24 bytes longer
 here, because of `GATE4_OUT`), the `GATE4_OUT` variable itself, and whatever else differs between
-the two agents' process environments (vx-bench does not record the environment).
+the two agents' process environments (vx-bench does not record the environment; partly superseded
+2026-12-16, see the note).
 
 ### R3: what the miss counts depend on
 
@@ -662,7 +682,10 @@ Two attempts to reproduce the committed `vx-core` miss counts from the review's 
 Ir/iter is identical in all 51 records both times, but the L1 misses of 10 and 9 of the 17
 kernels and the start-up count (`N.Ir`) differ: the review's process environment differs from the
 implementer's in ways that vx-bench does not record. The committed miss counts could not be
-reproduced, and the record does not hold the information needed to do so.
+reproduced, and the record does not hold the information needed to do so. (Partly superseded
+2026-12-16 for later records, which carry `VALGRIND_OPTS`, `GLIBC_TUNABLES` and `MALLOC_*`; the
+rest of the environment, such as R3's extra 500-byte variable, is still not recorded. See the
+note.)
 
 ### R4: do the checks detect real differences?
 
@@ -737,7 +760,8 @@ copies the committed JSONL, changes one value per case, and runs `analyze` on th
 passed 6 of the 10: a +1 Ir/iter change (below its 0.5% floor), a change only in the second window,
 a dirty tree, a record relabelled from the 9 MiB to the 32 MiB pin (the gate accepted the duplicate
 key and compared 213 pairs instead of 216), an LL geometry that cachegrind did not use, and a
-flipped `ir_exact`. Case 9 is caught only by the `ll_as_reported_by_cachegrind` check that the
+flipped `ir_exact` (superseded 2026-12-16 for cases 4 and 8, whose gate lines changed; see the
+note). Case 9 is caught only by the `ll_as_reported_by_cachegrind` check that the
 review added: the script of `7bbb44a` passes the same copy (`git show
 7bbb44a:tools/m0/gate4-icount.sh > old.sh`, then `GATE4_OUT=<copy> ./old.sh analyze`: exit
 status 0, `== all checks passed`).
@@ -823,7 +847,8 @@ each of two runs of the same binary; an earlier run of `mutation-check` (output 
 
 `tools/m0/gate4-icount.sh pid-check` at `b1782da`, 05:25:39–05:26:10 UTC, load 8.52 → 9.61: the six
 result lines are identical to the ones quoted in "Why the script sets `VALGRIND_OPTS=--vgdb=no`",
-raw totals included; only the `binary:` line differs (`wf_776f8973-0f3-6`).
+raw totals included; only the `binary:` line differs (`wf_776f8973-0f3-6`). This is the
+subcommand as it was until `7b3e351`; the note of 2026-12-16 quotes the current one.
 
 ### R6: `cargo test --benches` ran the benchmarks and wrote records
 
@@ -887,7 +912,8 @@ Fix (`b1782da`): each bench `main` returns early, with a message, in a build wit
   `png/decode`, 05:08–05:09 UTC), gave identical raw counters in all 8 records.
 
 Not fixed: `cargo test --release --benches` still runs them in wall mode (not run by the review;
-a guard in release builds would change the measured binaries). See the limitations.
+a guard in release builds would change the measured binaries). See the limitations. (Superseded
+2026-12-16: vx-bench itself now measures nothing without `--out`; see the note.)
 
 ### R7: other checks
 
@@ -920,14 +946,119 @@ a guard in release builds would change the measured binaries). See the limitatio
 
 | # | finding | severity | status |
 |---|---|---|---|
-| 1 | Simulated misses (all kernels) and the Ir of allocating kernels depend on the command line, environment and executable path (R2, R3). The record called its numbers "a baseline that a later change … can be compared against" without that condition, and `--gate-misses` from another checkout fails on byte-identical binaries. | high | fixed in this document (answer, "Read first", interpretation 5, limitations); vx-bench change is a follow-up |
-| 2 | `cargo test --benches` / `--all-targets` ran every benchmark in wall mode and appended records to `docs/benchmarks/results/` (R6). | medium | fixed for debug builds (`b1782da`); release `cargo test` remains (limitations) |
+| 1 | Simulated misses (all kernels) and the Ir of allocating kernels depend on the command line, environment and executable path (R2, R3). The record called its numbers "a baseline that a later change … can be compared against" without that condition, and `--gate-misses` from another checkout fails on byte-identical binaries. | high | fixed in this document (answer, "Read first", interpretation 5, limitations); vx-bench change is a follow-up. **2026-12-16:** partly done: records carry `VALGRIND_OPTS`, `GLIBC_TUNABLES` and `MALLOC_*` (erratum 14(b)), not the rest of the environment; ADR 0026 L48 requires a `--gate-misses` baseline from the same command line, environment and executable path (see the note) |
+| 2 | `cargo test --benches` / `--all-targets` ran every benchmark in wall mode and appended records to `docs/benchmarks/results/` (R6). | medium | fixed for debug builds (`b1782da`); release `cargo test` remains (limitations). **2026-12-16:** fixed in every build (erratum 14(c)): without `--out` or `VX_BENCH_OUT` vx-bench measures and writes nothing (see the note) |
 | 3 | `analyze` did not check the LL geometry that cachegrind reports (selftest case 9 passed before). | low | fixed (`b1782da`) |
-| 4 | `vx-bench-gate` accepts duplicate keys and ignores candidate-only keys (selftest case 8: 213 comparisons, `pass`). | low | not fixed (vx-bench, outside this record); `analyze` catches it |
+| 4 | `vx-bench-gate` accepts duplicate keys and ignores candidate-only keys (selftest case 8: 213 comparisons, `pass`). | low | not fixed (vx-bench, outside this record); `analyze` catches it. **2026-12-16:** repeated keys fixed (erratum 14(e): the gate exits 2; selftest case 8, see the note); candidate-only keys still do not affect the verdict (`new_in_candidate`) |
 | 5 | The disabled allocator check is two relaxed atomic loads, not one. | low | fixed |
 | 6 | Interpretation 3 gave the Ir change without tcache and fastbins as "up to +2.9%"; it ranges from −0.18% to +2.93%. | low | fixed |
 | 7 | The `RandomState` claim for vx-json objects with more than 8 members was not measured. | low | fixed: measured (R4) |
 | 8 | The gate alone does not see Ir changes below 0.5% (R4); the exact checks of `analyze` do. | low | no change needed (documented) |
+
+## Note of 2026-12-16: vx-bench errata 14(a)–(e)
+
+Added on 2026-12-16, after this record and its review. Commits `7b3e351` (errata 14(a)–(e)) and
+`074daee` (their review fixes) changed vx-bench, `vx-bench-gate` and `tools/m0/gate4-icount.sh`.
+Nothing above is deleted: statements that these changes make obsolete are marked "superseded
+2026-12-16" where they stand, and this note gives the current state. Every measured number above
+and every committed JSONL file are unchanged; those records were made before the changes and do
+not carry the new `env` fields. Sources: `crates/vx-bench/README.md`, `src/cachegrind.rs`,
+`src/machine.rs`, `src/runner.rs` and `src/gate.rs`, and the script's header.
+
+- **14(a), vgdb.** vx-bench passes `--vgdb=no` to valgrind as its first option, which takes
+  precedence over `VALGRIND_OPTS` and `.valgrindrc` (checked with valgrind 3.22, vx-bench
+  README), and `child_command` shows it. `run`'s export of `VALGRIND_OPTS=--vgdb=no` is then
+  redundant; the script keeps it so that `run` stays the command of this record.
+- **14(b), environment.** Records carry `env.valgrind_opts` (`VALGRIND_OPTS`) and
+  `env.glibc_tunables` (`GLIBC_TUNABLES`), each a string or null, and `env.malloc_vars` (every
+  `MALLOC_*` variable). The rest of the process environment is still not recorded, although R3
+  shows that one more 500-byte variable alone moved `core/dmath/f64/exp` from 98 to 106 L1 misses
+  per iteration. So the limitation "`vx-bench` does not record the client's environment" and the
+  remarks of R2 and R3 still hold for every other variable, and for every record of this
+  document. ADR 0026 L48 rules that a `--gate-misses` baseline must come from the same command
+  line, environment and executable path as the candidate.
+- **14(c), output.** vx-bench has no default destination. A run without `--out` or
+  `VX_BENCH_OUT` measures nothing: with no arguments at all, which is how `cargo test --benches`
+  and `--all-targets` run bench targets in any profile, it prints a note on stderr and exits 0;
+  with other arguments (`cargo bench` passes `--bench`) it exits 2 ("no output destination");
+  `--list` and `--help` need no destination (unit test `no_output_destination_measures_nothing`).
+  This supersedes the limitation on `cargo test --release --benches`, R6's "Not fixed" and the
+  "release `cargo test` remains" of finding 2, except when `VX_BENCH_OUT` is set in that
+  environment, which counts as a destination. The debug-build guard of `b1782da` is kept and
+  still returns first.
+- **14(d), the absolute miss floor (as revised in `074daee`).** A change of L1 or LL misses
+  counts when |cand − base| > max(T · |base|, K / N) per iteration, with T the relative threshold
+  (`--floor-misses`, 2% or the history fence), K = `--floor-misses-abs` (default 1 miss per
+  window) and N = `harness.iters`. A base ≤ 0 has no ratio, and its difference is judged in
+  misses per window. At N = 8, 0 → 0.125 (one miss per window) is therefore `unchanged` and
+  0 → 0.25 a regression (gate unit test `icount_misses_absolute_floor`). This supersedes the end
+  of interpretation 4 and widens "Read first"'s `unchanged` for the miss metrics. Ir keeps its
+  purely relative rule.
+- **14(e), repeated keys.** `vx-bench-gate` refuses a record key that occurs twice across the
+  baseline files or across the candidate files (exit 2, both places named); history files may
+  repeat keys. This fixes the duplicate-key half of finding 4. The other half stands: keys that
+  only the candidate has are listed in `new_in_candidate` and do not affect the verdict.
+- **`pid-check`.** Since `7b3e351` the subcommand runs valgrind directly
+  (`--tool=cachegrind --cache-sim=no`) on the core bench executable's `--help`, with `--vgdb=yes`
+  (valgrind's default) and `--vgdb=no`, at client PIDs of 3, 4 and 5 digits, and prints
+  whole-program `I refs`. These are not comparable with the N.Ir totals quoted in "Why the script
+  sets `VALGRIND_OPTS=--vgdb=no`". The old version measured `core/dmath/f32/exp` through
+  vx-bench, which now passes `--vgdb=no` itself, so with the current vx-bench it would show
+  `--vgdb=no` twice; its output (quoted above, and R5) needs a checkout before `7b3e351` and was
+  not re-run here. The current version, run on `01b033c` at 2026-12-16 12:40:08–12:42:19 UTC (it
+  builds the benches first; 1-minute load 13.65 → 15.20):
+
+  ```text
+  binary: /home/user/voxel-game-engine/.claude/worktrees/wf_71a57545-118-1/target/x86-64-v3/release/deps/core_kernels-d2e6bb225931f15a --help
+  --vgdb=yes, 120 processes started first: I refs 472,401
+  --vgdb=yes, 1100 processes started first: I refs 472,401
+  --vgdb=yes, 10100 processes started first: I refs 472,397
+  --vgdb=no, 120 processes started first: I refs 470,108
+  --vgdb=no, 1100 processes started first: I refs 470,108
+  --vgdb=no, 10100 processes started first: I refs 470,108
+  ```
+
+  The pattern is the record's: with valgrind's default the 5-digit PIDs cost 4 instructions fewer
+  and the 3- and 4-digit cases are equal; with `--vgdb=no` all three counts are equal.
+- **`selftest` re-run.** `tools/m0/gate4-icount.sh selftest` on `01b033c`, 2026-12-16
+  12:39:05–12:39:41 UTC (it builds `vx-bench-gate` and runs no benchmark), ended with `== selftest
+  passed: analyze passed the unchanged copy and failed each of the 10 planted differences`. Its
+  output equals R4's apart from the temporary directory names and these lines of cases 4 and 8
+  (case 8's first line is the gate's message on stderr, printed before the case header; the
+  trailing space after `exit 2` is removed here):
+
+  ```text
+  == case 4: LL misses 0 -> 0.125 (core/xxh64/4MiB, 9m)
+     analyze: exit 1 (expected 1)
+       FAIL: per-iteration values of run 1 and run 2 differ in these records (id, LL):
+         core/xxh64/4MiB 9437184,9,64
+     gate run 1 vs run 2 --gate-misses: exit 0 {"verdict":"pass","counts":{"unchanged":216}}
+  ```
+
+  ```text
+  vx-bench-gate: record key "core/rng/f32 | icount | - | {\"draws\":65536} | 33554432,16,64" occurs twice, at /tmp/tmp.ScS9x5cPmP/case8/0005-icount-run1.jsonl:16 and at /tmp/tmp.ScS9x5cPmP/case8/0005-icount-run1.jsonl:18: a result set holds one record per key (split several runs into one file each)
+  == case 8: a 9m record relabelled with the 32m pin (core/rng/f32)
+     analyze: exit 1 (expected 1)
+       FAIL: provenance of /tmp/tmp.ScS9x5cPmP/case8/0005-icount-run1.jsonl
+       FAIL: per-iteration values of run 1 and run 2 differ in these records (id, LL):
+         core/rng/f32 33554432,16,64
+       FAIL: gate verdict  or a comparison other than unchanged
+     gate run 1 vs run 2 --gate-misses: exit 2
+  ```
+
+  In case 4 the gate now gives `pass` with 216 `unchanged` (R4: exit 1, one regression), and only
+  `analyze`'s exact run 1 vs run 2 check fails the planted step. In case 8 the gate refuses the
+  relabelled file (exit 2, no verdict; R4: exit 0, `pass` with 213 `unchanged`), so `analyze`
+  prints an empty verdict in its FAIL line. The gate alone still passes 6 of the 10 planted
+  differences (cases 2, 4, 5, 7, 9 and 11; R4: 2, 5, 7, 8, 9 and 11).
+- **The committed data under the current gate.** On the same tree, 2026-12-16 12:45:53–12:45:55
+  UTC, `tools/m0/gate4-icount.sh analyze` ends with `== all checks passed`, and every line it
+  prints is in "Results" apart from its three table titles, which the section headings replace;
+  so run 1 vs run 2 with `--gate-misses` is still `pass` with 216 `unchanged`. And
+  `tools/m0/gate4-icount.sh compare docs/benchmarks/results/0005-review-rerun` prints R2's quoted
+  output line for line, so `--gate-misses` across the two environments still fails: for
+  `core/dmath/f64/exp` (100 → 107 L1 misses per iteration, N = 8) the relative bound, 2% of 800
+  misses per window, is above the floor of 1, and the ratio rule applies as before.
 
 ## Raw data
 

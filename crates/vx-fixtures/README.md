@@ -16,8 +16,9 @@ W-LIT (the lighting fixture) is **not** in this crate.
 
 ## Who may depend on it
 
-Test and benchmark support, layer L1 (ADR 0003): it depends on `vx-core`, `vx-voxel`, `vx-jobs`
-and `vx-json` (for the JSON reports) only, and on no third-party crate. **Only
+Test and benchmark support, layer L3 (tooling), beside `vx-bench` (ADR 0026 L50, which amends
+ADR 0003 §1–§2): it depends on `vx-core` and `vx-json` (L0; `vx-json` for the JSON reports) and
+on `vx-voxel` and `vx-jobs` (L1) only, and on no third-party crate. **Only
 `[dev-dependencies]`, examples, benches and tools may depend on `vx-fixtures`**; an engine crate
 must never list it under `[dependencies]`. Its material ids are provisional and its generators
 exist for measurements and tests; they are not the engine's procedural generation (vx-gen).
@@ -437,7 +438,8 @@ GB" gives no derivation, so the gap cannot be attributed further here.
   `aadf_vs_masks` traces its sun-shadow rays toward `normalize(0.35, 0.8, 0.25)`, which
   B-AADF-1 needs as well (review finding, not changed here).
 * **Memory:** W-TG-L peaks at about 6.6 GB; on this 15 GB VM run one W-TG-L build at a time.
-* **Layer:** the brief places this crate at L1; ADR 0003 §2 rule 1 allows edges inside a layer
-  only as SYN §4.2 lists them, and that table does not list `vx-fixtures` (it depends on the L1
-  crates `vx-voxel` and `vx-jobs`). The lead decides between listing it and classifying it as
-  L3 test support (review finding).
+* **Layer:** the brief placed this crate at L1, but ADR 0003 §2 rule 1 allows edges inside a
+  layer only as SYN §4.2 lists them, and that table does not list `vx-fixtures` (it depends on
+  the L1 crates `vx-voxel` and `vx-jobs`); the review left the choice to the lead. Resolved
+  2026-12-16: ADR 0026 L50 makes it L3 (tooling) test support, beside `vx-bench`, for dev, test
+  and bench use only ("Who may depend on it").

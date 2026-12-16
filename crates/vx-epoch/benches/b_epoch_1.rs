@@ -10,8 +10,8 @@
 //! carries the work next to its time or instruction count.
 //!
 //! Run: `cargo bench -p vx-epoch --bench b_epoch_1 -- --out <file>` (`--mode icount` for
-//! instruction counts, `--mode alloc` for allocation counts). Without `--out` vx-bench writes
-//! under `docs/benchmarks/results/`.
+//! instruction counts, `--mode alloc` for allocation counts). `--out` (or `VX_BENCH_OUT`) is
+//! required: vx-bench has no default; a relative path resolves in `crates/vx-epoch/`.
 
 use std::sync::Arc;
 

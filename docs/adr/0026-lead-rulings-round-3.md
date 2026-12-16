@@ -156,13 +156,18 @@ chosen where only a later benchmark can decide (L45–L47).
 
 - ADR 0027 (L43). B-REP-1 is re-run when ADR 0025's material schema lands; B-REP-LIT when W-LIT
   exists.
-- M3: B-ISA; B-AADF-1's timed benchmark with A's work-meter cap (L45); B-FMT-1's keep or drop
-  (L46); the GPU halves of B-ORACLE-1 and B-ID-1.
+- M3: B-ISA, which gives the instruction costs of L46's layout candidates; B-AADF-1's timed
+  benchmark with A's work-meter cap (L45); B-FAR's keep or drop of the far-LOD aids, the brick
+  summary and the coverage byte (L46); the GPU halves of B-ORACLE-1 and B-ID-1.
+- Exposed-only compaction (L46): the per-edit re-encode cost with neighbour exposure (c-gpu F1
+  item 3); no milestone set.
 - M4/M5: B-ID-1's allowed-area rule under insert traces (L47).
-- `crates/vx-fixtures/README.md` still says "layer L1" and leaves the choice to the lead; its
-  owner aligns it with L50.
-- `crates/vx-raycast/README.md`'s "Not measured" still says that no record of the stage C
-  measurements is filed; its owner points it to B-0007, B-0008 and B-0009.
+- Done (revision 2): `crates/vx-fixtures/README.md` says L3 test support (L50);
+  `crates/vx-raycast/README.md` lists L50's edges and its "Not measured" points to B-0007, B-0008
+  and B-0009; `crates/vx-voxel/README.md`'s performance notes cite B-0008 Table 5, B-0009 and L45
+  instead of "benchmarks come with stage C".
+- `crates/vx-fixtures/src/lib.rs`'s crate documentation and the comment in its `Cargo.toml`
+  still say layer L1; its owner aligns them with L50.
 
 ## Verification
 
@@ -183,6 +188,12 @@ The independent review checks:
 ## Revision history
 
 - **Revision 1 (2026-12-16).** First text.
+- **Revision 2 (2026-12-16).** Errata to Follow-ups; no ruling changes. The M3 line said
+  "B-FMT-1's keep or drop (L46)", but L46 already drops two aids, sends the two layout candidates
+  to ADR 0027 with B-ISA's instruction costs and leaves exposed-only compaction without a
+  milestone; only the far-LOD aids wait for B-FAR at M3. The line now says so, and exposed-only
+  compaction has its own follow-up. The crate README follow-ups are marked done, and the
+  remaining layer text in `vx-fixtures` is listed.
 
 ## Supersedes / Related
 
