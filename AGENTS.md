@@ -26,8 +26,12 @@ or UVs; smooth (non-blocky) surfaces. The look comes from the art direction belo
 miniature-diorama look, and the flagship demo's style. The earlier "Elden-Ring-class" reference is
 dropped; the lighting technology requirements above are kept unchanged. Style parameters are data
 (palettes, grading, material parameters, procedural rules) for tuning and hot reload, but no other
-look is a goal. We derive transferable principles only: no copied assets, UI, buildings or visual
-identity, and no reference screenshots in the repository. Details: ADR 0023 (in preparation).
+look is a goal. "Miniature diorama" describes the look, not the scale (owner, 2026-12-16): the world
+is built at human scale and must be walkable and explorable in third person, including through a
+city, so the style must hold up at eye level as well as from the builder view; diorama cues such as
+tilt-shift depth of field belong to the overhead views. We derive transferable principles only: no
+copied assets, UI, buildings or visual identity, and no reference screenshots in the repository.
+Details: ADR 0023 (in preparation).
 
 **Physics & destruction** — everything destructible; physics-driven (not scripted) destruction;
 realistic structural integrity and progressive collapse; material-specific fracture and deformation;
@@ -47,7 +51,8 @@ building-and-destruction sandbox. Gridless, sketch-style building similar in fee
 walls, paths and towers; the engine procedurally adds bricks, doors, roofs and supports; no failure
 states), in our own visual identity. Everything built is fully destructible with physics-driven
 collapse and persistent rubble. The world is explorable in third person with an animated character,
-plus a top-down builder view, a free camera and first-person. A playable building prototype milestone
+plus a top-down builder view, a free camera and first-person; the player can walk through what they
+build and explore a city at human scale (doors, paths and streets sized for the character). A playable building prototype milestone
 comes as early as practical, after the GPU renderer. Details: ADR 0024 (in preparation).
 
 **Engineering** — Rust first; deterministic, reproducible simulation; minimal third-party
