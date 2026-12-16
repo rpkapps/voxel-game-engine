@@ -1,0 +1,23 @@
+[package]
+name = "vx-raycast"
+description = "CPU twin of voxel traversal (ADR 0020 §11): canonical sequence (mode V), exact skips, modes T1/B/C/A, guarded f64 oracle, adversarial rays, mode comparison."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vx-core = { path = "../vx-core" }
+vx-voxel = { path = "../vx-voxel" }
+vx-jobs = { path = "../vx-jobs" }
+
+[dev-dependencies]
+vx-bench = { path = "../vx-bench" }
+
+# Mode V vs mode B on a synthetic world (vx-bench harness; steps per ray recorded as params).
+[[bench]]
+name = "raycast"
+harness = false
