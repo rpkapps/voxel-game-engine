@@ -4,8 +4,9 @@
   until M1 gate 5's independent verification, when it becomes Accepted with the M1 freeze (ADR
   0024 §22, gate 5). Later changes need a new ADR that records the rebuild cascade (ADR 0003 §2
   rule 4; README, "How to add an ADR", rule 5). Every revision is listed under "Revision
-  history".
-- **Date:** 2026-12-16 (revision 2)
+  history". The lead's rulings on open items 1–5 are [ADR 0029](0029-lead-rulings-round-5.md)
+  (L56–L60).
+- **Date:** 2026-12-16 (revision 3)
 - **Decides:**
   - the M1 contract of the L1 crate `vx-material` (ADR 0003 §1; ARCHITECTURE §3 and §5.4): ids,
     bands and roles (§2); `phys_class` (§3); the fracture pattern codes (§4); the versioned table
@@ -220,9 +221,10 @@ Rules are numbered 1 to 66 across this section; "rule n" refers to them. Each is
 
 1. At M1, `vx-material` provides the types of §2–§4, the container and hashes of §5–§6, the tables
     of §7, the reserved ids of §8, the dense lookup of §9, a pure, atomic `apply` of row changes to
-    a set (§10), the snapshot history's types (rule 50), JSON authoring with a committed JSON
-    schema file and `material_lint`'s M1 checks (§11), and the default material set v1 (§15). The
-    per-tick use of `apply`, the history's publication and the presentation log are `vx-sim`'s
+    a set (§10), the file-reload buffer that turns file changes into rows (rule 44), the snapshot
+    history's types and its retention (rule 50), JSON authoring with a committed JSON schema file
+    and `material_lint`'s M1 checks (§11), and the default material set v1 (§15). The per-tick use
+    of `apply`, the history's publication with its stash and the presentation log are `vx-sim`'s
     (M3b stage 0); persistence is `vx-io`'s (M2; sandbox sessions from M4b).
 2. `vx-material` declares `pub type MaterialId = u16;`, the alias `vx-voxel` declares (fact 1), so
     both names are one type and no dependency edge is needed. Each crate asserts at compile time
@@ -362,14 +364,20 @@ fixed by its (id, version).
 27. **R, rule tables:** tables whose content is an input of realisation or generation: of ADR 0024
     §5's pure realisation function, or of a `vx-gen` program. Everything of S applies, and:
     - their domain-2 fold (rule 23) enters `build_rules_hash` (ADR 0024 §7, §14) and, through it,
-      `gen_hash` wherever `vx-gen` realises structures through `vx-build` (ADR 0024 §14); an R
-      table that a `vx-gen` program reads directly also enters `gen_hash` (ADR 0017 §1);
+      `gen_hash` wherever `vx-gen` realises structures through `vx-build` (ADR 0024 §14). An R
+      table that a `vx-gen` program reads directly also enters `gen_hash` (ADR 0017 §1), through
+      the same domain-2 fold, not as a `table_hash` of its own: one 64-bit value carries every R
+      table into either hash. Where that value sits among `gen_hash`'s other inputs is for
+      `vx-gen`'s M2 implementation to state, with ADR 0017's owner;
     - an R table is fixed for a session (Q9): a new world takes it from the game's files, a load
       from the save (rule 48). A `SetConfig` on an R table is rejected (rule 45), a file reload
       that changes one is reported and not applied, and no conversion applies to one (rule 57).
-      So `build_rules_hash` and `gen_hash` never change inside a running world, and a session
-      references one content per R table, the one its header records (ADR 0024 §14's "every
-      style version a session references");
+      So the material tables' contribution to `build_rules_hash` and `gen_hash` never changes
+      inside a running world, and a session references one content per R table, the one its
+      header records (ADR 0024 §14's "every style version a session references").
+      `build_rules_hash`'s other inputs are ADR 0024's: its §5 and §14 let `vx-build`'s
+      simulation-relevant style data change within a session through `SetConfig`; that data is
+      not material data, and this ADR does not govern it;
     - changing R content inside a session, with ADR 0024 §5's style versions, needs a new ADR
       (rule 59) that specifies the earlier contents' store, blob, hash coverage and release; the
       first R table's owner (rule 40) writes it if that table needs it.
@@ -377,9 +385,12 @@ fixed by its (id, version).
     (`material_lint`, vx-build's rule lint). Folded into `material_view_hash` only; hot-reloaded at
     a frame boundary; recorded in the presentation log (rule 51), never in the Command journal or
     a checkpoint; never read by S or R code paths. `vx-material` hands S and R tables out as a
-    `SimTables` snapshot, which has no accessor for a P table, and P tables as `ViewTables`;
-    simulation crates take only `SimTables` (ADR 0002 §6 review; test 15). A P change leaves every
-    simulation hash unchanged (AD-3).
+    `SimTables` snapshot, which has no accessor for a P table, and P tables as `ViewTables`. The
+    library code of every simulation crate other than `vx-material` takes only `SimTables` (ADR
+    0002 §6 review; test 15); only its lint and test targets (tests, examples, tools) may take
+    `ViewTables`. So `vx-build`'s rule lint, which checks AD-4's covers and separates pairs in the
+    P `relations` table (rule 37), runs in such a target, never in the library code that realises
+    elements. A P change leaves every simulation hash unchanged (AD-3).
 29. A value that both simulation and presentation need lives in an S table, and presentation reads
     it there (rule 50). Cases named now: emitter intensity if `gameplay_light_level` reads it (ADR
     0023 §14), foliage passability (the character ADR) and the simulation's porosity (F7). The
@@ -396,8 +407,10 @@ fixed by its (id, version).
 
 32. Table ids 0x0001–0x7FFF are engine tables, assigned only by ADRs; 0x8000–0xFFFF are game tables,
     never used by the engine and bound by every rule here. A game crate registers codecs only for
-    ids 0x8000–0xFFFF; registering another id is an error. A table id is never reused. The M1
-    tables:
+    ids 0x8000–0xFFFF; registering another id is an error. A table id is never reused. Every table
+    has a name that matches `[a-z][a-z0-9_]{0,62}` (1–63 ASCII bytes, no `.`, so a Command path
+    splits unambiguously, rule 44), unique among the engine's and the game's tables and fixed with
+    its id; registering a name that is already registered is an error. The M1 tables:
 
 | Id | Name | Version | Class | Key kind | Row bytes |
 |---|---|---|---|---|---|
@@ -521,11 +534,13 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
     (128 KiB) per set snapshot, built by `apply` [DERIVED ADR 0025]. Snapshots share unchanged
     tables by reference count, so a snapshot costs the tables it changes, plus a new lookup if
     `registry` changed.
-    - **History bound.** The snapshot history (rule 50) holds at most one snapshot per tick that a
-      retained or waiting epoch or image can present, plus the set for the next tick. With ADR
-      0021 §6 rules 3–5 (at most 64 queued and 64 stashed epochs, the image slot and one waiting
-      image) that is 64 + 64 + 1 + 1 + 1 = 131 snapshots; if each one changed `registry`, their
-      lookups take 131 × 131,072 = 17,170,432 B (16.375 MiB) [DERIVED ADR 0025], plus what
+    - **History bound** (rule 50). After a publication the history's entries hold at most 131
+      snapshots: the newest, plus one per tick that a consumer can still be handed, which are the
+      `to`s of at most 64 queued epochs, the image slot's tick and the 65 ticks from N − 64 to N
+      (ADR 0021 §6 rules 3 and 5): 1 + 64 + 1 + 65 = 131. Between publications the entries do not
+      change, and the stash holds at most 64 snapshots, so the history holds at most 131 + 64 =
+      195 snapshots at any time. If each one changed `registry`, their lookups take 195 × 131,072
+      = 25,559,040 B (24.375 MiB) [DERIVED ADR 0025], plus the tables each one changed and what
       consumers hold (rule 50).
     - **Class indices** (rule 39): a dense index of a class-keyed table costs 2 B × (largest class
       id + 1), at most 65,536 × 2 = 131,072 B; a pair index over C densely numbered classes holds
@@ -540,20 +555,33 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
 ### 10. How a table change reaches simulation state (AGENTS.md rule 4)
 
 44. **Command.** An S change is `Command::SetConfig { path, value }` (ARCHITECTURE §6.5):
-    - `path` is `material.<table name>.v<version>.<key>`, the key's fields joined by `.`, each in
-      decimal with no sign and no leading zero, a pair key as `a.b` with a ≤ b (for example
-      `material.registry.v1.4096`). Any other form is a decode error, and so is a path whose key
-      differs from the key in the value;
+    - `path` is `material.<table name>.v<version>.<key>`, the table name as rule 32 constrains
+      it, the key's fields joined by `.`, each in decimal with no sign and no leading zero, a pair
+      key as `a.b` with a ≤ b (for example `material.registry.v1.4096`). Any other form is a
+      decode error, and so is a path whose key differs from the key in the value;
     - `value` is the complete row as JSON under the named version's vx-reflect record: it names
       every field of the record (`FIELD_NAMES`), and vx-reflect's declared defaults are never used
       for a row (fact 10, rule 53);
     - a path that names a P or an R table is rejected (rules 27, 51). No Command deletes a row:
       `registry` and `classes` rows are never removed (rule 10), and a later table whose owner
       needs deletion defines it in its version;
+    - a live Command, one that a VXP call, a tool or a file reload creates in the running
+      session, names the version of its table in the set in force. Its creator refuses
+      any other version before a Command exists (VXP's `config.set` answers `SCHEMA_VIOLATION`, a
+      file reload reports it), so no journal holds one; the versions in force change only when a
+      session starts (a new world or a load, rules 57, 58), so this check is exact. T1 meets an
+      older version only in a journal written by an earlier build (a journal tail or a replay)
+      and converts it (rules 45, 57); any other version that differs from the one in force is a
+      decode error;
     - a VXP call, a tool or a file reload creates it, stamped for tick + 1 (ADR 0018 §5). A file
-      reload emits one Command per changed S row in ascending (table id, key) order, diffing
-      against the set in force and against the rows it has already emitted for the same tick, so
-      one source never stages two rows for one key;
+      reload diffs the new file content against the set in force and buffers each changed S row,
+      the last reload winning per key. At the next tick boundary the buffer becomes one Command
+      per key, in ascending (table id, key) order, stamped for the tick that starts there, and is
+      emptied. A second reload before that boundary replaces a buffered row, or removes it if the
+      row now equals the one in force, so one source never stages two rows for one key and the
+      newest file content reaches the simulation; a reload after the boundary is emitted at the
+      next one. A rejected batch (rule 45) is reported and not re-sent; only the file's next
+      reload emits again;
     - the journal records it before effect (ADR 0017 §2) and keeps the JSON value exactly as
       received.
 45. **Staging and validation, T1 of tick N.**
@@ -565,8 +593,10 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
     - At the end of T1, one atomic, pure `apply` computes the next set from the set in force and
       the staged rows, and validates the result as a whole: decode errors; two staged rows for one
       key, identical or not (rule 53's rule for files); a Command on a P or an R table; rules 4, 7,
-      10, 14, 21, 33 and 34, checked against the set after the batch (so a registry row and its
-      new class may come in one tick); and each owner ADR's rules.
+      14, 21, 33 and 34, checked against the set after the batch (so a registry row and its new
+      class may come in one tick); rule 10 and rule 34's fixed names, checked against the set in
+      force (a staged `registry` or `classes` row that differs from the row in force for its key
+      is rejected); and each owner ADR's rules.
     - If any check fails, every material row of tick N, from every source, is rejected, and the
       next set equals the set in force: atomicity is per tick. Each of those Commands gets the
       same deterministic error, `SCHEMA_VIOLATION` with `data.path` naming the offending rows.
@@ -606,28 +636,45 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
     the audio worker's conversion of tick N's events read the S tables in force during tick N, so
     they use the e(v), acoustic and physics values that physics used (G-EV). This is ADR 0021 §3's
     path "through `vx-material`" (fact 8).
-    - **History.** `vx-material` keeps entries (line, first tick, `Arc` of an immutable
+    - **History.** `vx-material` keeps entries (line, first tick, last tick, `Arc` of an immutable
       `SimTables` snapshot), sorted by (line, first tick), behind a mutex that readers hold only to
       clone an `Arc`, and an atomic `known_through`: the last tick of the current line whose set
-      the history holds. The line is ADR 0021 §6 rule 8's; until the first reset path adds it
-      (M2's snapshot load), there is one line.
-    - **Publication.** At T9 of tick N, before E(N) is published, `vx-sim` publishes the snapshot
-      in force from N + 1 if `apply` changed the set, then stores `known_through` = N + 1. It never
-      waits during a tick (ADR 0021 §6 rule 2's rule): it uses `try_lock`; if the lock is held, the
-      snapshot waits in a producer-private stash, and the next T9, `flush` or `settle` that gets
-      the lock publishes the stash, in order, before that call publishes epochs. Until then
-      `known_through` stays below the first tick of the oldest stashed snapshot.
+      the history holds. An entry's last tick is the tick before the next snapshot's first tick,
+      whether or not that snapshot is still held (`known_through` for the newest entry), so every
+      range stays exact when an entry is dropped. The line is ADR 0021 §6 rule 8's; until the
+      first reset path adds it (M2's snapshot load), there is one line.
+    - **Publication.** At T9 of tick N, before E(N) is published, `vx-sim` appends the snapshot in
+      force from N + 1 to a producer-private stash if `apply` changed the set. If the stash is not
+      empty, it takes the lock with `try_lock`, as it never waits during a tick (ADR 0021 §6 rule
+      2's rule), and publishes the stash, in order; if the lock is held, the stash waits, and the
+      next T9, `flush` or `settle` that gets the lock publishes it before that call publishes
+      epochs. Once the stash is empty, `vx-sim` stores `known_through` = N + 1, N being the tick
+      whose T9 runs (for `flush` and `settle`, the last finished tick); until then `known_through`
+      stays below the first tick of the oldest snapshot stashed since the last publication.
+    - **Stash cap.** The stash holds at most 64 snapshots, ADR 0021 §6 rule 3's stash count: a
+      65th drops the stash's oldest snapshot, counted, and the ticks that snapshot covered then
+      resolve to no entry. The producer drops published entries only in a publication, as a
+      reader may hold the lock at any other time.
     - **Consumers.** A consumer that presents tick t, or converts its events, takes the `Arc` of
-      the entry that covers t if t ≤ `known_through`; otherwise it keeps what it showed and tries
-      again later, counted, as under consumer overload (ADR 0021 §6 rule 7). It keeps that `Arc`
-      as long as it keeps the epoch, transition, image or events that need it.
-    - **Retention.** The history drops its own `Arc` of a snapshot once a newer snapshot exists
-      and every tick the snapshot covers is older than the log's oldest retained tick (queue,
-      stash, image slot and waiting image; ADR 0021 §6 rules 3–5). Consumers' `Arc`s keep it alive
-      beyond that, as ADR 0021 §6 rule 4 counts what consumers hold. The bound is rule 42's.
+      the entry whose range holds t if t ≤ `known_through`; otherwise it keeps what it showed and
+      tries again later, counted, as under consumer overload (ADR 0021 §6 rule 7). If t ≤
+      `known_through` and no held entry holds t (its snapshot was dropped), the lookup returns
+      `Dropped`, which the consumer handles as `Lagged`: it restarts from an image (ADR 0021 §6
+      rule 7, C6), counted. It keeps the `Arc` it took as long as it keeps the epoch, transition,
+      image or events that need it.
+    - **Retention.** In each publication, after the stash is published, the history drops its own
+      `Arc` of every snapshot that is not the newest and whose range holds no tick that a consumer
+      can still be handed: the `to` of an epoch in the log's queue (the producer alone appends and
+      evicts, so it knows them), the image slot's tick, and every tick from N − 64 to N (N as
+      under Publication), which holds the `to` of every epoch the producer's epoch stash can hold
+      and the tick of its waiting image (ADR 0021 §6 rules 3 and 5). Retention is by covered tick,
+      not by range: after an epoch stash drop, the gap between the queue and the epoch stash (ADR
+      0021 §6 rule 3) keeps no snapshot that only the gap's ticks need. Consumers' `Arc`s keep a
+      dropped snapshot alive beyond that, as ADR 0021 §6 rule 4 counts what consumers hold. The
+      bound is rule 42's.
     - **Lines.** A line reset (ADR 0021 §6 rule 8: a snapshot load, a replay rewind, a fork)
-      clears the history and seeds it with the loaded set at the new line's first tick; a consumer
-      never resolves a tick of one line against another line's entry.
+      clears the history and its stash and seeds the history with the loaded set at the new line's
+      first tick; a consumer never resolves a tick of one line against another line's entry.
 51. **P changes** come from a file reload or VXP `config.set` on a P table and apply at the next
     frame boundary; they change no simulation state. They are presentation calls in ADR 0018 §5's
     sense, not Commands, and are recorded so that a session replays its look too (Q10):
@@ -714,6 +761,9 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
       current S files against the set in force and emits `SetConfig` Commands for the next tick
       (journaled, rule 44); rows that would change an immutable row (rule 10) are reported and
       skipped, never emitted, so they cannot fail the batch. R tables never update (rule 27).
+    - Rules 57 and 58's load steps (conversion or materialisation before the journal tail, the
+      checkpoint at the load tick, both `material_hash` values in the session header) amend ADR
+      0017 §3 by addition, with rule 48.
 59. A change to a frozen contract item of §15 needs a new ADR that records the rebuild cascade (ADR
     0003 §2 rule 4).
 
@@ -748,9 +798,8 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
     §7.1 (fields and bits, one block per 8³ brick with eight 4³ cells, the age sweep) and ME-6 (at
     most 0.5 B per surface voxel [ALLOC ADR 0023]). It is written together with the superseding ADR
     that gives ADR 0021's attribute-plane delta part (freeze item F5) its layout; that part's tag,
-    `0x50`, is ADR 0021 revision 7's (header). Its author is named by the lead before M1 gate 5;
-    until then the owner of this ADR is its default author. No table of this ADR depends on the
-    plane layout.
+    `0x50`, is ADR 0021 revision 7's (header). The lead commissions it at the M3 exit (ADR 0029
+    L60). No table of this ADR depends on the plane layout.
 
 ### 15. Frozen at M1, extensions, and the default set v1
 
@@ -781,8 +830,9 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
       order chosen, and B-LOD-MAT (M3) may add a rule.
     - The exact ids are data, chosen by the implementer under rules 3–6 and listed in the README.
 66. **Fixtures.** `vx-fixtures` takes its ids from the default set v1 by M1 gate 5 (the deadline its
-    `// STUB:` names), which changes every fixture `content_hash` golden. The remap is injective,
-    and the reasoning (not a measurement; B-REP-1's re-run checks it) is:
+    `// STUB:` names), through the dependency edge `vx-fixtures` → `vx-material`, with no
+    duplicated constants (ADR 0029 L58). This changes every fixture `content_hash` golden. The
+    remap is injective, and the reasoning (not a measurement; B-REP-1's re-run checks it) is:
     - the generators pick materials from constant tables and never feed an id into a random stream
       (fact 12), so every voxel's material changes by the same injective map and no occupancy
       changes;
@@ -794,10 +844,12 @@ Sizes: 3 + 1 + 1 + 1 + 1 + 1 = 8; + 6 + 2 = 16; + 1 + 1 = 18; + 6 × 1 = 24; + 4
       material id [READ crates/vx-raycast/examples/m1_stage_c/ids.rs].
 
     So B-REP-1's bytes, its materials-per-brick histograms, its raw-mode count and B-ID-1's counts
-    stay unchanged at LOD 0, the window B-0009 measures (ADR 0026 L44); B-REP-1's re-run (ADR 0026
-    Follow-ups) checks this equality. W-LIT's voxeliser keeps the smallest id where shells meet
-    (fact 2), and the remap changes the order of some id pairs, so W-LIT content can change, and
-    B-REP-LIT (B-0011) is re-measured, not only compared.
+    stay unchanged at LOD 0, the window B-0009 measures (ADR 0026 L44). B-REP-1's re-run (ADR 0026
+    Follow-ups) checks this equality; it is filed in the `vx-material` implementation's benchmark
+    record, compared with B-0009 row by row (ADR 0029 L59). W-LIT's voxeliser keeps the smallest
+    id where shells meet (fact 2), and the remap changes the order of some id pairs, so W-LIT
+    content can change, and B-REP-LIT (B-0011's scenes and any interior scene filed by then) is
+    re-measured in the same record, not only compared.
 
 ### 16. Answers to the amendment requests
 
@@ -835,9 +887,10 @@ No request is declined.
 
 **New request AR-17, to ADR 0027** (in preparation; deadline the M1 exit; not a freeze item):
 include §9's figures in the budgets: the 128 KiB `phys_class` lookup per set snapshot, the
-history's bound (at most 131 snapshots, 17,170,432 B of lookups), the class indices (rule 42) and
-the GPU render table's two candidates (2 MiB dense, or 131,072 + 32n B); the dense-or-indexed
-choice stays M3's. If ADR 0027 declines, the header's fallback applies.
+history's bound (at most 195 snapshots, 131 in its entries after a publication and 64 in its
+stash: 25,559,040 B of lookups; revision 3), the class indices (rule 42) and the GPU render
+table's two candidates (2 MiB dense, or 131,072 + 32n B); the dense-or-indexed choice stays M3's.
+If ADR 0027 declines, the header's fallback applies.
 
 ## Consequences
 
@@ -857,8 +910,9 @@ choice stays M3's. If ADR 0027 declines, the header's fallback applies.
 **Negative**
 
 - Two crates declare the `MaterialId` alias; a change must change both (rule 2).
-- 128 KiB per set snapshot for the dense lookup; the history can hold 16.375 MiB of lookups if the
-  registry changes every tick, plus what consumers hold (rules 42, 50); not measured.
+- 128 KiB per set snapshot for the dense lookup; the history can hold 24.375 MiB of lookups (195
+  snapshots) if the registry changes every tick, plus the tables each snapshot changed and what
+  consumers hold (rules 42, 50); not measured.
 - `PhysMaterial` is not frozen at M1: M4 adds tables to a contract crate, and ADR 0015's M4 revision
   records that cascade.
 - R tables are fixed per session (rule 27): a material change that realisation reads needs a new
@@ -897,8 +951,8 @@ each cascade is not measured in this workspace.
 |---|---|---|
 | Implement §1–§13 with the tests of "Verifying this ADR"; README | `vx-material` | M1 gate 5 |
 | The compile-time `u16` check of the alias (rule 2) | `vx-voxel` | M1 gate 5 |
-| Default set v1, fixtures on it, goldens (rules 65, 66) | `vx-fixtures` | M1 gate 5 |
-| B-REP-1 re-run (equality expected), B-REP-LIT re-run (rule 66) | stage C owner | M1 exit |
+| Default set v1; fixtures on it through the edge to `vx-material` (L58); goldens (rules 65, 66) | `vx-fixtures` | M1 gate 5 |
+| B-REP-1 re-run (equality expected) and B-REP-LIT re-measured, in the `vx-material` record (rule 66; L59) | `vx-material` implementer, with the stage C harness | M1 exit |
 | F5's tag `0x50`; ADR 0021 §3's sentence (rule 50): both in it | ADR 0021 revision 7 | M1 gate 5 |
 | §9's figures in the budgets (AR-17) | ADR 0027 | M1 exit |
 | Rules 45–51 in the tick: staging, meter, lane, history, log | `vx-sim` stage 0 | M3b |
@@ -910,17 +964,18 @@ each cascade is not measured in this workspace.
 | Acoustic tables, construction classes, acoustic roughness | ADR 0016's M6 revision | M6 |
 | F7 tables (rule 40) | owners in rule 40 | M4 to the M4b+ track |
 | F8 tables and AR-14 (rule 41) | owners in rule 41 | M4 to M6 |
-| Attribute planes (rule 64) | named by the lead; default this ADR's owner | M4 entry |
+| Attribute planes (rule 64) | commissioned by the lead at the M3 exit (ADR 0029 L60) | M4 entry |
 | `albedo_var` mapping and LOD k; 04's checks; emitter tolerance | M5 render ADR | M5 |
 | `before` pairs if B-LOD-MAT adopts a leaf-tint order (rule 61) | M3 owner of B-LOD-MAT | M3 |
 | k ≤ 4 in vx-build's rule tests (rule 62) | `vx-build` | M3b |
-| Pointers to this ADR in ADR 0023 (§7.1, §8), ADR 0024 (§22, §24) | their owners | next revisions |
+| Pointers to this ADR in ADR 0023 (§7.1, §8) and ADR 0024 (§22); ADR 0024 §24's row (AR-18, L60) | their owners | next revisions |
 
 The last row's pointers are: ADR 0023 §7.1's "layout in ADR 0025" becomes the "Attribute planes"
 ADR (rule 64), and §8 item 3's "ARCHITECTURE §5.4's migration rule (TODO there)" becomes this
 ADR's §12; ADR 0024 §22's gate (5) names this ADR among the frozen contracts, and its §24 gains a
 row for the "Attribute planes" ADR (deadline M4 entry, verified by M4 gate (9)), blocking 3c, 3d,
-3e, 3f, 9e, 16a and 16b, the sub-features of §23.2 that use the planes.
+3e, 3f, 9e, 16a and 16b, the sub-features of §23.2 that use the planes. ADR 0029 L60 files that
+row as amendment request AR-18 to ADR 0024 in the ADR README.
 
 ## Verifying this ADR
 
@@ -957,10 +1012,15 @@ row for the "Attribute planes" ADR (deadline M4 entry, verified by M4 gate (9)),
    52, 53).
 9. `apply`: one invalid row in a batch rejects the whole batch and leaves the set unchanged; the
    same batch applied twice gives the same set and hashes; two rows for one key in one batch, from
-   one source or two, reject the batch; a Command on a P or an R table is rejected; the meter
-   counts rows and lookups (rules 27, 44, 45).
+   one source or two, reject the batch; a Command on a P or an R table is rejected; a staged
+   `registry` row that differs from the row in force is rejected, also when its new class comes in
+   the same batch; the meter counts rows and lookups. The file-reload buffer: two reloads before
+   one tick boundary that change one key give one row, the later one; a reload that restores the
+   row in force removes the buffered row; rows come out in ascending (table id, key) order (rules
+   10, 27, 44, 45).
 10. Paths: canonical paths decode; a leading zero, a sign, hex, a > b in a pair key, an unknown
-    table or version, a P table, and a path key that differs from the value's are rejected (rule
+    table or version, a P table, and a path key that differs from the value's are rejected;
+    registering a table name that contains `.`, or one already registered, is refused (rules 32,
     44).
 11. Schema file: generated equals committed; a test walks the schema and finds no texture, UV or
     asset field (rule 54, GX-10).
@@ -972,7 +1032,11 @@ row for the "Attribute planes" ADR (deadline M4 entry, verified by M4 gate (9)),
     checks that the current default set holds every committed row unchanged (rules 10, 56).
 14. Snapshot history in isolation: an entry is found for every tick of its range; a tick above
     `known_through` is not resolved; a dropped entry stays alive while a consumer holds its `Arc`;
-    a reset clears the history and seeds it (rule 50; the tick use is M3b's).
+    a tick whose snapshot was dropped returns `Dropped`, also between two held entries; retention
+    keeps the newest snapshot and exactly those whose ranges hold a tick it is given (queue `to`s,
+    the slot's tick, N − 64 to N), so a queue and epoch-stash gap keeps none of the gap's
+    snapshots and at most 131 remain; a reset clears the history and seeds it (rules 42, 50; the
+    tick use and the stash are M3b's).
 15. ADR 0002 §6 and rule 28: review only at M1, because no `clippy.toml` exists at `8eeb0e0`
     (ADR 0002's follow-up is open; when it lands it covers `vx-material`); a `compile_fail` doc
     test shows that `SimTables` has no accessor for a P table.
@@ -994,8 +1058,10 @@ row for the "Attribute planes" ADR (deadline M4 entry, verified by M4 gate (9)),
   capture in a replay (rule 51); one file reload that adds a material's registry and render rows
   shows it, without the fallback record, from the first presented tick at which it is registered
   (rule 55); a consumer that holds an epoch beyond the log's retention still reads its tick's set,
-  and a stashed snapshot holds back the epochs that need it (rule 50); the work meter reports
-  (rule 45).
+  and a stashed snapshot holds back the epochs that need it (rule 50); the snapshot stash holds at
+  most 64 snapshots, and a tick whose snapshot it dropped resolves to `Dropped` (rule 50); a live
+  path that names a version other than the one in force is refused by its creator (rule 44); the
+  work meter reports (rule 45).
 - M4: `vx-struct`'s integration meets no code 5 until the masonry ADR (rule 14); B-TICK sets the
   meter's cap (rule 45).
 - The first version 2 of any table: a journal tail of version 1 replays through the declared
@@ -1010,36 +1076,65 @@ and table lines at most 100 characters; relative links resolve; `git diff --chec
 verification of this text against its sources and of the implementation against the tests above
 (AGENTS.md rule 8).
 
+**Checks run for revision 3** (2026-12-16): rule 42's new figures recomputed by a Python script
+that asserts 1 + 64 + 1 + 65 = 131, 131 + 64 = 195, 195 × 131,072 = 25,559,040 and 25,559,040 ÷
+1,048,576 = 24.375 (`python3 -I check_0025_r3_arith.py` in the integrator's scratch folder, not
+committed; all pass); ADR 0021 §6 rules 2, 3, 5, 7 and 8 and ADR 0024 §5 and §14 re-read on the
+integration branch at `300424a`; rules keep their numbers (1–66, no gap); prose lines at most 100
+characters; relative links resolve; `git diff --check` and `cargo fmt --all -- --check` pass. No
+benchmark was run.
+
 ## Open items (for the lead or the owner)
+
+Items 1–5 are ruled by [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60); the rest stay open.
 
 1. Gate 5 with `PhysMaterial` reserved, not frozen (Q5): the lead confirms that this meets "the
    freeze items frozen or listed as versioned extensions with their owners".
+   *Ruled: ADR 0029 L56.* Gate 5 is met for `PhysMaterial` with the table reserved, not frozen:
+   its table id, key and fracture pattern codes are fixed and there is no scalar restitution
+   (rules 13, 38, 39); its fields belong to ADR 0015's M4 revision. The quoted words are ADR 0024
+   §22's form of gate 5, not ACCEPTANCE's or SYN §6's; L56 rules on that wording.
 2. Amendments by addition of other ADRs: ADR 0016 §1 (rule 30: the audio render also takes the S
-   set at each event's tick); ADR 0017 §1 and §3 (rule 48); ADR 0018 §3 and §6 (rules 45–47); ADR
-   0018 §5, read so that a P change is a presentation call recorded in the presentation log, not
-   a Command (rule 51); ADR 0024 §14 (rules 27, 48: the material set and `material_hash` in the
-   session header, R tables fixed per session). The lead accepts them or rules otherwise; the
-   README index rows record them (proposed with this revision).
+   set at each event's tick); ADR 0017 §1 and §3 (rules 48, 57 and 58); ADR 0018 §3 and §6 (rules
+   45–47); ADR 0018 §5, read so that a P change is a presentation call recorded in the
+   presentation log, not a Command (rule 51); ADR 0024 §14 (rules 27, 48: the material set and
+   `material_hash` in the session header, R tables fixed per session). The lead accepts them or
+   rules otherwise; the README index rows record them.
+   *Ruled in part: ADR 0029 L57.* The amendments of ADR 0017 (§1, §3: rules 48, 57, 58) and ADR
+   0018 (§3, §6: rules 45–47; §5 read by rule 51) are accepted as amendments by addition; ADR
+   0017's and ADR 0018's decisions stand, and each has one pointer bullet in its "Supersedes /
+   Related". ADR 0016 §1 (rule 30) and ADR 0024 §14 (rules 27, 48) are not ruled in round 5 and
+   stay open.
 3. The edge `vx-fixtures → vx-material` (L3 test support to L1) for rule 66, or local constants
    checked against the default set by a test.
+   *Ruled: ADR 0029 L58.* The edge (downward, allowed by ADR 0003 and ADR 0026 L50), added when
+   `vx-material` is implemented; no duplicated constants. Until then `vx-fixtures`' material ids
+   stay `// STUB:`.
 4. Whether B-REP-1's re-run with equal results closes ADR 0026's follow-up as recorded in B-0009, or
    needs a new record.
+   *Ruled: ADR 0029 L59.* A new record: the re-run is filed in the `vx-material` implementation's
+   benchmark record with a row-by-row comparison against B-0009; equal results close ADR 0026's
+   follow-up, and B-0009 gets a pointer line only. B-REP-LIT is re-measured in the same record.
 5. The "Attribute planes" ADR (rule 64) has no row in ADR 0024 §24 yet (Follow-ups, last row); the
    lead names its author, or this ADR's owner writes it.
+   *Ruled: ADR 0029 L60.* The lead commissions it at the M3 exit (rule 64); the missing row is
+   amendment request AR-18 to ADR 0024 in the ADR README.
 6. Material R tables fixed per session (Q9, rule 27) narrow ADR 0024 §5's style versions for
    material data: the lead confirms, or asks for the in-session mechanism before the first R
-   table (`ivy_host`, rule 40).
+   table (`ivy_host`, rule 40). Open: not ruled in round 5.
 7. The edges `vx-sim`, `vx-rigid` and `vx-character` → `vx-material` in ARCHITECTURE §3 (ADR 0019
-   L3), proposed with this revision.
+   L3), proposed with revision 2. Open: not ruled in round 5; ARCHITECTURE §3 lists them as
+   planned edges since this ADR's integration.
 
 ## Supersedes / Related
 
 - Supersedes nothing. Amends by addition (Open items 2): ADR 0016 §1 (rule 30); ADR 0017 §1 and §3
-  (material tables and `material_hash` in saves, session and replay headers and checkpoints, rule
-  48); ADR 0018 §3 and §6 (T1 staging and the material lane, rules 45–47) and §5's reading (rule
-  51); ADR 0024 §14 (the session header and R tables fixed per session, rules 27, 48). Closes
-  ARCHITECTURE §5.4's TODOs on restitution, the schema file and the migration rule, and §11 item
-  8.
+  (material tables and `material_hash` in saves, session and replay headers and checkpoints, and
+  the load steps of conversion and materialisation, rules 48, 57, 58); ADR 0018 §3 and §6 (T1
+  staging and the material lane, rules 45–47) and §5's reading (rule 51); ADR 0024 §14 (the
+  session header and R tables fixed per session, rules 27, 48). ADR 0029 L57 accepts those of
+  ADR 0017 and ADR 0018 as amendments by addition, with a pointer in each. Closes ARCHITECTURE
+  §5.4's TODOs on restitution, the schema file and the migration rule, and §11 item 8.
 - Related: [ADR 0002](0002-determinism-contract.md),
   [ADR 0003](0003-workspace-layering-and-dependency-policy.md),
   [ADR 0005](0005-voxel-format-b8p.md),
@@ -1052,7 +1147,8 @@ verification of this text against its sources and of the implementation against 
   [ADR 0021](0021-presentation-epoch-record-and-retention.md) (§3, §6, §7.3),
   [ADR 0023](0023-art-direction.md) (§1.1, §7, §7.1, §8, §10, §14),
   [ADR 0024](0024-flagship-demo-sandbox.md) (§5–§7, §10, §14, §22–§24),
-  [ADR 0026](0026-lead-rulings-round-3.md) (L43, L44, Follow-ups), ADR 0027 (in preparation);
+  [ADR 0026](0026-lead-rulings-round-3.md) (L43, L44, Follow-ups), ADR 0027 (in preparation),
+  [ADR 0029](0029-lead-rulings-round-5.md) (L56–L60, the rulings on Open items 1–5);
   [ARCHITECTURE §5.4](../ARCHITECTURE.md), [ACCEPTANCE](../ACCEPTANCE.md) (AD-3, AD-4, GX-10,
   ME-6), [the README's amendment requests](README.md).
 
@@ -1106,3 +1202,29 @@ verification of this text against its sources and of the implementation against 
     ADR 0023 and ADR 0024 go to their owners' next revisions (Follow-ups).
 
   Checks run: see "Checks run for revision 2". Not independently verified.
+- **Revision 3 (2026-12-16):** resolves the independent check of revision 2 (NEW-01 to NEW-06,
+  MERGE-01) and records the lead's rulings (ADR 0029, L56–L60); rules keep their numbers.
+  Changes:
+  - rule 27: the material tables' contribution to `build_rules_hash` and `gen_hash` is what
+    never changes in a running world (ADR 0024 lets style data change), and a directly read R
+    table enters `gen_hash` through the domain-2 fold (NEW-01);
+  - rules 42 and 50: the history's entries carry explicit ranges, retention is by covered tick
+    (so a gap between the epoch queue and the epoch stash cannot break the bound), the snapshot
+    stash is capped at 64 like ADR 0021's epoch stash, a dropped tick resolves to `Dropped`
+    (handled as `Lagged`), and the bound is 195 snapshots, 25,559,040 B of lookups, also in
+    AR-17 and Consequences (rule 1, §16, tests 14 and M3b; NEW-02);
+  - rule 28: `vx-build`'s rule lint runs in a lint or test target that may take `ViewTables`;
+    library code of a simulation crate takes only `SimTables` (NEW-03);
+  - rules 48, 57 and 58 cited for ADR 0017 §3 (rule 58, Open items 2, Supersedes; NEW-04);
+  - a table-name grammar without `.` (rule 32), live Commands name the version in force and
+    their creators refuse others (rule 44), and rule 45 checks rule 10 against the set in force
+    (tests 9, 10; NEW-05);
+  - the file-reload buffer: last wins per key until the tick boundary (rules 1, 44, test 9;
+    NEW-06);
+  - rule 64: the lead commissions the "Attribute planes" ADR at the M3 exit (L60); rule 66: the
+    fixtures move through the edge `vx-fixtures` → `vx-material` (L58), and the re-runs are
+    filed in the `vx-material` record (L59); Open items 1–5 point to L56–L60, items 6, 7 and
+    part of item 2 stay open; Follow-ups updated (AR-18 for ADR 0024 §24's row);
+  - MERGE-01 is a note on the living-doc edits, applied at this revision's integration.
+
+  Checks run: see "Checks run for revision 3". Not independently verified.

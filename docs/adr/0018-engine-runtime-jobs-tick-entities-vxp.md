@@ -166,3 +166,7 @@ Commands are journaled before they take effect (ADR 0017). RNG is counter-based:
 - Related: 0002, 0003, 0004, 0010 (far edits), 0012 (L2 jobs), 0016 (audio thread), 0017
   (journal, snapshots).
 - Amended by ADR 0026 (L49: M0 gate 3's wording in Verification).
+- Amended by addition by ADR 0025 (§3 and §6: material `SetConfig` rows staged in T1 and applied
+  atomically, in force from the next tick, and a material hash lane at T8, rules 45–47; §5 read by
+  rule 51: a presentation-table change is a presentation call recorded in the presentation log);
+  accepted as amendments by addition by ADR 0029 (L57).

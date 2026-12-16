@@ -129,3 +129,6 @@ float reductions (ADR 0002 §4); i64 lattice indices for large coordinates.
   edit journal".
 - Related: 0002 (R1, SimProfile), 0005 (B8P bytes on disk), 0006 (GPU pool), 0009 (O3), 0010
   (edits), 0018 (commands, replay, hash lanes).
+- Amended by addition by ADR 0025 (§1 and §3: the S and R material set in checkpoints and
+  `material_hash` in saves and in session and replay headers, rule 48; the load steps of rules 57
+  and 58); accepted as amendments by addition by ADR 0029 (L57).
