@@ -1,0 +1,165 @@
+{
+ "silhouette_sha256": "6a658152a5db260ecbf90aa69d3d5caae245f08c044486633704cacf5a63860b",
+ "radii": "0.015625,0.03125,0.0625",
+ "rows": [
+  {
+   "render": "tree_T0_sil_lod0_r1080",
+   "lod": 0,
+   "D_px": 390.0,
+   "eye_to_canopy_centre_m": 7.601,
+   "px_per_voxel_at_canopy_centre": 3.076,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/fix/r1080/tree_T0_sil_lod0_r1080.png --roi 0 0 1920 1080 --mask out/fix/r1080/tree_T0_sil_lod0_r1080_mask.png --ref-length 390.000 --radii 0.015625,0.03125,0.0625 --label tree_T0_sil_lod0_r1080 --json out/fix/r1080/sil/tree_T0_sil_lod0_r1080.json --overlay out/fix/r1080/sil/tree_T0_sil_lod0_r1080_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 6.094,
+     "E_oc": 0.0107,
+     "E_open": 0.0083,
+     "E_close": 0.0092,
+     "L0_px": 2359.37,
+     "L_oc_px": 2334.37,
+     "window_cells": 1858902,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 12.188,
+     "E_oc": 0.0128,
+     "E_open": 0.0087,
+     "E_close": 0.01,
+     "L0_px": 2309.66,
+     "L_oc_px": 2280.38,
+     "window_cells": 1709717,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 24.375,
+     "E_oc": 0.0186,
+     "E_open": 0.012,
+     "E_close": 0.0162,
+     "L0_px": 2210.19,
+     "L_oc_px": 2169.88,
+     "window_cells": 1420973,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0021,
+    0.0057
+   ],
+   "box": 0.9904,
+   "classes": {
+    "object_px": 415047,
+    "background_px": 1641111,
+    "other_px": 17442
+   }
+  },
+  {
+   "render": "tree_T1_sil_lod0_r1080",
+   "lod": 0,
+   "D_px": 390.0,
+   "eye_to_canopy_centre_m": 7.601,
+   "px_per_voxel_at_canopy_centre": 3.076,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/fix/r1080/tree_T1_sil_lod0_r1080.png --roi 0 0 1920 1080 --mask out/fix/r1080/tree_T1_sil_lod0_r1080_mask.png --ref-length 390.000 --radii 0.015625,0.03125,0.0625 --label tree_T1_sil_lod0_r1080 --json out/fix/r1080/sil/tree_T1_sil_lod0_r1080.json --overlay out/fix/r1080/sil/tree_T1_sil_lod0_r1080_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 6.094,
+     "E_oc": 0.2182,
+     "E_open": 0.1691,
+     "E_close": 0.1805,
+     "L0_px": 3068.19,
+     "L_oc_px": 2518.55,
+     "window_cells": 1860576,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 12.188,
+     "E_oc": 0.263,
+     "E_open": 0.2234,
+     "E_close": 0.2257,
+     "L0_px": 3008.46,
+     "L_oc_px": 2381.95,
+     "window_cells": 1711807,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 24.375,
+     "E_oc": 0.29,
+     "E_open": 0.2652,
+     "E_close": 0.259,
+     "L0_px": 2877.65,
+     "L_oc_px": 2230.76,
+     "window_cells": 1424022,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0368,
+    0.0214
+   ],
+   "box": 1.0495,
+   "classes": {
+    "object_px": 432866,
+    "background_px": 1624653,
+    "other_px": 16081
+   }
+  },
+  {
+   "render": "tree_T2_sil_lod0_r1080",
+   "lod": 0,
+   "D_px": 390.0,
+   "eye_to_canopy_centre_m": 7.601,
+   "px_per_voxel_at_canopy_centre": 3.076,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/fix/r1080/tree_T2_sil_lod0_r1080.png --roi 0 0 1920 1080 --mask out/fix/r1080/tree_T2_sil_lod0_r1080_mask.png --ref-length 390.000 --radii 0.015625,0.03125,0.0625 --label tree_T2_sil_lod0_r1080 --json out/fix/r1080/sil/tree_T2_sil_lod0_r1080.json --overlay out/fix/r1080/sil/tree_T2_sil_lod0_r1080_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 6.094,
+     "E_oc": 0.5496,
+     "E_open": 0.2857,
+     "E_close": 0.5432,
+     "L0_px": 4543.6,
+     "L_oc_px": 2932.17,
+     "window_cells": 1856993,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 12.188,
+     "E_oc": 0.7098,
+     "E_open": 0.4973,
+     "E_close": 0.6637,
+     "L0_px": 4442.97,
+     "L_oc_px": 2598.52,
+     "window_cells": 1706284,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 24.375,
+     "E_oc": 0.8166,
+     "E_open": 0.6522,
+     "E_close": 0.7351,
+     "L0_px": 4217.82,
+     "L_oc_px": 2321.87,
+     "window_cells": 1414897,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.1034,
+    0.0625
+   ],
+   "box": 1.127,
+   "classes": {
+    "object_px": 444449,
+    "background_px": 1613907,
+    "other_px": 15244
+   }
+  }
+ ]
+}

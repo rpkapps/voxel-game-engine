@@ -1,0 +1,1 @@
+{'image': 'ref4', 'rule': 'L - G6(L) >= 0.10, L >= 0.70, 3 <= area <= 200 px, aspect <= 2.5', 'box_area_px': 256000, 'n_flakes': 48, 'per_megapixel': 187.5, 'd_eq_p10_p50_p90': [3.06, 5.41, 8.88], 'd_eq_max': 15.51, 'C_median': 0.0217, 'hue_median': 281.0, 'L_max_median': 0.885}

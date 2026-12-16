@@ -1,0 +1,110 @@
+{
+ "label": "",
+ "image": "siltest/comb_w6_h12_img.png",
+ "image_sha256": "1c830c2a0ca24d89494b6059f3fe3cc04322d30561787d1dec368d0964f38e84",
+ "roi": [
+  0,
+  0,
+  1400,
+  800
+ ],
+ "segmentation": {
+  "mask": "siltest/comb_w6_h12_mask.png",
+  "bg_box": null,
+  "bg_hue": null,
+  "obj_box": null,
+  "obj_hue": null,
+  "exclude": [],
+  "set_bg": [],
+  "min_component": 64
+ },
+ "classes": {
+  "object_px": 568424,
+  "background_px": 551576,
+  "other_px": 0
+ },
+ "ref_length_px": 256.0,
+ "sigma0": 1.0,
+ "radii": [
+  {
+   "frac": 0.007812,
+   "px": 2.0,
+   "window_cells": 1061329,
+   "L0_px": 3731.33,
+   "L_open_px": 3496.77,
+   "L_close_px": 3495.95,
+   "L_oc_px": 3261.39,
+   "E_open": 0.0671,
+   "E_close": 0.0673,
+   "E_oc": 0.1441,
+   "pixel_limited": false
+  },
+  {
+   "frac": 0.015625,
+   "px": 4.0,
+   "window_cells": 1027249,
+   "L0_px": 3684.55,
+   "L_open_px": 1431.95,
+   "L_close_px": 1432.04,
+   "L_oc_px": 1431.95,
+   "E_open": 1.5731,
+   "E_close": 1.5729,
+   "E_oc": 1.5731,
+   "pixel_limited": false
+  },
+  {
+   "frac": 0.03125,
+   "px": 8.0,
+   "window_cells": 960625,
+   "L0_px": 3600.94,
+   "L_open_px": 1358.09,
+   "L_close_px": 1358.09,
+   "L_oc_px": 1358.09,
+   "E_open": 1.6515,
+   "E_close": 1.6515,
+   "E_oc": 1.6515,
+   "pixel_limited": false
+  },
+  {
+   "frac": 0.0625,
+   "px": 16.0,
+   "window_cells": 833521,
+   "L0_px": 3423.77,
+   "L_open_px": 1292.47,
+   "L_close_px": 1292.47,
+   "L_oc_px": 1292.47,
+   "E_open": 1.649,
+   "E_close": 1.649,
+   "E_oc": 1.649,
+   "pixel_limited": false
+  }
+ ],
+ "band_excess_oc": [
+  1.249,
+  0.0305,
+  -0.0009
+ ],
+ "box": {
+  "sizes_px": [
+   2.0,
+   4.0,
+   8.0,
+   16.0,
+   32.0,
+   64.0,
+   128.0
+  ],
+  "counts": [
+   1865.25,
+   946.5,
+   395.25,
+   119.75,
+   40.5,
+   20.5,
+   10.5
+  ],
+  "dimension": 1.313,
+  "r2": 0.992
+ },
+ "version": "silhouette.py 2.0 (R-OI form study, 2026-12-16)"
+}

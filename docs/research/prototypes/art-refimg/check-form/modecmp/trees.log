@@ -1,0 +1,28 @@
+T0_p0: voxels 4699541 bricks 11132 bytes 447520
+T0_p0_lod1: voxels 600066 bricks 1674 bytes 103448
+T0_p0_lod2: voxels 78183 bricks 297 bytes 26336
+MODECMP tree_T0_eye20_lod0 rays 518400 hits 197170 mismatches 0
+T0_p1: voxels 4699541 bricks 11168 bytes 449944
+T0_p2: voxels 4699541 bricks 11120 bytes 443936
+T1_p0: voxels 3626551 bricks 11598 bytes 878128
+T1_p0_lod1: voxels 510745 bricks 1722 bytes 183880
+T1_p0_lod2: voxels 75077 bricks 301 bytes 41200
+MODECMP tree_T1_eye20_lod0 rays 518400 hits 197534 mismatches 0
+MODECMP tree_T1_eye20_lod1 rays 518400 hits 197725 mismatches 0
+MODECMP tree_T1_eye20_lod2 rays 518400 hits 198040 mismatches 0
+T1_p1: voxels 3626551 bricks 11586 bytes 876864
+T1_p2: voxels 3626551 bricks 11601 bytes 876384
+T2_p0: voxels 2432013 bricks 11809 bytes 1019576
+T2_p0_lod1: voxels 370140 bricks 1772 bytes 200472
+T2_p0_lod2: voxels 61214 bricks 308 bytes 42896
+MODECMP tree_T2_eye20_lod0 rays 518400 hits 197734 mismatches 0
+MODECMP tree_T2_eye20_lod1 rays 518400 hits 198008 mismatches 0
+MODECMP tree_T2_eye20_lod2 rays 518400 hits 198330 mismatches 0
+T2_p1: voxels 2432013 bricks 11792 bytes 1016448
+T2_p2: voxels 2432013 bricks 11801 bytes 1017456
+ROOF_p0: voxels 155871 bricks 759 bytes 102400
+ROOF_p1: voxels 155871 bricks 989 bytes 121136
+ROOF_p2: voxels 155871 bricks 1010 bytes 123376
+WALL_p0: voxels 767616 bricks 1512 bytes 165200
+WALL_p1: voxels 767616 bricks 2166 bytes 209760
+WALL_p2: voxels 767616 bricks 2199 bytes 225824

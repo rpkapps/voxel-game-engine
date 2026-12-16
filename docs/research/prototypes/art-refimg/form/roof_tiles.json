@@ -1,0 +1,121 @@
+{
+ "courses": [
+  {
+   "n_edges": 9
+  },
+  {
+   "n_edges": 11
+  },
+  {
+   "n_edges": 12
+  },
+  {
+   "n_edges": 12
+  },
+  {
+   "n_edges": 10
+  },
+  {
+   "n_edges": 11
+  },
+  {
+   "n_edges": 12
+  },
+  {
+   "n_edges": 11
+  },
+  {
+   "n_edges": 11
+  },
+  {
+   "n_edges": 13
+  },
+  {
+   "n_edges": 12
+  },
+  {
+   "n_edges": 11
+  },
+  {
+   "n_edges": 13
+  }
+ ],
+ "acf": {
+  "eave": {
+   "along_eave_peak": {
+    "acf": 0.168,
+    "dx": 29,
+    "dy": 0
+   },
+   "down_slope_peak": {
+    "acf": 0.055,
+    "dx": 3,
+    "dy": 12
+   },
+   "stagger_peak": {
+    "acf": 0.079,
+    "dx": 32,
+    "dy": 12
+   }
+  },
+  "mid": {
+   "along_eave_peak": {
+    "acf": 0.144,
+    "dx": 27,
+    "dy": 2
+   },
+   "down_slope_peak": {
+    "acf": 0.053,
+    "dx": 3,
+    "dy": 19
+   },
+   "stagger_peak": {
+    "acf": 0.093,
+    "dx": 27,
+    "dy": 17
+   }
+  },
+  "ridge": {
+   "along_eave_peak": {
+    "acf": 0.249,
+    "dx": 20,
+    "dy": 0
+   },
+   "down_slope_peak": {
+    "acf": 0.123,
+    "dx": 0,
+    "dy": 18
+   },
+   "stagger_peak": {
+    "acf": 0.134,
+    "dx": 29,
+    "dy": 17
+   }
+  }
+ },
+ "n_edges_median": 11.0,
+ "n_edges_range": [
+  9,
+  13
+ ],
+ "spacing_by_band": {
+  "ridge": {
+   "n": 38,
+   "median": 18.0,
+   "p25": 17.0,
+   "p75": 19.0
+  },
+  "mid": {
+   "n": 58,
+   "median": 18.0,
+   "p25": 16.0,
+   "p75": 19.0
+  },
+  "eave": {
+   "n": 39,
+   "median": 18.0,
+   "p25": 15.5,
+   "p75": 26.5
+  }
+ }
+}

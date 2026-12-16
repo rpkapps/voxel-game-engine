@@ -1,0 +1,65 @@
+[
+ {
+  "name": "tree_T0_sil_lod0_x3",
+  "lod": 0,
+  "voxel_m": 0.025,
+  "eye_m_rel_anchor": [0, 6.6, -7.601111],
+  "yaw_deg": 0,
+  "pitch_deg": 0,
+  "vfov_deg": 60,
+  "size": [2880, 1620],
+  "supersampling": 2,
+  "focus_distance_m": 7.601111,
+  "m_per_px_at_focus": 0.005418,
+  "px_per_voxel_at_focus": 4.614329,
+  "mask_px_object_background_other": [934663, 3691503, 39434],
+  "note": "silhouette view, tree-only world, lobe D matched to 195 px",
+  "extra": {
+   "lobe_D_px_target": 195,
+   "lobe_D_m": 3.169475,
+   "canopy_centre_y_m": 6.6
+  }
+ },
+ {
+  "name": "tree_T1_sil_lod0_x3",
+  "lod": 0,
+  "voxel_m": 0.025,
+  "eye_m_rel_anchor": [0, 6.6125, -7.601111],
+  "yaw_deg": 0,
+  "pitch_deg": 0,
+  "vfov_deg": 60,
+  "size": [2880, 1620],
+  "supersampling": 2,
+  "focus_distance_m": 7.601111,
+  "m_per_px_at_focus": 0.005418,
+  "px_per_voxel_at_focus": 4.614329,
+  "mask_px_object_background_other": [974657, 3654549, 36394],
+  "note": "silhouette view, tree-only world, lobe D matched to 195 px",
+  "extra": {
+   "lobe_D_px_target": 195,
+   "lobe_D_m": 3.169475,
+   "canopy_centre_y_m": 6.6125
+  }
+ },
+ {
+  "name": "tree_T2_sil_lod0_x3",
+  "lod": 0,
+  "voxel_m": 0.025,
+  "eye_m_rel_anchor": [0, 6.6125, -7.601111],
+  "yaw_deg": 0,
+  "pitch_deg": 0,
+  "vfov_deg": 60,
+  "size": [2880, 1620],
+  "supersampling": 2,
+  "focus_distance_m": 7.601111,
+  "m_per_px_at_focus": 0.005418,
+  "px_per_voxel_at_focus": 4.614329,
+  "mask_px_object_background_other": [1000002, 3631060, 34538],
+  "note": "silhouette view, tree-only world, lobe D matched to 195 px",
+  "extra": {
+   "lobe_D_px_target": 195,
+   "lobe_D_m": 3.169475,
+   "canopy_centre_y_m": 6.6125
+  }
+ }
+]

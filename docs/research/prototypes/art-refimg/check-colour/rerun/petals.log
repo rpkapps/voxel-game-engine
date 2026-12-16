@@ -1,0 +1,26 @@
+{
+ "image": "ref1",
+ "rule": "C >= 0.04, hue in [330,360) or [0,50); lit L >= 0.62, shade L <= 0.52",
+ "lit": {
+  "n": 3719,
+  "L_median": 0.695,
+  "Y_mean": 0.3335,
+  "C_median": 0.0774,
+  "a_mean": 0.0568,
+  "b_mean": 0.0401,
+  "hue_of_mean": 35.2
+ },
+ "shade": {
+  "n": 5148,
+  "L_median": 0.441,
+  "Y_mean": 0.083,
+  "C_median": 0.0498,
+  "a_mean": 0.0451,
+  "b_mean": 0.0144,
+  "hue_of_mean": 17.7
+ },
+ "hue_shift_deg": -17.5,
+ "db": -0.0257,
+ "da": -0.0117,
+ "shade_over_lit_Y": 0.249
+}

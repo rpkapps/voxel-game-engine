@@ -1,0 +1,296 @@
+{
+ "inputs": [
+  "dof_agg_finfocus_step015.json (in-focus floor, |step| >= 0.15 (main))",
+  "dof_agg_f065_step015.json (pipeline floor 0.65 px, |step| >= 0.15)",
+  "dof_agg_finfocus.json (in-focus floor, |step| >= 0.06)",
+  "dof_agg_f065.json (pipeline floor 0.65 px, |step| >= 0.06)"
+ ],
+ "rule": "frame cap (\"subtle\"): per variant, the largest multiple of 0.001 at or below the smallest eye-level near-field region median; the proposed cap is the lowest over the four variants, so it is at or below every eye-level near-field region median in every variant. Far-field default: per variant, the largest eye-level far/mid-field region median rounded to 0.001; the proposal is the largest over variants.",
+ "resolution_px": 2.0,
+ "floor_regions": [
+  "ref1/house_facade",
+  "ref2/castle",
+  "ref3/arch_vista",
+  "ref4/castle"
+ ],
+ "rule_per_variant": [
+  {
+   "variant": "in-focus floor, |step| >= 0.15 (main)",
+   "file": "dof_agg_finfocus_step015.json",
+   "near_min": 0.00439,
+   "near_max": 0.01187,
+   "far_max": 0.00194,
+   "cap_near": 0.004,
+   "cap_far": 0.002,
+   "cap_far_if_ref1_background_counted": 0.003
+  },
+  {
+   "variant": "pipeline floor 0.65 px, |step| >= 0.15",
+   "file": "dof_agg_f065_step015.json",
+   "near_min": 0.00459,
+   "near_max": 0.01187,
+   "far_max": 0.00206,
+   "cap_near": 0.004,
+   "cap_far": 0.002,
+   "cap_far_if_ref1_background_counted": 0.003
+  },
+  {
+   "variant": "in-focus floor, |step| >= 0.06",
+   "file": "dof_agg_finfocus.json",
+   "near_min": 0.00327,
+   "near_max": 0.01027,
+   "far_max": 0.00207,
+   "cap_near": 0.003,
+   "cap_far": 0.002,
+   "cap_far_if_ref1_background_counted": 0.004
+  },
+  {
+   "variant": "pipeline floor 0.65 px, |step| >= 0.06",
+   "file": "dof_agg_f065.json",
+   "near_min": 0.00347,
+   "near_max": 0.01027,
+   "far_max": 0.00218,
+   "cap_near": 0.003,
+   "cap_far": 0.002,
+   "cap_far_if_ref1_background_counted": 0.004
+  }
+ ],
+ "proposed_cap_near_over_H": 0.003,
+ "cap_near_range_over_variants": [
+  0.003,
+  0.004
+ ],
+ "proposed_cap_far_over_H": 0.002,
+ "cap_far_range_over_variants": [
+  0.002,
+  0.002
+ ],
+ "cap_far_if_ref1_background_counted_range": [
+  0.003,
+  0.004
+ ],
+ "proposed_cap_near_px": {
+  "720": 2.16,
+  "1080": 3.24,
+  "1440": 4.32,
+  "2160": 6.48
+ },
+ "proposed_cap_far_px": {
+  "720": 1.44,
+  "1080": 2.16,
+  "1440": 2.88,
+  "2160": 4.32
+ },
+ "AD1_iii_0p5px_over_H": {
+  "720": 0.000694,
+  "1080": 0.000463,
+  "1440": 0.000347,
+  "2160": 0.000231
+ },
+ "near_field_pooled": {
+  "n": 30,
+  "median_R_over_H": 0.00737,
+  "region_medians_median": 0.00674
+ },
+ "owner_sweep_points_over_H": [
+  0.002,
+  0.003,
+  0.004,
+  0.007
+ ],
+ "thin_lens": {
+  "model": "thin lens, CoC radius / screen height r(d) = a |1 - s/d|; a = asymptote at infinity; s = focus distance",
+  "cases": [
+   {
+    "a_far": 0.001,
+    "cap": 0.002,
+    "near_depth_fraction_at_cap": 0.333
+   },
+   {
+    "a_far": 0.001,
+    "cap": 0.003,
+    "near_depth_fraction_at_cap": 0.25
+   },
+   {
+    "a_far": 0.001,
+    "cap": 0.004,
+    "near_depth_fraction_at_cap": 0.2
+   },
+   {
+    "a_far": 0.002,
+    "cap": 0.003,
+    "near_depth_fraction_at_cap": 0.4
+   },
+   {
+    "a_far": 0.002,
+    "cap": 0.004,
+    "near_depth_fraction_at_cap": 0.333
+   }
+  ],
+  "character_focus_tolerance": [
+   {
+    "a_far": 0.001,
+    "height_px": 1080,
+    "eps_over_H": 0.000463,
+    "focus_over_character_depth": [
+     0.537,
+     1.463
+    ]
+   },
+   {
+    "a_far": 0.001,
+    "height_px": 2160,
+    "eps_over_H": 0.000231,
+    "focus_over_character_depth": [
+     0.769,
+     1.231
+    ]
+   },
+   {
+    "a_far": 0.002,
+    "height_px": 1080,
+    "eps_over_H": 0.000463,
+    "focus_over_character_depth": [
+     0.769,
+     1.231
+    ]
+   },
+   {
+    "a_far": 0.002,
+    "height_px": 2160,
+    "eps_over_H": 0.000231,
+    "focus_over_character_depth": [
+     0.884,
+     1.116
+    ]
+   }
+  ],
+  "far_field_fraction_of_a_with_character_focus": {
+   "d = 1.5 s": 0.333,
+   "d = 2 s": 0.5,
+   "d = 4 s": 0.75,
+   "d = 10 s": 0.9
+  },
+  "rev3_first_person_rule_check": [
+   {
+    "a_far": 0.001,
+    "height_px": 1080,
+    "far_asymptote_px": 1.08,
+    "meets_0p5px_at_all_depths_beyond_focus": false,
+    "depth_beyond_which_0p5px_is_exceeded_over_s": 1.862
+   },
+   {
+    "a_far": 0.001,
+    "height_px": 2160,
+    "far_asymptote_px": 2.16,
+    "meets_0p5px_at_all_depths_beyond_focus": false,
+    "depth_beyond_which_0p5px_is_exceeded_over_s": 1.301
+   },
+   {
+    "a_far": 0.002,
+    "height_px": 1080,
+    "far_asymptote_px": 2.16,
+    "meets_0p5px_at_all_depths_beyond_focus": false,
+    "depth_beyond_which_0p5px_is_exceeded_over_s": 1.301
+   },
+   {
+    "a_far": 0.002,
+    "height_px": 2160,
+    "far_asymptote_px": 4.32,
+    "meets_0p5px_at_all_depths_beyond_focus": false,
+    "depth_beyond_which_0p5px_is_exceeded_over_s": 1.131
+   }
+  ]
+ },
+ "ref2_bokeh": {
+  "n": 25,
+  "radius_px_p5_p50_p95": [
+   21.5,
+   26.5,
+   30.5
+  ],
+  "radius_px_max": 33.5,
+  "radius_over_H": 0.0237,
+  "radius_max_over_H": 0.0299
+ },
+ "hand_edges_accepted": [
+  {
+   "image": "ref1",
+   "name": "eave line: roof above, plaster below",
+   "kind": "infocus",
+   "R_px": 1.651,
+   "R_over_H": 0.00148
+  },
+  {
+   "image": "ref1",
+   "name": "toolbar camera button body left edge",
+   "kind": "ui_pipeline",
+   "R_px": 1.234,
+   "R_over_H": 0.00111
+  },
+  {
+   "image": "ref2",
+   "name": "left tower body, left edge vs background",
+   "kind": "infocus",
+   "R_px": 1.901,
+   "R_over_H": 0.0017
+  },
+  {
+   "image": "ref2",
+   "name": "far hill crest vs bokeh band (left)",
+   "kind": "defocus_far",
+   "R_px": 16.016,
+   "R_over_H": 0.01431
+  },
+  {
+   "image": "ref3",
+   "name": "toolbar camera body left edge",
+   "kind": "ui_pipeline",
+   "R_px": 1.061,
+   "R_over_H": 0.00095
+  },
+  {
+   "image": "ref3",
+   "name": "toolbar camera body bottom edge",
+   "kind": "ui_pipeline",
+   "R_px": 1.15,
+   "R_over_H": 0.00103
+  },
+  {
+   "image": "ref3",
+   "name": "near reed bundle left edge (foreground)",
+   "kind": "defocus_near",
+   "R_px": 3.581,
+   "R_over_H": 0.0032
+  },
+  {
+   "image": "ref4",
+   "name": "foreground bush left boundary vs dark cliff",
+   "kind": "defocus_near",
+   "R_px": 9.985,
+   "R_over_H": 0.0091
+  }
+ ]
+}
+eye_level_near_field
+    ref3 canopy_top_left n 4 med 0.00764 resolved True floor False {'k': 1, 'order_stats': [1, 4], 'R_px': [8.33, 8.85], 'coverage': 0.875, 'R_over_H': [0.00744, 0.00791]} {'in-focus floor, |step| >= 0.15 (main)': 0.00764, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00775, 'in-focus floor, |step| >= 0.06': 0.00764, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00775}
+    ref3 foreground_left_reeds n 6 med 0.00525 resolved True floor False {'k': 1, 'order_stats': [1, 6], 'R_px': [2.57, 11.04], 'coverage': 0.9688, 'R_over_H': [0.0023, 0.00987]} {'in-focus floor, |step| >= 0.15 (main)': 0.00525, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00542, 'in-focus floor, |step| >= 0.06': 0.00327, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00347}
+    ref3 foreground_bottom n 8 med 0.00439 resolved True floor False {'k': 2, 'order_stats': [2, 7], 'R_px': [3.24, 8.33], 'coverage': 0.9297, 'R_over_H': [0.0029, 0.00744]} {'in-focus floor, |step| >= 0.15 (main)': 0.00439, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00459, 'in-focus floor, |step| >= 0.06': 0.0037, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00393}
+    ref4 foreground_right_bush n 8 med 0.00674 resolved True floor False {'k': 2, 'order_stats': [2, 7], 'R_px': [6.23, 9.31], 'coverage': 0.9297, 'R_over_H': [0.00568, 0.00849]} {'in-focus floor, |step| >= 0.15 (main)': 0.00674, 'pipeline floor 0.65 px, |step| >= 0.15': 0.0068, 'in-focus floor, |step| >= 0.06': 0.00804, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00808}
+    ref4 bushes_left_lower n 4 med 0.01187 resolved True floor False {'k': 1, 'order_stats': [1, 4], 'R_px': [1.6, 14.78], 'coverage': 0.875, 'R_over_H': [0.00146, 0.01347]} {'in-focus floor, |step| >= 0.15 (main)': 0.01187, 'pipeline floor 0.65 px, |step| >= 0.15': 0.01187, 'in-focus floor, |step| >= 0.06': 0.01027, 'pipeline floor 0.65 px, |step| >= 0.06': 0.01027}
+eye_level_far_mid_field
+    ref3 arch_vista n 7 med 0.00018 resolved False floor True None {'in-focus floor, |step| >= 0.15 (main)': 0.00018, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00143, 'in-focus floor, |step| >= 0.06': 0.00018, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00143}
+    ref4 castle n 7 med 0.00017 resolved False floor True None {'in-focus floor, |step| >= 0.15 (main)': 0.00017, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00074, 'in-focus floor, |step| >= 0.06': 0.00017, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00074}
+    ref4 midground_valley n 11 med 0.00194 resolved True floor False None {'in-focus floor, |step| >= 0.15 (main)': 0.00194, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00206, 'in-focus floor, |step| >= 0.06': 0.00207, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00218}
+    ref4 bushes_left_upper n 13 med 0.00182 resolved True floor False None {'in-focus floor, |step| >= 0.15 (main)': 0.00182, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00194, 'in-focus floor, |step| >= 0.06': 0.00182, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00194}
+eye_level_focal_region
+    ref3 pond_and_banks n 22 med 0.00236 resolved True floor False None {'in-focus floor, |step| >= 0.15 (main)': 0.00236, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00267, 'in-focus floor, |step| >= 0.06': 0.00202, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00239}
+ref1_low_builder_background
+    ref1 background_trees_left n 6 med 0.00271 resolved True floor False None {'in-focus floor, |step| >= 0.15 (main)': 0.00271, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00279, 'in-focus floor, |step| >= 0.06': 0.0032, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00326}
+    ref1 background_trees_right n 4 med 0.00341 resolved True floor False None {'in-focus floor, |step| >= 0.15 (main)': 0.00341, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00345, 'in-focus floor, |step| >= 0.06': 0.0038, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00383}
+ref1_low_builder_focal_region
+    ref1 house_facade n 19 med 0.00018 resolved False floor True None {'in-focus floor, |step| >= 0.15 (main)': 0.00018, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00069, 'in-focus floor, |step| >= 0.06': 0.00018, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00069}
+ref2_tilt_shift
+    ref2 sky_top_band n 4 med 0.01232 resolved True floor False None {'in-focus floor, |step| >= 0.15 (main)': 0.01232, 'pipeline floor 0.65 px, |step| >= 0.15': 0.0125, 'in-focus floor, |step| >= 0.06': 0.01232, 'pipeline floor 0.65 px, |step| >= 0.06': 0.0125}
+    ref2 trees_bottom n 21 med 0.00503 resolved True floor False None {'in-focus floor, |step| >= 0.15 (main)': 0.00503, 'pipeline floor 0.65 px, |step| >= 0.15': 0.0054, 'in-focus floor, |step| >= 0.06': 0.0047, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00509}
+    ref2 castle n 9 med 0.00018 resolved False floor True None {'in-focus floor, |step| >= 0.15 (main)': 0.00018, 'pipeline floor 0.65 px, |step| >= 0.15': 0.00154, 'in-focus floor, |step| >= 0.06': 0.00036, 'pipeline floor 0.65 px, |step| >= 0.06': 0.00194}

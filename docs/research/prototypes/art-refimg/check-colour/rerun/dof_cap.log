@@ -1,0 +1,218 @@
+{
+ "inputs": [
+  "dof_agg_finfocus_step015.json (main)",
+  "dof_agg_f065_step015.json (sensitivity)"
+ ],
+ "rule": "frame cap (\"subtle\"): the largest multiple of 0.001 at or below the smallest eye-level near-field region median, so the cap is below every eye-level region the references blur; far-field default: the largest eye-level far/mid-field region median rounded to 0.001 (the references keep the far field nearly sharp)",
+ "eye_level_near_field_median_range": [
+  0.00439,
+  0.00745
+ ],
+ "eye_level_far_mid_field_median_range": [
+  0.00017,
+  0.00197
+ ],
+ "eye_level_far_mid_field_p75_max": 0.0035,
+ "proposed_cap_near_over_H": 0.004,
+ "proposed_cap_far_over_H": 0.002,
+ "proposed_cap_near_px": {
+  "720": 2.88,
+  "1080": 4.32,
+  "1440": 5.76,
+  "2160": 8.64
+ },
+ "proposed_cap_far_px": {
+  "720": 1.44,
+  "1080": 2.16,
+  "1440": 2.88,
+  "2160": 4.32
+ },
+ "AD1_iii_0p5px_over_H": {
+  "720": 0.000694,
+  "1080": 0.000463,
+  "1440": 0.000347,
+  "2160": 0.000231
+ },
+ "ref2_bokeh": {
+  "n": 25,
+  "radius_px_p5_p50_p95": [
+   21.5,
+   26.5,
+   30.5
+  ],
+  "radius_over_H": 0.0237
+ },
+ "hand_edges_accepted": [
+  {
+   "image": "ref1",
+   "name": "eave line: roof above, plaster below",
+   "kind": "infocus",
+   "R_px": 1.651,
+   "R_over_H": 0.00148
+  },
+  {
+   "image": "ref1",
+   "name": "toolbar camera button body left edge",
+   "kind": "ui_pipeline",
+   "R_px": 1.234,
+   "R_over_H": 0.00111
+  },
+  {
+   "image": "ref2",
+   "name": "left tower body, left edge vs background",
+   "kind": "infocus",
+   "R_px": 1.901,
+   "R_over_H": 0.0017
+  },
+  {
+   "image": "ref2",
+   "name": "far hill crest vs bokeh band (left)",
+   "kind": "defocus_far",
+   "R_px": 16.016,
+   "R_over_H": 0.01431
+  },
+  {
+   "image": "ref3",
+   "name": "toolbar camera body left edge",
+   "kind": "ui_pipeline",
+   "R_px": 1.061,
+   "R_over_H": 0.00095
+  },
+  {
+   "image": "ref3",
+   "name": "toolbar camera body bottom edge",
+   "kind": "ui_pipeline",
+   "R_px": 1.15,
+   "R_over_H": 0.00103
+  },
+  {
+   "image": "ref3",
+   "name": "near reed bundle left edge (foreground)",
+   "kind": "defocus_near",
+   "R_px": 3.581,
+   "R_over_H": 0.0032
+  },
+  {
+   "image": "ref4",
+   "name": "foreground bush left boundary vs dark cliff",
+   "kind": "defocus_near",
+   "R_px": 9.985,
+   "R_over_H": 0.0091
+  }
+ ],
+ "in_focus_bands": {
+  "ref1": [
+   {
+    "band": 2,
+    "rows": [
+     222,
+     334
+    ],
+    "R_median": 1.21,
+    "n": 9
+   },
+   {
+    "band": 4,
+    "rows": [
+     445,
+     557
+    ],
+    "R_median": 0.2,
+    "n": 8
+   },
+   {
+    "band": 6,
+    "rows": [
+     668,
+     779
+    ],
+    "R_median": 0.87,
+    "n": 4
+   }
+  ],
+  "ref2": [
+   {
+    "band": 4,
+    "rows": [
+     447,
+     559
+    ],
+    "R_median": 0.1,
+    "n": 4
+   },
+   {
+    "band": 6,
+    "rows": [
+     671,
+     783
+    ],
+    "R_median": 0.2,
+    "n": 5
+   }
+  ],
+  "ref3": [
+   {
+    "band": 3,
+    "rows": [
+     335,
+     447
+    ],
+    "R_median": 0.0,
+    "n": 7
+   },
+   {
+    "band": 4,
+    "rows": [
+     447,
+     559
+    ],
+    "R_median": 1.31,
+    "n": 18
+   }
+  ],
+  "ref4": [
+   {
+    "band": 0,
+    "rows": [
+     0,
+     109
+    ],
+    "R_median": 1.57,
+    "n": 6
+   },
+   {
+    "band": 4,
+    "rows": [
+     438,
+     548
+    ],
+    "R_median": 1.66,
+    "n": 10
+   },
+   {
+    "band": 6,
+    "rows": [
+     658,
+     767
+    ],
+    "R_median": 0.09,
+    "n": 8
+   },
+   {
+    "band": 7,
+    "rows": [
+     767,
+     877
+    ],
+    "R_median": 0.8,
+    "n": 6
+   }
+  ]
+ }
+}
+eye_level_near_field [('ref3', 'canopy_top_left', 0.00745, 0.00764, 0.00752), ('ref3', 'foreground_left_reeds', 0.00525, 0.00756, 0.00542), ('ref3', 'foreground_bottom', 0.00439, 0.00733, 0.00459), ('ref4', 'foreground_right_bush', 0.00674, 0.00782, 0.0068)]
+eye_level_far_mid_field [('ref3', 'arch_vista', 0.00018, 0.00199, 0.00143), ('ref4', 'castle', 0.00017, 0.00186, 0.00074), ('ref4', 'midground_valley', 0.00194, 0.00276, 0.00206), ('ref4', 'bushes_left', 0.00197, 0.0035, 0.00208)]
+eye_level_focal_region [('ref3', 'pond_and_banks', 0.00236, 0.00392, 0.00267)]
+ref1_low_builder_background [('ref1', 'background_trees_left', 0.00271, 0.00324, 0.00279), ('ref1', 'background_trees_right', 0.00341, 0.00662, 0.00345)]
+ref1_focal_region [('ref1', 'house_facade', 0.00018, 0.00083, 0.00069)]
+ref2_tilt_shift [('ref2', 'sky_top_band', 0.01232, 0.01317, 0.0125), ('ref2', 'trees_bottom', 0.00503, 0.00615, 0.0054), ('ref2', 'castle', 0.00018, 0.00478, 0.00154)]

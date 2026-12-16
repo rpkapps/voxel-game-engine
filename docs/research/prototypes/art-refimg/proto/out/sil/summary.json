@@ -1,0 +1,854 @@
+{
+ "silhouette_sha256": "6a658152a5db260ecbf90aa69d3d5caae245f08c044486633704cacf5a63860b",
+ "radii": "0.015625,0.03125,0.0625",
+ "rows": [
+  {
+   "render": "tree_T0_sil_lod0",
+   "lod": 0,
+   "D_px": 195.0,
+   "eye_to_canopy_centre_m": 7.601,
+   "px_per_voxel_at_canopy_centre": 1.538,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T0_sil_lod0.png --roi 0 0 960 540 --mask out/tree_T0_sil_lod0_mask.png --ref-length 195.000 --radii 0.015625,0.03125,0.0625 --label tree_T0_sil_lod0 --json out/sil/tree_T0_sil_lod0.json --overlay out/sil/tree_T0_sil_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.047,
+     "E_oc": 0.0014,
+     "E_open": 0.0004,
+     "E_close": 0.0012,
+     "L0_px": 1162.77,
+     "L_oc_px": 1161.18,
+     "window_cells": 454633,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 6.094,
+     "E_oc": 0.004,
+     "E_open": 0.0008,
+     "E_close": 0.0035,
+     "L0_px": 1138.4,
+     "L_oc_px": 1133.86,
+     "window_cells": 417671,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 12.188,
+     "E_oc": 0.0079,
+     "E_open": 0.0018,
+     "E_close": 0.0064,
+     "L0_px": 1089.37,
+     "L_oc_px": 1080.82,
+     "window_cells": 347637,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0026,
+    0.0039
+   ],
+   "box": 0.988,
+   "classes": {
+    "object_px": 103791,
+    "background_px": 410303,
+    "other_px": 4306
+   }
+  },
+  {
+   "render": "tree_T0_eye20_lod0",
+   "lod": 0,
+   "D_px": 71.98,
+   "eye_to_canopy_centre_m": 20.592,
+   "px_per_voxel_at_canopy_centre": 0.568,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T0_eye20_lod0.png --roi 0 0 960 540 --mask out/tree_T0_eye20_lod0_mask.png --ref-length 71.982 --radii 0.015625,0.03125,0.0625 --label tree_T0_eye20_lod0 --json out/sil/tree_T0_eye20_lod0.json --overlay out/sil/tree_T0_eye20_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 1.125,
+     "E_oc": 0.001,
+     "E_open": 0.0002,
+     "E_close": 0.0005,
+     "L0_px": 363.82,
+     "L_oc_px": 363.46,
+     "window_cells": 303631,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 2.249,
+     "E_oc": 0.0021,
+     "E_open": 0.0002,
+     "E_close": 0.0017,
+     "L0_px": 354.54,
+     "L_oc_px": 353.8,
+     "window_cells": 292843,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 4.499,
+     "E_oc": 0.0023,
+     "E_open": 0.0012,
+     "E_close": 0.0009,
+     "L0_px": 332.94,
+     "L_oc_px": 332.17,
+     "window_cells": 269090,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0011,
+    0.0002
+   ],
+   "box": 0.9749,
+   "classes": {
+    "object_px": 11545,
+    "background_px": 321216,
+    "other_px": 185639
+   }
+  },
+  {
+   "render": "tree_T0_eye6_lod0",
+   "lod": 0,
+   "D_px": 191.34,
+   "eye_to_canopy_centre_m": 7.747,
+   "px_per_voxel_at_canopy_centre": 1.509,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T0_eye6_lod0.png --roi 0 0 960 540 --mask out/tree_T0_eye6_lod0_mask.png --ref-length 191.337 --radii 0.015625,0.03125,0.0625 --label tree_T0_eye6_lod0 --json out/sil/tree_T0_eye6_lod0.json --overlay out/sil/tree_T0_eye6_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 2.99,
+     "E_oc": 0.0005,
+     "E_open": 0.0001,
+     "E_close": 0.0002,
+     "L0_px": 987.2,
+     "L_oc_px": 986.75,
+     "window_cells": 411220,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 5.979,
+     "E_oc": 0.0018,
+     "E_open": 0.0003,
+     "E_close": 0.0014,
+     "L0_px": 887.44,
+     "L_oc_px": 885.84,
+     "window_cells": 371221,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 11.959,
+     "E_oc": 0.0036,
+     "E_open": 0.0008,
+     "E_close": 0.0031,
+     "L0_px": 688.98,
+     "L_oc_px": 686.49,
+     "window_cells": 295106,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0013,
+    0.0018
+   ],
+   "box": 0.9646,
+   "classes": {
+    "object_px": 112487,
+    "background_px": 360708,
+    "other_px": 45205
+   }
+  },
+  {
+   "render": "tree_T0_builder_lod0",
+   "lod": 0,
+   "D_px": 253.56,
+   "eye_to_canopy_centre_m": 7.794,
+   "px_per_voxel_at_canopy_centre": 2.0,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T0_builder_lod0.png --roi 0 0 1280 720 --mask out/tree_T0_builder_lod0_mask.png --ref-length 253.558 --radii 0.015625,0.03125,0.0625 --label tree_T0_builder_lod0 --json out/sil/tree_T0_builder_lod0.json --overlay out/sil/tree_T0_builder_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.962,
+     "E_oc": -0.0016,
+     "E_open": 0.0,
+     "E_close": -0.0016,
+     "L0_px": 183.11,
+     "L_oc_px": 183.42,
+     "window_cells": 323277,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 7.924,
+     "E_oc": 0.002,
+     "E_open": 0.002,
+     "E_close": 0.0011,
+     "L0_px": 150.31,
+     "L_oc_px": 150.01,
+     "window_cells": 260163,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 15.847,
+     "E_oc": 0.0,
+     "E_open": 0.0,
+     "E_close": 0.0,
+     "L0_px": 82.36,
+     "L_oc_px": 82.36,
+     "window_cells": 140802,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0036,
+    -0.002
+   ],
+   "box": 0.9043,
+   "classes": {
+    "object_px": 173582,
+    "background_px": 237815,
+    "other_px": 510203
+   }
+  },
+  {
+   "render": "tree_T1_sil_lod0",
+   "lod": 0,
+   "D_px": 195.0,
+   "eye_to_canopy_centre_m": 7.601,
+   "px_per_voxel_at_canopy_centre": 1.538,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T1_sil_lod0.png --roi 0 0 960 540 --mask out/tree_T1_sil_lod0_mask.png --ref-length 195.000 --radii 0.015625,0.03125,0.0625 --label tree_T1_sil_lod0 --json out/sil/tree_T1_sil_lod0.json --overlay out/sil/tree_T1_sil_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.047,
+     "E_oc": 0.0921,
+     "E_open": 0.0628,
+     "E_close": 0.0695,
+     "L0_px": 1347.85,
+     "L_oc_px": 1234.15,
+     "window_cells": 455064,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 6.094,
+     "E_oc": 0.1149,
+     "E_open": 0.089,
+     "E_close": 0.0967,
+     "L0_px": 1316.7,
+     "L_oc_px": 1181.0,
+     "window_cells": 418206,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 12.188,
+     "E_oc": 0.1378,
+     "E_open": 0.118,
+     "E_close": 0.1196,
+     "L0_px": 1262.6,
+     "L_oc_px": 1109.64,
+     "window_cells": 348386,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0209,
+    0.0205
+   ],
+   "box": 1.0274,
+   "classes": {
+    "object_px": 108241,
+    "background_px": 406186,
+    "other_px": 3973
+   }
+  },
+  {
+   "render": "tree_T1_eye20_lod0",
+   "lod": 0,
+   "D_px": 71.97,
+   "eye_to_canopy_centre_m": 20.594,
+   "px_per_voxel_at_canopy_centre": 0.568,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T1_eye20_lod0.png --roi 0 0 960 540 --mask out/tree_T1_eye20_lod0_mask.png --ref-length 71.972 --radii 0.015625,0.03125,0.0625 --label tree_T1_eye20_lod0 --json out/sil/tree_T1_eye20_lod0.json --overlay out/sil/tree_T1_eye20_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 1.125,
+     "E_oc": 0.0078,
+     "E_open": 0.0031,
+     "E_close": 0.0059,
+     "L0_px": 375.47,
+     "L_oc_px": 372.58,
+     "window_cells": 303671,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 2.249,
+     "E_oc": 0.01,
+     "E_open": 0.0043,
+     "E_close": 0.0081,
+     "L0_px": 366.22,
+     "L_oc_px": 362.59,
+     "window_cells": 292885,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 4.498,
+     "E_oc": 0.012,
+     "E_open": 0.0079,
+     "E_close": 0.0142,
+     "L0_px": 345.17,
+     "L_oc_px": 341.08,
+     "window_cells": 269146,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0022,
+    0.002
+   ],
+   "box": 0.9845,
+   "classes": {
+    "object_px": 11915,
+    "background_px": 320865,
+    "other_px": 185620
+   }
+  },
+  {
+   "render": "tree_T1_eye6_lod0",
+   "lod": 0,
+   "D_px": 191.14,
+   "eye_to_canopy_centre_m": 7.755,
+   "px_per_voxel_at_canopy_centre": 1.508,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T1_eye6_lod0.png --roi 0 0 960 540 --mask out/tree_T1_eye6_lod0_mask.png --ref-length 191.142 --radii 0.015625,0.03125,0.0625 --label tree_T1_eye6_lod0 --json out/sil/tree_T1_eye6_lod0.json --overlay out/sil/tree_T1_eye6_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 2.987,
+     "E_oc": 0.0843,
+     "E_open": 0.0553,
+     "E_close": 0.0575,
+     "L0_px": 1137.9,
+     "L_oc_px": 1049.47,
+     "window_cells": 410486,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 5.973,
+     "E_oc": 0.1052,
+     "E_open": 0.0855,
+     "E_close": 0.0905,
+     "L0_px": 995.93,
+     "L_oc_px": 901.12,
+     "window_cells": 370331,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 11.946,
+     "E_oc": 0.1041,
+     "E_open": 0.0936,
+     "E_close": 0.0865,
+     "L0_px": 777.98,
+     "L_oc_px": 704.66,
+     "window_cells": 293972,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0193,
+    -0.001
+   ],
+   "box": 0.9857,
+   "classes": {
+    "object_px": 116370,
+    "background_px": 356984,
+    "other_px": 45046
+   }
+  },
+  {
+   "render": "tree_T1_builder_lod0",
+   "lod": 0,
+   "D_px": 253.56,
+   "eye_to_canopy_centre_m": 7.794,
+   "px_per_voxel_at_canopy_centre": 2.0,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T1_builder_lod0.png --roi 0 0 1280 720 --mask out/tree_T1_builder_lod0_mask.png --ref-length 253.558 --radii 0.015625,0.03125,0.0625 --label tree_T1_builder_lod0 --json out/sil/tree_T1_builder_lod0.json --overlay out/sil/tree_T1_builder_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.962,
+     "E_oc": 0.1742,
+     "E_open": 0.1455,
+     "E_close": 0.1317,
+     "L0_px": 241.68,
+     "L_oc_px": 205.82,
+     "window_cells": 326946,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 7.924,
+     "E_oc": 0.1831,
+     "E_open": 0.1668,
+     "E_close": 0.1511,
+     "L0_px": 198.77,
+     "L_oc_px": 168.01,
+     "window_cells": 263626,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 15.847,
+     "E_oc": 0.2579,
+     "E_open": 0.2511,
+     "E_close": 0.2241,
+     "L0_px": 125.36,
+     "L_oc_px": 99.66,
+     "window_cells": 144400,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0076,
+    0.0632
+   ],
+   "box": 1.0173,
+   "classes": {
+    "object_px": 180536,
+    "background_px": 237147,
+    "other_px": 503917
+   }
+  },
+  {
+   "render": "tree_T1_eye20_lod1",
+   "lod": 1,
+   "D_px": 71.97,
+   "eye_to_canopy_centre_m": 20.594,
+   "px_per_voxel_at_canopy_centre": 1.135,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T1_eye20_lod1.png --roi 0 0 960 540 --mask out/tree_T1_eye20_lod1_mask.png --ref-length 71.972 --radii 0.015625,0.03125,0.0625 --label tree_T1_eye20_lod1 --json out/sil/tree_T1_eye20_lod1.json --overlay out/sil/tree_T1_eye20_lod1_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 1.125,
+     "E_oc": 0.0054,
+     "E_open": 0.0039,
+     "E_close": 0.0029,
+     "L0_px": 378.15,
+     "L_oc_px": 376.13,
+     "window_cells": 303646,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 2.249,
+     "E_oc": 0.0109,
+     "E_open": 0.0064,
+     "E_close": 0.0074,
+     "L0_px": 367.84,
+     "L_oc_px": 363.86,
+     "window_cells": 292877,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 4.498,
+     "E_oc": 0.0167,
+     "E_open": 0.0119,
+     "E_close": 0.0131,
+     "L0_px": 345.67,
+     "L_oc_px": 340.0,
+     "window_cells": 269169,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0055,
+    0.0057
+   ],
+   "box": 0.9878,
+   "classes": {
+    "object_px": 12022,
+    "background_px": 320674,
+    "other_px": 185704
+   }
+  },
+  {
+   "render": "tree_T1_eye20_lod2",
+   "lod": 2,
+   "D_px": 71.97,
+   "eye_to_canopy_centre_m": 20.594,
+   "px_per_voxel_at_canopy_centre": 2.271,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T1_eye20_lod2.png --roi 0 0 960 540 --mask out/tree_T1_eye20_lod2_mask.png --ref-length 71.972 --radii 0.015625,0.03125,0.0625 --label tree_T1_eye20_lod2 --json out/sil/tree_T1_eye20_lod2.json --overlay out/sil/tree_T1_eye20_lod2_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 1.125,
+     "E_oc": 0.0069,
+     "E_open": 0.0064,
+     "E_close": 0.0036,
+     "L0_px": 383.13,
+     "L_oc_px": 380.53,
+     "window_cells": 303595,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 2.249,
+     "E_oc": 0.0131,
+     "E_open": 0.0086,
+     "E_close": 0.0083,
+     "L0_px": 373.92,
+     "L_oc_px": 369.07,
+     "window_cells": 292845,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 4.498,
+     "E_oc": 0.0196,
+     "E_open": 0.0165,
+     "E_close": 0.012,
+     "L0_px": 350.59,
+     "L_oc_px": 343.85,
+     "window_cells": 269165,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0062,
+    0.0064
+   ],
+   "box": 0.9841,
+   "classes": {
+    "object_px": 12250,
+    "background_px": 320350,
+    "other_px": 185800
+   }
+  },
+  {
+   "render": "tree_T2_sil_lod0",
+   "lod": 0,
+   "D_px": 195.0,
+   "eye_to_canopy_centre_m": 7.601,
+   "px_per_voxel_at_canopy_centre": 1.538,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T2_sil_lod0.png --roi 0 0 960 540 --mask out/tree_T2_sil_lod0_mask.png --ref-length 195.000 --radii 0.015625,0.03125,0.0625 --label tree_T2_sil_lod0 --json out/sil/tree_T2_sil_lod0.json --overlay out/sil/tree_T2_sil_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.047,
+     "E_oc": 0.3101,
+     "E_open": 0.1961,
+     "E_close": 0.2717,
+     "L0_px": 1820.62,
+     "L_oc_px": 1389.64,
+     "window_cells": 454868,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 6.094,
+     "E_oc": 0.4022,
+     "E_open": 0.3329,
+     "E_close": 0.3685,
+     "L0_px": 1777.94,
+     "L_oc_px": 1267.99,
+     "window_cells": 417912,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 12.188,
+     "E_oc": 0.4591,
+     "E_open": 0.4197,
+     "E_close": 0.3997,
+     "L0_px": 1677.62,
+     "L_oc_px": 1149.79,
+     "window_cells": 347920,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0703,
+    0.0406
+   ],
+   "box": 1.0978,
+   "classes": {
+    "object_px": 111354,
+    "background_px": 403291,
+    "other_px": 3755
+   }
+  },
+  {
+   "render": "tree_T2_eye20_lod0",
+   "lod": 0,
+   "D_px": 71.97,
+   "eye_to_canopy_centre_m": 20.594,
+   "px_per_voxel_at_canopy_centre": 0.568,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T2_eye20_lod0.png --roi 0 0 960 540 --mask out/tree_T2_eye20_lod0_mask.png --ref-length 71.972 --radii 0.015625,0.03125,0.0625 --label tree_T2_eye20_lod0 --json out/sil/tree_T2_eye20_lod0.json --overlay out/sil/tree_T2_eye20_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 1.125,
+     "E_oc": 0.0279,
+     "E_open": 0.0145,
+     "E_close": 0.0238,
+     "L0_px": 404.84,
+     "L_oc_px": 393.87,
+     "window_cells": 303666,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 2.249,
+     "E_oc": 0.0541,
+     "E_open": 0.0331,
+     "E_close": 0.0419,
+     "L0_px": 396.75,
+     "L_oc_px": 376.37,
+     "window_cells": 292879,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 4.498,
+     "E_oc": 0.0818,
+     "E_open": 0.0642,
+     "E_close": 0.0576,
+     "L0_px": 374.02,
+     "L_oc_px": 345.72,
+     "window_cells": 269138,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0255,
+    0.0263
+   ],
+   "box": 1.0098,
+   "classes": {
+    "object_px": 12182,
+    "background_px": 320611,
+    "other_px": 185607
+   }
+  },
+  {
+   "render": "tree_T2_eye6_lod0",
+   "lod": 0,
+   "D_px": 191.14,
+   "eye_to_canopy_centre_m": 7.755,
+   "px_per_voxel_at_canopy_centre": 1.508,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T2_eye6_lod0.png --roi 0 0 960 540 --mask out/tree_T2_eye6_lod0_mask.png --ref-length 191.142 --radii 0.015625,0.03125,0.0625 --label tree_T2_eye6_lod0 --json out/sil/tree_T2_eye6_lod0.json --overlay out/sil/tree_T2_eye6_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 2.987,
+     "E_oc": 0.2077,
+     "E_open": 0.1216,
+     "E_close": 0.1672,
+     "L0_px": 1411.59,
+     "L_oc_px": 1168.79,
+     "window_cells": 409150,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 5.973,
+     "E_oc": 0.3196,
+     "E_open": 0.2485,
+     "E_close": 0.3119,
+     "L0_px": 1232.06,
+     "L_oc_px": 933.63,
+     "window_cells": 368169,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 11.946,
+     "E_oc": 0.3616,
+     "E_open": 0.3269,
+     "E_close": 0.3258,
+     "L0_px": 992.21,
+     "L_oc_px": 728.71,
+     "window_cells": 290727,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0927,
+    0.0318
+   ],
+   "box": 1.0305,
+   "classes": {
+    "object_px": 119240,
+    "background_px": 354094,
+    "other_px": 45066
+   }
+  },
+  {
+   "render": "tree_T2_builder_lod0",
+   "lod": 0,
+   "D_px": 253.56,
+   "eye_to_canopy_centre_m": 7.794,
+   "px_per_voxel_at_canopy_centre": 2.0,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T2_builder_lod0.png --roi 0 0 1280 720 --mask out/tree_T2_builder_lod0_mask.png --ref-length 253.558 --radii 0.015625,0.03125,0.0625 --label tree_T2_builder_lod0 --json out/sil/tree_T2_builder_lod0.json --overlay out/sil/tree_T2_builder_lod0_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 3.962,
+     "E_oc": 0.4092,
+     "E_open": 0.3408,
+     "E_close": 0.2108,
+     "L0_px": 331.33,
+     "L_oc_px": 235.12,
+     "window_cells": 317256,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.03125,
+     "px": 7.924,
+     "E_oc": 0.6052,
+     "E_open": 0.5681,
+     "E_close": 0.4855,
+     "L0_px": 260.81,
+     "L_oc_px": 162.47,
+     "window_cells": 251326,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 15.847,
+     "E_oc": 0.4969,
+     "E_open": 0.4924,
+     "E_close": 0.3196,
+     "L0_px": 115.41,
+     "L_oc_px": 77.1,
+     "window_cells": 130726,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.1391,
+    -0.0675
+   ],
+   "box": 0.974,
+   "classes": {
+    "object_px": 185765,
+    "background_px": 236274,
+    "other_px": 499561
+   }
+  },
+  {
+   "render": "tree_T2_eye20_lod1",
+   "lod": 1,
+   "D_px": 71.97,
+   "eye_to_canopy_centre_m": 20.594,
+   "px_per_voxel_at_canopy_centre": 1.135,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T2_eye20_lod1.png --roi 0 0 960 540 --mask out/tree_T2_eye20_lod1_mask.png --ref-length 71.972 --radii 0.015625,0.03125,0.0625 --label tree_T2_eye20_lod1 --json out/sil/tree_T2_eye20_lod1.json --overlay out/sil/tree_T2_eye20_lod1_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 1.125,
+     "E_oc": 0.0325,
+     "E_open": 0.019,
+     "E_close": 0.0172,
+     "L0_px": 402.12,
+     "L_oc_px": 389.45,
+     "window_cells": 303667,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 2.249,
+     "E_oc": 0.0506,
+     "E_open": 0.0384,
+     "E_close": 0.0262,
+     "L0_px": 393.7,
+     "L_oc_px": 374.74,
+     "window_cells": 292901,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 4.498,
+     "E_oc": 0.0641,
+     "E_open": 0.0538,
+     "E_close": 0.04,
+     "L0_px": 367.84,
+     "L_oc_px": 345.68,
+     "window_cells": 269202,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.0175,
+    0.0128
+   ],
+   "box": 1.0006,
+   "classes": {
+    "object_px": 12340,
+    "background_px": 320379,
+    "other_px": 185681
+   }
+  },
+  {
+   "render": "tree_T2_eye20_lod2",
+   "lod": 2,
+   "D_px": 71.97,
+   "eye_to_canopy_centre_m": 20.594,
+   "px_per_voxel_at_canopy_centre": 2.271,
+   "command": "-I /tmp/claude-0/s/285910156668/scratchpad/refimg/form/silhouette.py out/tree_T2_eye20_lod2.png --roi 0 0 960 540 --mask out/tree_T2_eye20_lod2_mask.png --ref-length 71.972 --radii 0.015625,0.03125,0.0625 --label tree_T2_eye20_lod2 --json out/sil/tree_T2_eye20_lod2.json --overlay out/sil/tree_T2_eye20_lod2_overlay.png",
+   "radii": [
+    {
+     "frac": 0.015625,
+     "px": 1.125,
+     "E_oc": 0.0288,
+     "E_open": 0.0182,
+     "E_close": 0.0155,
+     "L0_px": 402.3,
+     "L_oc_px": 391.05,
+     "window_cells": 303566,
+     "pixel_limited": true
+    },
+    {
+     "frac": 0.03125,
+     "px": 2.249,
+     "E_oc": 0.0432,
+     "E_open": 0.0354,
+     "E_close": 0.0269,
+     "L0_px": 394.0,
+     "L_oc_px": 377.68,
+     "window_cells": 292805,
+     "pixel_limited": false
+    },
+    {
+     "frac": 0.0625,
+     "px": 4.498,
+     "E_oc": 0.0657,
+     "E_open": 0.0574,
+     "E_close": 0.0351,
+     "L0_px": 368.87,
+     "L_oc_px": 346.12,
+     "window_cells": 269108,
+     "pixel_limited": false
+    }
+   ],
+   "band_excess_oc": [
+    0.014,
+    0.0216
+   ],
+   "box": 1.0006,
+   "classes": {
+    "object_px": 12557,
+    "background_px": 320071,
+    "other_px": 185772
+   }
+  }
+ ]
+}

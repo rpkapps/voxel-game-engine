@@ -1,0 +1,34 @@
+[
+ {
+  "label": "ROOF",
+  "spec": "RoofSpec { seed: 1592602351, pitch_deg: 45.0, courses: 13, course_p: 12, width: 180, tile_pitch: 18, tile_t: 2, deck_t: 2, support: false }",
+  "tiles_inside": 119,
+  "tile_pitch_mean_vox": 18.176471,
+  "tile_pitch_sd_vox": 1.142363,
+  "tile_pitch_cv": 0.062848,
+  "butt_offset_sd_vox": 1.144401,
+  "butt_offset_sd_course": 0.095367,
+  "protruding_share": 0.378151,
+  "slope_len_m": 3.9,
+  "roof_voxels": 155871
+ },
+ {
+  "label": "WALL",
+  "spec": "WallSpec { seed: 1592607985, lx: 160, lr: 64, h: 144, tw: 24, plaster_t: 2, face_d: 8, course: 16, peel_thr: 0.5 }",
+  "stones_main": 63,
+  "stones_return": 36,
+  "stones_exposed": 14,
+  "exposed_share_of_visible_wall": 0.118056,
+  "exposed_share_lower_half": 0.199074,
+  "block_pitch_mean_vox": 23.438596,
+  "block_pitch_sd_vox": 5.528293,
+  "quoins_height_a_b_vox": [
+   [32, 32, 24],
+   [24, 24, 32],
+   [32, 32, 24],
+   [24, 24, 32],
+   [32, 32, 24]
+  ],
+  "voxels": 767616
+ }
+]

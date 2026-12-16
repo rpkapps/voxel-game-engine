@@ -1,0 +1,20 @@
+# Throwaway research prototype (R-OI fidelity prototype, 2026-12-16). Not a workspace member of the
+# engine repository; builds against a read-only snapshot of the repository at commit e02129e.
+[package]
+name = "vxproto-dump"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+vx-core = { path = "/tmp/claude-0/s/285910156668/scratchpad/refimg/snap/crates/vx-core" }
+vx-voxel = { path = "/tmp/claude-0/s/285910156668/scratchpad/refimg/snap/crates/vx-voxel" }
+vx-raycast = { path = "/tmp/claude-0/s/285910156668/scratchpad/refimg/snap/crates/vx-raycast" }
+vx-image = { path = "/tmp/claude-0/s/285910156668/scratchpad/refimg/snap/crates/vx-image" }
+
+[profile.release]
+opt-level = 3
+debug = false
+codegen-units = 4
+
+[workspace]

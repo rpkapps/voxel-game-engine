@@ -1,0 +1,11 @@
+ROOF_p0: voxels 155871 bricks 759 bytes 102400
+ROOF_p1: voxels 155871 bricks 989 bytes 121136
+ROOF_p2: voxels 155871 bricks 1010 bytes 123376
+MODECMP roof_3m_lod0 rays 518400 hits 432461 mismatches 0
+MODECMP roof_10m_lod0 rays 518400 hits 362178 mismatches 0
+WALL_p0: voxels 767616 bricks 1512 bytes 165200
+WALL_p1: voxels 767616 bricks 2166 bytes 209760
+WALL_p2: voxels 767616 bricks 2199 bytes 225824
+MODECMP wall_3m_lod0 rays 518400 hits 332385 mismatches 0
+MODECMP wall_10m_lod0 rays 518400 hits 238950 mismatches 0
+done

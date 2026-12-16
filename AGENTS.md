@@ -208,8 +208,8 @@ crates/              engine crates (each has a README with its contract, tests a
 docs/
   research/          domain research reports, cross-critiques (critiques/), SYNTHESIS.md,
                      prototypes/ (throwaway research code: not workspace members, not engine code)
-                     and art/ (ADR 0023's art-direction and video-study notes; no images, frames
-                     or audio)
+                     and art/ (ADR 0023's art-direction and video-study notes and the
+                     owner-reference-image study, R-OI; no images, frames or audio)
   adr/               architecture decision records
   benchmarks/        benchmark methodology and recorded results
   audio/             rendered .wav examples for human listening review

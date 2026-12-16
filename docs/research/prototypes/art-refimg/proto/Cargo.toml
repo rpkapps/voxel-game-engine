@@ -1,0 +1,22 @@
+# Throwaway research prototype (R-OI fidelity prototype, 2026-12-16). Not a workspace member of the
+# engine repository (the root Cargo.toml excludes docs/). It was built against a read-only snapshot
+# of the repository at commit e02129e; this committed copy builds against the repository's own
+# crates, whose library sources are unchanged from e02129e (see ../README.md).
+[package]
+name = "vxproto-fidelity"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+vx-core = { path = "../../../../../crates/vx-core" }
+vx-voxel = { path = "../../../../../crates/vx-voxel" }
+vx-raycast = { path = "../../../../../crates/vx-raycast" }
+vx-image = { path = "../../../../../crates/vx-image" }
+
+[profile.release]
+opt-level = 3
+debug = false
+codegen-units = 4
+
+[workspace]

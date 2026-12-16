@@ -1,0 +1,158 @@
+[
+ {
+  "render": "tree_T0_sil_lod0",
+  "rows_px": 540,
+  "focal_px": 467.654,
+  "nominal_D_px_at_canopy_centre": 195,
+  "lobes": [
+   {
+    "lobe": 0,
+    "centre_depth_m": 7.776,
+    "radius_m": 1.690387,
+    "apparent_width_px": 208.3,
+    "apparent_height_px": 209.4,
+    "small_angle_D_px": 202.3
+   },
+   {
+    "lobe": 1,
+    "centre_depth_m": 9.051,
+    "radius_m": 1.621045,
+    "apparent_width_px": 171.6,
+    "apparent_height_px": 170.8,
+    "small_angle_D_px": 165.8
+   },
+   {
+    "lobe": 2,
+    "centre_depth_m": 6.266,
+    "radius_m": 1.658342,
+    "apparent_width_px": 260.0,
+    "apparent_height_px": 257.6,
+    "small_angle_D_px": 243.8
+   },
+   {
+    "lobe": 3,
+    "centre_depth_m": 6.618,
+    "radius_m": 1.504998,
+    "apparent_width_px": 224.1,
+    "apparent_height_px": 220.6,
+    "small_angle_D_px": 205.7
+   },
+   {
+    "lobe": 4,
+    "centre_depth_m": 8.972,
+    "radius_m": 1.448915,
+    "apparent_width_px": 154.1,
+    "apparent_height_px": 153.8,
+    "small_angle_D_px": 149.4
+   }
+  ],
+  "apparent_px_min_max": [
+   153.8,
+   260.0
+  ]
+ },
+ {
+  "render": "tree_T1_sil_lod0",
+  "rows_px": 540,
+  "focal_px": 467.654,
+  "nominal_D_px_at_canopy_centre": 195,
+  "lobes": [
+   {
+    "lobe": 0,
+    "centre_depth_m": 7.776,
+    "radius_m": 1.690387,
+    "apparent_width_px": 208.3,
+    "apparent_height_px": 209.3,
+    "small_angle_D_px": 202.3
+   },
+   {
+    "lobe": 1,
+    "centre_depth_m": 9.051,
+    "radius_m": 1.621045,
+    "apparent_width_px": 171.6,
+    "apparent_height_px": 170.8,
+    "small_angle_D_px": 165.7
+   },
+   {
+    "lobe": 2,
+    "centre_depth_m": 6.266,
+    "radius_m": 1.658342,
+    "apparent_width_px": 260.0,
+    "apparent_height_px": 257.6,
+    "small_angle_D_px": 243.8
+   },
+   {
+    "lobe": 3,
+    "centre_depth_m": 6.618,
+    "radius_m": 1.504998,
+    "apparent_width_px": 224.1,
+    "apparent_height_px": 220.6,
+    "small_angle_D_px": 205.7
+   },
+   {
+    "lobe": 4,
+    "centre_depth_m": 8.972,
+    "radius_m": 1.448915,
+    "apparent_width_px": 154.1,
+    "apparent_height_px": 153.8,
+    "small_angle_D_px": 149.3
+   }
+  ],
+  "apparent_px_min_max": [
+   153.8,
+   260.0
+  ]
+ },
+ {
+  "render": "tree_T2_sil_lod0",
+  "rows_px": 540,
+  "focal_px": 467.654,
+  "nominal_D_px_at_canopy_centre": 195,
+  "lobes": [
+   {
+    "lobe": 0,
+    "centre_depth_m": 7.776,
+    "radius_m": 1.690387,
+    "apparent_width_px": 208.3,
+    "apparent_height_px": 209.3,
+    "small_angle_D_px": 202.3
+   },
+   {
+    "lobe": 1,
+    "centre_depth_m": 9.051,
+    "radius_m": 1.621045,
+    "apparent_width_px": 171.6,
+    "apparent_height_px": 170.8,
+    "small_angle_D_px": 165.7
+   },
+   {
+    "lobe": 2,
+    "centre_depth_m": 6.266,
+    "radius_m": 1.658342,
+    "apparent_width_px": 260.0,
+    "apparent_height_px": 257.6,
+    "small_angle_D_px": 243.8
+   },
+   {
+    "lobe": 3,
+    "centre_depth_m": 6.618,
+    "radius_m": 1.504998,
+    "apparent_width_px": 224.1,
+    "apparent_height_px": 220.6,
+    "small_angle_D_px": 205.7
+   },
+   {
+    "lobe": 4,
+    "centre_depth_m": 8.972,
+    "radius_m": 1.448915,
+    "apparent_width_px": 154.1,
+    "apparent_height_px": 153.8,
+    "small_angle_D_px": 149.3
+   }
+  ],
+  "apparent_px_min_max": [
+   153.8,
+   260.0
+  ]
+ }
+]

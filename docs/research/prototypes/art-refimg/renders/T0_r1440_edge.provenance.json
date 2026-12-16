@@ -1,0 +1,75 @@
+{
+ "file": "T0_r1440_edge.png",
+ "sha256": "b40c2d1ac9f0b0b1a372e65a019e432c5936f222cab136346c2fe4acc0ccb700",
+ "bytes": 21736,
+ "what": "a 5x nearest-neighbour zoom of region (1700,560)-(1840,700) of our own 1440-row T0 silhouette render: the 1-voxel staircase on the crown's outline; reads no reference image",
+ "generator": "vxproto-fidelity, then proto/scripts/crop.py",
+ "seed": "0x5eed7ee0",
+ "command": "./target/release/vxproto-fidelity <out> --only sil --sil-rows 1440; python3 -I scripts/crop.py <out>/tree_T0_sil_lod0_r1440.png <zoom>/T0_r1440_edge.png 1700 560 1840 700 5",
+ "study_path": "proto/out/fix/zoom/T0_r1440_edge.png",
+ "source_render": {
+  "file": "tree_T0_sil_lod0_r1440.png (not committed)",
+  "sha256": "7612764f51d36530bf4d7c0fe3dad2d44a81d3be12ae0e4da85a619d022b6825",
+  "camera": {
+   "name": "tree_T0_sil_lod0_r1440",
+   "lod": 0,
+   "voxel_m": 0.025,
+   "eye_m_rel_anchor": [
+    0,
+    6.6,
+    -7.601111
+   ],
+   "yaw_deg": 0,
+   "pitch_deg": 0,
+   "vfov_deg": 60,
+   "size": [
+    2560,
+    1440
+   ],
+   "supersampling": 3,
+   "focus_distance_m": 7.601111,
+   "m_per_px_at_focus": 0.006095,
+   "px_per_voxel_at_focus": 4.101626,
+   "mask_px_object_background_other": [
+    737812,
+    2917700,
+    30888
+   ],
+   "note": "silhouette view, tree-only world, same camera as the 540-row view, frame scaled to --sil-rows",
+   "extra": {
+    "lobe_D_px_target": 520,
+    "lobe_D_m": 3.169475,
+    "canopy_centre_y_m": 6.6
+   }
+  }
+ },
+ "source_sha256": {
+  "src/counts.rs": "04e19d7309b25cb58d270a2c6d53640a4d4f077bff423b8bd0bbf05dfb158ca6",
+  "src/grid.rs": "45ae7683db838b450b3e5d221ca0ce572498a6478b0ee109c7af08bfb30f238f",
+  "src/main.rs": "97653d03fa1e3a8d53b107e2188d1f95e943c9b9e100429813f80c2e65ab7805",
+  "src/models.rs": "dea9d082002f46ca62c5fa0d3c40128f6a9c46dfccc64d37a26e64cbdf9bef80",
+  "src/render.rs": "da922cf37f1c6b70ac28bd05aef58a6a416612973d9416297ea64a2494f8808c",
+  "src/tree.rs": "40c770dd97d69714416e5094190da2a88e905e15f81dabb61b9fe21671f3cfbe",
+  "src/util.rs": "91e9c213c7f2b531539a71beb530f4ba7b5c09cfb3b3fbf0994db58cf4391430",
+  "Cargo.toml": "74d2c8f5626a51b327664e0a399a151d143f8117b80404f356e061d284c70c52",
+  "Cargo.lock": "9e5ab8ef49785b8d8f951d045f8e76447310c8666de2d004d4ff717d904453f3",
+  "scripts/crop.py": "7b0b6fc928e8b156e624d5eec5402391d5cac5453c4b7a69dbd98bb564551c66"
+ },
+ "build": {
+  "command": "CARGO_TARGET_DIR=<target> CARGO_BUILD_JOBS=2 nice -n 10 cargo +1.97.0 build --release --offline --locked (run in proto/)",
+  "toolchain": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "rustflags": "the repository's .cargo/config.toml: -C target-cpu=x86-64-v3, lld linker",
+  "binary_sha256": "a41b5c6a7fd450d6ec84f99e40bbfd1d85f6423e0dd5d1d32f34f53e12735429",
+  "study_binary_sha256": "578e33bdff96b91f52aaac5bde765a38d334122166052640bc3a09bdd37ffbc2",
+  "note": "The two binaries differ as files (build paths and flags); every render below is byte-identical between the study's run and this rebuild's run.",
+  "crate_src_git_trees": {
+   "vx-core": "aea8554262fde6272a05c81dac988e44282a02ed",
+   "vx-voxel": "a6ae820416be949614d17869b8e20d702196e68e",
+   "vx-raycast": "516fc077e2cb0d3889fad9829af8d5c40aa73d71",
+   "vx-image": "36ae73a8c41f8713807adba67b1ea004f8680d91"
+  },
+  "crate_note": "git tree ids of crates/<name>/src, identical at e02129e (the study's snapshot) and at bf65e80 (the base of this commit)"
+ },
+ "python": "Python 3.13.18, Pillow 13.0.0",
+ "regenerated": "2026-12-16, from the committed source; byte-identical (sha256) to the study's zoom"
+}

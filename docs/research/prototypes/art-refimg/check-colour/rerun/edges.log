@@ -1,0 +1,18 @@
+ref1 chimney left edge vs sky 1.298 2.348 2.597 0.9988
+ref1 tower right edge vs dark trees 2.415 4.291 4.829 0.9991
+ref1 eave line: roof above, plaster below 0.887 1.651 1.774 0.9778
+ref1 toolbar camera button body left edge 0.685 1.234 1.37 0.9995
+ref2 left tower body, left edge vs background 1.111 1.901 2.223 0.9911
+ref2 left tower body, right edge vs background 0.957 1.719 1.915 0.9349
+ref2 far hill crest vs bokeh band (left) 8.539 16.016 17.078 0.9803
+ref2 far hill crest vs bokeh band (right) 4.429 8.852 8.857 0.64
+ref3 toolbar camera body left edge 0.571 1.061 1.141 0.9944
+ref3 toolbar camera body bottom edge 0.622 1.15 1.244 0.9993
+ref3 lily pad lower edge vs dark water (focal region) 1.006 2.211 2.013 0.6769
+ref3 mid-ground trunk left edge vs hazy background 0.565 1.072 1.13 0.9544
+ref3 near reed bundle left edge (foreground) 1.946 3.581 3.893 0.9977
+ref3 near reed bundle right edge (foreground) 5.024 9.121 10.049 0.9956
+ref4 tower left edge vs bright background 1.768 3.142 3.536 0.9986
+ref4 cliff base vs snow ground 5.775 10.93 11.551 0.9925
+ref4 toolbar camera button body left edge 0.896 1.57 1.792 0.9968
+ref4 foreground bush left boundary vs dark cliff 5.605 9.985 11.21 0.9981

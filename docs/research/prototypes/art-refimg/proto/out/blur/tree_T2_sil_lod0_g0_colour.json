@@ -1,0 +1,94 @@
+{
+ "label": "tree_T2_sil_lod0_g0_colour",
+ "image": "out/blur/tree_T2_sil_lod0_g0.png",
+ "image_sha256": "4da9f7829a2afbc085fe2012e1e72ee24075358f9aa2f3f8f078c79152a5d60e",
+ "roi": [
+  0,
+  0,
+  960,
+  540
+ ],
+ "segmentation": {
+  "mask": "out/blur/tree_T2_sil_lod0_g0_colour_mask.png",
+  "bg_box": null,
+  "bg_hue": null,
+  "obj_box": null,
+  "obj_hue": null,
+  "exclude": [],
+  "set_bg": [],
+  "min_component": 64
+ },
+ "classes": {
+  "object_px": 111494,
+  "background_px": 403151,
+  "other_px": 3755
+ },
+ "ref_length_px": 195.0,
+ "sigma0": 1.0,
+ "radii": [
+  {
+   "frac": 0.015625,
+   "px": 3.047,
+   "window_cells": 454868,
+   "L0_px": 1821.42,
+   "L_open_px": 1518.45,
+   "L_close_px": 1437.11,
+   "L_oc_px": 1398.37,
+   "E_open": 0.1995,
+   "E_close": 0.2674,
+   "E_oc": 0.3025,
+   "pixel_limited": false
+  },
+  {
+   "frac": 0.03125,
+   "px": 6.094,
+   "window_cells": 417912,
+   "L0_px": 1777.68,
+   "L_open_px": 1336.26,
+   "L_close_px": 1303.05,
+   "L_oc_px": 1271.66,
+   "E_open": 0.3303,
+   "E_close": 0.3642,
+   "E_oc": 0.3979,
+   "pixel_limited": false
+  },
+  {
+   "frac": 0.0625,
+   "px": 12.188,
+   "window_cells": 347920,
+   "L0_px": 1680.54,
+   "L_open_px": 1183.42,
+   "L_close_px": 1199.83,
+   "L_oc_px": 1150.96,
+   "E_open": 0.4201,
+   "E_close": 0.4006,
+   "E_oc": 0.4601,
+   "pixel_limited": false
+  }
+ ],
+ "band_excess_oc": [
+  0.0732,
+  0.0445
+ ],
+ "box": {
+  "sizes_px": [
+   2.0,
+   4.0,
+   8.0,
+   16.0,
+   32.0,
+   64.0
+  ],
+  "counts": [
+   1050.5,
+   503.5,
+   229.5,
+   105.75,
+   49.0,
+   24.0
+  ],
+  "dimension": 1.0989,
+  "r2": 0.9998
+ },
+ "version": "silhouette.py 2.0 (R-OI form study, 2026-12-16)"
+}
