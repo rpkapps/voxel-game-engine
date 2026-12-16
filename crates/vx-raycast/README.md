@@ -345,15 +345,22 @@ the fit removed or made per channel, `clipped_samples` not counted, the previous
 the sky's elevation curve, the below-horizon fade, sun on shadowed samples, one sky-ambient
 constant).
 
-First renders (2026-12-16, commit 81077b7, `--check-every 1`, 1280 × 720, 2 × 2 samples): 31
-images (W-TG's 4 views, W-RUB-M1's `site_grazing_20m` and `site_aerial_25m`, W-CITY's 4 views,
-the 6 views of each W-LIT scene and the floor-and-box world's 3), 114,278,400 primary and
-44,969,331 shadow rays cross-checked against mode V with 0 mismatches, 0 shadow self-hits, 0
-rejected rays and 0 unknown materials. The 27 of them also rendered from the working tree before
-the commit (25 with `--check-every 4`) are byte-identical to those renders. What they show
-besides the worlds: the W-LIT scenes have no ground, so the grey below the horizon there is the
-miss colour; aerial views of W-RUB-M1 show the world's edge; distant brick and paving joints
-alias into moiré (2 × 2 samples only). The images are not committed.
+Renders (2026-12-16, `--check-every 1`, 1280 × 720, 2 × 2 samples, 2 workers, VM `cpu_id`
+6/207/2): 31 images (W-TG's 4 views, W-RUB-M1's `site_grazing_20m` and `site_aerial_25m`,
+W-CITY's 4 views, the 6 views of each W-LIT scene and the floor-and-box world's 3), first at
+commit 81077b7 and again at c36fa38 after the independent review's fixes. At c36fa38:
+114,278,400 primary and 44,969,331 shadow rays cross-checked against mode V with 0 mismatches,
+0 shadow self-hits, 0 rejected rays and 0 unknown materials, and every image's hit, miss,
+shadowed and checked counts equal the 81077b7 renders' (the fixes changed shading only). 16,220
+samples were fitted to 1, all FLOWER tips (no other material exceeds 1 under the default sun,
+tested); the only pixels with a channel at 255 are on them (at most 0.028 % of an image). At
+81077b7, sunlit PLASTER faces of W-LIT-FACADE clipped to a pale yellow; at c36fa38 they keep
+PLASTER's hue. Peak RSS of the preview process (VmHWM; the largest value among each world's
+sidecars): W-CITY 1,546,264,576 B, W-LIT-FORT 722,632,704 B, W-RUB-M1 643,391,488 B, W-TG
+634,159,104 B, W-LIT-CLIFF 465,223,680 B, W-LIT-FACADE 115,662,848 B, floor-and-box 11,575,296 B.
+What the images show besides the worlds: the W-LIT scenes have no ground, so the grey below the
+horizon there is the miss colour; aerial views of W-RUB-M1 show the world's edge; distant brick
+and paving joints alias into moiré (2 × 2 samples only). The images are not committed.
 
 Not measured: the preview's speed (its wall times are context only; it is not optimised: rows
 in parallel, one `PinholeCamera::ray` per sample).
