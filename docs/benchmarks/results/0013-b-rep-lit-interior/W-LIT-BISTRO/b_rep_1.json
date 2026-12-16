@@ -1,0 +1,1281 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "b_rep_1",
+  "gate": "B-REP-1",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-LIT-BISTRO",
+    "seed": null,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [32,18,32],
+    "content_hash": "3644c6a336c0413b",
+    "views": [
+      {
+        "name": "box_grazing_1.7m",
+        "eye": [127.5,68.5,1023.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_down45",
+        "eye": [1023.5,1151.5,1023.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_aerial",
+        "eye": [204.5,1151.5,204.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_level",
+        "eye": [1023.5,56.5,1023.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ],
+    "w_lit": {
+      "scene": "W-LIT-BISTRO",
+      "source": "github.com/mmp/pbrt-v4-scenes",
+      "commit": "30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572",
+      "top_file": "bistro/bistro_cafe.pbrt",
+      "interior_scene": false,
+      "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (text: bistro/LICENSE.txt; its Section 5 disclaims warranties); no copyright notice supplied",
+      "attribution": "Amazon Lumberyard Bistro, Open Research Content Archive (ORCA), Amazon Lumberyard, 2017, http://developer.nvidia.com/orca/amazon-lumberyard-bistro; pbrt-v4 conversion: mmp/pbrt-v4-scenes; voxelised by vx-fixtures",
+      "files_sha256_checked_at_load": 853,
+      "file_bytes": 321357313,
+      "pins_file": "tools/m1/w-lit-pbrt.pins",
+      "triangles": 2832120,
+      "shapes": {
+        "plymesh": 850,
+        "trianglemesh": 741
+      },
+      "area_light": {
+        "shapes": 102,
+        "triangles": 20638
+      },
+      "alpha_texture_ignored": {
+        "shapes": 243,
+        "triangles": 300828
+      },
+      "reverse_orientation_shapes": 0,
+      "rotated_shapes": 0,
+      "loop_subdiv_control_levels_triangles": [],
+      "metres_per_scene_unit": 0.625,
+      "camera_eye_m": [-7.3125,1.5625,4.0625],
+      "materials": [
+        {
+          "named_material": "Stringlights",
+          "pbrt_type": "coateddiffuse",
+          "material": 64
+        },
+        {
+          "named_material": "Paris_StringLights_01_Orange_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 65
+        },
+        {
+          "named_material": "Paris_StringLights_01_Blue_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 66
+        },
+        {
+          "named_material": "Paris_StringLights_01_White_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 67
+        },
+        {
+          "named_material": "Paris_StringLights_01_Pink_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 68
+        },
+        {
+          "named_material": "Paris_StringLights_01_Red_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 69
+        },
+        {
+          "named_material": "Paris_StringLights_01_Green_Color_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 70
+        },
+        {
+          "named_material": "MASTER_Bistro_Main_Door",
+          "pbrt_type": "coateddiffuse",
+          "material": 71
+        },
+        {
+          "named_material": "Pavement_Curbstones",
+          "pbrt_type": "coateddiffuse",
+          "material": 72
+        },
+        {
+          "named_material": "Pavement_Manhole_Cover",
+          "pbrt_type": "coateddiffuse",
+          "material": 73
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Wet_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 74
+        },
+        {
+          "named_material": "MASTER_Focus",
+          "pbrt_type": "coateddiffuse",
+          "material": 75
+        },
+        {
+          "named_material": "Emissive_StreetLight",
+          "pbrt_type": "coateddiffuse",
+          "material": 76
+        },
+        {
+          "named_material": "Spotlight_Glass_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 77
+        },
+        {
+          "named_material": "LanternEmissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 78
+        },
+        {
+          "named_material": "Trashcan",
+          "pbrt_type": "coateddiffuse",
+          "material": 79
+        },
+        {
+          "named_material": "Banner_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 80
+        },
+        {
+          "named_material": "Spotlight_Main",
+          "pbrt_type": "coateddiffuse",
+          "material": 81
+        },
+        {
+          "named_material": "Spotlight_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 82
+        },
+        {
+          "named_material": "Paris_TrafficSign_A",
+          "pbrt_type": "coateddiffuse",
+          "material": 83
+        },
+        {
+          "named_material": "Paris_Table_Terrace",
+          "pbrt_type": "coateddiffuse",
+          "material": 84
+        },
+        {
+          "named_material": "Paris_StreetSign_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 85
+        },
+        {
+          "named_material": "Paris_StreetPivot",
+          "pbrt_type": "coateddiffuse",
+          "material": 86
+        },
+        {
+          "named_material": "Streetlight_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 87
+        },
+        {
+          "named_material": "Paris_StringLights_01_White_Color",
+          "pbrt_type": "coateddiffuse",
+          "material": 88
+        },
+        {
+          "named_material": "Streetlight_Support_Bulb",
+          "pbrt_type": "coateddiffuse",
+          "material": 89
+        },
+        {
+          "named_material": "Streetlight_Chains",
+          "pbrt_type": "coateddiffuse",
+          "material": 90
+        },
+        {
+          "named_material": "Concrete3",
+          "pbrt_type": "coateddiffuse",
+          "material": 91
+        },
+        {
+          "named_material": "MASTER_Brick_Small_Red_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 92
+        },
+        {
+          "named_material": "Pavement_Ground_Wet",
+          "pbrt_type": "coateddiffuse",
+          "material": 93
+        },
+        {
+          "named_material": "Pavement_Cobble_Leaves_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 94
+        },
+        {
+          "named_material": "Pavement_Cobblestone_01_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 95
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Wet_Leaves_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 96
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Small_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 97
+        },
+        {
+          "named_material": "Pavement_Cobblestone_Big_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 98
+        },
+        {
+          "named_material": "Pavement_Brick_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 99
+        },
+        {
+          "named_material": "Pavement_Cobblestone_02",
+          "pbrt_type": "coateddiffuse",
+          "material": 100
+        },
+        {
+          "named_material": "Sidewalkbarrier",
+          "pbrt_type": "coateddiffuse",
+          "material": 101
+        },
+        {
+          "named_material": "Shopsign_Pharmacy_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 102
+        },
+        {
+          "named_material": "Shopsign_Book_Store_Emissive",
+          "pbrt_type": "coateddiffuse",
+          "material": 103
+        },
+        {
+          "named_material": "Antenna_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 104
+        },
+        {
+          "named_material": "Shopsign_Bakery",
+          "pbrt_type": "coateddiffuse",
+          "material": 105
+        },
+        {
+          "named_material": "MASTER_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 106
+        },
+        {
+          "named_material": "Shopsign_Ties_Shop",
+          "pbrt_type": "coateddiffuse",
+          "material": 107
+        },
+        {
+          "named_material": "Plantpots",
+          "pbrt_type": "coateddiffuse",
+          "material": 108
+        },
+        {
+          "named_material": "NapkinHolder",
+          "pbrt_type": "coateddiffuse",
+          "material": 109
+        },
+        {
+          "named_material": "MenuSign_02_Mesh",
+          "pbrt_type": "coateddiffuse",
+          "material": 110
+        },
+        {
+          "named_material": "MenuSign_02_Glass",
+          "pbrt_type": "dielectric",
+          "material": 111
+        },
+        {
+          "named_material": "MenuSign_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 112
+        },
+        {
+          "named_material": "Balcony_Concrete",
+          "pbrt_type": "coateddiffuse",
+          "material": 113
+        },
+        {
+          "named_material": "Balcony_Trims",
+          "pbrt_type": "coateddiffuse",
+          "material": 114
+        },
+        {
+          "named_material": "Balcony_Ornaments",
+          "pbrt_type": "coateddiffuse",
+          "material": 115
+        },
+        {
+          "named_material": "Balcony_Green_Wood",
+          "pbrt_type": "coateddiffuse",
+          "material": 116
+        },
+        {
+          "named_material": "MASTER_Glass_Dirty_MASKED",
+          "pbrt_type": "dielectric",
+          "material": 117
+        },
+        {
+          "named_material": "Paris_LiquorBottle_01_Glass_Wine",
+          "pbrt_type": "dielectric",
+          "material": 118
+        },
+        {
+          "named_material": "Paris_LiquorBottle_01_Caps",
+          "pbrt_type": "coateddiffuse",
+          "material": 119
+        },
+        {
+          "named_material": "Paris_LiquorBottle_01_Labels",
+          "pbrt_type": "coateddiffuse",
+          "material": 120
+        },
+        {
+          "named_material": "Foliage_Paris_Flowers",
+          "pbrt_type": "coateddiffuse",
+          "material": 121
+        },
+        {
+          "named_material": "Foliage_Flowers.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 122
+        },
+        {
+          "named_material": "ElectricBox",
+          "pbrt_type": "coateddiffuse",
+          "material": 123
+        },
+        {
+          "named_material": "Concrete",
+          "pbrt_type": "coateddiffuse",
+          "material": 124
+        },
+        {
+          "named_material": "Concrete_Striped",
+          "pbrt_type": "coateddiffuse",
+          "material": 125
+        },
+        {
+          "named_material": "Concrete2",
+          "pbrt_type": "coateddiffuse",
+          "material": 126
+        },
+        {
+          "named_material": "MASTER_Black_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 127
+        },
+        {
+          "named_material": "Chimneys_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 128
+        },
+        {
+          "named_material": "Plaster",
+          "pbrt_type": "coateddiffuse",
+          "material": 129
+        },
+        {
+          "named_material": "Paris_Chair_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 130
+        },
+        {
+          "named_material": "MASTER_Grain_Metal",
+          "pbrt_type": "coatedconductor",
+          "material": 131
+        },
+        {
+          "named_material": "MASTER_Curtains",
+          "pbrt_type": "coateddiffuse",
+          "material": 132
+        },
+        {
+          "named_material": "MASTER_Concrete_Plaster",
+          "pbrt_type": "coateddiffuse",
+          "material": 133
+        },
+        {
+          "named_material": "MASTER_Roofing_Shingle_Grey",
+          "pbrt_type": "coateddiffuse",
+          "material": 134
+        },
+        {
+          "named_material": "MASTER_Wood_Painted_Green",
+          "pbrt_type": "coateddiffuse",
+          "material": 135
+        },
+        {
+          "named_material": "MASTER_Room_Interior",
+          "pbrt_type": "coateddiffuse",
+          "material": 136
+        },
+        {
+          "named_material": "MASTER_Brick_Large_Beige_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 137
+        },
+        {
+          "named_material": "MASTER_Doors",
+          "pbrt_type": "coateddiffuse",
+          "material": 138
+        },
+        {
+          "named_material": "MASTER_Concrete",
+          "pbrt_type": "coateddiffuse",
+          "material": 139
+        },
+        {
+          "named_material": "MASTER_Forge_Metal",
+          "pbrt_type": "coateddiffuse",
+          "material": 140
+        },
+        {
+          "named_material": "MASTER_Wood_Brown",
+          "pbrt_type": "coateddiffuse",
+          "material": 141
+        },
+        {
+          "named_material": "MASTER_Concrete_Grooved",
+          "pbrt_type": "coateddiffuse",
+          "material": 142
+        },
+        {
+          "named_material": "MASTER_Concrete_Smooth",
+          "pbrt_type": "coateddiffuse",
+          "material": 143
+        },
+        {
+          "named_material": "MASTER_Concrete_Plaster1_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 144
+        },
+        {
+          "named_material": "MASTER_Plastic",
+          "pbrt_type": "coateddiffuse",
+          "material": 145
+        },
+        {
+          "named_material": "MASTER_Frosted_Glass",
+          "pbrt_type": "dielectric",
+          "material": 146
+        },
+        {
+          "named_material": "MASTER_Awning_Fabric_Red",
+          "pbrt_type": "coateddiffuse",
+          "material": 147
+        },
+        {
+          "named_material": "MASTER_Boulangerie",
+          "pbrt_type": "coateddiffuse",
+          "material": 148
+        },
+        {
+          "named_material": "MASTER_Awning_Beams",
+          "pbrt_type": "coateddiffuse",
+          "material": 149
+        },
+        {
+          "named_material": "MASTER_Roofing_Metal_01",
+          "pbrt_type": "coateddiffuse",
+          "material": 150
+        },
+        {
+          "named_material": "MASTER_Details_Dark",
+          "pbrt_type": "coateddiffuse",
+          "material": 151
+        },
+        {
+          "named_material": "MASTER_Rollup_Door",
+          "pbrt_type": "coateddiffuse",
+          "material": 152
+        },
+        {
+          "named_material": "MASTER_Building_Details",
+          "pbrt_type": "coateddiffuse",
+          "material": 153
+        },
+        {
+          "named_material": "MASTER_Wood_Painted_Cyan",
+          "pbrt_type": "coateddiffuse",
+          "material": 154
+        },
+        {
+          "named_material": "MASTER_Glass_Dirty",
+          "pbrt_type": "dielectric",
+          "material": 155
+        },
+        {
+          "named_material": "MASTER_Awning_Fabric_Cyan",
+          "pbrt_type": "coateddiffuse",
+          "material": 156
+        },
+        {
+          "named_material": "MASTER_Wood_Painted3",
+          "pbrt_type": "coateddiffuse",
+          "material": 157
+        },
+        {
+          "named_material": "MASTER_Bronze_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 158
+        },
+        {
+          "named_material": "MASTER_Wood_Painted_Green_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 159
+        },
+        {
+          "named_material": "MASTER_Concrete_Smooth_BLENDSHADER",
+          "pbrt_type": "coateddiffuse",
+          "material": 160
+        },
+        {
+          "named_material": "MASTER_Book_Covers",
+          "pbrt_type": "coateddiffuse",
+          "material": 161
+        },
+        {
+          "named_material": "MASTER_Concrete_White",
+          "pbrt_type": "coateddiffuse",
+          "material": 162
+        },
+        {
+          "named_material": "MASTER_Brick_Small_Red",
+          "pbrt_type": "coateddiffuse",
+          "material": 163
+        },
+        {
+          "named_material": "MASTER_Brick_Large_White",
+          "pbrt_type": "coateddiffuse",
+          "material": 164
+        },
+        {
+          "named_material": "MASTER_Light_Bulb",
+          "pbrt_type": "coateddiffuse",
+          "material": 165
+        },
+        {
+          "named_material": "MASTER_Glass_Exterior",
+          "pbrt_type": "coatedconductor",
+          "material": 166
+        },
+        {
+          "named_material": "MASTER_Side_Letters",
+          "pbrt_type": "coateddiffuse",
+          "material": 167
+        },
+        {
+          "named_material": "MASTER_Concrete1",
+          "pbrt_type": "coateddiffuse",
+          "material": 168
+        },
+        {
+          "named_material": "MASTER_Focus_Ornament",
+          "pbrt_type": "coateddiffuse",
+          "material": 169
+        },
+        {
+          "named_material": "MASTER_Metal_Pipe",
+          "pbrt_type": "coateddiffuse",
+          "material": 170
+        },
+        {
+          "named_material": "MASTER_Wood_Polished",
+          "pbrt_type": "coateddiffuse",
+          "material": 171
+        },
+        {
+          "named_material": "MASTER_Concrete_Yellow",
+          "pbrt_type": "coateddiffuse",
+          "material": 172
+        },
+        {
+          "named_material": "MASTER_Roofing_Shingle_Green",
+          "pbrt_type": "coateddiffuse",
+          "material": 173
+        },
+        {
+          "named_material": "MASTER_Trim_Cornice",
+          "pbrt_type": "coateddiffuse",
+          "material": 174
+        },
+        {
+          "named_material": "Bollards",
+          "pbrt_type": "coatedconductor",
+          "material": 175
+        },
+        {
+          "named_material": "Bistro_Sign_Main",
+          "pbrt_type": "coateddiffuse",
+          "material": 176
+        },
+        {
+          "named_material": "Bistro_Sign_Letters",
+          "pbrt_type": "coateddiffuse",
+          "material": 177
+        },
+        {
+          "named_material": "Awnings_Hotel_Fabric",
+          "pbrt_type": "coateddiffuse",
+          "material": 178
+        },
+        {
+          "named_material": "Awnings_Fabric",
+          "pbrt_type": "coateddiffuse",
+          "material": 179
+        },
+        {
+          "named_material": "Awnings_Beams",
+          "pbrt_type": "coateddiffuse",
+          "material": 180
+        },
+        {
+          "named_material": "Ashtray",
+          "pbrt_type": "coateddiffuse",
+          "material": 181
+        },
+        {
+          "named_material": "Antenna_Plastic_Blue",
+          "pbrt_type": "coateddiffuse",
+          "material": 182
+        },
+        {
+          "named_material": "Antenna_Plastic",
+          "pbrt_type": "coateddiffuse",
+          "material": 183
+        },
+        {
+          "named_material": "Foliage_Linde_Tree_Large_Trunk",
+          "pbrt_type": "coateddiffuse",
+          "material": 184
+        },
+        {
+          "named_material": "Foliage_Linde_Tree_Large_Orange_Leaves.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 185
+        },
+        {
+          "named_material": "Foliage_Linde_Tree_Large_Green_Leaves.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 186
+        },
+        {
+          "named_material": "Foliage_Ivy_branches",
+          "pbrt_type": "coateddiffuse",
+          "material": 187
+        },
+        {
+          "named_material": "Foliage_Ivy_leaf_a.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 188
+        },
+        {
+          "named_material": "Foliage_Bux_Hedges46.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 189
+        },
+        {
+          "named_material": "Vespa",
+          "pbrt_type": "coateddiffuse",
+          "material": 190
+        },
+        {
+          "named_material": "Vespa_Odometer",
+          "pbrt_type": "coateddiffuse",
+          "material": 191
+        },
+        {
+          "named_material": "Vespa_Odometer_Glass",
+          "pbrt_type": "dielectric",
+          "material": 192
+        },
+        {
+          "named_material": "Foliage_Leaves.DoubleSided",
+          "pbrt_type": "coateddiffuse",
+          "material": 193
+        },
+        {
+          "named_material": "Foliage_Trunk",
+          "pbrt_type": "coateddiffuse",
+          "material": 194
+        },
+        {
+          "named_material": "Vespa_Headlight",
+          "pbrt_type": "coateddiffuse",
+          "material": 195
+        }
+      ],
+      "interior_material": 139,
+      "interior_votes": [
+        [64,91],
+        [65,63],
+        [66,85],
+        [67,117],
+        [68,65],
+        [69,54],
+        [70,129],
+        [71,15148],
+        [72,22597],
+        [74,1181],
+        [75,914],
+        [76,8259],
+        [77,70],
+        [78,92],
+        [80,1959],
+        [81,806],
+        [82,4],
+        [83,14],
+        [84,35],
+        [86,6904],
+        [87,29619],
+        [88,789],
+        [89,139],
+        [90,38],
+        [92,63561],
+        [93,8292],
+        [94,970],
+        [95,539],
+        [96,2005],
+        [97,6951],
+        [98,8220],
+        [99,2705],
+        [101,16969],
+        [104,3761],
+        [105,4626],
+        [106,3559],
+        [108,10766],
+        [110,250],
+        [113,2255],
+        [114,2972],
+        [115,2587],
+        [116,2048],
+        [117,19757],
+        [118,740],
+        [121,4320],
+        [122,553],
+        [123,6067],
+        [124,57863],
+        [125,79806],
+        [126,3196],
+        [127,20358],
+        [129,24838],
+        [131,32812],
+        [132,243437],
+        [133,359354],
+        [134,51338],
+        [135,52022],
+        [136,607197],
+        [137,665461],
+        [138,1579],
+        [139,2103761],
+        [140,333],
+        [141,9549],
+        [142,126650],
+        [143,1071585],
+        [144,57916],
+        [145,979],
+        [146,172],
+        [148,5602],
+        [149,1788],
+        [150,2584],
+        [151,22840],
+        [152,436],
+        [153,30559],
+        [154,64203],
+        [155,382],
+        [156,2648],
+        [157,82896],
+        [158,1701],
+        [159,108779],
+        [160,1935275],
+        [161,246],
+        [163,99975],
+        [165,4],
+        [166,3461],
+        [168,176],
+        [170,4074],
+        [171,872],
+        [172,5703],
+        [173,1197],
+        [174,334],
+        [175,2803],
+        [176,4106],
+        [178,221],
+        [179,745],
+        [180,2403],
+        [182,189],
+        [183,441],
+        [187,1654],
+        [188,11940],
+        [189,103875],
+        [190,3278],
+        [193,28931],
+        [194,641],
+        [195,5]
+      ],
+      "air_seed_voxel": [1025,71,1025],
+      "region": {
+        "rule": "square of columns centred on the camera eye's column; side: the largest of 128, 64, 32, ... chunks whose static build bytes fit half of the 4 GiB budget; all heights",
+        "tried_chunks_and_static_build_bytes": [
+          [128,23015000758],
+          [64,5988275270],
+          [32,1423719646]
+        ],
+        "chunks_per_side": 32,
+        "anchor_column_whole_placement": [1271,2363],
+        "lo_voxel_whole_placement": [247,184,1339],
+        "whole_shift_voxels": [-1564.0,-192.0,-2201.0],
+        "whole_domain_voxels": [4348,1282,4615],
+        "whole_triangles": 2832120,
+        "kept_triangles": 1782243
+      },
+      "origin_voxels": [1,0,1],
+      "extent_size_chunks": [32,18,32],
+      "shift_voxels": [-1318.0,-9.0,-863.0],
+      "domain_voxels": [2050,1099,2050],
+      "domain_columns": 4202500,
+      "bounds_min_m": [-39.03640380859375,-4.726170500921818,-54.960616170853015],
+      "bounds_max_m": [69.563720703125,27.207719393808567,60.30092252541421],
+      "shell_voxels": 40958987,
+      "interior_voxels": 112840265,
+      "occupied_voxels": 153799252
+    }
+  },
+  "git": {
+    "commit": "54e535bb3c5e85beef8f32fe898e43afba5111ea",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T17:51:52Z",
+  "date_end": "2026-12-16T17:51:52Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-3/target/release/examples/m1_stage_c --world W-LIT-BISTRO --out /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/run0013b/stage-c --only rep,fmt",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [3.26,3.6,3.38],
+    "load_end": [3.26,3.6,3.38],
+    "steal_ticks": 0,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null,
+    "valgrind_opts": null,
+    "glibc_tunables": null,
+    "malloc_vars": {}
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 49.759209999999996,
+    "cpu_ms": 140
+  },
+  "reduced_parameters": [],
+  "params": null,
+  "counters": {
+    "surface_voxel_definition": "report 01 Table A: an occupied voxel with at least one empty 6-neighbour; neighbours outside the extent count as empty (proto-voxrep Grid::get returns 0 outside)",
+    "surface_voxels": 32319782,
+    "surface_voxels_outside_solid_variant": 32317904,
+    "chunks": 18432,
+    "chunks_empty": 13219,
+    "chunks_uniform": 153,
+    "chunks_node": 5060,
+    "nonempty_bricks": 677614,
+    "node_uniform_bricks": 93394,
+    "payload_bricks_full_mixed": 13036,
+    "payload_bricks_partial": 492848,
+    "raw_mode_bricks": 0,
+    "hidden_bricks": 178113,
+    "hidden_brick_share": 0.26285318780308553,
+    "hidden_brick_definition": "non-empty bricks (inline uniform and Uniform-chunk bricks included) without a Table A surface voxel, as B-0009's hidden-brick share",
+    "palette_histogram_payload_bricks": {
+      "1": 325870,
+      "2": 142184,
+      "3": 29526,
+      "4": 6681,
+      "5": 1297,
+      "6": 279,
+      "7": 45,
+      "8": 2
+    },
+    "distinct_materials_per_brick": {
+      "1": 497600,
+      "2": 142184,
+      "3-4": 36207,
+      "5-8": 1623,
+      "9-16": 0,
+      "17-255": 0,
+      "256+": 0
+    },
+    "distinct_materials_per_payload_brick": {
+      "1": 325870,
+      "2": 142184,
+      "3-4": 36207,
+      "5-8": 1623,
+      "9-16": 0,
+      "17-255": 0,
+      "256+": 0
+    },
+    "distinct_materials_note": "per_brick counts every non-empty brick (inline uniform and Uniform-chunk bricks in bucket 1); per_payload_brick counts mixed bricks only, as report 01 Table A's palette-size row (proto-voxrep palette_hist)",
+    "payload_bytes": 42776680,
+    "node_blob_bytes": 52020816,
+    "bytes_t_table_a_style": 45935680,
+    "bytes_r_resident": 52168272,
+    "columns": 4194304,
+    "t_bytes_per_surface_voxel": 1.421286814372696,
+    "r_bytes_per_surface_voxel": 1.6141282141073847,
+    "t_bytes_per_column": 10.951919555664063,
+    "r_bytes_per_column": 12.437885284423828,
+    "t_bytes_per_m2": 17523.0712890625,
+    "r_bytes_per_m2": 19900.616455078125,
+    "mean_payload_bytes_per_payload_brick": 84.55827818235011,
+    "t_bytes_per_nonempty_brick": 67.79033491043573,
+    "r_bytes_per_nonempty_brick": 76.98818501388696,
+    "occupied_columns": {
+      "columns_occupied": 2895869,
+      "t_bytes_per_occupied_column": 15.862485492265016,
+      "r_bytes_per_occupied_column": 18.014720969767623
+    },
+    "table_a_context": [
+      {
+        "scene": "terrain_grass",
+        "table_a_b_per_surf": 2.94,
+        "t_b_per_surf_ratio": 0.4834308892424136,
+        "table_a_kib_per_m2": 24.5,
+        "table_a_b_per_column": 15.68,
+        "t_b_per_column_ratio": 0.6984642573765346
+      },
+      {
+        "scene": "buildings",
+        "table_a_b_per_surf": 1.11,
+        "t_b_per_surf_ratio": 1.2804385715069333,
+        "table_a_kib_per_m2": 11.3,
+        "table_a_b_per_column": 7.232,
+        "t_b_per_column_ratio": 1.5143694075862917
+      },
+      {
+        "scene": "rubble",
+        "table_a_b_per_surf": 1.74,
+        "t_b_per_surf_ratio": 0.8168315025130437,
+        "table_a_kib_per_m2": 14.8,
+        "table_a_b_per_column": 9.472000000000001,
+        "t_b_per_column_ratio": 1.1562415071435874
+      },
+      {
+        "scene": "foliage",
+        "table_a_b_per_surf": 1.72,
+        "t_b_per_surf_ratio": 0.8263295432399396,
+        "table_a_kib_per_m2": 20.3,
+        "table_a_b_per_column": 12.992,
+        "t_b_per_column_ratio": 0.8429741037303004
+      }
+    ],
+    "lod0_window": {
+      "render_lod0_ring_definition": "B-REP-1 'VRAM at the LOD0 window': ring 0 of vx_lod::ClipmapRings for each PROVISIONAL tier preset (LodPolicy, ADR 0007/0020 §12): the cube [c0 - R, c0 + R]^3 chunks around the eye's chunk; bytes are accounting R of the ring's chunks inside the extent (a lower bound when ring_inside_extent is false). ref_05_vram_lod0_mb is report 05 §4.6's estimate (full clipmap window, terrain-like content, 9.47 B per LOD-0 column), a different window geometry: compare bytes_r_per_column with 9.47",
+      "render_lod0_ring": [
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_box_grazing_1.7m",
+          "eye_voxel": [127,68,1023],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 14976,
+          "ring_inside_extent": false,
+          "node_chunks": 3754,
+          "bytes_r": 41158128,
+          "mib_r": 39.25144958496094,
+          "columns_in_extent": 3407872,
+          "bytes_r_per_column": 12.077369103064903,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_box_down45",
+          "eye_voxel": [1023,1151,1023],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_box_aerial",
+          "eye_voxel": [204,1151,204],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 14112,
+          "ring_inside_extent": false,
+          "node_chunks": 4272,
+          "bytes_r": 46274624,
+          "mib_r": 44.13092041015625,
+          "columns_in_extent": 3211264,
+          "bytes_r_per_column": 14.410096460459183,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "LOW",
+          "focus": "eye_box_level",
+          "eye_voxel": [1023,56,1023],
+          "ring_radius_chunks": 24,
+          "ring_chunks": 117649,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 56.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_box_grazing_1.7m",
+          "eye_voxel": [127,68,1023],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_box_down45",
+          "eye_voxel": [1023,1151,1023],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_box_aerial",
+          "eye_voxel": [204,1151,204],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "MID",
+          "focus": "eye_box_level",
+          "eye_voxel": [1023,56,1023],
+          "ring_radius_chunks": 45,
+          "ring_chunks": 753571,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 225.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_box_grazing_1.7m",
+          "eye_voxel": [127,68,1023],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 901.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_box_down45",
+          "eye_voxel": [1023,1151,1023],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 901.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_box_aerial",
+          "eye_voxel": [204,1151,204],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 901.0
+        },
+        {
+          "tier_preset": "HIGH",
+          "focus": "eye_box_level",
+          "eye_voxel": [1023,56,1023],
+          "ring_radius_chunks": 88,
+          "ring_chunks": 5545233,
+          "ring_chunks_in_extent": 18432,
+          "ring_inside_extent": false,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531,
+          "columns_in_extent": 4194304,
+          "bytes_r_per_column": 12.437885284423828,
+          "ref_05_vram_lod0_mb": 901.0
+        }
+      ],
+      "simulation_window_definition": "context, not the B-REP-1 quantity: ADR 0020 §12 default SimWindow (RAM residency, 05 §4.6 RAM table: 140-250 MB LOW), square, half-width 1920 voxels (side 3841 voxels = 96.025 m), all heights; a chunk is in it if the focus clamped into the chunk's x/z range is within the half-width (vx_lod::SimWindow::chunk_intersects)",
+      "simulation_window": [
+        {
+          "focus": "extent_centre",
+          "focus_xz": [1023,1023],
+          "chunks": 18432,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531
+        },
+        {
+          "focus": "eye_box_grazing_1.7m",
+          "focus_xz": [127,1023],
+          "chunks": 18432,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531
+        },
+        {
+          "focus": "eye_box_down45",
+          "focus_xz": [1023,1023],
+          "chunks": 18432,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531
+        },
+        {
+          "focus": "eye_box_aerial",
+          "focus_xz": [204,204],
+          "chunks": 18432,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531
+        },
+        {
+          "focus": "eye_box_level",
+          "focus_xz": [1023,1023],
+          "chunks": 18432,
+          "node_chunks": 5060,
+          "bytes_r": 52168272,
+          "mib_r": 49.75154113769531
+        }
+      ]
+    }
+  },
+  "verdicts": {
+    "table_a_1_5x": {
+      "verdict": "pass",
+      "rule": "B-REP-1: T bytes per surface voxel within 1.5x of report 01 Table A (B8P palette, rank-compacted indices)",
+      "detail": {
+        "scene": "buildings",
+        "table_a_b_per_surf": 1.11,
+        "measured_t_b_per_surf": 1.421286814372696,
+        "ratio": 1.2804385715069333
+      }
+    },
+    "table_a_1_5x_two_sided": {
+      "verdict": "pass",
+      "rule": "B-REP-1 / B-REP-LIT (ADR 0028 L52): T bytes per surface voxel within 1.5x of report 01 Table A both ways (1/1.5 <= ratio <= 1.5)",
+      "detail": {
+        "scene": "buildings",
+        "table_a_b_per_surf": 1.11,
+        "measured_t_b_per_surf": 1.421286814372696,
+        "ratio": 1.2804385715069333
+      }
+    },
+    "me3_bytes_per_surface_voxel": {
+      "verdict": "pass",
+      "rule": "ACCEPTANCE ME-3: <= 3.0 B per surface voxel (resident accounting R)",
+      "detail": 1.6141282141073847
+    },
+    "me3_bytes_per_column": {
+      "verdict": "context",
+      "rule": "ACCEPTANCE ME-3 per column (<= 16 B per 2.5 cm column, accounting R) is judged on filled-world fixtures only (ADR 0028 L54): value per extent column, context",
+      "detail": 12.437885284423828
+    }
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-LIT-BISTRO: world built\nm1_stage_c: W-LIT-BISTRO: B-REP-1 done\nm1_stage_c: W-LIT-BISTRO: B-FMT-1 done",
+  "artifact_exists": true,
+  "provenance_note": "Filed by record 0013 (fix stage, corrected Bistro unit): exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+}

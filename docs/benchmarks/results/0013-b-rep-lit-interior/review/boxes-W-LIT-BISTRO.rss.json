@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "python3",
+  "-I",
+  "/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-3/tools/m1/w-lit-pbrt-oracle.py",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes",
+  "W-LIT-BISTRO",
+  "boxes",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/rv1-review/W-LIT-BISTRO.boxes"
+ ],
+ "exit": 0,
+ "wall_s": 51.406,
+ "maxrss_kib": 1497388,
+ "user_s": 49.588,
+ "sys_s": 1.418,
+ "loadavg_before": "4.03 3.48 3.35 2/156 6436",
+ "loadavg_after": "2.52 3.16 3.25 1/156 6626"
+}

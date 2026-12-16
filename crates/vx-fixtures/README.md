@@ -445,12 +445,12 @@ the Bistro (record 0013, "Units and scale", RV1: its meshes are centimetres, as 
 is the metre, under which the table would be 1.35 m tall). The first filing of record 0013 read
 the Bistro at 1 m per scene unit; its results are kept as context.
 
-**Voxelisation.** 40 voxels per metre (2.5 cm) as the other W-LIT scenes (25 per Bistro scene
-unit), the same conservative voxeliser, with two additions (`voxelize.rs`, "Air seeds and the interior rule"): the camera
-eye's voxel seeds the outside as well as the domain boundary (the bathroom is closed), and the
-interior material is the fixture material with the most shell voxels next to a cavity (ties:
-the smaller id). One fixture material per `MakeNamedMaterial`, id `MATERIAL_BASE` (64) + index
-(provisional).
+**Voxelisation.** 40 voxels per metre (2.5 cm) as the other W-LIT scenes (25 per Bistro scene unit),
+the same conservative voxeliser, with two additions (`voxelize.rs`, "Air seeds and the interior
+rule"): the camera eye's voxel seeds the outside as well as the domain boundary (the bathroom is
+closed), and the interior material is the fixture material with the most shell voxels next to a
+cavity (ties: the smaller id). One fixture material per `MakeNamedMaterial`, id `MATERIAL_BASE` (64)
+plus the index (provisional).
 
 **Bistro region.** The whole Bistro at 2.5 cm (a 4,348 × 1,282 × 4,615-voxel domain) exceeds the
 4 GiB build budget, so W-LIT-BISTRO is a square column region centred on the

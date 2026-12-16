@@ -1,0 +1,13 @@
+Oracle self-test, fix stage (selftest_rv.sh, commit 54e535b; 2026-12-16 18:03:34 to 18:07:06
+UTC, file times)
+Inputs: review/W-LIT-BISTRO.boxes (12 boxes), the review run's Rust dumps and
+review/review-W-LIT-BISTRO-boxes.json; python3 -I.
+1. a copy of w-lit-pbrt-oracle.py with the Bistro at 1 m per scene unit instead of 0.625 m:
+   exit 1; w-lit-pbrt-oracle: FAILED: whole_triangle_sha256, fixture_triangle_sha256,
+   fixture_shift, fixture_domain, fixture_triangles, region_tried, mismatches (36,398 mismatched
+   voxels; region_chunks equal: 32 at both units)
+2. box-0-shell.u16 with its first non-empty voxel (byte 5376) zeroed, committed oracle: exit 1;
+   w-lit-pbrt-oracle: FAILED: mismatches, solid_inconsistent, closure_violations (1 / 1 / 3)
+3. unchanged inputs, committed oracle: exit 0 (review/oracle-W-LIT-BISTRO.json, 17:59:16)
+A first attempt of 1 (18:00:00) exited 1 for a setup error, not for the unit: the copy lacked
+w-lit-pbrt.pins (FileNotFoundError); the script was corrected to copy it and the whole test re-run.

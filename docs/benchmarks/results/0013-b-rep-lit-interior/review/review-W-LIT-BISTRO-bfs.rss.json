@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-3/target/release/examples/w_lit_pbrt_review",
+  "W-LIT-BISTRO",
+  "--assets",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets",
+  "--bfs"
+ ],
+ "exit": 0,
+ "wall_s": 261.106,
+ "maxrss_kib": 3018008,
+ "user_s": 253.675,
+ "sys_s": 2.968,
+ "loadavg_before": "3.39 3.02 3.15 3/163 9519",
+ "loadavg_after": "2.91 3.07 3.15 3/173 12104"
+}
