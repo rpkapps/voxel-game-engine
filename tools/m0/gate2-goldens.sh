@@ -42,6 +42,11 @@
 #   GATE2_OUT        output directory (default target/gate2): <v>/ cargo target dirs, run/ logs
 #   GATE2_EXHAUSTIVE variants that also run the exhaustive sweep (default "a c"; "" for none)
 #   GATE2_VARIANTS   variants to run (default "a b c d e x"); a subset gives verdict "incomplete"
+# Exit status when the summary is on stdout: 0 verdict "pass", 1 "fail", 3 "incomplete". Without a
+# summary the run stopped early: 2 for a usage or environment error, otherwise the status of the
+# command that failed (set -e) or 1. Until 2026-12-16 the script exited 0 whatever the verdict
+# (B-0003 review finding R9); the summary itself did not change.
+# tools/m0/gate2-goldens-selftest.sh checks the exit status on stubbed runs (no build, seconds).
 set -euo pipefail
 
 if [ ! -f Cargo.toml ] || [ ! -f crates/vx-core/examples/golden_dump.rs ]; then
@@ -412,3 +417,12 @@ jq -s \
         comparisons_with_a: $comparisons,
         variants: $vs
       }' "$RUN"/[a-z].json | tee "$RUN/summary.json"
+
+# The exit status follows the verdict (review finding R9: it used to be 0 whatever the verdict).
+verdict=$(jq -r '.verdict' "$RUN/summary.json")
+log "verdict: $verdict"
+case $verdict in
+    pass) exit 0 ;;
+    incomplete) exit 3 ;;
+    *) exit 1 ;;
+esac

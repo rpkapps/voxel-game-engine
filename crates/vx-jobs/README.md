@@ -123,9 +123,19 @@ insertion `O(log q)` / `O(1)`.
 ## Test coverage
 
 `cargo test -p vx-jobs` (debug and `--release`): 18 unit tests, 58 integration tests
-(`tests/jobs/`), 1 doctest. `examples/determinism_runs.rs` is M0 exit gate 3's workload: run as
-1,000 separate processes by `tools/m0/gate3-jobs-1000.sh`, it gives one bit pattern, equal to the
-sequential reference (B-0004, `docs/benchmarks/0004-m0-vx-jobs-1000-runs.md`).
+(`tests/jobs/`), 1 doctest.
+
+`examples/determinism_runs.rs` is M0 exit gate 3's workload (B-0004,
+`docs/benchmarks/0004-m0-vx-jobs-1000-runs.md`). Each process run (`--run K`) computes ordered
+`f32` and `u64` reductions, ordered maps and nested calls in 60 configurations (`workers` 1 to 7
+x 4 chunkings x schedule fuzzing off and on, plus `workers = 0` with fuzzing for each chunking)
+and in the inline reference (`workers = 0`, item order), and hashes each result. Run as 1,000
+separate processes by `tools/m0/gate3-jobs-1000.sh`, it gave one digest, equal in every run to
+the one the inline reference gives, and in every run the inline reference equalled an
+independent sequential implementation that does not use vx-jobs. In each of the 56
+configurations with workers, worker threads ran chunks in at least 572 of the 1,000 runs. A
+deliberately unordered control gave 100 distinct digests in 100 runs. Linux only; Windows has
+not been run.
 
 * Unit (`src/`): streaming tree equals the recursive definition (1..70 leaves), known small
   shapes, aligned groups are subtrees, block fold then tree, power-of-two grouping; the raw

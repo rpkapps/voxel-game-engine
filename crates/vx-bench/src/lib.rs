@@ -10,14 +10,17 @@
 //! - **`icount`**: instruction counts and simulated cache misses. The benchmarked region is run
 //!   N, 2N and 3N times in three `valgrind --tool=cachegrind` runs of the current binary;
 //!   per-iteration counts are differences, so everything outside the region cancels exactly
-//!   (no client requests needed); the 3N run checks linearity. Refuses AVX-512 builds.
+//!   (no client requests needed); the 3N run checks linearity. Valgrind runs with `--vgdb=no`.
+//!   Refuses AVX-512 builds.
 //! - **`frames`**: tail statistics of [`frames::FrameRecord`] JSONL streams with exact
 //!   order-statistic CIs and Clopper–Pearson hitch-rate bounds (binary `vx-bench-frames`).
 //! - **`alloc`**: allocation counts through the opt-in counting global allocator
 //!   [`alloc::CountingAlloc`] with per-tag counters set by a thread-local scope guard.
 //!
 //! Results are `vx-bench/1` JSON lines (report 07 §6.2) with machine, toolchain, git and load
-//! provenance; `vx-bench-gate` compares two result sets.
+//! provenance; `vx-bench-gate` compares two result sets. They go where `--out` (or
+//! `VX_BENCH_OUT`) says; there is no default destination, and a benchmark binary run with no
+//! arguments (as `cargo test` runs bench targets) measures and writes nothing ([`run`]).
 //!
 //! ```no_run
 //! use vx_bench::{Params, black_box};

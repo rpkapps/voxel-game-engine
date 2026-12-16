@@ -38,6 +38,11 @@ const ENV_MIN_SAMPLE_NS: &str = "VX_BENCH_MIN_SAMPLE_NS";
 const ENV_VARIANT: &str = "VX_BENCH_VARIANT";
 /// Prefix of the result line a child prints on stdout.
 pub const LINE_PREFIX: &str = "@@vx-bench@@ ";
+/// Why a measuring run without `--out` or `VX_BENCH_OUT` is refused ([`Output::Unset`]).
+pub const NO_OUTPUT: &str = "no output destination: pass --out FILE.jsonl, --out DIR (one \
+     <id>.jsonl per benchmark), --out - (stdout) or --out none, or set VX_BENCH_OUT. There is no \
+     default: records used to be appended under docs/benchmarks/results/; to write there, name it \
+     (--out <repository root>/docs/benchmarks/results)";
 /// Warm-up of the native calibration run that picks N for icount mode.
 const ICOUNT_CALIBRATION_WARMUP_NS: u64 = 200_000_000;
 /// icount N is rounded up to a multiple of this so that loop unrolling remainders are identical
@@ -91,6 +96,12 @@ impl Params {
     /// The JSON object.
     pub fn to_json(&self) -> Json {
         Json::Obj(self.members.clone())
+    }
+    /// The first key given twice, if any. Such a benchmark is refused at registration: every
+    /// record reader refuses a repeated member name ([`crate::gate::parse_records`]).
+    fn repeated_key(&self) -> Option<&str> {
+        let mut seen = std::collections::BTreeSet::new();
+        self.members.iter().map(|(k, _)| k.as_str()).find(|k| !seen.insert(*k))
     }
 }
 
@@ -408,7 +419,6 @@ struct Ctx {
     toolchain: Json,
     git: Json,
     exe: PathBuf,
-    out_base: PathBuf,
     valgrind_version: Option<String>,
 }
 
@@ -566,6 +576,9 @@ impl Runner {
         if let Err(e) = validate_id(id) {
             return self.fail(e);
         }
+        if let Some(k) = params.repeated_key() {
+            return self.fail(format!("benchmark {id:?}: params key {k:?} given twice"));
+        }
         if self.seen.iter().any(|s| s == id) {
             return self.fail(format!("duplicate benchmark id {id:?}"));
         }
@@ -615,15 +628,11 @@ impl Runner {
         }
         let cwd = std::env::current_dir().map_err(|e| format!("current_dir: {e}"))?;
         let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
-        let top = machine::git_toplevel(&cwd);
-        let out_base =
-            top.clone().unwrap_or_else(|| cwd.clone()).join("docs").join("benchmarks").join("results");
         let c = Ctx {
             machine: machine::machine().to_json(),
             toolchain: machine::toolchain().to_json(),
             git: machine::git_info(&cwd).to_json(),
             exe,
-            out_base,
             valgrind_version: None,
         };
         self.ctx = Some(c.clone());
@@ -766,10 +775,11 @@ impl Runner {
             .put("env", env.to_json())
     }
 
-    fn emit(&mut self, ctx: &Ctx, id: &str, rec: Json) -> Result<(), String> {
+    fn emit(&mut self, id: &str, rec: Json) -> Result<(), String> {
         let line = rec.to_compact();
         let path = match &self.cfg.out {
-            Output::Default => Some(ctx.out_base.join(format!("{}.jsonl", sanitize_id(id)))),
+            // run_with_config refuses this before anything is measured.
+            Output::Unset => return Err(NO_OUTPUT.to_string()),
             Output::Dir(d) => Some(d.join(format!("{}.jsonl", sanitize_id(id)))),
             Output::File(f) => Some(f.clone()),
             Output::Stdout => {
@@ -965,7 +975,7 @@ impl Runner {
                     );
                 }
             }
-            self.emit(&ctx, id, rec)?;
+            self.emit(id, rec)?;
         }
         self.note_load(&env);
         if !self.cfg.wall_protocol_full() && !self.cfg.quiet {
@@ -1242,7 +1252,7 @@ impl Runner {
                         if exact { "yes" } else { "NO" }
                     );
                 }
-                self.emit(&ctx, id, rec)?;
+                self.emit(id, rec)?;
             }
         }
         let _ = std::fs::remove_dir(self.cg_dir());
@@ -1361,7 +1371,7 @@ impl Runner {
                     m.iters
                 );
             }
-            self.emit(&ctx, id, rec)?;
+            self.emit(id, rec)?;
         }
         Ok(())
     }
@@ -1480,14 +1490,36 @@ fn recorded_command(args: &[String]) -> String {
 
 /// Parses `args` (without argv\[0\]), runs the registered benchmarks and returns the emitted
 /// records. In a child invocation this never returns (the process exits).
+///
+/// A run without an output destination ([`Output::Unset`]: no `--out`, no `VX_BENCH_OUT`)
+/// measures nothing. With no arguments at all, which is how `cargo test --benches` and
+/// `cargo test --all-targets` run `harness = false` bench targets, it returns `Ok` with no
+/// records after a note on stderr, so such a test run neither fails nor writes into the
+/// repository. With other arguments (`cargo bench` passes `--bench`) it is an error.
 pub fn run(args: &[String], register: impl FnMut(&mut Runner)) -> Result<Vec<Json>, String> {
+    run_with_env(args, std::env::var("VX_BENCH_OUT").ok().as_deref(), register)
+}
+
+/// [`run`] with the value of `VX_BENCH_OUT` passed in (unit tests cannot set the process
+/// environment safely).
+fn run_with_env(
+    args: &[String],
+    env_out: Option<&str>,
+    register: impl FnMut(&mut Runner),
+) -> Result<Vec<Json>, String> {
     if is_child() {
         run_as_child(register);
     }
-    let env_out = std::env::var("VX_BENCH_OUT").ok();
-    let mut cfg = Config::parse(args, env_out.as_deref())?;
+    let mut cfg = Config::parse(args, env_out)?;
     if cfg.help {
         print!("{}", crate::config::USAGE);
+        return Ok(Vec::new());
+    }
+    if args.is_empty() && cfg.out == Output::Unset {
+        eprintln!(
+            "vx-bench: run without arguments (as `cargo test` runs bench targets) and without \
+             VX_BENCH_OUT: nothing measured, nothing written. Pass --out (see --help) to measure."
+        );
         return Ok(Vec::new());
     }
     cfg.command = recorded_command(args);
@@ -1495,10 +1527,14 @@ pub fn run(args: &[String], register: impl FnMut(&mut Runner)) -> Result<Vec<Jso
 }
 
 /// Runs with an explicit configuration (used by tests and tools). Children are spawned with this
-/// process's own arguments. In a child invocation this never returns.
+/// process's own arguments. In a child invocation this never returns. Measuring modes refuse
+/// [`Output::Unset`] before anything runs ([`NO_OUTPUT`]); `--list` needs no output.
 pub fn run_with_config(cfg: Config, mut register: impl FnMut(&mut Runner)) -> Result<Vec<Json>, String> {
     if is_child() {
         run_as_child(register);
+    }
+    if cfg.out == Output::Unset && cfg.mode != Mode::List {
+        return Err(NO_OUTPUT.to_string());
     }
     let mut cfg = cfg;
     if cfg.command.is_empty() {
@@ -1526,6 +1562,50 @@ fn run_as_child(mut register: impl FnMut(&mut Runner)) -> ! {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn argv(s: &str) -> Vec<String> {
+        s.split_whitespace().map(str::to_string).collect()
+    }
+
+    /// Erratum 14(c): without `--out` and `VX_BENCH_OUT` nothing is measured or written. The
+    /// registration closure registers a benchmark that panics if it is ever run.
+    #[test]
+    fn no_output_destination_measures_nothing() {
+        let register = |r: &mut Runner| {
+            r.bench("t/never", Params::new(), |_| panic!("must not run without an output"));
+        };
+        // `cargo test` runs harness = false bench targets with no arguments: Ok, nothing run.
+        let mut called = false;
+        let recs = run_with_env(&[], None, |r: &mut Runner| {
+            called = true;
+            register(r)
+        })
+        .expect("no arguments: Ok");
+        assert!(recs.is_empty());
+        assert!(!called, "the benchmarks are not even registered");
+        // Any other arguments without a destination are an error: `cargo bench` passes --bench.
+        for a in ["--bench", "--mode alloc", "--mode icount t/never", "--mode wall --exact t/never"] {
+            let err = run_with_env(&argv(a), None, register).expect_err(a);
+            assert!(err.contains("no output destination"), "{a}: {err}");
+        }
+        let err = run_with_config(Config::default(), register).expect_err("Config::default()");
+        assert_eq!(err, NO_OUTPUT);
+        // Listing needs no destination.
+        assert_eq!(run_with_env(&argv("--list --quiet"), None, register), Ok(Vec::new()));
+        // VX_BENCH_OUT counts as a destination: with no arguments the run proceeds (here it
+        // registers nothing, which is the usual error).
+        let err = run_with_env(&[], Some("none"), |_: &mut Runner| ()).expect_err("nothing registered");
+        assert_eq!(err, "no benchmarks were registered");
+    }
+
+    #[test]
+    fn repeated_params_key_is_refused() {
+        let reg = |r: &mut Runner| r.bench("t/p", Params::new().uint("n", 1).str("n", "x"), |_| ());
+        let e = run_with_env(&argv("--list --quiet"), None, reg).unwrap_err();
+        assert_eq!(e, r#"benchmark "t/p": params key "n" given twice"#);
+        let ok = |r: &mut Runner| r.bench("t/p", Params::new().uint("n", 1).uint("m", 1), |_| ());
+        assert_eq!(run_with_env(&argv("--list --quiet"), None, ok), Ok(Vec::new()));
+    }
 
     #[test]
     fn sanitize_and_format() {

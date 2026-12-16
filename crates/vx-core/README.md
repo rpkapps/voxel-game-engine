@@ -245,20 +245,45 @@ cargo test -p vx-core --release -- --nocapture accuracy_
 cargo test -p vx-core --release -- --ignored --nocapture timing_
 ```
 
+`examples/golden_dump.rs` prints the goldens (`dmath`, every `Rng` output kind, `philox4x32_10`,
+`rng64`, XXH64, `StableHasher`, `FxHasher`, fixed point, Morton codes, bit select) as hexadecimal
+bit patterns, ending with the XXH64 digest of the dump. `tools/m0/gate2-goldens.sh` builds it in
+five variants and compares the dumps (M0 exit gate 2, B-0003,
+`docs/benchmarks/0003-m0-cross-build-goldens.md`).
+
+## Benchmarks
+
+`benches/core_kernels.rs` (`harness = false`, with `vx-bench` as dev-dependency) registers 17
+kernels: `core/xxh64/{64KiB,4MiB,12MiB}`, `core/stable-hasher/struct-stream`,
+`core/rng/{u64,f32}`, `core/dmath/{f64,f32}/{sin,cos,exp,ln}`, `core/morton/{encode3,decode3}`
+and `core/pool/churn`. vx-bench writes records only where `--out` (or `VX_BENCH_OUT`) says; run
+without arguments, as `cargo test --benches` does, the binary measures and writes nothing.
+
+```sh
+cargo bench -p vx-core --bench core_kernels -- --list
+cargo bench -p vx-core --bench core_kernels -- --mode icount --icount-iters 8 --ll 9m,16m,32m \
+    --out icount.jsonl
+```
+
+B-0005 (`docs/benchmarks/0005-m0-icount-ll-pins.md`, made with `tools/m0/gate4-icount.sh`)
+records their instruction counts and simulated cache misses per iteration at the 9, 16 and
+32 MiB LL pins with N = 8, and their exact allocation counts. Ir/iter of the 17 kernels was
+identical in two environments; simulated misses were not (they depend on the process's command
+line, environment and executable path), so they are baselines only within one environment.
+
 ## Known limitations and not implemented
 
-* **No wall-time results.** Instruction counts (Valgrind cachegrind) of 17 kernels are recorded in
-  B-0005 (`docs/benchmarks/0005-m0-icount-ll-pins.md`); no wall-time numbers are claimed. The `f32`
-  dmath functions run the
-  `f64` algorithms (so they cost about as much as `f64`); there are no SIMD/vectorized
+* **No wall-time results.** Only instruction counts, simulated misses and allocation counts are
+  recorded (B-0005, see Benchmarks); no wall-time numbers are claimed. The `f32` dmath functions
+  run the `f64` algorithms (so they cost about as much as `f64`); there are no SIMD/vectorized
   versions and no faster reduced-accuracy variants.
 * dmath provides only the listed functions: no `sinh`/`cosh`/`tanh`, `expm1`/`log1p`, `log10`,
   `cbrt`, `hypot`. `pow`/`atan2` were checked by sampling, not exhaustively.
 * Determinism was tested only on x86-64 Linux: the goldens (`examples/golden_dump.rs`) are exact
-  across the x86-64, x86-64-v3, x86-64-v4 (AVX-512) and native builds there (B-0003,
-  `docs/benchmarks/0003-m0-cross-build-goldens.md`); Windows has not been run. x87-only 32-bit targets and FTZ/DAZ modes break
-  the guarantees. Signalling NaNs are treated like quiet NaNs (`pow(1, sNaN) == 1`, where glibc
-  returns NaN).
+  across five builds there, `x86-64-v3` release and debug, `x86-64-v4` (AVX-512), `native` and
+  baseline `x86-64` (B-0003, `docs/benchmarks/0003-m0-cross-build-goldens.md`); Windows has not
+  been run. x87-only 32-bit targets and FTZ/DAZ modes break the guarantees. Signalling NaNs are
+  treated like quiet NaNs (`pow(1, sNaN) == 1`, where glibc returns NaN).
 * NaN bit patterns are canonicalized by explicit checks; Rust itself does not guarantee NaN
   payloads from arithmetic, so this relies on the tested behaviour of the compiler (one such
   check had to be moved onto the input for `sqrt`).
