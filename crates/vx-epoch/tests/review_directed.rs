@@ -1,10 +1,11 @@
 //! Independent review of ADR 0021 stage A (AGENTS.md rule 8): directed cases built as streams
 //! with the reference encoder of `review/reference.rs` (written from the ADR alone).
 //!
-//! - `f3_*`: transitions that §8.5's consumer admits after an image but that no world produces,
-//!   because they disagree with the image's representation. For them `merge(image, y)` cannot be
-//!   the image of the state the consumer reaches (P1 and P3 do not hold): the tests pin what the
-//!   crate does, and the review proposes an erratum to §8.5 (see the README, "Review").
+//! - `f3_*`: transitions that disagree with an image's representation and that no world
+//!   produces. Revision 6's consumer admitted them, and `merge(image, y)` could not be the image
+//!   of the state it reached (the review's F3). Revision 7 makes agreement a precondition of
+//!   §8.5 (steps 2 and 6): the `Mirror` refuses them, so P1 and P3 promise nothing, and `merge`
+//!   returns a valid image or an error, never a panic or an invalid image.
 //! - `empty_epochs_and_folds`: empty transitions, an empty world's image, folds of one epoch and
 //!   of none.
 //! - `decoder_fuzz_*`: every truncation and many byte flips of real streams never panic; a stream
@@ -17,7 +18,7 @@ use std::sync::Arc;
 
 use vx_core::{IVec3, Rng};
 use vx_epoch::epoch_read::EpochRead;
-use vx_epoch::epoch_reference::Mirror;
+use vx_epoch::epoch_reference::{Mirror, MirrorError};
 use vx_epoch::{DecodeError, Epoch, EpochProducer, MergeError, Rule, fold, merge};
 use vx_voxel::{ChunkKey, EditOp, Extent, MatFilter, Shape, VoxelWorld};
 
@@ -104,12 +105,12 @@ fn f3_control_a_full_conversion_merges_onto_the_image() {
     assert!(mirror(&[&m]).unwrap().same_state(&seq));
 }
 
-/// F3 (a): the same conversion listing only brick 0. The consumer admits it and holds 512
-/// bricks; `merge` succeeds with a valid image of one brick (the 511 implied bricks are lost).
-/// P1/P3 fail silently. No world produces this y (the producer lists every brick of a chunk that
-/// leaves Uniform, §5).
+/// F3 (a): the same conversion listing only brick 0. Revision 7: the consumer refuses it (step
+/// 2: a chunk that leaves Uniform lists each of its held bricks). `merge` still returns a valid
+/// image of one brick; P1/P3 promise nothing for a refused pair. Before revision 7 the consumer
+/// admitted y and held 512 bricks, so P3 failed silently.
 #[test]
-fn f3a_a_conversion_that_omits_bricks_merges_into_a_smaller_image() {
+fn f3a_a_conversion_that_omits_bricks_is_refused() {
     let i0 = ep(&uniform_image());
     let y = ep(&RefEpoch {
         from: Some(0),
@@ -118,19 +119,17 @@ fn f3a_a_conversion_that_omits_bricks_merges_into_a_smaller_image() {
         entries: vec![(c0(), REntry::Node)],
         ..RefEpoch::default()
     });
-    let seq = mirror(&[&i0, &y]).unwrap();
-    assert_eq!(seq.bricks().count(), 512, "the consumer admits y and keeps the implied bricks");
+    assert_eq!(mirror(&[&i0, &y]).err(), Some(MirrorError::Representation { chunk: c0() }));
     let m = merge(&i0, &y).unwrap();
     assert_eq!(m.validate(&one_chunk()), Ok(()));
-    assert_eq!(m.voxel().changed().len(), 1, "pinned: the merge drops the 511 unlisted bricks");
-    assert!(!mirror(&[&m]).unwrap().same_state(&seq), "pinned: P3 fails for this y");
+    assert_eq!(m.voxel().changed().len(), 1);
 }
 
-/// F3 (b): the conversion lists the other 511 bricks as kept with `EXPOSURE` only. The consumer
-/// admits it (it checks id and generation, §8.5 step 5); `merge` refuses with `MissingContent`
-/// (§8.3: a live brick of a non-Uniform chunk without content), so P1 fails.
+/// F3 (b): the conversion lists the other 511 bricks as kept with `EXPOSURE` only. Revision 7:
+/// the consumer refuses it (step 2: `EXPOSURE` alone carries no content); `merge` refuses with
+/// `MissingContent` (§8.3). Before revision 7 the consumer admitted y, so P1 failed.
 #[test]
-fn f3b_a_conversion_with_exposure_only_records_is_refused_by_merge() {
+fn f3b_a_conversion_with_exposure_only_records_is_refused() {
     let i0 = ep(&uniform_image());
     let mut y = RefEpoch { from: Some(0), to: 1, entries: vec![(c0(), REntry::Node)], ..RefEpoch::default() };
     y.changed.push(convert_brick0());
@@ -145,37 +144,43 @@ fn f3b_a_conversion_with_exposure_only_records_is_refused_by_merge() {
     }
     y.kept.sort_by_key(|k| k.key);
     let y = ep(&y);
-    assert!(mirror(&[&i0, &y]).is_ok(), "the consumer admits y");
-    assert!(matches!(merge(&i0, &y), Err(MergeError::MissingContent { .. })), "pinned: merge refuses");
+    assert_eq!(mirror(&[&i0, &y]).err(), Some(MirrorError::Representation { chunk: c0() }));
+    assert!(matches!(merge(&i0, &y), Err(MergeError::MissingContent { .. })));
 }
 
-/// F3 (c): a Uniform chunk set Empty without retiring its bricks. The consumer admits it and
-/// still holds the 512 bricks (in an Empty chunk); `merge` returns a valid image without them.
-/// (The Node analogue is the implementer's deviation 2, pinned by
-/// `literal_normalization_keeps_a_brick_of_a_chunk_set_to_empty`.)
+/// F3 (c): a Uniform chunk set Empty without retiring its bricks. Revision 7: the consumer
+/// refuses it (step 2); `merge` returns a valid image without bricks. Retiring the 512 implied
+/// bricks as well makes the consumer admit y, and then the merge is the image it reaches. Before
+/// revision 7 the consumer admitted y and kept the 512 bricks in an Empty chunk.
 #[test]
-fn f3c_a_uniform_chunk_emptied_without_retirements() {
+fn f3c_a_uniform_chunk_emptied_without_retirements_is_refused() {
     let i0 = ep(&uniform_image());
-    let y = ep(&RefEpoch {
+    let mut y = RefEpoch {
         from: Some(0),
         to: 1,
         entries: vec![(c0(), REntry::Empty([0; 6]))],
         ..RefEpoch::default()
-    });
-    let seq = mirror(&[&i0, &y]).unwrap();
-    assert_eq!(seq.bricks().count(), 512, "the consumer keeps bricks in an Empty chunk");
-    let m = merge(&i0, &y).unwrap();
+    };
+    let refused = ep(&y);
+    assert_eq!(mirror(&[&i0, &refused]).err(), Some(MirrorError::Representation { chunk: c0() }));
+    let m = merge(&i0, &refused).unwrap();
     assert_eq!(m.validate(&one_chunk()), Ok(()));
     assert!(m.voxel().changed().is_empty());
-    assert!(!mirror(&[&m]).unwrap().same_state(&seq), "pinned: P3 fails for this y");
+    y.retired = (0..512).map(|n| (c0().brick(n), 1000 + n as u32)).collect();
+    y.retired.sort_by_key(|r| r.0);
+    let admitted = ep(&y);
+    let seq = mirror(&[&i0, &admitted]).unwrap();
+    assert_eq!(seq.bricks().count(), 0);
+    let m = merge(&i0, &admitted).unwrap();
+    assert!(mirror(&[&m]).unwrap().same_state(&seq));
 }
 
-/// F3 (d): an Empty chunk set to Node with no born brick. The consumer admits it; the merged
-/// image has a Node chunk without a brick, which VR9 rejects since review finding F1: `merge`'s
-/// debug self-check panics and a release build returns the invalid image (as in deviation 2).
-/// Before F1 the merge returned this image as valid.
+/// F3 (d): an Empty chunk set to Node with no born brick. Revision 7: the consumer refuses it
+/// (step 6: a Node chunk holds at least one brick) and `merge` returns `Representation` in every
+/// build. Before revision 7 the consumer admitted y and the merge's debug self-check panicked
+/// (a release build returned an image that VR9 rejects).
 #[test]
-fn f3d_a_node_without_bricks_after_merge_is_invalid() {
+fn f3d_a_node_without_bricks_is_refused() {
     let i0 = ep(&RefEpoch {
         from: None,
         to: 0,
@@ -184,29 +189,20 @@ fn f3d_a_node_without_bricks_after_merge_is_invalid() {
     });
     let y =
         ep(&RefEpoch { from: Some(0), to: 1, entries: vec![(c0(), REntry::Node)], ..RefEpoch::default() });
-    assert!(mirror(&[&i0, &y]).is_ok(), "the consumer admits y");
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
+    assert_eq!(mirror(&[&i0, &y]).err(), Some(MirrorError::Representation { chunk: c0() }));
     let r = catch_unwind(AssertUnwindSafe(|| merge(&i0, &y)));
-    std::panic::set_hook(hook);
-    if cfg!(debug_assertions) {
-        assert!(r.is_err(), "the debug self-check panics");
-    } else {
-        let m = r.expect("no panic in release").expect("merge returns the image");
-        assert_eq!(m.validate_without_extent().map_err(|e| e.rule), Err(Rule::Vr9));
-    }
+    assert_eq!(r.expect("no panic"), Err(MergeError::Representation { chunk: c0() }));
 }
 
-/// Review note (ADR gap, pinned): VR6 makes the ids listed in `changed` and `kept` pairwise
-/// distinct, but not distinct from the ids an image implies for its Uniform chunks (base + n2).
-/// An image whose Node brick reuses an implied id passes `validate` and the decoder; the
-/// `Mirror` refuses it (`IdTwice`, §8.5 step 6). No world produces it (ADR 0020 §6: ids are
-/// unique).
+/// Revision 7 (review note N1): VR6 covers the ids an image implies for its Uniform chunks
+/// (base + n2). An image whose Node brick reuses an implied id is rejected by `validate` and the
+/// decoder (VR6), and by the reference. Before revision 7 it passed both, and only the `Mirror`
+/// refused it (`IdTwice`, §8.5 step 6).
 #[test]
-fn vr6_does_not_cover_the_implied_ids_of_an_image() {
+fn vr6_covers_the_implied_ids_of_an_image() {
     let x = Extent::from_chunks(IVec3::ZERO, [2, 1, 1]).unwrap();
     let c1 = ChunkKey::lod0(1, 0, 0);
-    let img = RefEpoch {
+    let mut img = RefEpoch {
         from: None,
         to: 0,
         changed: vec![RChanged {
@@ -220,10 +216,16 @@ fn vr6_does_not_cover_the_implied_ids_of_an_image() {
         entries: vec![(c0(), REntry::Uniform { material: 3, base: 1000 }), (c1, REntry::Node)],
         ..RefEpoch::default()
     };
-    let e = Epoch::from_canonical_bytes(&encode(&img), &x).expect("pinned: VR6 passes");
+    match Epoch::from_canonical_bytes(&encode(&img), &x) {
+        Err(DecodeError::Invalid(v)) => assert_eq!(v.rule, Rule::Vr6),
+        other => panic!("decoded an image with an implied id twice: {other:?}"),
+    }
+    assert_eq!(ref_validate(&img, Some(&x)), Err(6));
+    // The first id past the block is fine.
+    img.changed[0].id = 1512;
+    let e = Epoch::from_canonical_bytes(&encode(&img), &x).unwrap();
     assert_eq!(ref_validate(&img, Some(&x)), Ok(()));
-    let mut m = Mirror::new(x);
-    assert!(matches!(m.apply(&e), Err(vx_epoch::epoch_reference::MirrorError::IdTwice)));
+    Mirror::new(x).apply(&e).unwrap();
 }
 
 /// Empty epochs (review): an empty tick's epoch is valid and merges as the identity on both

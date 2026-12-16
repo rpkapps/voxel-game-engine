@@ -23,7 +23,8 @@ pub enum Rule {
     Vr4,
     /// `kept.flags` is 1, 2 or 3; `uniform` is `Some` iff flags has `REPRESENTATION`.
     Vr5,
-    /// Ids in `changed` and `kept` are pairwise distinct; ids in `retired` are pairwise distinct.
+    /// Ids in `changed` and `kept` are pairwise distinct; ids in `retired` are pairwise distinct;
+    /// in an image, also distinct from the ids its Uniform entries imply (revision 7).
     Vr6,
     /// No id is `u32::MAX`; payloads are canonical, not full single-material, and cover the
     /// arena in record order; no material is 0.
@@ -84,11 +85,48 @@ pub(crate) fn distinct(mut ids: Vec<u32>) -> bool {
     ids.windows(2).all(|w| w[0] != w[1])
 }
 
-/// VR6 alone, for `merge` in every build (§8.2, §8.6 P1).
+/// VR6 alone, for `merge` in every build (§8.2, §8.6 P1). For an image it also covers the ids
+/// its Uniform chunks imply (revision 7, review note N1).
 pub(crate) fn ids_distinct(e: &Epoch) -> bool {
     let v = &e.voxel;
-    let live: Vec<u32> = v.changed.iter().map(|c| c.id.0).chain(v.kept.iter().map(|k| k.id.0)).collect();
-    distinct(live) && distinct(v.retired.iter().map(|r| r.1.0).collect())
+    let mut live: Vec<u32> = v.changed.iter().map(|c| c.id.0).chain(v.kept.iter().map(|k| k.id.0)).collect();
+    live.sort_unstable();
+    if live.windows(2).any(|w| w[0] == w[1]) || !distinct(v.retired.iter().map(|r| r.1.0).collect()) {
+        return false;
+    }
+    e.from.is_some() || implied_ids_distinct(&live, v)
+}
+
+/// VR6 for an image (revision 7): the id blocks `base..base + 512` of its Uniform entries are
+/// pairwise disjoint and hold no id of `changed` or `kept` (`live`, sorted). `u64` arithmetic,
+/// because VR7 (checked after VR6) is what rejects a block past `u32::MAX`.
+fn implied_ids_distinct(live: &[u32], v: &crate::record::VoxelPart) -> bool {
+    let mut bases: Vec<u64> = v
+        .entries
+        .iter()
+        .filter_map(|e| match e.1 {
+            LogicalEntry::Uniform { base, .. } => Some(u64::from(base.0)),
+            _ => None,
+        })
+        .collect();
+    if bases.is_empty() {
+        return true;
+    }
+    bases.sort_unstable();
+    if bases.windows(2).any(|w| w[1] < w[0] + 512) {
+        return false;
+    }
+    let mut j = 0usize;
+    for &id in live {
+        let id = u64::from(id);
+        while j < bases.len() && bases[j] + 512 <= id {
+            j += 1;
+        }
+        if j < bases.len() && bases[j] <= id {
+            return false;
+        }
+    }
+    true
 }
 
 impl Epoch {
@@ -163,7 +201,11 @@ impl Epoch {
         }
         // VR6
         if !ids_distinct(self) {
-            return fail(Rule::Vr6, "an id appears twice in changed and kept, or twice in retired");
+            return fail(
+                Rule::Vr6,
+                "an id appears twice in changed and kept, twice in retired, or (in an image) in a \
+                 Uniform entry's implied id block",
+            );
         }
         // VR7
         let all_ids = v

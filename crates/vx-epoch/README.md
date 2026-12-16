@@ -1,7 +1,8 @@
 # vx-epoch
 
 Presentation epochs: the record a tick of voxel edits hands to the renderer, the light and the
-audio. This crate implements **ADR 0021 revision 6** for M1, in two stages:
+audio. This crate implements **ADR 0021 revision 7** for M1, in two stages, plus revision 7's
+changes ("Revision 7" below):
 
 * **Stage A:** the epoch record (§2), its validation (VR1–VR10), production at T9 (§5), the
   fragment algebra, `merge`, `fold` and image normalization (§8.2–§8.4, §8.6), the reference
@@ -13,6 +14,10 @@ audio. This crate implements **ADR 0021 revision 6** for M1, in two stages:
   the M1 consumer helpers of §7 (atomic, stream and lossy; no audio-event part); V13–V15 and
   V17–V18 as tests; and V19, B-EPOCH-1's M1 stage, as a `vx-bench` benchmark and an example
   that prints §12's counters as JSON.
+* **Revision 7:** the ids reserved at the M1 freeze for the later parts (§3, module
+  `reserved`) and the decoder's rule for them (`DecodeError::ReservedPart`, §10.3); the
+  reference consumer's representation preconditions (§8.5 steps 2 and 6) and the merge's
+  `MergeError::Representation` (§8.3); VR6 over an image's implied ids.
 
 * Layer L1. Dependencies: `vx-core` (XXH64 `StableHasher`) and `vx-voxel` only. Dev-dependencies
   (tests, the benchmark and the example only): `vx-fixtures` and `vx-jobs` (fixture worlds and
@@ -34,10 +39,11 @@ audio. This crate implements **ADR 0021 revision 6** for M1, in two stages:
 |---|---|
 | `record` | `Epoch` (`from: Option<u64>`, `to`, a `VoxelPart`; fields private), `VoxelPart` (`retired`, `changed`, `kept`, `entries`, `payloads`, `payload(&Changed)`), `Changed` (`key`, `id`, `generation`, `mask`, `born`, `content`), `Kept` (`key`, `id`, `generation`, `flags`, `uniform`), `BrickContent {Uniform(m), Payload {offset, len}}`, `EXPOSURE = 1`, `REPRESENTATION = 2`. `Debug` of `Epoch`/`VoxelPart` prints `from`, `to` and list lengths only. |
 | `validate` | `Epoch::validate(&Extent)` (VR1–VR10), `Epoch::validate_without_extent()` (the rules that need no extent), `Rule::{Vr1..Vr10}`, `ValidationError {rule, detail}` (no key, id or generation) |
-| `canonical` | `Epoch::from_canonical_bytes(&[u8], &Extent) -> Result<Epoch, DecodeError>` (parses §10.2, then `validate`, in every build), `DecodeError` |
+| `canonical` | `Epoch::from_canonical_bytes(&[u8], &Extent) -> Result<Epoch, DecodeError>` (parses §10.2, then `validate`, in every build), `DecodeError {Truncated, TrailingBytes, ReservedPart {tag}, UnknownFormat, UnknownTag {what, value}, BadBool, InvalidEntry, Invalid}`, `FORMAT` (1), `VOXEL_PART_TAG` (0x56) |
+| `reserved` | revision 7's frozen ids (§3): `EVENT_PART_TAG` (0x41), `BODY_PART_TAG` (0x42), `ENVIRONMENT_PART_TAG` (0x45), `FIELD_PART_TAG` (0x46), `PLANE_PART_TAG` (0x50), `RESERVED_PART_TAGS`, `EVENT_KIND_BUILD_FX` (0x0100). Constants only: no part type, field or placeholder (§3 rule 1) |
 | `epoch_read` | `trait EpochRead { from, to, voxel, canonical_bytes, digest }` (implemented by `Epoch`; **not re-exported**) |
-| `merge` | `merge(&x, &y) -> Result<Epoch, MergeError>`, `fold(&[Arc<Epoch>])` (left fold), `MergeError {NotContiguous, ImageOnRight, Lifetime {key}, Id, UniformMismatch {key}, MissingContent {key}}` |
-| `epoch_reference` | `Mirror::{new, extent, to, entries, bricks, brick, same_state, apply, effect, ack, content_hash_stream, content_hash}`, `MirrorBrick`, `MirrorContent`, `Effect`, `MirrorError` (**not re-exported**) |
+| `merge` | `merge(&x, &y) -> Result<Epoch, MergeError>`, `fold(&[Arc<Epoch>])` (left fold), `MergeError {NotContiguous, ImageOnRight, Lifetime {key}, Id, UniformMismatch {key}, MissingContent {key}, Representation {chunk}}` |
+| `epoch_reference` | `Mirror::{new, extent, to, entries, bricks, brick, same_state, apply, effect, ack, content_hash_stream, content_hash}`, `MirrorBrick`, `MirrorContent`, `Effect`, `MirrorError` (with `Representation {chunk}`, revision 7; **not re-exported**) |
 | `producer` | `EpochProducer::{new, unlogged, log, extent, tick, add_apply, finish_tick, flush, settle, image, work_meter, stats}`, `TickMeter {records, payload_bytes, applies}`, `ProducerStats` (`#[non_exhaustive]`: images built, requests served by the slot or deferred, images waited and dropped, stash publishes, drops and drops by bytes, flush and settle publishes, flush lock misses, gap clears, stash epochs and bytes now and at peak, log peak bytes, largest epoch) |
 | `log` | `EpochLog::{new, with_retention, retention, pull_since, get, image, request_image, image_requested, retained, slot_tick, stats, hold_lock}` (`new` returns `Arc<EpochLog>`), `Retention {max_epochs, queue_bytes, stash_bytes, min_window}` (`M1` = 64, 24 MiB, 8 MiB, 8; `check`), `Lagged {oldest_from}`, `LogStats` (`#[non_exhaustive]`), `LogLockHold`, `Epoch::byte_size()`, the record sizes `RETIRED_RECORD_BYTES` (20), `CHANGED_RECORD_BYTES` (36), `KEPT_RECORD_BYTES` (28), `ENTRY_RECORD_BYTES` (24) |
 | `consumer` | `AtomicConsumer::{new, poll, freeze, frozen, switch, cursor, shown_to, is_waiting, is_idle, held_bytes, pending_epochs, stats}` with `AtomicPoll`, `Frozen {transition, restart, epochs}`, `AtomicStats`; `StreamConsumer::{new, poll, next_item, cursor, is_waiting, held_items, held_bytes, stats}` with `StreamItem {Image {image, lost}, Epoch}`, `StreamPoll`, `StreamStats`; `LossyReader::{new, get, read_range}` with `RangeError {Empty, NotRetained, NotPublished}`; `BinaryCounterFold::{new, push, take, is_empty, epochs, runs, byte_size, merges, clear}`; `upload_skip_allowed(shown_to, image_to, a_max)` |
@@ -91,6 +97,7 @@ producer.settle(&world);                         // after the last tick
 |---|---|
 | §2 record, lists, flags | `record` |
 | §2 VR1–VR10, with and without the extent | `validate` (checks in rule order; the first failure is reported) |
+| §3 the ids reserved at the M1 freeze (revision 7) | `reserved` (constants only) |
 | §5 production: per-apply fragments (§8.4), T9 read of ids, generations, content and entries, `REPRESENTATION`, guards on `apply_seq` and `tick` | `producer::EpochProducer::{add_apply, finish_tick}` |
 | §5 item 1: the producer of a log, I(tick0) in the slot | `EpochProducer::new` (one producer per log; a second panics) |
 | §5 work meter and presentation counters (item 4) | `TickMeter` (E(tick) only), `ProducerStats`, `LogStats`, the consumers' `*Stats` |
@@ -108,10 +115,10 @@ producer.settle(&world);                         // after the last tick
 | §7.6 VXP (lossy reader) | `consumer::LossyReader` |
 | §7.1 offline consumers | no helper: `finish_tick`'s return value, or the log after `settle` |
 | §8.2 fragment, composition table, encoding | crate-internal `merge::Frag::{compose, retired, in_changed, in_kept}`, `merge::encode` |
-| §8.3 normalization of an image result | crate-internal `merge::normalize` |
-| §8.5 reference consumer (steps 1–7, `effect`, `ack`) | `epoch_reference::Mirror` |
+| §8.3 normalization of an image result (`Representation`, revision 7) | crate-internal `merge::normalize` |
+| §8.5 reference consumer (steps 1–7, `effect`, `ack`; revision 7's preconditions in steps 2 and 6) | `epoch_reference::Mirror` (`MirrorError::Representation`) |
 | §8.6 P1–P6 | tests (below); `merge` checks VR6 in every build (`MergeError::Id`) and the extent-free rules in debug builds (panic) |
-| §10.2 canonical stream, §10.3 digest and decoder | `canonical` (`EpochRead::{canonical_bytes, digest}`, `Epoch::from_canonical_bytes`) |
+| §10.2 canonical stream, §10.3 digest and decoder (a reserved later part: `ReservedPart`, never skipped) | `canonical` (`EpochRead::{canonical_bytes, digest}`, `Epoch::from_canonical_bytes`) |
 | §10.4 access | `epoch_read` and `epoch_reference` re-exported nowhere; `tests/access_scan.rs`; compile-fail doctests in `src/lib.rs` |
 | §5 `vx-voxel` additions | `vx_voxel::{PresentationDelta::apply_seq, LogicalEntry, epoch_view}` |
 | §12 B-EPOCH-1, M1 stage (V19) | `benches/b_epoch_1.rs`, `examples/b_epoch_1.rs` |
@@ -132,10 +139,12 @@ Every test names its Verification item in its doc comment.
 | V6 same-pass reuse | `v6_same_pass_reuse` |
 | V7 multi-apply ticks (P6) | `v7_multi_apply_ticks_equal_the_fold_of_per_apply_transitions` |
 | V8 producer guards | `tests/errors.rs`: `v8_*` (skipped, reordered, late and duplicate reports; `finish_tick` with an unreported apply; a tick gap; a repeated tick; an image inside an open tick; the correct sequence passes) |
-| V9 validation | `src/tests/validation.rs`: `v9_vr1_*` … `v9_vr10_*` (each rule with and without the extent; extent-only cases checked to pass without it), `v9_rule_order`, `v9_vr9_image_node_without_a_brick` (review finding F1) |
+| V9 validation | `src/tests/validation.rs`: `v9_vr1_*` … `v9_vr10_*` (each rule with and without the extent; extent-only cases checked to pass without it), `v9_rule_order`, `v9_vr9_image_node_without_a_brick` (review finding F1), `v9_vr6_implied_ids_of_an_image` (revision 7: disjoint blocks pass; blocks overlapping by one id, in both orders, and a `changed` id inside a block fail VR6; `tests/review_directed.rs`: `vr6_covers_the_implied_ids_of_an_image`, decoder and the review's reference) |
 | V10 merge errors | `tests/errors.rs`: `v10_not_contiguous_and_image_on_the_right`, `v10_each_lifetime_violation` (15 cases), `v10_normalization_errors` (`UniformMismatch` by id, generation, material and changed content; `MissingContent`) |
+| V10 representation (revision 7: §8.3, §8.5 steps 2 and 6, F3) | `tests/revision7.rs`: `a_node_chunk_keeps_a_brick`, `an_empty_chunk_holds_no_brick`, `a_uniform_chunk_rewrites_no_brick`, `a_chunk_leaving_uniform_lists_every_brick`, `an_implied_id_reused_by_a_transition` (each refused case with its admitted control; admitted cases checked for P1 and P3); `tests/errors.rs`: `a_chunk_set_to_empty_with_a_live_brick_is_refused` (deviation 2's case: `Mirror` and `merge` give `Representation`; with the brick retired both admit); `tests/review_directed.rs`: `f3_control_*`, `f3a_*` … `f3d_*` (each refused by the `Mirror`; the merge gives a valid image or an error, never an invalid image or a panic); `tests/review_independent.rs`: `perturbed_windows_obey_p1_p3_p4_and_validation` (the crate's `Mirror` admits exactly when the review's reference does; 0 panics) |
 | V11 digest | `tests/golden.rs`: `v11_golden_image_stream_and_digest`, `v11_golden_transition_stream_and_digest`; `tests/coherence.rs`: `v11_per_tick_digests_do_not_depend_on_chunk_order` |
-| V12 round trip and rejections | `v12_round_trip_of_every_epoch_image_and_fold`; `tests/errors.rs`: `v12_malformed_streams_are_rejected`, `v12_streams_breaking_each_rule_are_rejected`; `tests/review_directed.rs`: `decoder_fuzz_*` (review) |
+| V12 round trip and rejections | `v12_round_trip_of_every_epoch_image_and_fold`; `tests/errors.rs`: `v12_malformed_streams_are_rejected`, `v12_streams_breaking_each_rule_are_rejected`; `tests/review_directed.rs`: `decoder_fuzz_*` (review); `tests/revision7.rs`: `a_reserved_part_is_rejected_never_skipped` (4 frames per reserved tag after a real image and a real transition: `ReservedPart`; every other byte value: `TrailingBytes`; the stream without it round-trips unchanged) |
+| §3 reserved ids (revision 7) | `tests/revision7.rs`: `reserved_ids_are_pinned` |
 | V16 access | `tests/access_scan.rs` (6 tests; `v16_scans_see_through_include_path_and_symlinks` added by the review, finding F2), the compile-fail doctests of `src/lib.rs` |
 | V18 determinism (stage A: no consumers) | `v18_digests_and_meters_do_not_depend_on_images_or_consumers` |
 | V8 `flush`/`settle` guards (stage B) | `tests/log.rs`: `v8_flush_with_an_unreported_apply_panics`, `v8_settle_with_an_unreported_apply_panics`, `v8_flush_inside_an_open_tick_panics`, `v8_flush_on_another_world_panics`; also `a_second_producer_on_one_log_panics`, `unlogged_flush_and_settle_do_nothing` |
@@ -148,7 +157,6 @@ Every test names its Verification item in its doc comment.
 | V17 allocation | `tests/alloc.rs` (`vx-bench`'s counting allocator as the global allocator): `v17_publish_and_flush_allocate_nothing_finish_tick_only_the_epoch` (steady state: `add_apply` 0 allocations; `finish_tick` with its publish exactly the epoch's blocks, at most 6, no reallocation and no free in release builds (net count in debug builds, deviation 22); `flush` 0 with the lock free or held, with or without a stash; 25 stashed publishes); `v17_consumer_calls_allocate_only_the_first_pull_buffer` (`pull_since` allocates once, on its first pull; `get`, `image`, `retained`, `stats` 0) |
 | V18 determinism (stage B) | `tests/stress.rs` (each variant's per-tick digests and work meters equal an unlogged reference run of the same seed: no consumers, V14's consumers, a lock held across ticks, image requests); `tests/consumers.rs`: `consumers_change_no_epoch_or_meter` |
 | V19 B-EPOCH-1 (M1 stage) | `benches/b_epoch_1.rs` (vx-bench), `examples/b_epoch_1.rs` (scenario runner, JSON); see "B-EPOCH-1" below. Not a test: run by hand |
-| §8.3 literal reading (deviation 2) | `tests/errors.rs`: `literal_normalization_keeps_a_brick_of_a_chunk_set_to_empty` |
 
 **Independent references.** `tests/common/mod.rs` has a §10.2 stream writer written from the ADR
 text (it shares no code with the crate) and an ADR 0020 §4 entry encoder; the golden streams of
@@ -426,42 +434,43 @@ README records deterministic counters only, so no wall time is quoted here.
 
 ## Deviations and interpretations
 
+Revision 7 of ADR 0021 absorbed most of the deviations below into the ADR's text; they keep their
+numbers, because other documents cite them. "Absorbed" means the ADR now says what the crate does.
+
 **Stage A:**
 
-1. **`gen` → `generation`.** ADR 0021 names the field `gen`; `gen` is a reserved keyword in
-   Rust 2024, so the field and accessor are `generation`.
-2. **§8.3, literal reading (pinned).** If an image x holds a live brick in a chunk that a valid
-   transition y sets to Empty without retiring the brick, the `Mirror` applies x then y (it does
-   not compare entries with bricks), so P1 promises a valid `merge(x, y)`; literal normalization
-   keeps the brick as a born `changed` record in a non-Node chunk, which breaks VR9. `merge`
-   returns that invalid image in release builds and its debug self-check panics. The producer
-   never emits such a y (`vx-voxel` retires every brick of a chunk it empties). Pinned by
-   `literal_normalization_keeps_a_brick_of_a_chunk_set_to_empty`.
-3. **VR7 and Uniform entries.** A Uniform entry whose id block `base..base + 512` contains
-   `u32::MAX` (base > `MAX_UNIFORM_BASE`) fails VR7 ("no id is `u32::MAX`"). A stream cannot
-   carry one (ADR 0020 §4's `from_bits` rejects it: `DecodeError::InvalidEntry`).
-4. **Stage-A producer API.** `EpochProducer::unlogged(&view, tick0)` and
-   `EpochProducer::image(&view)` (builds I(tick) directly; panics inside an open tick) stood in
-   for stage B's `new(&view, tick0, log)` and the log's image slot and requests; both remain.
+1. **`gen` → `generation`.** Absorbed by revision 7 (§2): `gen` is a reserved keyword in Rust
+   2024, so the field and accessor are `generation`, as the ADR now names them.
+2. **§8.3, literal reading.** Absorbed and replaced by revision 7 (§8.3, §8.5 steps 2 and 6,
+   §8.6 P1; review finding F3). Before, an image's live brick in a chunk that a valid
+   transition set to Empty without retiring it was admitted by the `Mirror` and kept by
+   normalization as a born `changed` record outside a Node chunk, an invalid image (a debug
+   panic in `merge`'s self-check). Now the `Mirror` refuses such a transition
+   (`MirrorError::Representation`), and `merge` returns `MergeError::Representation`. Pinned by
+   `a_chunk_set_to_empty_with_a_live_brick_is_refused` (was
+   `literal_normalization_keeps_a_brick_of_a_chunk_set_to_empty`).
+3. **VR7 and Uniform entries.** Absorbed by revision 7 (§2 VR7): a Uniform entry's base is at
+   most `MAX_UNIFORM_BASE`, else VR7. A stream cannot carry one (ADR 0020 §4's `from_bits`
+   rejects it: `DecodeError::InvalidEntry`).
+4. **Stage-A producer API.** Absorbed by revision 7 (§5 item 7): `EpochProducer::unlogged(&view,
+   tick0)` and `EpochProducer::image(&view)` (builds I(t) of the last finished tick; panics
+   inside an open tick) stay beside stage B's `new(&view, tick0, log)`.
 5. **`Mirror::apply`** validates its input against its extent in every build
-   (`MirrorError::Invalid`); after any error the mirror's state is unspecified (apply a clone to
-   keep it).
-6. **`DecodeError`** names `Truncated`, `TrailingBytes`, `UnknownFormat`, `UnknownTag {what,
-   value}`, `BadBool` (a `born` byte other than 0 or 1), `InvalidEntry` (an entry `u64` that ADR
-   0020 §4's `from_bits` rejects, kind 3, or a Node with a non-zero reference) and
-   `Invalid(ValidationError)`.
-7. **`fold`** of an empty slice panics; `fold` of one epoch returns a copy.
-8. **VR9** requires `from < to` as the ADR says; the model checks `from <= to`.
-9. **`EpochRead`** also carries `from()` and `to()` (the ADR lists the lists, `canonical_bytes`
-   and `digest`).
+   (`MirrorError::Invalid`), and after any error the mirror's state is unspecified (apply a clone
+   to keep it). Absorbed by revision 7 (§8.5).
+6. **`DecodeError`'s categories.** Absorbed by revision 7 (§10.3), which lists them, with
+   revision 7's `ReservedPart`.
+7. **`fold`** of an empty slice panics; `fold` of one epoch returns a copy. Absorbed by revision
+   7 (§8.1).
+8. **VR9** requires `from < to`. Revision 7's model (revision 5) checks `from < to` too.
+9. **`EpochRead`** also carries `from()` and `to()`. Absorbed by revision 7 (§10.3).
 
 **Stage B** (deviation 4's stage-A API stays: `unlogged` and `image` serve tests and offline
 consumers; `new(&view, tick0, log)` now exists):
 
-10. **`publish` is crate-internal.** §6 rule 2 names `publish` (T9). Here `finish_tick`
-    publishes the epoch it returns (crate-internal `Publisher::publish`) and then serves a
-    pending image request, so no caller can publish an epoch twice, out of order or from
-    another producer.
+10. **`publish` is crate-internal.** Absorbed by revision 7 (§10.4): `finish_tick` publishes the
+    epoch it returns (crate-internal `Publisher::publish`) and then serves a pending image
+    request, so no caller can publish an epoch twice, out of order or from another producer.
 11. **`EpochProducer::new`** builds I(tick0) and puts it in the slot, where an empty queue
     continues it (rule 5). I(tick0) is not counted in `ProducerStats::images_built`, which
     counts images built for requests and by `image`; it is counted in `image_peak_bytes` and
@@ -470,24 +479,27 @@ consumers; `new(&view, tick0, log)` now exists):
 12. **`flush` and `settle` return `bool`** (whether they published stashed epochs or a waiting
     image) and panic, like `image`, if an apply ran since the last `finish_tick` (reported or
     not) or if the view's extent is not the producer's (V8's stage-B cases). On an unlogged
-    producer they only check that guard.
+    producer they only check that guard. Revision 7 (§5 item 7) absorbs all of this but the
+    extent check, which stays a deviation.
 13. **`Retention` is configurable** through `EpochLog::with_retention`, for tests and scaled
     runs; `EpochLog::new` uses `Retention::M1`, the ADR's values. `Retention::check` requires
     `1 ≤ min_window ≤ max_epochs` and `stash_bytes ≤ queue_bytes` (the ADR's split). These do
     **not** keep a waiting image's continuation in the queue (the review's finding R-1, below):
     at T9 the stash is appended together with the new epoch, one more than the stash's bound,
     and the queue's count or byte rule can evict the continuation. The image is then dropped and
-    the request flag set again (deviation 26).
+    the request flag set again (deviation 26, now §6 rule 5).
 14. **`EpochLog::hold_lock`** is a public hook for tests, benchmarks and stall scripts. It takes
-    the lock and holds it until the returned guard drops; the guard exposes nothing. The ADR has
-    no such call. The crate-internal, `cfg(test)`-only `fail_next_puts` makes the next image put
+    the lock and holds it until the returned guard drops; the guard exposes nothing. Absorbed by
+    revision 7 (§6 rule 6), with `retained`, `slot_tick`, `image_requested` and `retention`. Still
+    a deviation: the crate-internal, `cfg(test)`-only `fail_next_puts` makes the next image put
     behave as if a consumer had taken the lock between the publish and the put (the model's
     `hold_at_put`).
 15. **Counters.** §5 item 4's counters are split three ways: the log's are in `LogStats`, the
     producer's in `ProducerStats` and each helper's in its own `*Stats`. `LogStats::lagged`
     counts `Lagged` returns over all consumers, while the helpers count their own resyncs and
     gaps. No counter is recorded under `epoch.*` here: that is the owner's job (M4).
-16. **The stream consumer at `Lagged`** follows the literal reading of §7.5: "the events of
+16. **The stream consumer at `Lagged`** (absorbed by revision 7, §7.2 C1 and §7.5, which now
+    state this reading) follows the literal reading of §7.5: "the events of
     ticks up to t that it had not handed on are lost". It therefore drops the epochs it pulled
     but has not delivered (`StreamStats::dropped_on_lag`), although it still holds them. Its
     restart image carries the lost range, from the first tick not handed on through the image's
@@ -517,17 +529,18 @@ consumers; `new(&view, tick0, log)` now exists):
 21. **`pull_since` reserves `max_epochs` more slots** in the caller's vector before it locks
     (rule 1). A caller that never clears the vector therefore grows it by up to 64 slots per
     pull. The helpers clear their vectors.
-22. **V17 in debug builds.** `finish_tick` validates its epoch when `debug_assertions` are on,
-    and validation allocates, grows and frees temporaries. The debug run of V17 checks the net
-    count (allocations − frees = the epoch's blocks); the release run checks the gross count
-    (exactly the blocks, no reallocation, no free). In V17 the test keeps every epoch alive, so
-    eviction frees nothing inside a call. In a real run the last `Arc` of an evicted epoch is
-    dropped by `finish_tick` or `flush` after the lock is released (rule 2). That is a free,
-    which V17 does not forbid.
+22. **V17 in debug builds** (absorbed by revision 7, V17). `finish_tick` validates its epoch when
+    `debug_assertions` are on, and validation allocates, grows and frees temporaries. The debug run
+    of V17 checks the net count (allocations − frees = the epoch's blocks); the release run checks
+    the gross count (exactly the blocks, no reallocation, no free). In V17 the test keeps every
+    epoch alive, so eviction frees nothing inside a call. In a real run the last `Arc` of an evicted
+    epoch is dropped by `finish_tick` or `flush` after the lock is released (rule 2). That is a
+    free, which V17 does not forbid.
 23. **The bound of rule 4 is asserted in every build.** After every locked publish the queue
     must hold at most `max_epochs` and at most `queue_bytes` or only its newest W, and after
     every stash trim the stash likewise. A violation panics.
-24. **V15's "in every frame"** is checked from the renderer's first switch on. Before it, I(0)'s
+24. **V15's "in every frame"** (absorbed by revision 7, V15) is checked from the renderer's
+    first switch on. Before it, I(0)'s
     uploads are in flight (9 frames at 48 KiB per frame in the test), the renderer shows
     nothing, and nothing is compared. V15's "GPU" is a `Mirror`, and its upload bytes are a
     model, not a GPU measurement: payload bytes plus 8 per `changed` record and per entry, plus
@@ -542,7 +555,8 @@ consumers; `new(&view, tick0, log)` now exists):
     overflow under contention, stash drops and gap clears are tested single-threaded (V13). The
     ADR asks for "random delays and stalls"; the delays are seeded `yield_now` counts. No test
     sleeps.
-26. **A waiting image whose continuation the queue evicts is dropped** (review finding R-1).
+26. **A waiting image whose continuation the queue evicts is dropped** (review finding R-1;
+    absorbed by revision 7, §6 rule 5, and the model's revision 5).
     §6 rule 5 drops a waiting image "with its continuation" when the stash drops that
     continuation, and the ADR's text and the model's `_drain` (an assertion) take a stash that
     reaches the queue to keep it. It need not: at T9 the stash reaches the queue together with
@@ -556,27 +570,28 @@ consumers; `new(&view, tick0, log)` now exists):
     `ProducerStats::waiting_images_dropped`, as rule 5 does for a stash drop; the serving step
     of the same `finish_tick`, `flush` or `settle` then finds the stash empty and builds the
     next image. Pinned by `review_r1_waiting_image_whose_continuation_the_queue_evicts_by_count`
-    (`Retention::M1`, the lock held for 64 ticks) and `..._by_bytes`. An erratum to §6 rule 5
-    and the model is proposed ("Independent review of stage B").
+    (`Retention::M1`, the lock held for 64 ticks) and `..._by_bytes`.
 
 ## Not implemented (later milestones)
 
 * §6 rule 8, **resets** (M2's snapshot load, M7's replay rewind): there is no line field and no
   `Reset` (M1 has no reset path).
-* M4 parts (bodies, despawns, audio events) are absent: the record has the voxel part only. The
-  stream consumer therefore has no event part: no ring, no horizon H and no
-  `audio_events_lost` (§7.5, M6).
+* The later parts (`BuildFx` records at M3b; bodies, despawns, audio events and field slices at
+  M4; attribute planes by M4; the environment part by M4b) are absent: the record has the voxel
+  part only. Only their ids exist (`reserved`, revision 7), and the decoder rejects a stream
+  that carries one (`ReservedPart`). The stream consumer therefore has no event part: no ring,
+  no horizon H and no `audio_events_lost` (§7.5, M6).
 * §7.2 C7 (`vx-light` uses `vx-render`'s switch) and C8 (the real-time audio thread holds no
   epoch) are rules for crates that do not exist yet. No helper here pulls for lighting or runs
   on a real-time thread.
 * B-EPOCH-1's M2–M4 stages: `vx-world` on DS1, DS3, DS5 and DS6; LOW-cap upload emulation;
   DS4 and B-FRAME-1. The example's world hook (`WorldKind`, `build_world`) is where M2 adds its
-  worlds. B-EPOCH-1's results are not yet recorded under `docs/benchmarks/`, which this change
-  does not touch; the counters are in "B-EPOCH-1" above.
+  worlds. The M1 stage's record is `docs/benchmarks/0012-b-epoch-1-m1.md` (revision 7), with
+  its raw JSON under `docs/benchmarks/results/0012-b-epoch-1/`.
 * The JSON form (`vx-ctl`, M7) is not written here.
-* Stable rustdoc does not check `compile_fail` error codes. `tests/access_scan.rs` pairs each
-  compile-fail doctest with a compiling twin, and `cargo +nightly-2026-12-01 test -p vx-epoch
-  --doc` checks the code E0599.
+* Stable rustdoc does not check `compile_fail` error codes (now stated in ADR 0021 §10.4,
+  revision 7). `tests/access_scan.rs` pairs each compile-fail doctest with a compiling twin, and
+  `cargo +nightly-2026-12-01 test -p vx-epoch --doc` checks the code E0599.
 
 ## Limitations
 
@@ -637,8 +652,8 @@ the apply's `EditReport` (`apply_transition`).
 | | `perturbed_windows_obey_p1_p3_p4_and_validation` | 1,200 windows with one record perturbed in 14 ways: the decoder's verdict equals `ref_validate`'s (rules hit: VR1 4, VR2 17, VR3 4, VR6 76, VR10 21); whenever the reference consumer admits the pair, `merge` succeeds and equals it (588 cases); whenever `merge` fails, the consumer refuses (213); 25 cases are F3 below |
 | | `huge_epochs_equal_the_reference` | a 4 × 1 × 4-chunk Uniform world carved whole (8,192 retired), refilled (8,192 born), half carved and half recoloured in two applies, an empty tick, refilled again; every tick and all 15 windows equal the reference |
 | | `generation_wrap_keeps_the_change` | one brick's content toggles in 65,536 applies over two ticks, so id, generation and content return to their values at I(1); E(2), E(3) and their fold still list it as changed, and the `Mirror`'s effect is `chg` |
-| `tests/review_directed.rs` | `f3_control_*`, `f3a_*` … `f3d_*` | F3 below (pinned behaviour) |
-| | `vr6_does_not_cover_the_implied_ids_of_an_image` | note N1 below (pinned) |
+| `tests/review_directed.rs` | `f3_control_*`, `f3a_*` … `f3d_*` | F3 below (pinned behaviour; revision 7 changed them to the refusals) |
+| | `vr6_does_not_cover_the_implied_ids_of_an_image` | note N1 below (pinned; revision 7 renamed it `vr6_covers_the_implied_ids_of_an_image`, now a VR6 rejection) |
 | | `empty_epochs_and_folds` | empty ticks merge as the identity on both sides; an empty world's image; `fold` of one epoch is a copy, of none panics (deviation 7) |
 | | `decoder_fuzz_truncations` | every strict prefix of 7 real streams (44,433 prefixes) is `Truncated`; a trailing byte is `TrailingBytes` |
 | | `decoder_fuzz_byte_flips` | 147,299 mutated streams (every byte XOR 0x01, 0x80 and 0xFF, and 14,000 random changes of 1–3 bytes): no panic; the 51,149 accepted ones re-encode to themselves and pass the reference's VR1–VR10; the 88,505 rejected for a rule break the same first rule in the reference; for the 25,468 that decode against a larger extent, `validate(x)` and `validate_without_extent()` agree with the reference (VR9's and VR10's extent-only parts reached: 1,126 and 1,364) |
@@ -655,8 +670,8 @@ the apply's `EditReport` (`apply_transition`).
 |---|---|---|---|
 | F1 | low | VR9: an image with a Node entry that lists no brick passed `validate`, `validate_without_extent` and the decoder. No state has such an image (ADR 0020 §5: a Node left without a non-empty brick becomes Empty), so it is outside VR9's image shape. The implementer's V12 test used such an image as its valid base | **Fixed** (`validate.rs`); `v9_vr9_image_node_without_a_brick` fails without the fix (checked by reverting it once: `(None, None)` instead of `Vr9`); V12's base image now holds a brick |
 | F2 | medium | §10.4's source scans (`tests/access_scan.rs` here, `tests/source_scan.rs` in `vx-voxel`) read only `.rs` files by text, so code brought in by `include!` (a `.txt` file, another crate's file, `concat!(env!("OUT_DIR"), ..)`), by `#[path = ".."]` (also inside `cfg_attr`) or through a symlink escaped both the name scan and the `pub use` scan | **Fixed** in both scans: such an `include!` or `path` is an offender unless it is one string literal naming a regular `.rs` file of the same crate, and every symlink under `crates/` is one (not followed). The new tests plant six evasions (and a clean crate using the same forms legitimately); run against the scanners before the fix, both flag none of the six |
-| F3 | ADR gap (contract deviation, not changed in code) | §8.5's consumer admits, after an image, transitions that disagree with the image's representation, and for those `merge(image, y)` cannot equal the state the consumer reaches, so P1/P3 do not hold: (a) a Uniform → Node conversion that omits bricks merges into a smaller valid image; (b) one that lists them as `EXPOSURE`-only is refused with `MissingContent`; (c) a Uniform chunk set Empty without retirements merges into an image without the bricks the consumer keeps; (d) Empty → Node without a born brick gives a brick-less Node image (invalid since F1: debug panic, release invalid image, like deviation 2). The producer never emits these (§5) | Pinned by `review_directed.rs` (`f3*`); erratum proposed: §8.5 step 2 / I4 should also require that every brick of a chunk leaving Uniform is listed as retired, changed or `REPRESENTATION`, that no brick remains in a chunk set Empty, and that a chunk set Node holds a brick (deviation 2 is the Node case of the second clause) |
-| N1 | note (ADR gap) | VR6 does not make listed ids distinct from the ids an image implies for its Uniform chunks: such an image validates and decodes; the `Mirror` refuses it (`IdTwice`) | Pinned (`vr6_does_not_cover_the_implied_ids_of_an_image`); erratum proposed for VR6 |
+| F3 | ADR gap (contract deviation, not changed in code) | §8.5's consumer admits, after an image, transitions that disagree with the image's representation, and for those `merge(image, y)` cannot equal the state the consumer reaches, so P1/P3 do not hold: (a) a Uniform → Node conversion that omits bricks merges into a smaller valid image; (b) one that lists them as `EXPOSURE`-only is refused with `MissingContent`; (c) a Uniform chunk set Empty without retirements merges into an image without the bricks the consumer keeps; (d) Empty → Node without a born brick gives a brick-less Node image (invalid since F1: debug panic, release invalid image, like deviation 2). The producer never emits these (§5) | Pinned by `review_directed.rs` (`f3*`); erratum proposed: §8.5 step 2 / I4 should also require that every brick of a chunk leaving Uniform is listed as retired, changed or `REPRESENTATION`, that no brick remains in a chunk set Empty, and that a chunk set Node holds a brick (deviation 2 is the Node case of the second clause). **Resolved by revision 7** (§8.3, §8.5 steps 2 and 6, §9 I4; "Revision 7" below) |
+| N1 | note (ADR gap) | VR6 does not make listed ids distinct from the ids an image implies for its Uniform chunks: such an image validates and decodes; the `Mirror` refuses it (`IdTwice`) | Pinned (`vr6_does_not_cover_the_implied_ids_of_an_image`); erratum proposed for VR6. **Resolved by revision 7** (§2 VR6; "Revision 7" below) |
 
 **Checked without a finding:** the producer's epochs and images (above); the merge algebra
 against the reference (above) and the V4 counts (re-run in release: per key 87 nets, 7,569
@@ -730,7 +745,7 @@ where the model asserts.
 
 | # | severity | finding | status |
 |---|---|---|---|
-| R-1 | medium | A waiting image (rule 5: an image whose put met the lock) arrives at the drain without its continuation when the queue evicts it: at T9 the stash reaches the queue together with the new epoch, so 64 stashed epochs plus E(t + 1) exceed `max_epochs` with the ADR's own values, and the stash's newest W are kept whatever their bytes, so the byte rule can evict too. The implementation asserted it could not happen (`debug_assert`, and `Retention::check`'s doc claimed `stash_bytes ≤ queue_bytes` prevents it): a debug build panicked; a release build put the image in the slot, dropped it in the same drain and left the flag cleared, so the request was not served until the consumer requested again (a consumer that requests once would wait forever). Found by the reference test (seed 7, retention {2 epochs, 26,037 B, 1,455 B, W = 1}). The model has the same gap: its `_drain` asserts "an image arrived without continuation", and a throwaway script driving the model's `EpochLog` (100-B epochs, the ADR's 64 epochs, 32 MiB split 24 + 8, W = 8; I(71) waits and the lock is then held for 64 ticks; and 4-MiB epochs with the lock held for 8 ticks, about 133 ms at 60 Hz) trips that assertion in both cases | **Fixed** (`producer.rs`, deviation 26): the drain drops such an image, sets the flag again and counts it in `waiting_images_dropped`; the same call then builds the next image. Both R-1 tests fail without the fix (checked by reverting it once on the final source: in debug builds both, and the random-schedule test, panic at the implementation's assertion; in release builds both fail `waiting_images_dropped == 1`, and the random-schedule test differs from the reference at seed 7, step 41) and pass with it. Erratum proposed for §6 rule 5 and the model |
+| R-1 | medium | A waiting image (rule 5: an image whose put met the lock) arrives at the drain without its continuation when the queue evicts it: at T9 the stash reaches the queue together with the new epoch, so 64 stashed epochs plus E(t + 1) exceed `max_epochs` with the ADR's own values, and the stash's newest W are kept whatever their bytes, so the byte rule can evict too. The implementation asserted it could not happen (`debug_assert`, and `Retention::check`'s doc claimed `stash_bytes ≤ queue_bytes` prevents it): a debug build panicked; a release build put the image in the slot, dropped it in the same drain and left the flag cleared, so the request was not served until the consumer requested again (a consumer that requests once would wait forever). Found by the reference test (seed 7, retention {2 epochs, 26,037 B, 1,455 B, W = 1}). The model has the same gap: its `_drain` asserts "an image arrived without continuation", and a throwaway script driving the model's `EpochLog` (100-B epochs, the ADR's 64 epochs, 32 MiB split 24 + 8, W = 8; I(71) waits and the lock is then held for 64 ticks; and 4-MiB epochs with the lock held for 8 ticks, about 133 ms at 60 Hz) trips that assertion in both cases | **Fixed** (`producer.rs`, deviation 26): the drain drops such an image, sets the flag again and counts it in `waiting_images_dropped`; the same call then builds the next image. Both R-1 tests fail without the fix (checked by reverting it once on the final source: in debug builds both, and the random-schedule test, panic at the implementation's assertion; in release builds both fail `waiting_images_dropped == 1`, and the random-schedule test differs from the reference at seed 7, step 41) and pass with it. Erratum proposed for §6 rule 5 and the model; **applied by revision 7** (§6 rule 5; the model's revision 5) |
 | R-2 | low | `StreamStats::lost_ticks` counted a lost range twice when a restart image still held (taken, not handed on) was dropped by a second `Lagged`: the range goes on to the next image (correct), which counted it again (303 instead of 202 in the test) | **Fixed** (`consumer.rs`): the range is uncounted when its image is dropped. `review_r2_*` fails without the fix (reverted once: 303) |
 | T-1 | low (test gap) | The stage-B mutation S13 (evicted epochs dropped before the lock is released, §6 rule 2) was caught by no test | **Closed**: every drop site goes through `Publisher::release_drops`, which in the crate's unit tests (where no other thread holds the lock) asserts that the lock is free. Mutation re-run on the final source: dropping before the unlock at T9 fails 8 unit tests, at `flush` 3. The same mutation at the image put is equivalent: a put happens only when the slot does not serve the request, and the last drain already dropped a slot image the queue no longer continues, so a put finds the slot empty and drops nothing |
 | N-1 | note | V14 is paced (deviation 25), so no threaded test reached stash drops, gap clears or waiting images under contention | Covered by `review_unpaced_contention` |
@@ -796,3 +811,95 @@ commands with `CARGO_BUILD_JOBS=2`).** The 1-minute load average was 3.7–7.6 d
 * No `vx-epoch` test is `#[ignore]`d. The review's slowest test is
   `review_log_equals_the_adr_reference_on_random_schedules` (all 22 unit tests: 31 s in debug,
   8 s in release).
+
+## Revision 7 (ADR 0021 revision 7, 2026-12-16)
+
+ADR 0021 revision 7 answers ADR 0024's amendment requests AR-01 to AR-05 and applies the errata of
+this crate's implementation and of its two reviews. Most deviations above are now the ADR's text
+("Deviations and interpretations"). The crate changed in four places; each change has a test that
+fails without it (the mutation proofs below):
+
+* **Reserved ids** (§3). The module `reserved` holds the tags of the later parts (`0x41` events,
+  `0x42` bodies, `0x45` environment, `0x46` field slices, `0x50` attribute planes) and
+  `EVENT_KIND_BUILD_FX` = 0x0100, as constants; `canonical::FORMAT` (1) and
+  `canonical::VOXEL_PART_TAG` (0x56) are public. No part type, field or placeholder exists (§3
+  rule 1).
+* **The decoder's rule for a reserved part** (§10.3). A byte after the voxel part that is a
+  reserved tag gives `DecodeError::ReservedPart { tag }`; the part is rejected, never skipped. Any
+  other trailing byte is still `TrailingBytes`. Format-1 voxel-only streams are unchanged: the
+  golden streams and digests of V11 pass as before.
+* **Representation preconditions** (§8.5 steps 2 and 6, §9 I4; review finding F3, deviation 2).
+  `Mirror::apply` refuses, with `MirrorError::Representation { chunk }`, a transition in which a
+  chunk leaves Uniform without each of its bricks listed as retired, changed or kept with
+  `REPRESENTATION` (step 2), or after which a touched chunk disagrees with its entry: an Empty
+  chunk holds a brick, a Uniform chunk had a brick retired or changed, or a Node chunk holds none
+  (step 6). `merge`'s normalization (§8.3) returns `MergeError::Representation { chunk }` for a
+  live brick of a chunk whose entry at `to` is Empty or absent and for a Node entry without a live
+  brick, instead of an image that breaks VR9 (a debug panic and an invalid release image before).
+  The chunk's bricks are found by a Morton key range (`BrickKey`'s order is (lod, Morton), so a
+  chunk's 512 bricks are contiguous).
+* **VR6 over an image's implied ids** (§2; review note N1). `validate` (and so the decoder and
+  `merge`'s VR6 check on image results) rejects an image whose Uniform entries imply overlapping
+  id blocks or a block that holds an id of `changed`.
+
+**Tests changed by revision 7.** Tests that pinned revision 6's behaviour now pin revision 7's:
+`literal_normalization_keeps_a_brick_of_a_chunk_set_to_empty` became
+`a_chunk_set_to_empty_with_a_live_brick_is_refused`; `review_directed.rs`'s `f3a`–`f3d` assert the
+refusals (and that the merge gives a valid image or an error, never an invalid image or a panic);
+`vr6_does_not_cover_the_implied_ids_of_an_image` became `vr6_covers_the_implied_ids_of_an_image`;
+the review's reference (`tests/review/reference.rs`) gained VR6's implied ids and §8.5's steps 2
+and 6, written again from the ADR's text, and `perturbed_windows_obey_p1_p3_p4_and_validation`
+now requires the crate's `Mirror` to admit exactly when the reference does (its tally: 1,078
+decoded, 122 rejected, 520 admitted with `merge` equal to the reference, 236 refused with a merge
+error, 322 refused with a valid merge result, 0 panics; rules hit: VR1 4, VR2 17, VR3 4, VR6 76,
+VR10 21). Synthetic states that broke the new preconditions were repaired without changing what
+they test: the exhaustive per-key states sit next to an anchor brick, so their chunk stays Node
+(the counts still equal the model's), `v9_v10_p1_counterexample_is_an_id_error` starts from a
+Node image with an anchor brick, and `v9_vr9_shapes`'s Uniform case uses base 512, which no
+`changed` id falls into. New: `tests/revision7.rs` (7 tests) and
+`src/tests/validation.rs::v9_vr6_implied_ids_of_an_image`. No test on the producer's epochs
+changed.
+
+**Revision 7 mutation proofs** (2026-12-16; each mutation applied alone to the final source, then
+the file's saved text restored and checked byte for byte; a throwaway script, not in the
+repository, ran `CARGO_BUILD_JOBS=2 cargo test -p vx-epoch --no-fail-fast`; every run exited 101
+and none failed to compile):
+
+| # | mutation (file) | failing tests |
+|---|---|---|
+| R1 | `Mirror` step 2 off: a chunk may leave Uniform with unlisted bricks (`epoch_reference.rs`) | `f3a_a_conversion_that_omits_bricks_is_refused`, `f3b_a_conversion_with_exposure_only_records_is_refused`, `perturbed_windows_obey_p1_p3_p4_and_validation`, `a_chunk_leaving_uniform_lists_every_brick` |
+| R2 | step 6: an Empty chunk may hold a brick (`epoch_reference.rs`) | `a_chunk_set_to_empty_with_a_live_brick_is_refused`, `perturbed_windows_obey_p1_p3_p4_and_validation`, `an_empty_chunk_holds_no_brick` |
+| R3 | step 6: a Uniform chunk's brick may be retired or changed (`epoch_reference.rs`) | `perturbed_windows_obey_p1_p3_p4_and_validation`, `a_uniform_chunk_rewrites_no_brick` |
+| R4 | step 6: a Node chunk may hold no brick (`epoch_reference.rs`) | `f3d_a_node_without_bricks_is_refused`, `perturbed_windows_obey_p1_p3_p4_and_validation`, `a_node_chunk_keeps_a_brick` |
+| R5 | the chunk's Morton key range ends 8 past its last brick, reaching into other chunks (`epoch_reference.rs`) | 16 tests: `coherence` (`v1_v2_on_a_world_built_empty`, `v2_mirror_content_hash_equals_world`, `v3_sequential_equivalence_on_real_epochs`), `atomic_consumer_c1_to_c4`, `v1_directed_uniform_to_empty_and_node_empty_node_in_one_tick`, `v1_v2_on_fixture_sub_extents`, `v11_golden_transition_stream_and_digest`, `v15_simulated_renderer_a_max_unset_and_3`, `review_unpaced_contention`, three `review_independent` tests, `a_node_chunk_keeps_a_brick` and the three V14 tests |
+| R6 | normalization keeps a live brick of an Empty chunk instead of `Representation` (`merge.rs`) | `a_chunk_set_to_empty_with_a_live_brick_is_refused`, `an_empty_chunk_holds_no_brick` |
+| R7 | normalization's check for a Node entry without a live brick off (`merge.rs`) | `f3d_a_node_without_bricks_is_refused`, `perturbed_windows_obey_p1_p3_p4_and_validation`, `a_node_chunk_keeps_a_brick` |
+| R8 | VR6's implied-id check off (`validate.rs`) | `v9_vr6_implied_ids_of_an_image`, `vr6_covers_the_implied_ids_of_an_image`, `decoder_fuzz_byte_flips`, `an_implied_id_reused_by_a_transition` |
+| R9 | the decoder reports a reserved tag as `TrailingBytes` (`canonical.rs`) | `a_reserved_part_is_rejected_never_skipped` |
+
+`reserved_ids_are_pinned` pins the constants themselves: changing any of them fails it.
+
+**Model.** The ADR's model is at revision 5 (`docs/research/prototypes/proto-adr0021/`): the part
+frame, the decoder's rejection, the representation preconditions, VR6's implied ids, VR9's
+`from < to` (deviation 8) and R-1's rule (deviation 26), each with a control; its full run passes,
+and every line of revision 4's run is unchanged.
+
+**Revision 7 test record (2026-12-16, this machine: 4-core Xeon, AVX-512; all on the final tree,
+commands with `CARGO_BUILD_JOBS=2`).** The 1-minute load average was 3.5–7.1 at the start and
+end of the test runs (other sessions on the machine), so the durations below are not results.
+
+* `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings`: pass.
+* `cargo test --workspace` (debug): 961 passed, 0 failed, 23 ignored (8 min 7 s). `vx-epoch`'s
+  share: 129 tests (23 unit, 6 `access_scan`, 2 `alloc`, 11 `coherence`, 10 `consumers`, 17
+  `errors`, 1 `exhaustive`, 1 `fixture_coherence`, 2 `golden`, 25 `log`, 1 `renderer`, 1
+  `review_concurrency`, 3 `review_consumers`, 11 `review_directed`, 5 `review_independent`, 7
+  `revision7`, 3 `stress`) and 5 doctests (3 compiling, 2 compile-fail), none ignored.
+* `cargo test -p vx-epoch --release -- --include-ignored`: the same 129 tests and 5 doctests
+  pass (4 min 36 s with the build).
+* `cargo check --workspace --all-targets --target x86_64-pc-windows-gnu`: pass.
+* `cargo +nightly-2026-12-01 test -p vx-epoch --doc`: 5 pass (2 compile-fail, E0599 checked).
+* The model's full run (`python3 -I epoch_model.py`, revision 5): `ALL CHECKS PASSED`.
+* No Miri run: the crate is `#![forbid(unsafe_code)]` and has no `unsafe`.
+
+**B-EPOCH-1.** The M1 stage's record is `docs/benchmarks/0012-b-epoch-1-m1.md`, run at a clean
+commit with this revision's code.
