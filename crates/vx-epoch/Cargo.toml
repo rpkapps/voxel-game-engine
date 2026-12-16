@@ -1,0 +1,24 @@
+[package]
+name = "vx-epoch"
+description = "Presentation epochs (ADR 0021 stage A): the M1 epoch record, producer, merge, fold and normalization, reference consumer, canonical stream, digest and decoder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# ADR 0021 §10.3 and ARCHITECTURE §3: vx-epoch (layer L1) depends on vx-core and vx-voxel only,
+# and vx-voxel names no vx-epoch type (acyclic graph, ADR 0003 §2 rule 1, ADR 0019 L3).
+# `tests/access_scan.rs` checks this list.
+[dependencies]
+vx-core = { path = "../vx-core" }
+vx-voxel = { path = "../vx-voxel" }
+
+# Test support only (V1/V2 on the fixture sub-extents, tests/fixture_coherence.rs): workspace
+# crates, no third-party crate. vx-fixtures' README allows only [dev-dependencies] on it.
+# `tests/access_scan.rs` checks this list too.
+[dev-dependencies]
+vx-fixtures = { path = "../vx-fixtures" }
+vx-jobs = { path = "../vx-jobs" }
