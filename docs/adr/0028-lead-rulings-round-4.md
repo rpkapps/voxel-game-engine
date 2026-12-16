@@ -1,7 +1,8 @@
 # ADR 0028: Lead rulings, round 4: W-LIT and M1 gate 3
 
-- **Status:** Accepted (lead rulings, 2026-12-16). The independent review of AGENTS.md rule 8
-  checks the items listed under "Verification".
+- **Status:** Accepted (lead rulings, 2026-12-16); revision 2 (a fact update, no ruling
+  changed). The independent review of AGENTS.md rule 8 checks the items listed under
+  "Verification".
 - **Date:** 2026-12-16
 - **Decides:** how record B-0011 (B-REP-LIT on the W-LIT scenes W-LIT-FORT, W-LIT-CLIFF and
   W-LIT-FACADE) is read against the 1.5× rule of SYN §3.2 (c-skep M2, ADR 0005, ADR 0026 L42),
@@ -146,6 +147,16 @@ for evidence that a later run can give.
       ORCA host is not in the session's network allowlist, and attaching the GitHub repository
       `mmp/pbrt-v4-scenes`, which carries a pbrt-format copy, was refused by the session's
       permission check.
+      - *Revision 2 (2026-12-16):* after revision 1 the owner approved attaching
+        `mmp/pbrt-v4-scenes` (read access), so path (a) is reachable. At commit
+        `30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572` its `bistro/LICENSE.txt` is the Creative
+        Commons Attribution 4.0 International text (SHA-256
+        `9a9ef3c33320eebe6126b0c7dc327885806bde242283bbe6e4ae77641ad703e4`) [READ]. The same
+        copy also holds an interior, Contemporary Bathroom: its `README.md` (SHA-256
+        `570b84a7b0e13b7d69aaf8417c63f6fa48ed15ca58ea585f4c38974a34f33b08`) calls it "CC Zero
+        (Public Domain)" and links the Public Domain Mark 1.0 [READ]. Neither scene has been
+        measured; the interior work is in progress, and this part of gate 3 stays open until a
+        record files it. No asset of either scene is committed.
     - (b) Sponza, if the owner rules on its licence (the KhronosGroup copy lists
       `LicenseRef-CRYENGINE-Agreement`; other copies are described as CC BY 3.0, unverified).
     - (c) Any other openly licensed interior found on reachable hosts.
@@ -202,9 +213,11 @@ Poly Haven API's `polycount` is not used) stay as B-0011 states them.
 - ADR 0027 takes B-0011 as an input next to B-0009 (L52); L55 limits what the W-LIT bytes can
   show.
 - Gate 3's open part (L53): an openly licensed interior scene and a comparison with published
-  numbers on standard scenes. Path (a) needs the owner's approval of a host or of the repository
-  attachment, path (b) the owner's ruling on Sponza's licence, path (c) a search of reachable
-  hosts. If every other M1 exit gate is met first, the lead rules again.
+  numbers on standard scenes. Path (a) needed the owner's approval of a host or of the repository
+  attachment; the owner approved the attachment (revision 2), and the interior work from
+  `mmp/pbrt-v4-scenes` is in progress. Path (b) needs the owner's ruling on Sponza's licence,
+  path (c) a search of reachable hosts. If every other M1 exit gate is met first, the lead rules
+  again.
 
 ## Verification
 
@@ -226,6 +239,9 @@ The independent review checks:
 ## Revision history
 
 - **Revision 1 (2026-12-16).** First text.
+- **Revision 2 (2026-12-16).** Fact update, no ruling changed: the owner approved attaching
+  `mmp/pbrt-v4-scenes`, so L53 path (a) is reachable; the licence files read there are named
+  under L53 (a); the Follow-ups say the interior work is in progress.
 
 ## Supersedes / Related
 

@@ -109,11 +109,12 @@ Table 8. ADR 0028 records the lead's rulings (L52–L55):
 
 - gate 3: B-REP-LIT is recorded and judged on three exterior scenes (B-0011) but not met as
   specified: the openly licensed interior scene and the comparison with published numbers are
-  open (ADR 0028 L53). Paths: Bistro (its reachable copies need the owner's approval), Sponza (if
-  the owner rules on its licence) or another openly licensed interior on a reachable host; if
-  every other M1 exit gate is met first, the lead rules again. Also ADR 0027 (resident and VRAM
-  budgets re-derived from B-0009, with B-0011 as an input; ADR 0028 L52); B-REP-1 is re-run when
-  ADR 0025's material schema lands (B-0009);
+  open (ADR 0028 L53). Paths: Bistro, reachable since the owner approved attaching
+  `mmp/pbrt-v4-scenes`, whose copy also holds the Contemporary Bathroom interior (in progress,
+  ADR 0028 revision 2); Sponza (if the owner rules on its licence); or another openly licensed
+  interior on a reachable host; if every other M1 exit gate is met first, the lead rules again.
+  Also ADR 0027 (resident and VRAM budgets re-derived from B-0009, with B-0011 as an input; ADR
+  0028 L52); B-REP-1 is re-run when ADR 0025's material schema lands (B-0009);
 - gate 5's freeze: ADR 0025 (the `vx-material` schema) and ADR 0021 revision 7 answering AR-01
   to AR-03 and AR-05 (vx-epoch itself is merged, 321686a);
 - `vx-fixtures`' crate documentation (`src/lib.rs`) and its `Cargo.toml` comment still say layer
@@ -158,7 +159,7 @@ Risks recorded by ADRs. Each names the benchmark that decides it.
 
 | Risk | Source | Decided by |
 |---|---|---|
-| M1 gate 3 stays open without an openly licensed interior scene and a comparison with published numbers on standard scenes; Bistro's reachable copies need the owner's approval (a host outside the network allowlist; a repository attachment the session's permission check refused) | ADR 0028 L53 | B-REP-LIT on an openly licensed interior scene, with the comparison with published numbers (Bistro needs the owner's approval of its hosts, Sponza the owner's ruling on its licence); otherwise the lead rules again when every other M1 exit gate is met |
+| M1 gate 3 stays open without an openly licensed interior scene and a comparison with published numbers on standard scenes; the owner approved attaching `mmp/pbrt-v4-scenes` (Bistro, CC BY 4.0; Contemporary Bathroom, described as CC0), so path (a) is reachable, and that interior work is in progress (ADR 0028 revision 2) | ADR 0028 L53 | B-REP-LIT on an openly licensed interior scene, with the comparison with published numbers (Sponza would need the owner's ruling on its licence); otherwise the lead rules again when every other M1 exit gate is met |
 | ME-3 fails on terrain content with M1's store: resident 4.016–5.495 B per surface voxel and 20.05–21.22 B per column on the W-TG family [MEAS B-0009]; LOD 0 ring 0 needs 2.09–2.49× the bytes per column with which report 05 sized its LOD 0 VRAM | ADR 0026 L42 | ADR 0027 (N1 deferral, dedup, layout candidates, budgets) |
 | AU-2 on MID and HIGH: the estimated audio real-time share (76.8% / 140.6% of a core [DERIVED ADR 0022]) exceeds AU-2's bound of half a core | ADR 0022 L32 | B-AUD-CPU (M6 gate 2) |
 | GX-9 on LOW: at 20 m/s, first-time-seen VSRC tiles already use 85–103% of 04's combined 4k cap for new or dirty tiles [MEAS c-gpu E4]; GX-9 is judged at 40 m/s | ADR 0022 L37 | B-L14 (M5) |
