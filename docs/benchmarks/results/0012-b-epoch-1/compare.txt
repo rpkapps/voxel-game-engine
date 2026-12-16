@@ -1,0 +1,16 @@
+synthetic: 562 fields compared, 0 differ; old git {'commit': 'cf79b4ff5103a305c425e8e2aaaf8bc26b73be09', 'dirty': True}, new git {'commit': '3b6f844f19e959ac207c2963fc070ff572bac53c', 'dirty': False}; new failures []
+w-tg: 562 fields compared, 0 differ; old git {'commit': 'cf79b4ff5103a305c425e8e2aaaf8bc26b73be09', 'dirty': True}, new git {'commit': '3b6f844f19e959ac207c2963fc070ff572bac53c', 'dirty': False}; new failures []
+w-rub-m1: 562 fields compared, 0 differ; old git {'commit': 'cf79b4ff5103a305c425e8e2aaaf8bc26b73be09', 'dirty': True}, new git {'commit': '3b6f844f19e959ac207c2963fc070ff572bac53c', 'dirty': False}; new failures []
+w-city: 562 fields compared, 0 differ; old git {'commit': 'cf79b4ff5103a305c425e8e2aaaf8bc26b73be09', 'dirty': True}, new git {'commit': '3b6f844f19e959ac207c2963fc070ff572bac53c', 'dirty': False}; new failures []
+synthetic-24x4x24-large2t: 107 fields compared, 0 differ; old git {'commit': 'cf79b4ff5103a305c425e8e2aaaf8bc26b73be09', 'dirty': True}, new git {'commit': '3b6f844f19e959ac207c2963fc070ff572bac53c', 'dirty': False}; new failures []
+documents: 0 differences in total
+
+benchmark | 3b6f844 record Ir/iter (check, N) | 3b6f844 re-run Ir/iter (check, N) | 321686a Ir/iter (check, N)
+cycle_apply_vs_apply_add_apply_finish_tick [A] | 75197060.3125 (75196156.8750, 16) | 75197060.3125 (75196156.8750, 16) | 75113869.5625 (75141966.5625, 16) | params equal: True
+cycle_apply_vs_apply_add_apply_finish_tick [B] | 76431391.3125 (76433757.5625, 16) | 76431391.3125 (76433757.5625, 16) | 76402511.3750 (76389001.0000, 16) | params equal: True
+merge_pair | 313470.0000 (313470.0000, 544) | 313470.0000 (313470.0000, 608) | 313210.0000 (313210.0000, 608) | params equal: True
+binary_counter_fold_16 | 5194167.0000 (5194167.0000, 48) | 5194167.0000 (5194167.0000, 48) | 5196304.0000 (5196304.0000, 48) | params equal: True
+image_build | 4950819.0000 (4950819.0000, 48) | 4950819.0000 (4950819.0000, 48) | 4950824.0000 (4950824.0000, 48) | params equal: True
+pull_since_16_of_64 | 348.0000 (348.0000, 88416) | 348.0000 (348.0000, 88416) | 348.0000 (348.0000, 87568) | params equal: True
+flush_idle | 124.0000 (124.0000, 622896) | 124.0000 (124.0000, 672784) | 124.0000 (124.0000, 575232) | params equal: True
+record and re-run equal (per_iter and check, every benchmark): True

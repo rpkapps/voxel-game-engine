@@ -1,0 +1,28 @@
+   Compiling glam v0.34.3
+   Compiling vx-bench v0.1.0 (/tmp/claude-0/s/285910156668/scratchpad/wt321/crates/vx-bench)
+   Compiling vx-jobs v0.1.0 (/tmp/claude-0/s/285910156668/scratchpad/wt321/crates/vx-jobs)
+   Compiling vx-json v0.1.0 (/tmp/claude-0/s/285910156668/scratchpad/wt321/crates/vx-json)
+   Compiling vx-core v0.1.0 (/tmp/claude-0/s/285910156668/scratchpad/wt321/crates/vx-core)
+   Compiling vx-voxel v0.1.0 (/tmp/claude-0/s/285910156668/scratchpad/wt321/crates/vx-voxel)
+   Compiling vx-fixtures v0.1.0 (/tmp/claude-0/s/285910156668/scratchpad/wt321/crates/vx-fixtures)
+   Compiling vx-epoch v0.1.0 (/tmp/claude-0/s/285910156668/scratchpad/wt321/crates/vx-epoch)
+    Finished `bench` profile [optimized] target(s) in 16.31s
+     Running benches/b_epoch_1.rs (/tmp/claude-0/s/285910156668/scratchpad/target-321/release/deps/b_epoch_1-a3f6b3372c47f075)
+icount b_epoch_1/cycle_apply_vs_apply_add_apply_finish_tick [A]  LL 32m  Ir/iter 75113869.562  L1 miss/iter 130772.6250  LL miss/iter 6.4375  N=16  Ir exact across N/2N/3N: NO
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount-321686a.jsonl
+icount b_epoch_1/cycle_apply_vs_apply_add_apply_finish_tick [B]  LL 32m  Ir/iter 76402511.375  L1 miss/iter 147710.9375  LL miss/iter 326.1250  N=16  Ir exact across N/2N/3N: NO
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount-321686a.jsonl
+icount b_epoch_1/merge_pair  LL 32m  Ir/iter 313210.000  L1 miss/iter 2521.0000  LL miss/iter 0.0000  N=608  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount-321686a.jsonl
+icount b_epoch_1/binary_counter_fold_16  LL 32m  Ir/iter 5196304.000  L1 miss/iter 44871.5000  LL miss/iter 0.0000  N=48  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount-321686a.jsonl
+icount b_epoch_1/image_build  LL 32m  Ir/iter 4950824.000  L1 miss/iter 15411.0000  LL miss/iter 0.0000  N=48  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount-321686a.jsonl
+icount b_epoch_1/pull_since_16_of_64  LL 32m  Ir/iter 348.000  L1 miss/iter 0.0000  LL miss/iter 0.0000  N=87568  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount-321686a.jsonl
+icount b_epoch_1/flush_idle  LL 32m  Ir/iter 124.000  L1 miss/iter 0.0000  LL miss/iter 0.0000  N=575232  Ir exact across N/2N/3N: yes
+    -> /tmp/claude-0/s/285910156668/scratchpad/be12/icount-321686a.jsonl
+
+real	6m11.224s
+user	6m17.504s
+sys	0m2.359s

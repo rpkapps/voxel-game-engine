@@ -1,0 +1,833 @@
+{
+  "benchmark": "B-EPOCH-1",
+  "stage": "M1 (vx-epoch alone, simulated consumers, single-threaded simulated time)",
+  "command": "./target/release/examples/b_epoch_1 --pretty",
+  "date_utc": "2026-12-16T08:58:07Z",
+  "git": {
+    "commit": "cf79b4ff5103a305c425e8e2aaaf8bc26b73be09",
+    "dirty": true
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "load_start": [7.44,5.17,4.0],
+  "load_end": [5.69,5.24,4.14],
+  "wall_status": "load-affected, not a result (ADR 0004: 1-minute load above 1.5)",
+  "world": "synthetic",
+  "region_chunks": {
+    "min": [-4,0,-4],
+    "size": [8,4,8]
+  },
+  "seed": 1,
+  "upload_budget_bytes_per_frame": 8388608,
+  "hold_permille": 30,
+  "retention": {
+    "max_epochs": 64,
+    "queue_bytes": 25165824,
+    "stash_bytes": 8388608,
+    "min_window": 8
+  },
+  "runs": [
+    {
+      "script": "keepup",
+      "ticks": 900,
+      "iterations": 1799,
+      "renderer_frames": 1799,
+      "workload": {
+        "applies": 1361,
+        "bulk_edits": 15,
+        "large_epochs": 0,
+        "ticks_with_lock_held_at_t9": 27,
+        "flushes_with_lock_held": 18
+      },
+      "epochs": {
+        "records_total": 483557,
+        "bytes": {
+          "records_total": 900,
+          "bytes_total": 28918104,
+          "bytes_mean_per_tick": 32131.226666666666,
+          "bytes_max_per_tick": 393568
+        },
+        "largest_epoch_bytes": 393568,
+        "largest_epoch_tick": 775,
+        "empty_epochs": 235,
+        "retired": {
+          "records_total": 114022,
+          "bytes_total": 2280440,
+          "bytes_mean_per_tick": 2533.822222222222,
+          "bytes_max_per_tick": 48300
+        },
+        "changed": {
+          "records_total": 332053,
+          "bytes_total": 11953908,
+          "bytes_mean_per_tick": 13282.12,
+          "bytes_max_per_tick": 226656
+        },
+        "kept": {
+          "records_total": 36325,
+          "bytes_total": 1017100,
+          "bytes_mean_per_tick": 1130.111111111111,
+          "bytes_max_per_tick": 97888
+        },
+        "entries": {
+          "records_total": 1157,
+          "bytes_total": 27768,
+          "bytes_mean_per_tick": 30.85333333333333,
+          "bytes_max_per_tick": 1176
+        },
+        "payloads": {
+          "records_total": 0,
+          "bytes_total": 13638888,
+          "bytes_mean_per_tick": 15154.32,
+          "bytes_max_per_tick": 166000
+        }
+      },
+      "images": {
+        "i0_bytes": 1295020,
+        "in_bytes": 4756664,
+        "built_for_requests": 0,
+        "peak_bytes": 1295020,
+        "requests_served_by_slot": 0,
+        "requests_deferred": 0,
+        "images_waited": 0,
+        "waiting_images_dropped": 0
+      },
+      "log": {
+        "queue_peak_epochs": 64,
+        "queue_peak_bytes": 3227620,
+        "log_peak_bytes": 3227620,
+        "log_bound_bytes": 33554432,
+        "evicted_by_count": 836,
+        "evicted_by_bytes": 0,
+        "binding_limit": "count",
+        "cleared_by_gap": 0,
+        "slot_puts": 1,
+        "slot_drops": 1,
+        "pulls": 3657,
+        "lagged": 0
+      },
+      "stash": {
+        "publishes": 27,
+        "drops": 0,
+        "drops_by_bytes": 0,
+        "peak_epochs": 1,
+        "peak_bytes": 195020,
+        "flush_publishes": 27,
+        "flush_lock_misses": 18,
+        "settle_publishes": 0,
+        "gap_clears": 0
+      },
+      "renderer": {
+        "polls": 1799,
+        "switches": 901,
+        "resyncs": 0,
+        "images_taken": 1,
+        "image_waits": 0,
+        "merges": 0,
+        "peak_held_bytes": 1297892,
+        "max_shown_lag_ticks": 1,
+        "upload_bytes_total": 17856803
+      },
+      "stream": {
+        "pulled_epochs": 900,
+        "gaps": 0,
+        "lost_ticks": 0,
+        "dropped_on_lag": 0,
+        "peak_held_items": 2,
+        "peak_held_bytes": 1297892
+      },
+      "lossy_reads": 59,
+      "checks": {
+        "enabled": true,
+        "i1_switches_checked": 901,
+        "i1_failures": 0,
+        "final_content_hash_equal": true,
+        "atomic_entries_mismatches": 0,
+        "lagged_within_w": 0,
+        "log_within_bound": true,
+        "stream_once_in_order": true,
+        "stream_lost_ticks_reported": 0
+      },
+      "wall": {
+        "add_apply_ns_total": 44801457,
+        "finish_tick_ns_total": 69603513,
+        "producer_ns_per_record": 236.59045365903089,
+        "producer_ns_per_payload_byte": 8.38814498660008,
+        "renderer_poll_freeze_ns_total": 1162705,
+        "image_build_ms": 8.273044,
+        "checks_ns_total": 8150187720
+      }
+    },
+    {
+      "script": "backlog",
+      "ticks": 900,
+      "iterations": 1799,
+      "renderer_frames": 1799,
+      "workload": {
+        "applies": 1361,
+        "bulk_edits": 15,
+        "large_epochs": 0,
+        "ticks_with_lock_held_at_t9": 27,
+        "flushes_with_lock_held": 18
+      },
+      "epochs": {
+        "records_total": 483557,
+        "bytes": {
+          "records_total": 900,
+          "bytes_total": 28918104,
+          "bytes_mean_per_tick": 32131.226666666666,
+          "bytes_max_per_tick": 393568
+        },
+        "largest_epoch_bytes": 393568,
+        "largest_epoch_tick": 775,
+        "empty_epochs": 235,
+        "retired": {
+          "records_total": 114022,
+          "bytes_total": 2280440,
+          "bytes_mean_per_tick": 2533.822222222222,
+          "bytes_max_per_tick": 48300
+        },
+        "changed": {
+          "records_total": 332053,
+          "bytes_total": 11953908,
+          "bytes_mean_per_tick": 13282.12,
+          "bytes_max_per_tick": 226656
+        },
+        "kept": {
+          "records_total": 36325,
+          "bytes_total": 1017100,
+          "bytes_mean_per_tick": 1130.111111111111,
+          "bytes_max_per_tick": 97888
+        },
+        "entries": {
+          "records_total": 1157,
+          "bytes_total": 27768,
+          "bytes_mean_per_tick": 30.85333333333333,
+          "bytes_max_per_tick": 1176
+        },
+        "payloads": {
+          "records_total": 0,
+          "bytes_total": 13638888,
+          "bytes_mean_per_tick": 15154.32,
+          "bytes_max_per_tick": 166000
+        }
+      },
+      "images": {
+        "i0_bytes": 1295020,
+        "in_bytes": 4756664,
+        "built_for_requests": 0,
+        "peak_bytes": 1295020,
+        "requests_served_by_slot": 0,
+        "requests_deferred": 0,
+        "images_waited": 0,
+        "waiting_images_dropped": 0
+      },
+      "log": {
+        "queue_peak_epochs": 64,
+        "queue_peak_bytes": 3227620,
+        "log_peak_bytes": 3227620,
+        "log_bound_bytes": 33554432,
+        "evicted_by_count": 836,
+        "evicted_by_bytes": 0,
+        "binding_limit": "count",
+        "cleared_by_gap": 0,
+        "slot_puts": 1,
+        "slot_drops": 1,
+        "pulls": 3657,
+        "lagged": 0
+      },
+      "stash": {
+        "publishes": 27,
+        "drops": 0,
+        "drops_by_bytes": 0,
+        "peak_epochs": 1,
+        "peak_bytes": 267620,
+        "flush_publishes": 27,
+        "flush_lock_misses": 18,
+        "settle_publishes": 0,
+        "gap_clears": 0
+      },
+      "renderer": {
+        "polls": 1799,
+        "switches": 868,
+        "resyncs": 0,
+        "images_taken": 1,
+        "image_waits": 0,
+        "merges": 33,
+        "peak_held_bytes": 1297892,
+        "max_shown_lag_ticks": 8,
+        "upload_bytes_total": 17853250
+      },
+      "stream": {
+        "pulled_epochs": 900,
+        "gaps": 0,
+        "lost_ticks": 0,
+        "dropped_on_lag": 0,
+        "peak_held_items": 2,
+        "peak_held_bytes": 1297892
+      },
+      "lossy_reads": 59,
+      "checks": {
+        "enabled": true,
+        "i1_switches_checked": 868,
+        "i1_failures": 0,
+        "final_content_hash_equal": true,
+        "atomic_entries_mismatches": 0,
+        "lagged_within_w": 0,
+        "log_within_bound": true,
+        "stream_once_in_order": true,
+        "stream_lost_ticks_reported": 0
+      },
+      "wall": {
+        "add_apply_ns_total": 40954679,
+        "finish_tick_ns_total": 49431064,
+        "producer_ns_per_record": 186.91848737584195,
+        "producer_ns_per_payload_byte": 6.6270610184642615,
+        "renderer_poll_freeze_ns_total": 6981919,
+        "image_build_ms": 8.357201,
+        "checks_ns_total": 6916189282
+      }
+    },
+    {
+      "script": "stall",
+      "ticks": 900,
+      "iterations": 1799,
+      "renderer_frames": 899,
+      "workload": {
+        "applies": 1361,
+        "bulk_edits": 15,
+        "large_epochs": 0,
+        "ticks_with_lock_held_at_t9": 27,
+        "flushes_with_lock_held": 18
+      },
+      "epochs": {
+        "records_total": 483557,
+        "bytes": {
+          "records_total": 900,
+          "bytes_total": 28918104,
+          "bytes_mean_per_tick": 32131.226666666666,
+          "bytes_max_per_tick": 393568
+        },
+        "largest_epoch_bytes": 393568,
+        "largest_epoch_tick": 775,
+        "empty_epochs": 235,
+        "retired": {
+          "records_total": 114022,
+          "bytes_total": 2280440,
+          "bytes_mean_per_tick": 2533.822222222222,
+          "bytes_max_per_tick": 48300
+        },
+        "changed": {
+          "records_total": 332053,
+          "bytes_total": 11953908,
+          "bytes_mean_per_tick": 13282.12,
+          "bytes_max_per_tick": 226656
+        },
+        "kept": {
+          "records_total": 36325,
+          "bytes_total": 1017100,
+          "bytes_mean_per_tick": 1130.111111111111,
+          "bytes_max_per_tick": 97888
+        },
+        "entries": {
+          "records_total": 1157,
+          "bytes_total": 27768,
+          "bytes_mean_per_tick": 30.85333333333333,
+          "bytes_max_per_tick": 1176
+        },
+        "payloads": {
+          "records_total": 0,
+          "bytes_total": 13638888,
+          "bytes_mean_per_tick": 15154.32,
+          "bytes_max_per_tick": 166000
+        }
+      },
+      "images": {
+        "i0_bytes": 1295020,
+        "in_bytes": 4756664,
+        "built_for_requests": 1,
+        "peak_bytes": 4093780,
+        "requests_served_by_slot": 0,
+        "requests_deferred": 0,
+        "images_waited": 0,
+        "waiting_images_dropped": 0
+      },
+      "log": {
+        "queue_peak_epochs": 64,
+        "queue_peak_bytes": 3227620,
+        "log_peak_bytes": 3227620,
+        "log_bound_bytes": 33554432,
+        "evicted_by_count": 836,
+        "evicted_by_bytes": 0,
+        "binding_limit": "count",
+        "cleared_by_gap": 0,
+        "slot_puts": 2,
+        "slot_drops": 2,
+        "pulls": 1857,
+        "lagged": 2
+      },
+      "stash": {
+        "publishes": 27,
+        "drops": 0,
+        "drops_by_bytes": 0,
+        "peak_epochs": 1,
+        "peak_bytes": 195020,
+        "flush_publishes": 27,
+        "flush_lock_misses": 18,
+        "settle_publishes": 0,
+        "gap_clears": 0
+      },
+      "renderer": {
+        "polls": 899,
+        "switches": 451,
+        "resyncs": 1,
+        "images_taken": 2,
+        "image_waits": 1,
+        "merges": 0,
+        "peak_held_bytes": 4093780,
+        "max_shown_lag_ticks": 451,
+        "upload_bytes_total": 12444851
+      },
+      "stream": {
+        "pulled_epochs": 449,
+        "gaps": 1,
+        "lost_ticks": 451,
+        "dropped_on_lag": 0,
+        "peak_held_items": 2,
+        "peak_held_bytes": 4093780
+      },
+      "lossy_reads": 59,
+      "checks": {
+        "enabled": true,
+        "i1_switches_checked": 451,
+        "i1_failures": 0,
+        "final_content_hash_equal": true,
+        "atomic_entries_mismatches": 0,
+        "lagged_within_w": 0,
+        "log_within_bound": true,
+        "stream_once_in_order": true,
+        "stream_lost_ticks_reported": 451
+      },
+      "wall": {
+        "add_apply_ns_total": 43769443,
+        "finish_tick_ns_total": 54359875,
+        "producer_ns_per_record": 202.9322665166671,
+        "producer_ns_per_payload_byte": 7.194818081943337,
+        "renderer_poll_freeze_ns_total": 735781,
+        "image_build_ms": 10.367612,
+        "checks_ns_total": 6161224340
+      }
+    },
+    {
+      "script": "random",
+      "ticks": 900,
+      "iterations": 1799,
+      "renderer_frames": 1266,
+      "workload": {
+        "applies": 1361,
+        "bulk_edits": 15,
+        "large_epochs": 0,
+        "ticks_with_lock_held_at_t9": 27,
+        "flushes_with_lock_held": 18
+      },
+      "epochs": {
+        "records_total": 483557,
+        "bytes": {
+          "records_total": 900,
+          "bytes_total": 28918104,
+          "bytes_mean_per_tick": 32131.226666666666,
+          "bytes_max_per_tick": 393568
+        },
+        "largest_epoch_bytes": 393568,
+        "largest_epoch_tick": 775,
+        "empty_epochs": 235,
+        "retired": {
+          "records_total": 114022,
+          "bytes_total": 2280440,
+          "bytes_mean_per_tick": 2533.822222222222,
+          "bytes_max_per_tick": 48300
+        },
+        "changed": {
+          "records_total": 332053,
+          "bytes_total": 11953908,
+          "bytes_mean_per_tick": 13282.12,
+          "bytes_max_per_tick": 226656
+        },
+        "kept": {
+          "records_total": 36325,
+          "bytes_total": 1017100,
+          "bytes_mean_per_tick": 1130.111111111111,
+          "bytes_max_per_tick": 97888
+        },
+        "entries": {
+          "records_total": 1157,
+          "bytes_total": 27768,
+          "bytes_mean_per_tick": 30.85333333333333,
+          "bytes_max_per_tick": 1176
+        },
+        "payloads": {
+          "records_total": 0,
+          "bytes_total": 13638888,
+          "bytes_mean_per_tick": 15154.32,
+          "bytes_max_per_tick": 166000
+        }
+      },
+      "images": {
+        "i0_bytes": 1295020,
+        "in_bytes": 4756664,
+        "built_for_requests": 0,
+        "peak_bytes": 1295020,
+        "requests_served_by_slot": 0,
+        "requests_deferred": 0,
+        "images_waited": 0,
+        "waiting_images_dropped": 0
+      },
+      "log": {
+        "queue_peak_epochs": 64,
+        "queue_peak_bytes": 3227620,
+        "log_peak_bytes": 3227620,
+        "log_bound_bytes": 33554432,
+        "evicted_by_count": 836,
+        "evicted_by_bytes": 0,
+        "binding_limit": "count",
+        "cleared_by_gap": 0,
+        "slot_puts": 1,
+        "slot_drops": 1,
+        "pulls": 3124,
+        "lagged": 0
+      },
+      "stash": {
+        "publishes": 27,
+        "drops": 0,
+        "drops_by_bytes": 0,
+        "peak_epochs": 1,
+        "peak_bytes": 286272,
+        "flush_publishes": 27,
+        "flush_lock_misses": 18,
+        "settle_publishes": 0,
+        "gap_clears": 0
+      },
+      "renderer": {
+        "polls": 1266,
+        "switches": 637,
+        "resyncs": 0,
+        "images_taken": 1,
+        "image_waits": 0,
+        "merges": 264,
+        "peak_held_bytes": 1297892,
+        "max_shown_lag_ticks": 7,
+        "upload_bytes_total": 17795216
+      },
+      "stream": {
+        "pulled_epochs": 900,
+        "gaps": 0,
+        "lost_ticks": 0,
+        "dropped_on_lag": 0,
+        "peak_held_items": 2,
+        "peak_held_bytes": 1297892
+      },
+      "lossy_reads": 59,
+      "checks": {
+        "enabled": true,
+        "i1_switches_checked": 637,
+        "i1_failures": 0,
+        "final_content_hash_equal": true,
+        "atomic_entries_mismatches": 0,
+        "lagged_within_w": 0,
+        "log_within_bound": true,
+        "stream_once_in_order": true,
+        "stream_lost_ticks_reported": 0
+      },
+      "wall": {
+        "add_apply_ns_total": 41970697,
+        "finish_tick_ns_total": 63225999,
+        "producer_ns_per_record": 217.54766449456838,
+        "producer_ns_per_payload_byte": 7.712996543413217,
+        "renderer_poll_freeze_ns_total": 40760353,
+        "image_build_ms": 10.023924,
+        "checks_ns_total": 7554856222
+      }
+    },
+    {
+      "script": "large2t",
+      "ticks": 900,
+      "iterations": 1799,
+      "renderer_frames": 1781,
+      "workload": {
+        "applies": 1367,
+        "bulk_edits": 15,
+        "large_epochs": 6,
+        "ticks_with_lock_held_at_t9": 27,
+        "flushes_with_lock_held": 18
+      },
+      "epochs": {
+        "records_total": 548139,
+        "bytes": {
+          "records_total": 900,
+          "bytes_total": 32629884,
+          "bytes_mean_per_tick": 36255.426666666666,
+          "bytes_max_per_tick": 671644
+        },
+        "largest_epoch_bytes": 671644,
+        "largest_epoch_tick": 825,
+        "empty_epochs": 232,
+        "retired": {
+          "records_total": 126621,
+          "bytes_total": 2532420,
+          "bytes_mean_per_tick": 2813.8,
+          "bytes_max_per_tick": 77980
+        },
+        "changed": {
+          "records_total": 369605,
+          "bytes_total": 13305780,
+          "bytes_mean_per_tick": 14784.2,
+          "bytes_max_per_tick": 296100
+        },
+        "kept": {
+          "records_total": 50749,
+          "bytes_total": 1420972,
+          "bytes_mean_per_tick": 1578.8577777777778,
+          "bytes_max_per_tick": 136164
+        },
+        "entries": {
+          "records_total": 1164,
+          "bytes_total": 27936,
+          "bytes_mean_per_tick": 31.04,
+          "bytes_max_per_tick": 1176
+        },
+        "payloads": {
+          "records_total": 0,
+          "bytes_total": 15342776,
+          "bytes_mean_per_tick": 17047.52888888889,
+          "bytes_max_per_tick": 322692
+        }
+      },
+      "images": {
+        "i0_bytes": 1295020,
+        "in_bytes": 5000500,
+        "built_for_requests": 0,
+        "peak_bytes": 1295020,
+        "requests_served_by_slot": 0,
+        "requests_deferred": 0,
+        "images_waited": 0,
+        "waiting_images_dropped": 0
+      },
+      "log": {
+        "queue_peak_epochs": 64,
+        "queue_peak_bytes": 3878188,
+        "log_peak_bytes": 3878188,
+        "log_bound_bytes": 33554432,
+        "evicted_by_count": 836,
+        "evicted_by_bytes": 0,
+        "binding_limit": "count",
+        "cleared_by_gap": 0,
+        "slot_puts": 1,
+        "slot_drops": 1,
+        "pulls": 3639,
+        "lagged": 0
+      },
+      "stash": {
+        "publishes": 27,
+        "drops": 0,
+        "drops_by_bytes": 0,
+        "peak_epochs": 1,
+        "peak_bytes": 194440,
+        "flush_publishes": 27,
+        "flush_lock_misses": 18,
+        "settle_publishes": 0,
+        "gap_clears": 0
+      },
+      "renderer": {
+        "polls": 1781,
+        "switches": 895,
+        "resyncs": 0,
+        "images_taken": 1,
+        "image_waits": 0,
+        "merges": 6,
+        "peak_held_bytes": 1297892,
+        "max_shown_lag_ticks": 1,
+        "upload_bytes_total": 19936359
+      },
+      "stream": {
+        "pulled_epochs": 900,
+        "gaps": 0,
+        "lost_ticks": 0,
+        "dropped_on_lag": 0,
+        "peak_held_items": 2,
+        "peak_held_bytes": 1297892
+      },
+      "lossy_reads": 59,
+      "checks": {
+        "enabled": true,
+        "i1_switches_checked": 895,
+        "i1_failures": 0,
+        "final_content_hash_equal": true,
+        "atomic_entries_mismatches": 0,
+        "lagged_within_w": 0,
+        "log_within_bound": true,
+        "stream_once_in_order": true,
+        "stream_lost_ticks_reported": 0
+      },
+      "wall": {
+        "add_apply_ns_total": 47829340,
+        "finish_tick_ns_total": 73743058,
+        "producer_ns_per_record": 221.79118435287398,
+        "producer_ns_per_payload_byte": 7.923754997140022,
+        "renderer_poll_freeze_ns_total": 11473096,
+        "image_build_ms": 10.329008,
+        "checks_ns_total": 8395289772
+      }
+    },
+    {
+      "script": "slowtick",
+      "ticks": 900,
+      "iterations": 1763,
+      "renderer_frames": 1763,
+      "workload": {
+        "applies": 1367,
+        "bulk_edits": 15,
+        "large_epochs": 6,
+        "ticks_with_lock_held_at_t9": 27,
+        "flushes_with_lock_held": 18
+      },
+      "epochs": {
+        "records_total": 548139,
+        "bytes": {
+          "records_total": 900,
+          "bytes_total": 32629884,
+          "bytes_mean_per_tick": 36255.426666666666,
+          "bytes_max_per_tick": 671644
+        },
+        "largest_epoch_bytes": 671644,
+        "largest_epoch_tick": 825,
+        "empty_epochs": 232,
+        "retired": {
+          "records_total": 126621,
+          "bytes_total": 2532420,
+          "bytes_mean_per_tick": 2813.8,
+          "bytes_max_per_tick": 77980
+        },
+        "changed": {
+          "records_total": 369605,
+          "bytes_total": 13305780,
+          "bytes_mean_per_tick": 14784.2,
+          "bytes_max_per_tick": 296100
+        },
+        "kept": {
+          "records_total": 50749,
+          "bytes_total": 1420972,
+          "bytes_mean_per_tick": 1578.8577777777778,
+          "bytes_max_per_tick": 136164
+        },
+        "entries": {
+          "records_total": 1164,
+          "bytes_total": 27936,
+          "bytes_mean_per_tick": 31.04,
+          "bytes_max_per_tick": 1176
+        },
+        "payloads": {
+          "records_total": 0,
+          "bytes_total": 15342776,
+          "bytes_mean_per_tick": 17047.52888888889,
+          "bytes_max_per_tick": 322692
+        }
+      },
+      "images": {
+        "i0_bytes": 1295020,
+        "in_bytes": 5000500,
+        "built_for_requests": 0,
+        "peak_bytes": 1295020,
+        "requests_served_by_slot": 0,
+        "requests_deferred": 0,
+        "images_waited": 0,
+        "waiting_images_dropped": 0
+      },
+      "log": {
+        "queue_peak_epochs": 64,
+        "queue_peak_bytes": 3878188,
+        "log_peak_bytes": 3878188,
+        "log_bound_bytes": 33554432,
+        "evicted_by_count": 836,
+        "evicted_by_bytes": 0,
+        "binding_limit": "count",
+        "cleared_by_gap": 0,
+        "slot_puts": 1,
+        "slot_drops": 1,
+        "pulls": 3584,
+        "lagged": 0
+      },
+      "stash": {
+        "publishes": 27,
+        "drops": 0,
+        "drops_by_bytes": 0,
+        "peak_epochs": 1,
+        "peak_bytes": 194440,
+        "flush_publishes": 27,
+        "flush_lock_misses": 18,
+        "settle_publishes": 0,
+        "gap_clears": 0
+      },
+      "renderer": {
+        "polls": 1763,
+        "switches": 889,
+        "resyncs": 0,
+        "images_taken": 1,
+        "image_waits": 0,
+        "merges": 12,
+        "peak_held_bytes": 1297892,
+        "max_shown_lag_ticks": 1,
+        "upload_bytes_total": 19963428
+      },
+      "stream": {
+        "pulled_epochs": 900,
+        "gaps": 0,
+        "lost_ticks": 0,
+        "dropped_on_lag": 0,
+        "peak_held_items": 3,
+        "peak_held_bytes": 1297892
+      },
+      "lossy_reads": 58,
+      "checks": {
+        "enabled": true,
+        "i1_switches_checked": 889,
+        "i1_failures": 0,
+        "final_content_hash_equal": true,
+        "atomic_entries_mismatches": 0,
+        "lagged_within_w": 0,
+        "log_within_bound": true,
+        "stream_once_in_order": true,
+        "stream_lost_ticks_reported": 0
+      },
+      "wall": {
+        "add_apply_ns_total": 49420616,
+        "finish_tick_ns_total": 66361297,
+        "producer_ns_per_record": 211.2272854148309,
+        "producer_ns_per_payload_byte": 7.546347088688513,
+        "renderer_poll_freeze_ns_total": 3949382,
+        "image_build_ms": 10.103741,
+        "checks_ns_total": 8702714686
+      }
+    }
+  ],
+  "failures": []
+}

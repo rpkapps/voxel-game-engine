@@ -901,5 +901,12 @@ end of the test runs (other sessions on the machine), so the durations below are
 * The model's full run (`python3 -I epoch_model.py`, revision 5): `ALL CHECKS PASSED`.
 * No Miri run: the crate is `#![forbid(unsafe_code)]` and has no `unsafe`.
 
-**B-EPOCH-1.** The M1 stage's record is `docs/benchmarks/0012-b-epoch-1-m1.md`, run at a clean
-commit with this revision's code.
+**B-EPOCH-1.** The M1 stage's record is `docs/benchmarks/0012-b-epoch-1-m1.md`, run at this
+revision's commit `3b6f844` (`git.dirty: false`). All checks pass on the four worlds under the six
+scripts, and every counter of the five example documents equals stage B's run field by field
+(562 fields per world, 107 in the 24 × 4 × 24 run; 0 differences). Instruction counts per
+iteration: `merge_pair` 313,470, `binary_counter_fold_16` 5,194,167, `image_build` 4,950,819,
+`pull_since_16_of_64` 348 (383 before the review's fixes; 348 already at `321686a`),
+`flush_idle` 124; the cycle's arms 75,197,060 (A) and 76,431,391 (B). A second run of the same
+binary gave equal counts. The record gives the comparison with `321686a` and `04afaf0`, and
+quotes no wall time (the 1-minute load was 2.4–8.1).
