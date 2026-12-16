@@ -15,3 +15,10 @@ workspace = true
 [dependencies]
 vx-core = { path = "../vx-core" }
 vx-voxel = { path = "../vx-voxel" }
+
+# Test support only (V1/V2 on the fixture sub-extents, tests/fixture_coherence.rs): workspace
+# crates, no third-party crate. vx-fixtures' README allows only [dev-dependencies] on it.
+# `tests/access_scan.rs` checks this list too.
+[dev-dependencies]
+vx-fixtures = { path = "../vx-fixtures" }
+vx-jobs = { path = "../vx-jobs" }

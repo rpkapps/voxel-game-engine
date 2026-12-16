@@ -21,20 +21,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-epoch"
+version = "0.1.0"
+dependencies = [
+ "vx-core",
+ "vx-fixtures",
+ "vx-jobs",
+ "vx-voxel",
+]
+
+[[package]]
 name = "vx-fixtures"
 version = "0.1.0"
 dependencies = [
  "vx-core",
  "vx-jobs",
  "vx-json",
- "vx-voxel",
-]
-
-[[package]]
-name = "vx-epoch"
-version = "0.1.0"
-dependencies = [
- "vx-core",
  "vx-voxel",
 ]
 

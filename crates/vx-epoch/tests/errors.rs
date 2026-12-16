@@ -440,18 +440,27 @@ fn v12_streams_breaking_each_rule_are_rejected() {
         rule_of(&with(&|s| s.changed = vec![(k(0), 1, 1, 0xFF, 1, C::P(junk.clone()))]), &e),
         Rule::Vr7
     );
-    // VR9: from >= to; an image with retired, kept, non-born or non-Node-chunk records, or
-    // without every chunk of the extent.
+    // VR9: from >= to; an image with retired, kept, non-born or non-Node-chunk records, with a
+    // Node chunk that lists no brick (review finding F1), or without every chunk of the extent.
+    // The base image holds one born brick: a Node chunk of a state always holds a non-empty
+    // brick (ADR 0020 §5), so a brick-less Node image is no image of a state (before the review
+    // this base had no brick and decoded).
     assert_eq!(rule_of(&Stream { from: Some(1), to: 1, ..Stream::default() }, &e), Rule::Vr9);
     let img = |f: &dyn Fn(&mut Stream)| {
-        let mut s =
-            Stream { from: None, to: 0, entries: vec![(ChunkKey::lod0(0, 0, 0), 2)], ..Stream::default() };
+        let mut s = Stream {
+            from: None,
+            to: 0,
+            changed: vec![ch(0, 1, 1, 0xFF)],
+            entries: vec![(ChunkKey::lod0(0, 0, 0), 2)],
+            ..Stream::default()
+        };
         f(&mut s);
         s
     };
     assert!(img(&|_| {}).decode(&e).is_ok());
+    assert_eq!(rule_of(&img(&|s| s.changed = vec![]), &e), Rule::Vr9);
     assert_eq!(rule_of(&img(&|s| s.retired = vec![(k(0), 1)]), &e), Rule::Vr9);
-    assert_eq!(rule_of(&img(&|s| s.kept = vec![(k(0), 1, 1, 1, None)]), &e), Rule::Vr9);
+    assert_eq!(rule_of(&img(&|s| s.kept = vec![(k(1), 2, 1, 1, None)]), &e), Rule::Vr9);
     assert_eq!(rule_of(&img(&|s| s.changed = vec![ch(0, 1, 0, 0x01)]), &e), Rule::Vr9);
     assert_eq!(
         rule_of(
@@ -464,6 +473,17 @@ fn v12_streams_breaking_each_rule_are_rejected() {
         Rule::Vr9
     );
     assert_eq!(rule_of(&img(&|s| s.entries = vec![]), &e), Rule::Vr9);
+    // Only the extent's "every chunk" part: no entry and no brick.
+    assert_eq!(
+        rule_of(
+            &img(&|s| {
+                s.changed = vec![];
+                s.entries = vec![]
+            }),
+            &e
+        ),
+        Rule::Vr9
+    );
     // VR10: a Uniform entry in a transition; keys with lod > 0 or outside the extent.
     assert_eq!(rule_of(&with(&|s| s.entries = vec![(ChunkKey::lod0(0, 0, 0), 1 | 7 << 16)]), &e), Rule::Vr10);
     assert_eq!(
@@ -512,12 +532,5 @@ fn v1_directed_uniform_to_empty_and_node_empty_node_in_one_tick() {
     assert_eq!(m.content_hash(), w.content_hash());
 }
 
-/// V1 on ADR 0021's fixture sub-extents (W-TG, W-CITY, W-RUB-M1).
-// STUB: needs `crates/vx-fixtures` (merged on another branch, not on this one's base) to build
-// the fixtures' sub-extents; until then V1 runs on the small worlds of `tests/coherence.rs`.
-// Run with `cargo test -p vx-epoch --test errors -- --ignored` (it fails by design).
-#[test]
-#[ignore = "STUB: V1 on W-TG / W-CITY / W-RUB-M1 sub-extents needs vx-fixtures"]
-fn v1_on_fixture_sub_extents() {
-    panic!("STUB: V1 on fixture sub-extents is not implemented (needs crates/vx-fixtures)");
-}
+// V1 on ADR 0021's fixture sub-extents (W-TG, W-CITY, W-RUB-M1): `tests/fixture_coherence.rs`
+// (added by the independent review; it replaces the STUB that stood here).

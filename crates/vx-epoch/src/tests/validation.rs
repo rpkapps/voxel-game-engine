@@ -230,6 +230,31 @@ fn v9_vr9_shapes() {
     });
 }
 
+/// Review finding F1: VR9's image shape (every non-empty brick of a Node chunk listed) together
+/// with ADR 0020 §5 (a Node left without a non-empty brick becomes Empty) means an image's Node
+/// entry lists at least one brick. Before the fix an image with a brick-less Node entry passed
+/// both validations and the decoder.
+#[test]
+fn v9_vr9_image_node_without_a_brick() {
+    let i = image();
+    breaks(&i, Rule::Vr9, |e| e.voxel.changed.clear());
+    // A second Node chunk without a brick next to one with a brick (outside the 1-chunk extent,
+    // so only the extent-free result is the point; VR9 still comes before VR10).
+    breaks(&i, Rule::Vr9, |e| e.voxel.entries.push((ChunkKey::lod0(1, 0, 0), LogicalEntry::Node)));
+    // The decoder rejects the stream too.
+    let mut e = image();
+    e.voxel.changed.clear();
+    let bytes = crate::canonical::canonical_bytes(&e);
+    match Epoch::from_canonical_bytes(&bytes, &extent()) {
+        Err(crate::DecodeError::Invalid(v)) => assert_eq!(v.rule, Rule::Vr9),
+        other => panic!("decoded a brick-less Node image: {other:?}"),
+    }
+    // A transition may list a Node entry without bricks (its bricks are unchanged).
+    let mut t = transition();
+    t.voxel.entries.push((c0(), LogicalEntry::Node));
+    assert_eq!(rules(&t), (None, None));
+}
+
 /// V9, VR10: no Uniform entry in a transition; LOD 0 keys; (with the extent) keys inside it.
 #[test]
 fn v9_vr10_entries_and_keys() {

@@ -231,15 +231,23 @@ impl Epoch {
                 if !v.retired.is_empty() || !v.kept.is_empty() {
                     return fail(Rule::Vr9, "an image has retired or kept records");
                 }
+                // Which entries hold a listed brick: a Node chunk of a state always holds a
+                // non-empty brick (ADR 0020 §5: a Node left with none becomes Empty), so an image
+                // whose Node entry has no brick in `changed` is no image of a state (review
+                // finding F1; before it, such an image passed validation and decoding).
+                let mut holds_brick = vec![false; v.entries.len()];
                 for c in &v.changed {
                     if !c.born {
                         return fail(Rule::Vr9, "an image has a changed record that is not born");
                     }
                     let chunk = c.key.chunk();
                     match v.entries.binary_search_by(|e| e.0.cmp(&chunk)) {
-                        Ok(i) if v.entries[i].1 == LogicalEntry::Node => {}
+                        Ok(i) if v.entries[i].1 == LogicalEntry::Node => holds_brick[i] = true,
                         _ => return fail(Rule::Vr9, "an image lists a brick outside a Node chunk"),
                     }
+                }
+                if v.entries.iter().zip(&holds_brick).any(|(e, &h)| e.1 == LogicalEntry::Node && !h) {
+                    return fail(Rule::Vr9, "an image has a Node chunk without a brick");
                 }
                 if let Some(x) = extent {
                     let inside = v.entries.iter().filter(|e| x.contains_chunk(e.0)).count();

@@ -173,13 +173,20 @@ tested; chunks outside the extent unchanged).
 * invariance: the same batches applied with chunk order Morton / reversed / two shuffles and
   1–4 threads give equal `ApplyResult`s (report, delta, meter), entries, blobs and hashes.
 
-`tests/source_scan.rs` (4): the scan function over `crates/` finds no file outside `vx-voxel`
+`tests/source_scan.rs` (5): the scan function over `crates/` finds no file outside `vx-voxel`
 and `vx-epoch` naming the accessor, `PresentationView` or `epoch_view`; on a fixture tree it
 flags exactly the planted files (including a look-alike crate name `vx-voxel-extra` and nested
 modules), ignores non-`.rs` files, and excludes the scanning file itself. A token-level scan
 (comments, strings, raw strings and char literals skipped) finds no `pub use` under `crates/`
 that names `PresentationView` or `epoch_view` and no glob `pub use` in `vx-voxel` or
 `vx-epoch` (ADR 0021 §5, §10.4); on a fixture tree it flags exactly the planted re-exports.
+Since the independent review of ADR 0021 stage A (finding F2) both scans also flag code they
+cannot read: an `include!` or an attribute `path = ".."` (also inside `cfg_attr`) whose argument
+is not one string literal naming a regular `.rs` file of the same crate (a `.txt` file, another
+crate's file, `concat!(env!("OUT_DIR"), ..)`), and every symlink under `crates/` (not followed;
+in the name scan only outside the allowed crates).
+`scans_see_through_include_path_and_symlinks` plants each evasion and a clean crate that uses
+the same forms legitimately; before the fix the scans flagged none of the six evasions.
 
 `tests/epoch_view.rs` (5, ADR 0021 §5): `apply_seq` counts every apply (0 when built; empty and
 no-op batches included) and the delta carries it; `PresentationView::entry` is the world's
