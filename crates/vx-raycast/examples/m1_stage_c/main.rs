@@ -24,6 +24,8 @@ mod budget;
 mod budget_dedup;
 #[cfg(test)]
 mod budget_ref;
+#[cfg(test)]
+mod budget_review;
 mod budget_storm;
 mod fmt;
 mod gate2;

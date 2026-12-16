@@ -227,6 +227,70 @@ They pass in debug and release (`cargo test -p vx-raycast --example m1_stage_c b
 without `--release`). The whole-fixture identities below compare the same run against B-0008 and
 B-0009's raw records.
 
+### Independent review (AGENTS.md rule 8)
+
+A second agent reviewed the harness and this record; it found no defect in a counter, a table or
+a number. Its checks:
+
+- **An independent reference, `budget_review.rs`** (test-only; written from this "Method",
+  `tools/m1/README.md` and ADR 0020 §2–§4 and §8; no code shared with `budget*.rs` or
+  `budget_ref.rs`). It runs `budget::run` and compares the `budget.json` it writes (not the
+  harness's structs) with plain loops over a dense copy of the grid: N2 order from §2's formula,
+  payload lengths from §3's layout (checked against `encode_brick`), every row's membership,
+  counters, ratios, predicates, ids, ten layouts and exact dedup per configuration (sets of byte
+  strings), chunk-scope dedup, the walk counts, the regeneration sample, and the storm replayed on
+  the grid (its own columns, carves, AABB bound, ADR 0020 §8 exposure and policies; every
+  per-blast array, statistic, worst blast, deferred set and byte total; the content at the end).
+  Worlds: `synthetic:tiny` (150 blasts; 8 more with a length-only hash), `synthetic:hills` (120)
+  and the sub-boxes W-TG@30,0,30+4,8,4 (120), W-TG@0,0,0+3,8,3 (60, the extent corner),
+  W-TG@52,0,12+4,8,4 (60), W-RUB-M1@43,0,43+4,8,4 (120), W-CITY@4,0,4+6,8,6 (120) and
+  W-TG-L@126,0,126+3,16,3 (80), as `Fixture::build_region` boxes with the storm starting from the
+  built world (no B-ID-1 replay). Every value agrees: `cargo test -p vx-raycast --example
+  m1_stage_c --release budget_review` passes (2 tests; in debug, `synthetic:tiny` with 8 blasts
+  only). Each test fails if its worlds leave N1a payloads, duplicate payloads, or M and X (I for
+  P3) under any policy at zero.
+- **Planted faults.** `CARGO_BUILD_JOBS=2 python3 tools/m1/budget-mutants.py` plants nine wrong
+  classifications or accountings in the harness one at a time and runs the budget tests in
+  release; every fault fails tests of both sets (the table it prints last, from the reviewer's
+  run at the commit that adds it, on this VM under load; test outcomes do not depend on load):
+
+| mutant | planted fault | file | `budget_ref` tests failing (of 10) | `budget_review` tests failing (of 2) |
+|---|---|---|---|---|
+| M1 | N1b reads the opposite face neighbour chunk across a chunk border | `budget.rs` | 7 | 2 |
+| M2 | R^B keeps 8 B per deferred brick in the brick_ref table | `budget.rs` | 4 | 2 |
+| M3 | N1a admits a brick with one surface voxel | `budget.rs` | 6 | 2 |
+| M4 | exposed-only compaction not applied | `budget.rs` | 2 | 2 |
+| M5 | P3's neighbour invariant ignores the y neighbours | `budget_storm.rs` | 3 | 2 |
+| M6 | admission bound skips the lowest brick layer when lo.y = 7 mod 8 | `budget_storm.rs` | 1 | 2 |
+| M7 | dedup groups by hash only | `budget_dedup.rs` | 5 | 1 |
+| M8 | ids counted for touched bricks that became empty | `budget_storm.rs` | 2 | 2 |
+| M9 | marker B charges its 64 B mask to Nodes without a deferred brick | `budget.rs` | 2 | 2 |
+
+  M7 is caught only with colliding hashes (the length-hash run; XXH64 separates every payload on
+  the fixtures, Table 6).
+- **The record against the raw data.** The reviewer re-ran `budget-tables.py` for every section
+  at this record's commit: each of the 25 tables below is its verbatim output. Every number in the
+  verdict and the observations was checked against those tables, the run logs and
+  `summary.json`. Observation 2 is not vacuous: W-CITY's N1a ∖ N1b bricks hold 471,173 payloads
+  (6,038,499 − 5,567,326, `predicates` of the whole row), and after N1b exactly 471,173 more
+  unique payloads remain than after N1a (2,343,475 − 1,872,302, `dedup_exact`).
+- **Context, not a defect.** P1's admission bound A is 0 on 84 / 86 / 23 / 0 of the 593 / 593 /
+  497 / 596 applied blasts (W-TG / W-RUB-M1 / W-CITY / W-TG-L), and P1 un-defers a brick (M > 0)
+  on 1 / 1 / 0 / 0 of those (the one of Observation 1); command below, which prints applied
+  blasts, A = 0 blasts and A = 0 blasts with M > 0. The reviewer inspected six of the W-TG ones
+  (blasts 2, 3, 4, 7, 8 and 11) with a throwaway test that built a 3 × 8 × 3-chunk box around
+  each column: the top voxel is building material (brick, mortar or wood: `vx-fixtures`
+  materials 10, 11 and 13) and the op's AABB holds no N1a brick at build.
+
+```sh
+python3 -c 'import json,sys
+for f in sys.argv[1:]:
+  b=json.load(open(f))["counters"]["ds5_storm"]["policies"]["p1_n1a_exposure_lists"]["per_blast"]
+  a=b["admission_bound_bricks"]["per_blast"]; m=b["un_deferred_bricks"]["per_blast"]
+  print(f.split("/")[-2], len(a), sum(x == 0 for x in a), sum(x == 0 < y for x, y in zip(a, m)))' \
+  docs/benchmarks/results/0010-budget/{W-TG,W-RUB-M1,W-CITY,W-TG-L}/budget.json
+```
+
 ### Commands (exact, from the worktree root)
 
 ```sh

@@ -256,6 +256,25 @@ Hand-made worlds check sets and bytes by hand (one hole in a full checkerboard; 
 under a partial brick and at the walls; a one-brick carve exposing six neighbours), and planted
 faults (four classification faults, a storm that ignores the exposure lists) must be detected.
 
+`budget_review.rs` (tests only; the second agent's review of B-0010, AGENTS.md rule 8) shares
+no code with `budget.rs`, `budget_dedup.rs`, `budget_storm.rs` or `budget_ref.rs`: plain loops
+over a dense copy of the grid recompute every counter from its definition and compare it with
+the `budget.json` that `budget::run` writes (not with the harness's structs). It covers the N2
+order (against ADR 0020 §2's formula), ADR 0020 §3's payload length per brick (checked against
+`encode_brick`), chunk kinds, R, R^A, R^B, R^I, the ten layouts, every row's membership (rings
+from `ClipmapRings`, windows from `SimWindow::DEFAULT`), exact dedup per configuration with a
+`BTreeSet` of byte strings, the walk counts (its own `Tracer` walks), the regeneration sample,
+and the whole storm replayed on the dense grid: its own blast columns and carves, the AABB
+bound, exposure per ADR 0020 §8, T, X, I, M and every per-policy and shared counter blast by
+blast, its statistics, and the content after the storm. Worlds: `synthetic:tiny` (8 blasts in
+debug, 150 in release, and 8 more with a length-only hash), `synthetic:hills`, three W-TG
+sub-boxes (one at the extent corner) and one sub-box of each other fixture (release). Each test
+fails if its worlds left a counter class unexercised (no N1a payload, no duplicate, no M or
+X/I under some policy). `tools/m1/budget-mutants.py` plants nine faults in the harness, one at
+a time (a wrong N1a or N1b rule, R^B or marker B bytes, compaction, the P3 invariant, the
+admission bound, hash-only dedup, the id count), runs the budget tests in release and prints
+which tests failed; it exits 1 if a fault is not caught.
+
 ### Instruction counts (`icount.json`, `--icount`)
 
 `valgrind --tool=cachegrind --cache-sim=no` on `--icount-mode M --icount-rays 20000` minus the
@@ -265,17 +284,18 @@ same with 0 rays, on synthetic:hills: instructions per ray and per step, per mod
 
 The records B-0007 (gate 2, B-ORACLE-1), B-0008 (B-AADF-1) and B-0009 (B-REP-1, B-FMT-1,
 B-ID-1) were filed from one run of the driver into
-`docs/benchmarks/results/0007-0009-m1-stage-c/`. Three standard-library Python scripts do the
-filing work, so that it can be repeated:
+`docs/benchmarks/results/0007-0009-m1-stage-c/`. Standard-library Python scripts do the filing
+and review work, so that it can be repeated:
 
 * **`tools/m1/stage-c-fill.py FIXTURE_DIR LOG EXIT_STATUS NOTE`** fills the ADR 0004 §9 fields
   the harness leaves `null`: `exit_status` (the process's exit status, or `null` if it was not
   observed), `stderr_tail` (the process's `m1_stage_c: <world>:` lines from the driver's log;
   apart from a usage error or a panic, which stop the driver, the harness writes nothing else
   to stderr) and `artifact_exists` (`true`), and replaces `provenance_note`. It changes only
-  those four lines of each record and checks that the result still parses. The driver runs under `set -euo pipefail`, so a non-zero exit of a fixture's
-  `| tee` pipeline stops it: a fixture after which the driver went on (to the next fixture,
-  the instruction counts or its final "stage-c: verdicts" summary) exited with status 0.
+  those four lines of each record and checks that the result still parses. The driver runs
+  under `set -euo pipefail`, so a non-zero exit of a fixture's `| tee` pipeline stops it: a
+  fixture after which the driver went on (to the next fixture, the instruction counts or its
+  final "stage-c: verdicts" summary) exited with status 0.
 * **`tools/m1/stage-c-tables.py RESULTS_DIR SECTION`** prints the records' Markdown tables
   from the raw JSON (sections: `env`, `gate2`, `adversarial`, `oracle`, `aadf-primary`,
   `aadf-sun`, `aadf-pooled`, `aadf-adversarial`, `aadf-reference`, `ds5`, `icount`, `rep`,
@@ -292,6 +312,8 @@ filing work, so that it can be repeated:
   identities against B-0008's and B-0009's raw records in `B0009_DIR` (default
   `docs/benchmarks/results/0007-0009-m1-stage-c`); the sections are listed in its header. Every
   number it prints is a recorded counter or arithmetic on recorded counters.
+* **`tools/m1/budget-mutants.py [M1 ...] [--logs DIR]`** plants the budget harness's nine
+  review faults one at a time and reports which tests catch each (see "Independent review").
 * **Two invocations into one `OUT_DIR`:** `stage-c.sh` truncates `OUT_DIR/verdicts.tsv` when it
   starts, so a second `--fixtures` invocation drops the first one's verdict lines; keep them
   from the driver's log (B-0010 did: `verdicts-run-1a.tsv`). Each `summary.json` holds its
