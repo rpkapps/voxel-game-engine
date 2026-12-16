@@ -18,11 +18,11 @@
 //!
 //! | | max error vs. reference | where |
 //! |---|---|---|
-//! | `f64` sin cos tan atan asin acos atan2 exp exp2 ln log2 pow | **≤ 1 ulp** vs glibc 2.39 | 400 000 random samples for each of 53 function/domain pairs, plus special values |
+//! | `f64` sin cos tan atan asin acos atan2 exp exp2 ln log2 pow | **≤ 1 ulp** vs glibc 2.39 | 400 000 random samples for each of 56 function/domain pairs, plus special values |
 //! | `f64` sin cos tan | ≤ 1 ulp vs exact; 899 of 921 correctly rounded | exact rational arithmetic in Python (optional test) |
 //! | `f64` sqrt | correctly rounded (hardware IEEE `squareRoot`) | — |
 //! | `f32` sin cos tan atan asin acos exp exp2 ln log2 sqrt | **≤ 0.5 ulp** vs glibc `f64`, identical to `(glibc f64 result) as f32` | **all 2^32 inputs** (ignored test `exhaustive_f32_unary`) |
-//! | `f32` atan2 pow | ≤ 0.5 ulp vs glibc `f64`, 0 differences from `(glibc f64) as f32` | 400 000 random samples for each of 13 function/domain pairs |
+//! | `f32` atan2 pow | ≤ 0.5 ulp vs glibc `f64`, 0 differences from `(glibc f64) as f32` | 400 000 random samples for each of 15 function/domain pairs |
 //!
 //! The f32 target of the task (≤ 2 ulp) is therefore met with a wide margin. glibc is used as
 //! the reference because it is accurate to < 1 ulp on all these functions; where it is not
@@ -38,7 +38,10 @@
 //!
 //! # Domain
 //!
-//! The bounds hold for **all** inputs: every finite value, ±0, ±∞ and NaN. In particular
+//! No input range is excluded: every finite value, ±0, ±∞ and NaN is in the domain, and the
+//! sweeps above sample every range. The bounds are verified on **every** input only for the
+//! `f32` unary functions (exhaustive test); for the `f64` functions and `f32` `atan2`/`pow` they
+//! are measured on samples, so a rare input with a larger error is not excluded. In particular
 //! sin/cos/tan are accurate for huge arguments up to `f64::MAX`: arguments with
 //! `|x| ≥ 2^20·π/2` are reduced modulo π/2 by an integer Payne–Hanek reduction with a
 //! 192-bit window of 2/π (reduced argument correct to at least 66 bits relative, including the

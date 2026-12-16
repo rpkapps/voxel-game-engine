@@ -25,6 +25,16 @@
 //! length as a `usize` first) is a std implementation detail that could change between Rust
 //! releases. For hashes that are persisted or compared across builds, write the fields explicitly
 //! with the `write_*` methods instead of relying on `#[derive(Hash)]`.
+//!
+//! **Integer slices and arrays bypass the fixed-width little-endian encoding.** std hashes a
+//! `[u16]`, `[u32]`, `[u64]`, `[usize]`, `Vec<i32>`, `[u64; N]`, ... (any slice or array of a
+//! primitive integer type) by passing the elements' in-memory bytes to [`Hasher::write`] in one
+//! call (`Hash::hash_slice`), so those bytes are native-endian and `usize`/`isize` elements are
+//! native-width. A `Hasher` cannot tell these bytes apart from a `&[u8]`, so `StableHasher` cannot
+//! correct them: a `#[derive(Hash)]` type containing such a field hashes differently on big-endian
+//! or 32-bit targets. Hash such fields element by element (`for &v in s { state.write_u32(v) }`),
+//! as this crate's [`BitSet`](crate::BitSet) and [`Bits512`](crate::Bits512) do (test
+//! `std_integer_slices_hash_as_raw_bytes` checks that std still behaves this way).
 
 use core::hash::{BuildHasherDefault, Hasher};
 use std::collections::{HashMap, HashSet};
@@ -188,6 +198,10 @@ impl Xxh64 {
 
 /// A [`Hasher`] with a platform-independent result: XXH64 of the written byte stream, with
 /// integers encoded as fixed-width little-endian (`usize`/`isize` as 8 bytes).
+///
+/// The encoding covers the `write_*` calls only. std's `Hash` impls for integer slices and arrays
+/// call [`Hasher::write`] with the raw in-memory (native-endian, native-width) bytes, which no
+/// `Hasher` can re-encode; see the [module docs](self#stability-of-hash-impls).
 ///
 /// ```
 /// use std::hash::Hasher;
@@ -481,6 +495,46 @@ mod tests {
         // The derived Hash writes the same stream (with today's std).
         assert_eq!(stable_hash(&S { a: 1, b: -2, c: [3, 4, 5] }), golden);
         assert_eq!(stable_hash(&0u64), xxh64(&[0; 8], 0));
+    }
+
+    /// Records the `Hasher` calls a `Hash` impl makes.
+    #[derive(Default)]
+    struct Recorder(Vec<String>);
+    impl Hasher for Recorder {
+        fn finish(&self) -> u64 {
+            0
+        }
+        fn write(&mut self, bytes: &[u8]) {
+            self.0.push(format!("write {bytes:?}"));
+        }
+        fn write_u32(&mut self, v: u32) {
+            self.0.push(format!("u32 {v}"));
+        }
+        fn write_usize(&mut self, v: usize) {
+            self.0.push(format!("usize {v}"));
+        }
+    }
+
+    /// Backs the module-doc warning: std hashes integer slices and arrays (here `[u32]`, `Vec<u32>`
+    /// and `[u32; 2]`) as one `write` of their in-memory bytes (after a `usize` length), not as
+    /// per-element `write_u32` calls, so `StableHasher` sees native-endian bytes.
+    #[test]
+    fn std_integer_slices_hash_as_raw_bytes() {
+        let raw: Vec<u8> = [1u32, 0x0102_0304].iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let want = vec!["usize 2".to_string(), format!("write {raw:?}")];
+        let mut r = Recorder::default();
+        [1u32, 0x0102_0304][..].hash(&mut r);
+        assert_eq!(r.0, want);
+        let mut r = Recorder::default();
+        vec![1u32, 0x0102_0304].hash(&mut r);
+        assert_eq!(r.0, want);
+        let mut r = Recorder::default();
+        [1u32, 0x0102_0304].hash(&mut r);
+        assert_eq!(r.0, want);
+        // A scalar goes through `write_u32`, which `StableHasher` encodes little-endian.
+        let mut r = Recorder::default();
+        7u32.hash(&mut r);
+        assert_eq!(r.0, ["u32 7"]);
     }
 
     #[test]

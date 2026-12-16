@@ -197,7 +197,8 @@ impl Rng {
     }
 
     /// Uniform `f64` in `[lo, hi)` computed as `lo + (hi - lo) * u`; a draw that rounds up to
-    /// `hi` is rejected and redrawn. Panics unless `lo < hi` and both are finite.
+    /// `hi` is rejected and redrawn. Panics unless `lo < hi` and `hi - lo` is finite (so a range
+    /// such as `-f64::MAX..f64::MAX`, whose width overflows, panics too).
     #[inline]
     #[track_caller]
     pub fn range_f64(&mut self, lo: f64, hi: f64) -> f64 {
@@ -350,6 +351,58 @@ mod tests {
     ];
     const GOLDEN_SEQ: [u64; 4] =
         [5583504109599798606, 9395458870383241991, 14492242705944548980, 17874087628103164869];
+
+    /// FNV-1a digest of every derived `Rng` output (floats, ranges, Gaussian, unit vectors,
+    /// shuffle, choose): pins the bit patterns, which `rng64_golden` alone does not (it only
+    /// covers the raw 64-bit draws).
+    fn derived_digest() -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mut eat = |v: u64| {
+            for b in v.to_le_bytes() {
+                h = (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        };
+        let mut r = Rng::new(0xFEED, 42, 9);
+        for i in 0..2000u64 {
+            eat(r.next_u32() as u64);
+            eat(r.next_f64().to_bits());
+            eat(r.next_f32().to_bits() as u64);
+            eat(r.next_bool() as u64);
+            eat(r.chance(0.3) as u64);
+            eat(r.below_u32(1 + (i as u32).wrapping_mul(2_654_435_761) % 1000) as u64);
+            eat(r.below_u64((1u64 << 63) + (1 << 62) + i));
+            eat(r.range_i32(-7, 1000) as u64);
+            eat(r.range_i64(i64::MIN, i64::MAX) as u64);
+            eat(r.range_u64(10, 10 + i + 1));
+            eat(r.range_f64(-3.5, 2.25).to_bits());
+            eat(r.range_f32(1.0, 1.0 + f32::EPSILON).to_bits() as u64);
+            let (a, b) = r.normal_pair_f64();
+            eat(a.to_bits());
+            eat(b.to_bits());
+            let (c, d) = r.normal_pair_f32();
+            eat(c.to_bits() as u64 | (d.to_bits() as u64) << 32);
+            eat(r.gaussian_f64(10.0, 2.0).to_bits());
+            let v2 = r.unit_vec2();
+            eat(v2.x.to_bits() as u64 | (v2.y.to_bits() as u64) << 32);
+            let v3 = r.unit_vec3();
+            eat(v3.x.to_bits() as u64 | (v3.y.to_bits() as u64) << 32);
+            eat(v3.z.to_bits() as u64);
+            let mut p = [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+            r.shuffle(&mut p);
+            eat(u64::from_le_bytes(p[..8].try_into().unwrap()));
+            eat(*r.choose(&[3u64, 5, 7, 11, 13]).unwrap());
+        }
+        eat(r.index());
+        h
+    }
+
+    /// Generated with `derived_digest()` (see above); a change means some derived output changed.
+    const GOLDEN_DERIVED: u64 = 0x9441_1DC5_899B_0FD2;
+
+    #[test]
+    fn derived_outputs_golden() {
+        assert_eq!(derived_digest(), GOLDEN_DERIVED, "digest {:#018X}", derived_digest());
+    }
 
     #[test]
     fn rng_matches_rng64_and_seeks() {

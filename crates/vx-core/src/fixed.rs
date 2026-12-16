@@ -586,7 +586,9 @@ macro_rules! fixed_type {
         }
 
         /// Exact decimal expansion (every binary fraction has a finite decimal expansion).
-        /// With a precision (`{:.3}`) the digits are rounded half to even.
+        /// With a precision (`{:.3}`) the exact value is rounded half to even at the last printed
+        /// digit (`{:.0}`: to the nearest integer, ties to even). A negative value that rounds to
+        /// zero is printed without a minus sign (`0.00`, where `f64` formatting gives `-0.00`).
         impl fmt::Display for $name {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                 let neg = self.0 < 0;
@@ -601,7 +603,10 @@ macro_rules! fixed_type {
                         let unit = 10u128.pow((ndig - p) as u32);
                         let mut q = digits / unit;
                         let r = digits % unit;
-                        if r * 2 > unit || (r * 2 == unit && q & 1 == 1) {
+                        // The last kept digit is the last fractional digit, or with `{:.0}` the
+                        // last digit of the integer part (whose parity decides the tie).
+                        let last_odd = if p == 0 { int & 1 == 1 } else { q & 1 == 1 };
+                        if r * 2 > unit || (r * 2 == unit && last_odd) {
                             q += 1;
                         }
                         if q == 10u128.pow(p as u32) {
@@ -1118,6 +1123,12 @@ mod tests {
         assert_eq!(format!("{:.2}", Fx32::from_ratio(1, 8)), "0.12"); // 0.125 -> ties to even
         assert_eq!(format!("{:.2}", Fx32::from_ratio(3, 8)), "0.38"); // 0.375 -> 0.38
         assert_eq!(format!("{:.0}", Fx32::from_ratio(5, 2)), "2");
+        // `{:.0}` ties go to the even integer (regression: 1.5 used to print "1").
+        assert_eq!(format!("{:.0}", Fx32::from_ratio(3, 2)), "2");
+        assert_eq!(format!("{:.0}", Fx32::from_ratio(7, 2)), "4");
+        assert_eq!(format!("{:.0}", Fx32::from_ratio(-3, 2)), "-2");
+        assert_eq!(format!("{:.0}", Fx64::from_ratio(3, 2)), "2");
+        assert_eq!(format!("{:.0}", Fx32::HALF), "0");
         assert_eq!(format!("{:.1}", Fx32::from_ratio(-399, 4)), "-99.8"); // -99.75 -> -99.8
         assert_eq!(format!("{:.3}", Fx32::from_int(2)), "2.000");
         assert_eq!(format!("{:.20}", Fx32::DELTA), "0.00001525878906250000");
@@ -1129,6 +1140,86 @@ mod tests {
         assert_eq!(format!("{:+}", Fx32::ONE), "+1");
         assert_eq!(format!("{:.1}", Fx32::from_raw(-1)), "0.0"); // rounds to zero: no sign
         assert_eq!(format!("{:?}", Fx64::from_ratio(1, 4)), "Fx64(0.25)");
+    }
+
+    /// Reference for `{:.p}`: `|raw| / 2^frac` rounded half to even to `p` decimals, computed as
+    /// `int + round(f * 5^p / 2^(frac - p)) / 10^p` (`f` the fraction bits), printed with a minus
+    /// sign unless the rounded value is zero. Independent of the implementation, which divides
+    /// the `frac`-digit expansion `f * 5^frac` by `10^(frac - p)`.
+    fn ref_fmt(raw: i64, frac: u32, p: u32) -> String {
+        let m = raw.unsigned_abs() as u128;
+        let mut int = m >> frac;
+        let f = m & ((1u128 << frac) - 1);
+        let (q, width) = if p >= frac {
+            (f * 5u128.pow(frac), frac) // exact: frac digits, zero-padded below
+        } else {
+            let s = frac - p;
+            let t = f * 5u128.pow(p); // < 2^32 * 5^31 < 2^105
+            let (mut q, r, half) = (t >> s, t & ((1u128 << s) - 1), 1u128 << (s - 1));
+            // The digit that decides a tie is the last printed one: the last fractional digit,
+            // or with p == 0 the last digit of the integer part.
+            let odd = if p == 0 { int & 1 == 1 } else { q & 1 == 1 };
+            if r > half || (r == half && odd) {
+                q += 1;
+            }
+            if q == 10u128.pow(p) {
+                q = 0;
+                int += 1;
+            }
+            (q, p)
+        };
+        let mut s = String::new();
+        if raw < 0 && (int != 0 || q != 0) {
+            s.push('-');
+        }
+        s.push_str(&int.to_string());
+        if p > 0 {
+            s.push('.');
+            s.push_str(&format!("{q:0width$}", width = width as usize));
+            s.extend(std::iter::repeat_n('0', (p - width) as usize));
+        }
+        s
+    }
+
+    /// `{:.p}` for every precision `0..=frac + 3` against [`ref_fmt`]; where it fits in `i128`,
+    /// [`ref_fmt`] itself is checked against plain round-half-even of `raw * 10^p / 2^frac`.
+    /// (Regression: `{:.0}` rounded ties down, e.g. 1.5 printed "1".)
+    #[test]
+    fn display_precision_matches_reference() {
+        let direct = |raw: i64, frac: u32, p: u32| -> Option<String> {
+            let n = (raw as i128).checked_mul(10i128.checked_pow(p)?)?;
+            let n = ref_round_div(n, 1i128 << frac);
+            let (neg, m, unit) = (n < 0, n.unsigned_abs(), 10u128.pow(p));
+            let body = if p == 0 {
+                format!("{m}")
+            } else {
+                format!("{}.{:0w$}", m / unit, m % unit, w = p as usize)
+            };
+            Some(if neg { format!("-{body}") } else { body })
+        };
+        let mut r = Sm(8);
+        let mut cases: Vec<(i32, i64)> = (-40..=40).map(|k| (k << 15, (k as i64) << 31)).collect(); // all n/2
+        for _ in 0..20_000 {
+            cases.push((r.raw32(), r.raw64()));
+        }
+        for (a, b) in cases {
+            let x = Fx32::from_raw(a);
+            for p in 0..=19u32 {
+                let want = ref_fmt(a as i64, 16, p);
+                if let Some(d) = direct(a as i64, 16, p) {
+                    assert_eq!(want, d, "reference self-check, Fx32 raw {a} precision {p}");
+                }
+                assert_eq!(format!("{x:.p$}", p = p as usize), want, "Fx32 raw {a} precision {p}");
+            }
+            let y = Fx64::from_raw(b);
+            for p in 0..=35u32 {
+                let want = ref_fmt(b, 32, p);
+                if let Some(d) = direct(b, 32, p) {
+                    assert_eq!(want, d, "reference self-check, Fx64 raw {b} precision {p}");
+                }
+                assert_eq!(format!("{y:.p$}", p = p as usize), want, "Fx64 raw {b} precision {p}");
+            }
+        }
     }
 
     #[test]

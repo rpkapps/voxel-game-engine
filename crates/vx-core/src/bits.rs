@@ -254,9 +254,18 @@ impl PartialEq for BitSet {
 impl Eq for BitSet {}
 
 impl Hash for BitSet {
-    /// Hashes the significant words (trailing zero words excluded), consistent with `Eq`.
+    /// Hashes the number of significant words (trailing zero words excluded, consistent with
+    /// `Eq`) with `write_usize`, then each of those words with `write_u64`.
+    ///
+    /// The words are written one `write_u64` call at a time rather than as a `[u64]` slice:
+    /// std's slice hashing passes integer slices to `Hasher::write` as raw native-endian bytes,
+    /// which would bypass [`StableHasher`](crate::hash::StableHasher)'s little-endian encoding.
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.words[..self.significant_len()].hash(state);
+        let words = &self.words[..self.significant_len()];
+        state.write_usize(words.len());
+        for &w in words {
+            state.write_u64(w);
+        }
     }
 }
 
@@ -292,8 +301,19 @@ impl Extend<usize> for BitSet {
 /// Bit indices must be `< 512`; larger ones panic (word-array bounds check) in every build.
 /// Coordinates must be `< 8`; this is debug-asserted, and in release builds out-of-range
 /// coordinates produce a wrong index (or a panic if it is `>= 512`).
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub struct Bits512(pub [u64; 8]);
+
+impl Hash for Bits512 {
+    /// Hashes the eight words in order with `write_u64` (no length prefix). Written by hand
+    /// because a derived impl would hash `[u64; 8]` as one native-endian byte slice, bypassing
+    /// [`StableHasher`](crate::hash::StableHasher)'s little-endian encoding.
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        for w in self.0 {
+            state.write_u64(w);
+        }
+    }
+}
 
 impl Bits512 {
     /// No bits set.
@@ -747,6 +767,49 @@ mod tests {
         assert_eq!(BitSet::from_words(vec![5, 0]).words(), &[5, 0]);
         assert!(BitSet::new().is_subset(&BitSet::new()));
         assert!(!BitSet::from_words(vec![0, 1]).is_subset(&BitSet::from_words(vec![1])));
+    }
+
+    /// Records the `Hasher` calls a `Hash` impl makes.
+    #[derive(Default)]
+    struct Recorder(Vec<String>);
+    impl Hasher for Recorder {
+        fn finish(&self) -> u64 {
+            0
+        }
+        fn write(&mut self, bytes: &[u8]) {
+            self.0.push(format!("bytes[{}]", bytes.len()));
+        }
+        fn write_u64(&mut self, v: u64) {
+            self.0.push(format!("u64 {v:#x}"));
+        }
+        fn write_usize(&mut self, v: usize) {
+            self.0.push(format!("usize {v}"));
+        }
+    }
+
+    /// `BitSet` and `Bits512` must feed their words through `write_u64` (which `StableHasher`
+    /// encodes as little-endian), never as a raw native-endian byte slice. (Regression: both used
+    /// std's slice/array `Hash`, which calls `write` with the words' in-memory bytes.)
+    #[test]
+    fn hash_impls_write_words_explicitly() {
+        let mut r = Recorder::default();
+        BitSet::from_words(vec![5, 0, 0x7000_0000_0000_0001, 0, 0]).hash(&mut r);
+        assert_eq!(r.0, ["usize 3", "u64 0x5", "u64 0x0", "u64 0x7000000000000001"]);
+        let mut r = Recorder::default();
+        let mut b = Bits512::EMPTY;
+        b.set(0);
+        b.set(511);
+        b.hash(&mut r);
+        let mut want = vec!["u64 0x1".to_string()];
+        want.extend(std::iter::repeat_n("u64 0x0".to_string(), 6));
+        want.push("u64 0x8000000000000000".to_string());
+        assert_eq!(r.0, want);
+        // With StableHasher this is XXH64 of the explicit little-endian stream.
+        let mut bytes = Vec::new();
+        for w in b.0 {
+            bytes.extend(w.to_le_bytes());
+        }
+        assert_eq!(hash_of(&b), crate::hash::xxh64(&bytes, 0));
     }
 
     #[test]

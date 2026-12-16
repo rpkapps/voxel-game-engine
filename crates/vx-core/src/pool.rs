@@ -174,11 +174,17 @@ impl<T> Pool<T> {
 
     /// Removes every value (dropping them in increasing index order). All outstanding handles
     /// become stale; generations are bumped exactly as by [`Pool::remove`]. Slot storage is kept.
+    ///
+    /// If a value's `Drop` panics, the panic propagates after that slot has been released; the
+    /// pool stays consistent (the values not yet reached remain live and counted by `len`).
     pub fn clear(&mut self) {
         for i in 0..self.slots.len() {
-            if self.slots[i].value.take().is_some() {
-                // `i < 2^32` because slot indices are created from `u32`s.
+            if let Some(value) = self.slots[i].value.take() {
+                // Release before dropping so a panicking `Drop` cannot leave a slot that is
+                // neither occupied nor free (and `len` overcounting). `i < 2^32` because slot
+                // indices are created from `u32`s.
                 self.release(i as u32);
+                drop(value);
             }
         }
         debug_assert_eq!(self.len, 0);
@@ -514,6 +520,37 @@ mod tests {
         assert_eq!((n2.index(), n2.generation()), (2, 1));
         drop(p);
         assert_eq!(*log.borrow(), vec![1, 0, 2, 3, 4, 9, 10, 11]);
+    }
+
+    /// A panicking `Drop` during `clear` must leave the pool consistent: the slot being dropped is
+    /// released (free, generation bumped), later values stay live, `len` matches the live values,
+    /// and a second `clear` works. (Regression: the slot used to be emptied but never released,
+    /// so `len` overcounted and the slot was lost from the free list.)
+    #[test]
+    fn clear_is_panic_safe() {
+        struct Boom(bool);
+        impl Drop for Boom {
+            fn drop(&mut self) {
+                if self.0 {
+                    panic!("boom");
+                }
+            }
+        }
+        let mut p = Pool::new();
+        let hs: Vec<_> = (0..4).map(|i| p.insert(Boom(i == 1))).collect();
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| p.clear()));
+        assert!(r.is_err(), "the panic propagates");
+        // Slots 0 and 1 were released; 2 and 3 are still live.
+        assert_eq!(p.len(), 2);
+        assert_eq!(p.iter().count(), 2);
+        assert!(!p.contains(hs[0]) && !p.contains(hs[1]));
+        assert!(p.contains(hs[2]) && p.contains(hs[3]));
+        let a = p.insert(Boom(false));
+        let b = p.insert(Boom(false));
+        assert_eq!((a.index(), a.generation()), (0, 1));
+        assert_eq!((b.index(), b.generation()), (1, 1), "the panicking slot is reusable");
+        p.clear();
+        assert!(p.is_empty() && p.iter().next().is_none());
     }
 
     #[test]

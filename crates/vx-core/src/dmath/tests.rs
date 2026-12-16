@@ -174,6 +174,7 @@ fn exp2_domains() -> Vec<(&'static str, Gen)> {
         ("[-1,1]", |r| r.uniform(-1.0, 1.0)),
         ("[-1076,1025]", |r| r.uniform(-1076.0, 1025.0)),
         ("tiny", |r| r.bits_in(1023 - 60, 1023 - 1, true)),
+        ("[-1075,-1022] (subnormal results)", |r| r.uniform(-1075.0, -1022.0)),
     ]
 }
 
@@ -199,6 +200,7 @@ fn atan2_domains() -> Vec<(&'static str, Gen2)> {
             let y = x * r.uniform(-2.0, 2.0);
             (y, x)
         }),
+        ("both subnormal or tiny", |r| (r.bits_in(0, 3, true), r.bits_in(0, 3, true))),
     ]
 }
 
@@ -233,6 +235,16 @@ fn pow_domains() -> Vec<(&'static str, Gen2)> {
             (x, y)
         }),
         ("x subnormal or huge", |r| (r.bits_in(0, 2046, false), r.uniform(-2.0, 2.0))),
+        ("x any exponent, y s.t. result in range", |r| {
+            let x = r.bits_in(0, 2046, false);
+            (x, r.uniform(-1074.0, 1023.9) / x.log2())
+        }),
+        ("x near 1, |y| within 5000 of 2^31 (path switch)", |r| {
+            let d = r.bits_in(1023 - 52, 1023 - 20, false);
+            let x = if r.next() & 1 == 0 { 1.0 + d } else { 1.0 - d };
+            let y = r.uniform(2147483648.0 - 5000.0, 2147483648.0 + 5000.0);
+            (x, if r.next() & 1 == 0 { y } else { -y })
+        }),
     ]
 }
 
@@ -308,6 +320,10 @@ fn sweep32(
             "f32 {name:6} {dname:30} n={:8} max_err={:.6} ulp (not correctly rounded: {}) worst x={:e}",
             st.n, st.max, st.not_cr, st.worst_x
         );
+        // The README states that no sampled f32 result differs from `(std f64 result) as f32`.
+        // (Reference quality: this relies on the host libm's f64 result rounding to the same
+        // f32, which holds for glibc 2.39; see the module docs.)
+        assert_eq!(st.not_cr, 0, "f32 {name} {dname}: results differ from (std f64) as f32");
         overall = overall.max(st.max);
     }
     overall
@@ -333,6 +349,7 @@ fn sweep32_2(
             "f32 {name:6} {dname:30} n={:8} max_err={:.6} ulp (not correctly rounded: {}) worst=({:e}, {:e})",
             st.n, st.max, st.not_cr, st.worst_x, st.worst_y
         );
+        assert_eq!(st.not_cr, 0, "f32 {name} {dname}: results differ from (std f64) as f32");
         overall = overall.max(st.max);
     }
     overall
@@ -939,6 +956,75 @@ fn print_golden_vectors() {
             digest64(&g, &|r| f32::from_bits(r.next() as u32) as f64, i as u64)
         );
     }
+    for (name, f, g) in binary_fns() {
+        println!("digest2 {name}: (0x{:016X}, 0x{:016X})", digest2_64(f), digest2_32(g));
+    }
+}
+
+/// Input pairs for the binary-function digests, built without any libm call (only dmath and
+/// `+ - * /`) so the inputs are identical on every platform: random bit patterns (overflow,
+/// underflow, NaN, infinities), in-range `pow` results for every exponent of `x` including
+/// subnormals, the `|y| > 2^31`, `x ~ 1` path of `pow` (whose `log2` was rewritten for this
+/// crate), negative `x` with integer `y`, `atan2` arguments of mixed and of close magnitude, and
+/// every pair of the [`binary_specials`] grid (the special-case branches of both functions).
+fn golden_pair(r: &mut Sm, i: u64) -> (f64, f64) {
+    match i % 7 {
+        0 => (r.bits_in(0, 2047, true), r.bits_in(0, 2047, true)),
+        1 => {
+            let x = r.bits_in(0, 2046, false);
+            (x, r.uniform(-1074.0, 1023.9) / d::log2(x))
+        }
+        2 => {
+            let dd = r.bits_in(1023 - 52, 1023 - 21, false);
+            let x = if r.next() & 1 == 0 { 1.0 + dd } else { 1.0 - dd };
+            let y = r.uniform(-1074.0, 1023.0) / d::log2(x);
+            (x, if y.abs() > 2147483648.0 { y } else { 2147483649.0 })
+        }
+        3 => (-r.uniform(0.0, 50.0), (r.next() % 400) as f64 - 200.0),
+        4 => (r.uniform(-10.0, 10.0), r.uniform(-10.0, 10.0)),
+        5 => {
+            let x = r.bits_in(1023 - 100, 1023 + 100, true);
+            (x * r.uniform(-2.0, 2.0), x)
+        }
+        _ => {
+            // 24 000 / 7 > 32 * 32: every grid pair occurs at least three times.
+            let v = binary_specials();
+            let k = (i / 7) as usize;
+            (v[k % v.len()], v[(k / v.len()) % v.len()])
+        }
+    }
+}
+
+/// FNV-1a over 24 000 outputs of a binary f64 function on [`golden_pair`] inputs.
+fn digest2_64(f: fn(f64, f64) -> f64) -> u64 {
+    let mut r = Sm(0x0060_1DE2);
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for i in 0..24_000 {
+        let (a, b) = golden_pair(&mut r, i);
+        for byte in f(a, b).to_bits().to_le_bytes() {
+            h = (h ^ byte as u64).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// As [`digest2_64`] for the f32 function, on the inputs rounded to f32.
+fn digest2_32(f: fn(f32, f32) -> f32) -> u64 {
+    let mut r = Sm(0x0060_1DE2);
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for i in 0..24_000 {
+        let (a, b) = golden_pair(&mut r, i);
+        for byte in f(a as f32, b as f32).to_bits().to_le_bytes() {
+            h = (h ^ byte as u64).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    h
+}
+
+type Bin = (&'static str, fn(f64, f64) -> f64, fn(f32, f32) -> f32);
+
+fn binary_fns() -> [Bin; 2] {
+    [("pow", d::pow, s::pow), ("atan2", d::atan2, s::atan2)]
 }
 
 fn golden_pairs() -> Vec<(f64, f64)> {
@@ -1026,6 +1112,7 @@ fn exhaustive_f32_unary() {
             start.elapsed().as_secs_f64()
         );
         assert!(max <= MAX_ERR_F32, "{name}: exhaustive max error {max}");
+        assert_eq!(not_cr, 0, "{name}: results differ from (std f64) as f32");
     }
 }
 
@@ -1298,6 +1385,42 @@ fn golden_vectors() {
             want,
             "f32 {name} digest changed"
         );
+    }
+}
+
+/// Digests of 24 000 `pow` / `atan2` results each (f64, f32) on [`golden_pair`] inputs; generated
+/// by `print_golden_vectors`. The 16 `golden_pairs` alone do not reach several `pow` paths.
+const GOLDEN_DIGEST2: &[(&str, u64, u64)] =
+    &[("pow", 0x75BDA74C65F35BD4, 0x7C31E5A674D37D0B), ("atan2", 0x35A114269EBC11D7, 0x72A61DD786CA3341)];
+
+#[test]
+fn golden_digests_binary() {
+    for (name, f, g) in binary_fns() {
+        let &(_, want64, want32) = GOLDEN_DIGEST2.iter().find(|(n, _, _)| *n == name).unwrap();
+        assert_eq!(digest2_64(f), want64, "f64 {name} digest changed");
+        assert_eq!(digest2_32(g), want32, "f32 {name} digest changed");
+    }
+}
+
+/// Every result behind [`GOLDEN_DIGEST2`] is within the documented bounds of std.
+#[test]
+fn golden_digest_inputs_are_sane() {
+    // Signalling NaNs are excluded: there dmath deliberately differs from glibc (see
+    // `special_values_binary`, which checks those cases).
+    let is_snan = |v: f64| v.is_nan() && v.to_bits() & (1 << 51) == 0;
+    for (name, f, g) in binary_fns() {
+        let reference: fn(f64, f64) -> f64 = if name == "pow" { f64::powf } else { f64::atan2 };
+        let mut r = Sm(0x0060_1DE2);
+        for i in 0..24_000 {
+            let (a, b) = golden_pair(&mut r, i);
+            if is_snan(a) || is_snan(b) {
+                continue;
+            }
+            let args = format!("{a:e}, {b:e}");
+            check_special64(name, f(a, b), reference(a, b), &args);
+            let (a32, b32) = (a as f32, b as f32);
+            check_special32(name, g(a32, b32), reference(a32 as f64, b32 as f64), &args);
+        }
     }
 }
 
