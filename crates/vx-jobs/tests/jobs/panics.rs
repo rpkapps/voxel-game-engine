@@ -181,3 +181,94 @@ fn many_panics_do_not_wedge_the_pool() {
     }
     assert_usable(&jobs);
 }
+
+/// A panic payload whose destructor panics (`panic_any` accepts any `Send` value): with
+/// `ExplodingPayload(0)` the destructor panics with a string, with `ExplodingPayload(k)` it panics
+/// with `ExplodingPayload(k - 1)`.
+struct ExplodingPayload(u32);
+
+impl Drop for ExplodingPayload {
+    fn drop(&mut self) {
+        match self.0 {
+            0 => panic!("payload destructor"),
+            k => panic::panic_any(ExplodingPayload(k - 1)),
+        }
+    }
+}
+
+/// Runs `f` on a helper thread and fails (instead of hanging) if it does not return in time.
+fn within<T: Send + 'static>(timeout: Duration, f: impl FnOnce() -> T + Send + 'static) -> T {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(f());
+    });
+    rx.recv_timeout(timeout).expect("call did not return: deadlock")
+}
+
+#[test]
+fn panicking_payload_destructor_does_not_deadlock() {
+    // Two chunks panic on different threads (the barrier guarantees it). Whichever is recorded
+    // second, the higher-index payload loses and is dropped inside the claim loop of the thread
+    // that recorded it; its destructor panics. That must neither strand the thread's claimed
+    // chunks (the caller would wait forever) nor kill a worker, nor change the propagated panic.
+    for workers in [1, 3] {
+        let message_and_usable = within(Duration::from_secs(60), move || {
+            let jobs = JobSystem::new(workers);
+            let barrier = TimedBarrier::new(2);
+            let caught = panic::catch_unwind(AssertUnwindSafe(|| {
+                jobs.for_each_ordered_with(&[0u8, 1], Chunking::Len(1), |i, _| {
+                    barrier.wait(Duration::from_secs(30));
+                    if i == 0 {
+                        panic!("chunk 0");
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                    panic::panic_any(ExplodingPayload(0))
+                })
+            }));
+            let message = message(&*caught.expect_err("must panic"));
+            assert_usable(&jobs);
+            message
+        });
+        assert_eq!(message_and_usable, "chunk 0", "workers {workers}");
+    }
+}
+
+#[test]
+fn panicking_payload_destructor_inline_keeps_the_lowest_index_panic() {
+    // Inline with a fuzzed claim order: when chunk 1 runs first, its payload is replaced by chunk
+    // 0's and dropped. The propagated panic must still be chunk 0's (as in the parallel path).
+    let jobs = JobSystem::with_config(JobConfig::new(0).with_schedule_fuzz(Some(3)));
+    let mut chunk_1_ran_first = 0;
+    for _ in 0..32 {
+        let order = std::sync::Mutex::new(Vec::new());
+        let caught = panic::catch_unwind(AssertUnwindSafe(|| {
+            jobs.for_each_ordered_with(&[0u8, 1], Chunking::Len(1), |i, _| {
+                order.lock().unwrap().push(i);
+                if i == 0 {
+                    panic!("chunk 0");
+                }
+                panic::panic_any(ExplodingPayload(0))
+            })
+        }));
+        assert_eq!(message(&*caught.expect_err("must panic")), "chunk 0");
+        if order.into_inner().unwrap()[0] == 1 {
+            chunk_1_ran_first += 1;
+        }
+    }
+    assert!(chunk_1_ran_first > 0, "the fuzzed order never ran chunk 1 first; the test proves nothing");
+}
+
+#[test]
+fn panicking_payload_destructor_of_a_discarded_job_result_keeps_the_worker() {
+    // A detached background job panics with an exploding payload: the worker holds the last
+    // reference and drops the stored panic. That payload's destructor panics with a payload
+    // whose destructor panics again.
+    let jobs = JobSystem::with_config(JobConfig::new(1).with_background_threads(1));
+    for _ in 0..3 {
+        jobs.spawn_background(|| panic::panic_any(ExplodingPayload(1))).detach();
+    }
+    let main = std::thread::current().id();
+    let probe = jobs.spawn_background(|| std::thread::current().id());
+    crate::common::eventually(Duration::from_secs(20), || probe.is_finished());
+    assert_ne!(probe.wait(), main);
+}

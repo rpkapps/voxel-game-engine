@@ -15,6 +15,9 @@
 //!    before it adds that chunk to `done`. A thread counts the chunks it finished locally and adds
 //!    them to `done` in one `fetch_add` when it runs out of claims (one contended operation per
 //!    thread instead of one per chunk); that addition is its last access to the borrowed state.
+//!    Nothing between a claim and that addition unwinds: job panics are caught, and a panicking
+//!    destructor of a discarded panic payload is contained by [`drop_payload`]. (An unwind there
+//!    would leave claimed chunks out of `done` and the owner waiting forever.)
 //! 3. **Waiting.** The owner returns from [`run_chunks`] only after `done == n_chunks`. Before
 //!    waiting it cancels every chunk nobody claimed yet (claims them itself without running them).
 //!    Cancel and wait happen in a drop guard, so they also happen when the owner unwinds.
@@ -49,6 +52,28 @@ use crate::spin::spin_until;
 
 /// A caught panic payload.
 pub(crate) type Payload = Box<dyn Any + Send + 'static>;
+
+/// Nested payloads [`drop_payload`] drops before it leaks the rest of the chain.
+const MAX_NESTED_PAYLOAD_DROPS: u32 = 8;
+
+/// Drops a caught panic payload without ever unwinding.
+///
+/// A payload's destructor is user code (`std::panic::panic_any` accepts any `Send` value) and may
+/// itself panic. Inside the protocol an unwind is fatal: a thread unwinding out of
+/// [`Batch::drain`] would never add its claimed chunks to `done`, so the owner would wait forever
+/// (and a worker thread would die). A panic of the destructor is therefore caught and the new
+/// payload dropped the same way; after [`MAX_NESTED_PAYLOAD_DROPS`] panicking destructors in a
+/// row the remaining payload is leaked (so the loop terminates for any user code).
+pub(crate) fn drop_payload(payload: Payload) {
+    let mut payload = payload;
+    for _ in 0..MAX_NESTED_PAYLOAD_DROPS {
+        match panic::catch_unwind(AssertUnwindSafe(move || drop(payload))) {
+            Ok(()) => return,
+            Err(nested) => payload = nested,
+        }
+    }
+    mem::forget(payload);
+}
 
 /// The type-erased per-chunk job of a fork-join call.
 type JobFn<'a> = dyn Fn(usize) + Sync + 'a;
@@ -164,8 +189,11 @@ impl Batch {
                 _ => slot.replace((chunk, payload)).map(|(_, old)| old),
             }
         };
-        // Dropped outside the lock: a payload's destructor is user code.
-        drop(replaced);
+        // Dropped outside the lock, and never unwinding: a payload's destructor is user code, and
+        // this thread has claimed chunks that it has not added to `done` yet.
+        if let Some(replaced) = replaced {
+            drop_payload(replaced);
+        }
     }
 
     /// Marks `k` chunks finished; the thread that finishes the last one wakes the owner.
@@ -287,8 +315,12 @@ fn run_inline(n_chunks: usize, order: Option<&[usize]>, job: &JobFn<'_>) -> Resu
             continue;
         }
         if let Err(payload) = panic::catch_unwind(AssertUnwindSafe(|| job(chunk))) {
-            // `chunk` is below any recorded panic (checked above), so it becomes the lowest.
-            first = Some((chunk, payload));
+            // `chunk` is below any recorded panic (checked above), so it becomes the lowest. The
+            // replaced payload (only possible with schedule fuzzing) is dropped as in the parallel
+            // path, so the propagated panic is the same.
+            if let Some((_, replaced)) = first.replace((chunk, payload)) {
+                drop_payload(replaced);
+            }
         }
     }
     match first {
@@ -572,6 +604,34 @@ mod tests {
             drop(ok);
             assert_eq!(LIVE.load(Ordering::Relaxed), 0);
         }
+    }
+
+    /// A payload whose destructor panics with `Chain(k - 1)` until `k == 0`.
+    struct Chain(u32, &'static AtomicU64);
+
+    impl Drop for Chain {
+        fn drop(&mut self) {
+            self.1.fetch_add(1, Ordering::Relaxed);
+            if self.0 > 0 {
+                panic::panic_any(Chain(self.0 - 1, self.1));
+            }
+        }
+    }
+
+    #[test]
+    fn drop_payload_drops_nested_panicking_payloads_without_unwinding() {
+        static DROPS: AtomicU64 = AtomicU64::new(0);
+        drop_payload(Box::new(Chain(3, &DROPS)));
+        assert_eq!(DROPS.load(Ordering::Relaxed), 4, "Chain(3), (2), (1) and (0) all dropped");
+        drop_payload(Box::new(String::from("plain")));
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore = "leaks the rest of an endless payload chain by design")]
+    fn drop_payload_terminates_on_an_endless_chain() {
+        static DROPS: AtomicU64 = AtomicU64::new(0);
+        drop_payload(Box::new(Chain(u32::MAX, &DROPS)));
+        assert_eq!(DROPS.load(Ordering::Relaxed), u64::from(MAX_NESTED_PAYLOAD_DROPS));
     }
 
     #[test]

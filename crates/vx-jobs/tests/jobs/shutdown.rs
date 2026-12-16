@@ -120,3 +120,16 @@ fn drop_with_pending_fixed_jobs_keeps_handles_usable() {
         assert_eq!(due.take_at(i), Some(i * i));
     }
 }
+
+#[test]
+fn absurd_worker_count_is_an_error_not_a_panic() {
+    // The handle table for this many threads cannot even be sized: `try_with_config` must
+    // report it instead of panicking (capacity overflow) or aborting (allocation failure).
+    for workers in [usize::MAX, usize::MAX / 2] {
+        let err = JobSystem::try_with_config(JobConfig::new(workers)).expect_err("must fail");
+        assert_eq!(err.kind(), std::io::ErrorKind::OutOfMemory, "workers {workers}");
+    }
+    // The pool is unaffected for sane counts.
+    let jobs = JobSystem::try_with_config(JobConfig::new(2)).unwrap();
+    assert_eq!(jobs.for_each_ordered(&[1u8, 2, 3], |x| x * 2), vec![2, 4, 6]);
+}

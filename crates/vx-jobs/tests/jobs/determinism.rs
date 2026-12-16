@@ -157,3 +157,31 @@ fn f64_and_ordered_map_are_identical_across_worker_counts() {
         assert_eq!(jobs.for_each_ordered(&data, |x| (x * 3.0).to_bits()), expected_map);
     }
 }
+
+#[test]
+fn combine_is_called_exactly_n_minus_1_times() {
+    // Documented in the README: `n - 1` combines on both reduce paths, for any worker count and
+    // chunking (one per block-fold step and one per tree node).
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    for workers in [0, 1, 3, 8] {
+        let jobs = JobSystem::new(workers);
+        for n in interesting_lengths() {
+            let items = vec![1u64; n];
+            for chunking in [Chunking::Auto, Chunking::Len(1), Chunking::Len(5000)] {
+                let calls = AtomicUsize::new(0);
+                let sum = jobs.map_reduce_ordered_with(
+                    &items,
+                    chunking,
+                    |_, x| *x,
+                    || 0,
+                    |a, b| {
+                        calls.fetch_add(1, Ordering::Relaxed);
+                        a + b
+                    },
+                );
+                assert_eq!(sum, n as u64);
+                assert_eq!(calls.into_inner(), n.saturating_sub(1), "workers {workers}, n {n}, {chunking:?}");
+            }
+        }
+    }
+}

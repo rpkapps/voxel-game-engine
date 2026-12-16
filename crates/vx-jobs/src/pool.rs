@@ -233,8 +233,11 @@ fn worker_main(shared: Arc<Shared>) {
                 job.run_queued();
                 // Dropped before re-locking: if the handle is gone, this is the last reference
                 // and drops the result, whose destructor is user code. A panicking destructor
-                // must not kill the worker (and leak its background slot).
-                let _ = panic::catch_unwind(AssertUnwindSafe(move || drop(job)));
+                // must not kill the worker (and leak its background slot); neither may a
+                // panicking destructor of that panic's payload.
+                if let Err(payload) = panic::catch_unwind(AssertUnwindSafe(move || drop(job))) {
+                    raw::drop_payload(payload);
+                }
                 st = shared.lock();
                 st.bg_running -= 1;
             }
@@ -278,7 +281,8 @@ impl JobSystem {
     ///
     /// # Panics
     ///
-    /// Panics if the operating system refuses to create a thread (see [`JobSystem::try_with_config`]).
+    /// Panics if [`JobSystem::try_with_config`] fails (the operating system refuses to create a
+    /// thread, or the worker count is too large to allocate).
     pub fn new(workers: usize) -> Self {
         Self::with_config(JobConfig::new(workers))
     }
@@ -287,17 +291,25 @@ impl JobSystem {
     ///
     /// # Panics
     ///
-    /// Panics if the operating system refuses to create a thread (see [`JobSystem::try_with_config`]).
+    /// Panics if [`JobSystem::try_with_config`] fails (the operating system refuses to create a
+    /// thread, or the worker count is too large to allocate).
     pub fn with_config(config: JobConfig) -> Self {
         match Self::try_with_config(config) {
             Ok(jobs) => jobs,
-            Err(err) => panic!("vx-jobs: failed to spawn worker thread: {err}"),
+            Err(err) => panic!("vx-jobs: failed to start the worker threads: {err}"),
         }
     }
 
     /// Creates a job system, returning the error if a worker thread cannot be spawned (threads
-    /// already started are shut down and joined first).
+    /// already started are shut down and joined first) or if the handle table for `workers`
+    /// threads cannot be allocated (`io::ErrorKind::OutOfMemory`, e.g. for absurd worker counts).
     pub fn try_with_config(config: JobConfig) -> io::Result<Self> {
+        // Reserved fallibly: `Vec::with_capacity` would panic on capacity overflow, or abort the
+        // process when the allocation fails, instead of returning the error.
+        let mut threads = Vec::new();
+        threads
+            .try_reserve_exact(config.workers)
+            .map_err(|err| io::Error::new(io::ErrorKind::OutOfMemory, err))?;
         let shared = Arc::new(Shared {
             state: Mutex::new(State {
                 batches: Vec::new(),
@@ -317,7 +329,7 @@ impl JobSystem {
             fuzz_calls: AtomicU64::new(0),
             counters: Arc::new(Counters::default()),
         });
-        let mut jobs = JobSystem { shared, threads: Vec::with_capacity(config.workers), config };
+        let mut jobs = JobSystem { shared, threads, config };
         for index in 0..jobs.config.workers {
             let shared = Arc::clone(&jobs.shared);
             // On error, dropping `jobs` shuts down and joins the threads started so far.

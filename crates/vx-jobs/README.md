@@ -94,8 +94,13 @@ panic is re-raised on the caller. For the `for_each_*` calls and for `map` in
 `map_reduce_ordered` the re-raised payload is that of the lowest-index panicking item (as inline);
 if `combine` panics, which of several panics is re-raised is unspecified. Fixed and background job
 panics are re-raised by `take_at` / `wait` / `try_take`. The pool stays usable after any panic,
-including a panicking destructor of a discarded job result. This workspace's release profile sets
-`panic = "abort"`, where any panic aborts the process instead (`cargo test` builds use unwind).
+including a panicking destructor of a discarded job result and a panicking destructor of a
+discarded panic payload (`panic_any` accepts any value): such a payload is dropped inside
+`catch_unwind`, nested payloads likewise up to 8 levels deep, and the rest of an endless chain is
+leaked rather than unwinding through the scheduler. A panicking destructor of a produced result
+(`R`) while a call is already unwinding aborts the process, as everywhere in Rust. This workspace's
+release profile sets `panic = "abort"`, where any panic aborts the process instead (`cargo test`
+builds use unwind).
 
 **Shutdown**: dropping the `JobSystem` stops and joins the workers. Running jobs finish first;
 queued fixed/background jobs that have not started stay with their handles (taking the result
@@ -115,26 +120,29 @@ insertion `O(log q)` / `O(1)`.
 
 ## Test coverage
 
-`cargo test -p vx-jobs` (debug and `--release`): 16 unit tests, 50 integration tests
+`cargo test -p vx-jobs` (debug and `--release`): 18 unit tests, 58 integration tests
 (`tests/jobs/`), 1 doctest.
 
 * Unit (`src/`): streaming tree equals the recursive definition (1..70 leaves), known small
   shapes, aligned groups are subtrees, block fold then tree, power-of-two grouping; the raw
   protocol with a test context (owner completes an unhelped batch, helpers share work with every
   chunk run once, lowest panicking chunk wins inline and fuzzed, every value dropped exactly once
-  on panic, chunk coverage, fuzz permutation); spin modes; chunking and background-cap defaults.
+  on panic, chunk coverage, fuzz permutation, panicking payload destructors contained and
+  terminating); spin modes; chunking and background-cap defaults.
 * `determinism`: sum of 16,777,216 random `f32` (bit-constructed, wide exponent range; a naive fold
   rounds differently) is bit-identical to a recursive reference for workers 0..=8, 3 runs each,
   for 6 explicit chunkings and 3 fuzzed schedules, and within the accuracy bound; a
   non-associative, non-commutative `u64` combine matches the reference shape for many lengths
-  around block and group boundaries; string concatenation keeps item order; `identity` only for
-  empty input; map indices; `f64` and ordered map across worker counts.
+  around block and group boundaries; `combine` runs exactly `n - 1` times on both reduce paths;
+  string concatenation keeps item order; `identity` only for empty input; map indices; `f64` and
+  ordered map across worker counts.
 * `ordering`: result order, exactly-once visits, static chunk boundaries, borrowing from the
   caller's stack, owned results dropped exactly once, zero-sized types, caller and all workers
   running concurrently (barrier), inline mode runs in item order on the caller.
 * `panics`: lowest-index panic propagation, `for_each_mut` and `map_reduce`, nested panics through
   two levels, non-string payloads, results dropped exactly once after a panic, 300 panicking calls
-  without wedging the pool, fixed and background job panics at take.
+  without wedging the pool, fixed and background job panics at take; payloads whose destructors
+  panic (parallel path with a deadlock watchdog, fuzzed inline path, discarded background result).
 * `nested`: nested calls helped by idle workers, three levels, deep recursive parallelism,
   nested `for_each_mut` and reduce, parallel calls from background jobs, concurrent external
   callers sharing one pool.
@@ -145,7 +153,10 @@ insertion `O(log q)` / `O(1)`.
   panicking result destructor.
 * `shutdown`: create/drop idle pools, drop right after a burst, drop while jobs run, drop with
   pending fixed jobs (handles stay usable), discarded or run-exactly-once queued jobs, drop from
-  inside a job.
+  inside a job; an absurd worker count (`usize::MAX`) is an `Err`, not a panic or abort.
+* `miri_smoke`: three small end-to-end tests of the real pool (ordered map with drop tracking,
+  `for_each_mut`, `for_each_chunk_mut`, both reduce paths against the reference, nested calls,
+  nested panics, fixed/background jobs, drop with queued work) sized for Miri.
 * `stress`: 3000 tiny calls per configuration for workers 1/2/4/8 and three spin settings
   (`Spin::None`, the hardest sleep/wake path; `Iterations(64)`; the 30 us default), concurrent
   callers with mixed work, fuzzed schedules under load.

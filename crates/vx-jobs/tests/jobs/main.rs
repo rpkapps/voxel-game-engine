@@ -3,6 +3,7 @@
 mod common;
 mod determinism;
 mod fixed;
+mod miri_smoke;
 mod nested;
 mod ordering;
 mod panics;
