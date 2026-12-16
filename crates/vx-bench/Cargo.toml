@@ -28,3 +28,9 @@ harness = true
 [[example]]
 name = "aa_calibration"
 test = true
+
+# CAL-1 calibration kernel suite (docs/benchmarks/0006-cal1-vm-half.md, tools/m0/gate5-cal1.sh);
+# `test = true` runs its reference and golden tests under `cargo test`.
+[[example]]
+name = "cal1"
+test = true
