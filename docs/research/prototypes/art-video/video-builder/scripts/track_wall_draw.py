@@ -1,7 +1,7 @@
 """Featured n0..80: track the pen cursor (neutral grey-white) and the wall's free end while drawing.
 
 Pen: near-neutral bright pixels (max-min < 14, max > 195); sand, bricks and foliage are warm.
-Wall end: rightmost column in rows y 380..700 with >= 10 pixels that are bright now (luma > 165) and were
+Wall end: rightmost column in the rows BAND_ROWS ([removed]) with >= 10 pixels that are bright now (luma > 165) and were
 dark in frame 0 (luma < 125; the dark building behind), excluding pen pixels.
 """
 import sys
@@ -9,7 +9,25 @@ import numpy as np
 sys.path.insert(0, "/tmp/claude-0/s/285910156668/scratchpad/features/scripts")
 import vidlib
 
-X0, Y0, W, H = 600, 300, 1320, 640
+_SECTION = "art-video/video-builder/scripts/track_wall_draw.py"
+
+
+def _coords(key):
+    """Ruling R-F12: frame coordinates are kept outside the repository, in the JSON file named by
+    $ART_VIDEO_COORDS, one section per script (see the READMEs of art-video and art-stats)."""
+    import json
+    import os
+    path = os.environ.get("ART_VIDEO_COORDS")
+    if not path:
+        sys.exit("ruling R-F12: ART_VIDEO_COORDS is not set; %s needs %s from it" % (_SECTION, key))
+    with open(path) as fh:
+        sec = json.load(fh).get(_SECTION, {})
+    if key not in sec:
+        sys.exit("ruling R-F12: %s has no %s in section %s" % (path, key, _SECTION))
+    return sec[key]
+
+X0, Y0, W, H = _coords("CROP")
+BY0, BY1 = _coords("BAND_ROWS")
 a = vidlib.decode("featured", 0, 80, crop=(W, H, X0, Y0)).astype(np.int32)
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
 mx = np.maximum(np.maximum(r, g), b); mn = np.minimum(np.minimum(r, g), b)
@@ -27,7 +45,7 @@ for n in range(a.shape[0]):
     else:
         tip, cnt = None, int(p.sum())
     ch = (y[n] > 165) & (ref < 125) & ~p
-    band = ch[380 - Y0:700 - Y0]
+    band = ch[BY0 - Y0:BY1 - Y0]
     colcount = band.sum(axis=0)
     cols = np.nonzero(colcount >= 10)[0]
     wall_end = int(cols.max()) + X0 if cols.size else None

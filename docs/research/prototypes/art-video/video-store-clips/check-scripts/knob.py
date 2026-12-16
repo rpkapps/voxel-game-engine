@@ -1,13 +1,31 @@
-# Clip 5: knob centroid (white blob min(RGB)>=225, area>=20, in x40-340,y150-290) and stair-region change
+# Clip 5: knob centroid (white blob min(RGB)>=225, area>=20, in the box KNOB_BOX, [removed]) and stair-region change
 # per frame excluding a 16-px disk around the knob in both frames; static floor from f2-f8 for comparison.
 import sys
 sys.path.insert(0,"/tmp/claude-0/s/285910156668/scratchpad/features/extras/check/scripts")
 import ck, numpy as np
+
+_SECTION = "art-video/video-store-clips/check-scripts/knob.py"
+
+
+def _coords(key):
+    """Ruling R-F12: frame coordinates are kept outside the repository, in the JSON file named by
+    $ART_VIDEO_COORDS, one section per script (see the READMEs of art-video and art-stats)."""
+    import json
+    import os
+    path = os.environ.get("ART_VIDEO_COORDS")
+    if not path:
+        sys.exit("ruling R-F12: ART_VIDEO_COORDS is not set; %s needs %s from it" % (_SECTION, key))
+    with open(path) as fh:
+        sec = json.load(fh).get(_SECTION, {})
+    if key not in sec:
+        sys.exit("ruling R-F12: %s has no %s in section %s" % (path, key, _SECTION))
+    return sec[key]
 A=ck.rgb(5).astype(int); Y=ck.luma(5).astype(float)
-x0,y0,x1,y1=40,90,340,290
+x0,y0,x1,y1=_coords("STAIR_BOX")
+kx0,ky0,kx1,ky1=_coords("KNOB_BOX")
 H,W=Y.shape[1:]; yy,xx=np.mgrid[0:H,0:W]
 def knob(f):
-    m=np.zeros((H,W),bool); sub=A[f,150:290,40:340].min(2)>=225; m[150:290,40:340]=sub
+    m=np.zeros((H,W),bool); sub=A[f,ky0:ky1,kx0:kx1].min(2)>=225; m[ky0:ky1,kx0:kx1]=sub
     if m.sum()<20: return None
     ys,xs=np.nonzero(m); return xs.mean(),ys.mean(),m.sum()
 prev=None

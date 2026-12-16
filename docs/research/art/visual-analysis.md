@@ -301,10 +301,10 @@ S7 shows eight photo-mode filters applied to one scene (thumbnails measured sepa
 
 ### 3.0 Method and reproduction
 
-Script: `docs/research/prototypes/art-stats/stats.py`.
+Script: `docs/research/prototypes/art-stats/stats.py` (ruling R-F12: see the `README.md` there).
 
-- SHA-256 `c0b5f6a5c98259c29e8af93f98d22cee43c7bfb2dfcaf1e1619bd7d00e3d32fe`.
-- Output `stats.json` SHA-256 `d1048088444e46baac04733a16502d77eeb842a128a5801243ddc415be1a1225`.
+- Original SHA-256 `c0b5f6a5c98259c29e8af93f98d22cee43c7bfb2dfcaf1e1619bd7d00e3d32fe`.
+- Original `stats.json` SHA-256 `d1048088444e46baac04733a16502d77eeb842a128a5801243ddc415be1a1225`.
 - Tables: `stats_tables.md`.
 - Two runs from different working directories produced byte-identical JSON and tables.
 - Environment: Python 3.13.18, Pillow 13.0.0, numpy 2.5.5 in a venv created 2026-12-16. Machine:
@@ -328,15 +328,15 @@ Script: `docs/research/prototypes/art-stats/stats.py`.
 - **Lit/shadow terciles:** "lit" is L ≥ the image's p70 and "shadow" is L ≤ p30. This split is a
   proxy that confounds dark albedo with shadow, so the patch pairs in section 2.2 complement it.
 
-**UI masks** (pixel boxes [x0, y0, x1, y1), padded a few px; verified on overlays):
+**UI masks** (padded a few px and verified on overlays; boxes removed under ruling R-F12):
 
 | shot | masked boxes |
 |---|---|
-| S1 | sliders [860,745,1150,953]; toolbar [492,955,1352,1040]; dials [1530,330,1716,746]; lock icon [1462,402,1514,460] |
-| S2 | toolbar [552,985,1368,1066]; rotate arrows [895,5,1020,55]; gear [1808,8,1886,86]; heart and hand cursor [1008,445,1126,556] |
-| S3 | toolbar, rotate arrows; top-right icons and version text [1750,10,1888,125]; build gizmo [900,0,1472,612]; gizmo guide line [1122,600,1152,845] |
-| S4 | top-right icons and version text; colour wheel and selection frame [578,388,842,632] |
-| S8 | toolbar [492,955,1352,1062]; sub-toolbar [500,893,742,956]; 4 viewfinder corners (44x44 px each) |
+| S1 | sliders; toolbar; dials; lock icon |
+| S2 | toolbar; rotate arrows; gear; heart and hand cursor |
+| S3 | toolbar, rotate arrows; top-right icons and version text; build gizmo; gizmo guide line |
+| S4 | top-right icons and version text; colour wheel and selection frame |
+| S8 | toolbar; sub-toolbar; 4 viewfinder corners (44x44 px each) |
 | S5, S6, S9 | none |
 | S7 | everything except the 8 thumbnails (each inset 8 px) |
 

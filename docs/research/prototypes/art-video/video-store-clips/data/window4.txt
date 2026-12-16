@@ -1,56 +1,57 @@
-f 54 | white n=   2                                       | dark n= 509 cx=310.7 cy= 64.6 x276-365 y 34- 94
-f 55 | white n=   2                                       | dark n= 509 cx=310.7 cy= 64.6 x276-365 y 34- 94
-f 56 | white n=   1                                       | dark n= 512 cx=310.8 cy= 64.6 x276-365 y 34- 94
-f 57 | white n=   4                                       | dark n= 440 cx=313.5 cy= 64.2 x276-365 y 34- 94
-f 58 | white n=   4                                       | dark n= 440 cx=313.5 cy= 64.2 x276-365 y 34- 94
-f 59 | white n=   4                                       | dark n= 438 cx=313.2 cy= 64.3 x276-365 y 34- 94
-f 60 | white n=   2                                       | dark n= 438 cx=313.5 cy= 64.2 x276-365 y 34- 94
-f 61 | white n=   2                                       | dark n= 438 cx=313.4 cy= 64.2 x276-365 y 34- 94
-f 62 | white n=   2                                       | dark n= 438 cx=313.4 cy= 64.2 x276-365 y 34- 94
-f 63 | white n=   1                                       | dark n= 453 cx=314.0 cy= 64.8 x282-365 y 34- 94
-f 64 | white n=   0                                       | dark n= 427 cx=318.3 cy= 63.8 x289-365 y 34- 94
-f 65 | white n=   0                                       | dark n= 392 cx=324.3 cy= 64.4 x294-365 y 34- 94
-f 66 | white n=   0                                       | dark n= 363 cx=330.5 cy= 64.1 x307-365 y 34- 94
-f 67 | white n=   0                                       | dark n= 364 cx=332.0 cy= 64.0 x310-365 y 34- 94
-f 68 | white n=   0                                       | dark n= 370 cx=334.0 cy= 62.5 x315-365 y 34- 94
-f 69 | white n=   0                                       | dark n= 349 cx=337.7 cy= 61.7 x321-365 y 34- 94
-f 70 | white n=   0                                       | dark n= 363 cx=338.6 cy= 61.6 x322-365 y 34- 94
-f 71 | white n=   0                                       | dark n= 257 cx=340.1 cy= 62.6 x326-354 y 34- 94
-f 72 | white n=   0                                       | dark n= 270 cx=339.8 cy= 62.6 x326-354 y 34- 94
-f 73 | white n=   0                                       | dark n= 265 cx=339.7 cy= 62.4 x326-354 y 34- 94
-f 74 | white n=   0                                       | dark n= 313 cx=339.8 cy= 61.2 x321-358 y 34- 94
-f 75 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 344 cx=337.8 cy= 59.9 x320-358 y 34- 94
-f 76 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 355 cx=337.7 cy= 60.0 x320-358 y 34- 94
-f 77 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 354 cx=337.7 cy= 59.9 x320-358 y 34- 94
-f 78 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 358 cx=337.5 cy= 60.3 x320-359 y 34- 94
-f 79 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 356 cx=337.5 cy= 60.2 x320-359 y 34- 94
-f 80 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 365 cx=337.6 cy= 60.4 x320-359 y 34- 94
-f 81 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 362 cx=337.6 cy= 60.3 x320-359 y 34- 94
-f 82 | white n=  13 cx=332.5 cy= 45.4 x323-349 y 35- 76 | dark n= 365 cx=337.7 cy= 60.1 x320-359 y 34- 94
-f 83 | white n=   0                                       | dark n= 651 cx=337.2 cy= 59.6 x320-359 y 34- 94
-f 84 | white n=   0                                       | dark n= 689 cx=337.0 cy= 60.0 x320-358 y 35- 94
-f 85 | white n=   0                                       | dark n= 726 cx=335.5 cy= 59.6 x319-352 y 39- 94
-f 86 | white n=   0                                       | dark n= 668 cx=332.0 cy= 61.4 x312-352 y 41- 94
-f 87 | white n=   0                                       | dark n= 614 cx=329.8 cy= 62.6 x309-352 y 42- 94
-f 88 | white n=   0                                       | dark n= 624 cx=325.6 cy= 63.6 x304-352 y 40- 94
-f 89 | white n=   0                                       | dark n= 601 cx=321.7 cy= 63.9 x299-352 y 40- 94
-f 90 | white n=   0                                       | dark n= 595 cx=318.1 cy= 64.1 x295-362 y 40- 94
-f 91 | white n=   0                                       | dark n= 587 cx=314.0 cy= 64.1 x290-362 y 42- 94
-f 92 | white n=   0                                       | dark n= 590 cx=311.4 cy= 64.3 x288-362 y 42- 94
-f 93 | white n=   0                                       | dark n= 537 cx=309.6 cy= 64.0 x285-362 y 42- 94
-f 94 | white n=   0                                       | dark n= 553 cx=307.9 cy= 63.6 x281-362 y 36- 94
-f 95 | white n=   0                                       | dark n= 548 cx=307.0 cy= 63.8 x282-362 y 41- 94
-f 96 | white n=   0                                       | dark n= 558 cx=305.9 cy= 63.9 x280-362 y 41- 94
-f 97 | white n=   0                                       | dark n= 549 cx=305.2 cy= 64.3 x279-362 y 41- 94
-f 98 | white n=   0                                       | dark n= 548 cx=304.8 cy= 64.8 x277-362 y 40- 94
-f 99 | white n=   0                                       | dark n= 555 cx=304.5 cy= 64.3 x277-362 y 40- 94
-f100 | white n=   0                                       | dark n= 737 cx=298.1 cy= 64.9 x272-362 y 40- 94
-f101 | white n=   8 cx=299.1 cy= 56.5 x279-308 y 39- 85 | dark n= 595 cx=296.3 cy= 64.5 x272-362 y 38- 94
-f102 | white n=   8 cx=299.1 cy= 56.5 x279-308 y 39- 85 | dark n= 599 cx=296.2 cy= 64.5 x272-362 y 38- 94
-f103 | white n=   8 cx=299.0 cy= 56.5 x279-308 y 39- 85 | dark n= 592 cx=296.2 cy= 64.5 x272-362 y 38- 94
-f104 | white n=   8 cx=299.0 cy= 56.5 x279-308 y 39- 85 | dark n= 598 cx=296.4 cy= 64.5 x272-362 y 38- 94
-f105 | white n=   8 cx=299.0 cy= 56.5 x279-308 y 39- 85 | dark n= 589 cx=296.1 cy= 64.6 x272-362 y 38- 94
-f106 | white n=   8 cx=299.0 cy= 56.5 x279-308 y 39- 85 | dark n= 589 cx=296.1 cy= 64.6 x272-362 y 38- 94
-f107 | white n=   8 cx=299.0 cy= 56.4 x279-308 y 39- 85 | dark n= 584 cx=296.1 cy= 64.7 x272-362 y 38- 94
-f108 | white n=   8 cx=299.0 cy= 56.4 x279-308 y 39- 85 | dark n= 589 cx=296.1 cy= 64.8 x272-362 y 38- 94
-f109 | white n=   8 cx=299.0 cy= 56.4 x279-308 y 39- 85 | dark n= 588 cx=296.1 cy= 64.7 x272-362 y 38- 94
+# ruling R-F12: positions removed; w, h = bbox size (px); white dcx, dcy = outline centroid minus its value at f75; dark dcx, dcy = window centroid minus its value at f54 (px; +x right, +y down)
+f 54 | white n=   2                                       | dark n= 509 w= 90 h= 61 dcx=  +0.0 dcy=  +0.0
+f 55 | white n=   2                                       | dark n= 509 w= 90 h= 61 dcx=  +0.0 dcy=  +0.0
+f 56 | white n=   1                                       | dark n= 512 w= 90 h= 61 dcx=  +0.1 dcy=  +0.0
+f 57 | white n=   4                                       | dark n= 440 w= 90 h= 61 dcx=  +2.8 dcy=  -0.4
+f 58 | white n=   4                                       | dark n= 440 w= 90 h= 61 dcx=  +2.8 dcy=  -0.4
+f 59 | white n=   4                                       | dark n= 438 w= 90 h= 61 dcx=  +2.5 dcy=  -0.3
+f 60 | white n=   2                                       | dark n= 438 w= 90 h= 61 dcx=  +2.8 dcy=  -0.4
+f 61 | white n=   2                                       | dark n= 438 w= 90 h= 61 dcx=  +2.7 dcy=  -0.4
+f 62 | white n=   2                                       | dark n= 438 w= 90 h= 61 dcx=  +2.7 dcy=  -0.4
+f 63 | white n=   1                                       | dark n= 453 w= 84 h= 61 dcx=  +3.3 dcy=  +0.2
+f 64 | white n=   0                                       | dark n= 427 w= 77 h= 61 dcx=  +7.6 dcy=  -0.8
+f 65 | white n=   0                                       | dark n= 392 w= 72 h= 61 dcx= +13.6 dcy=  -0.2
+f 66 | white n=   0                                       | dark n= 363 w= 59 h= 61 dcx= +19.8 dcy=  -0.5
+f 67 | white n=   0                                       | dark n= 364 w= 56 h= 61 dcx= +21.3 dcy=  -0.6
+f 68 | white n=   0                                       | dark n= 370 w= 51 h= 61 dcx= +23.3 dcy=  -2.1
+f 69 | white n=   0                                       | dark n= 349 w= 45 h= 61 dcx= +27.0 dcy=  -2.9
+f 70 | white n=   0                                       | dark n= 363 w= 44 h= 61 dcx= +27.9 dcy=  -3.0
+f 71 | white n=   0                                       | dark n= 257 w= 29 h= 61 dcx= +29.4 dcy=  -2.0
+f 72 | white n=   0                                       | dark n= 270 w= 29 h= 61 dcx= +29.1 dcy=  -2.0
+f 73 | white n=   0                                       | dark n= 265 w= 29 h= 61 dcx= +29.0 dcy=  -2.2
+f 74 | white n=   0                                       | dark n= 313 w= 38 h= 61 dcx= +29.1 dcy=  -3.4
+f 75 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 344 w= 39 h= 61 dcx= +27.1 dcy=  -4.7
+f 76 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 355 w= 39 h= 61 dcx= +27.0 dcy=  -4.6
+f 77 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 354 w= 39 h= 61 dcx= +27.0 dcy=  -4.7
+f 78 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 358 w= 40 h= 61 dcx= +26.8 dcy=  -4.3
+f 79 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 356 w= 40 h= 61 dcx= +26.8 dcy=  -4.4
+f 80 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 365 w= 40 h= 61 dcx= +26.9 dcy=  -4.2
+f 81 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 362 w= 40 h= 61 dcx= +26.9 dcy=  -4.3
+f 82 | white n=  13 w= 27 h= 42 dcx=  +0.0 dcy=  +0.0 | dark n= 365 w= 40 h= 61 dcx= +27.0 dcy=  -4.5
+f 83 | white n=   0                                       | dark n= 651 w= 40 h= 61 dcx= +26.5 dcy=  -5.0
+f 84 | white n=   0                                       | dark n= 689 w= 39 h= 60 dcx= +26.3 dcy=  -4.6
+f 85 | white n=   0                                       | dark n= 726 w= 34 h= 56 dcx= +24.8 dcy=  -5.0
+f 86 | white n=   0                                       | dark n= 668 w= 41 h= 54 dcx= +21.3 dcy=  -3.2
+f 87 | white n=   0                                       | dark n= 614 w= 44 h= 53 dcx= +19.1 dcy=  -2.0
+f 88 | white n=   0                                       | dark n= 624 w= 49 h= 55 dcx= +14.9 dcy=  -1.0
+f 89 | white n=   0                                       | dark n= 601 w= 54 h= 55 dcx= +11.0 dcy=  -0.7
+f 90 | white n=   0                                       | dark n= 595 w= 68 h= 55 dcx=  +7.4 dcy=  -0.5
+f 91 | white n=   0                                       | dark n= 587 w= 73 h= 53 dcx=  +3.3 dcy=  -0.5
+f 92 | white n=   0                                       | dark n= 590 w= 75 h= 53 dcx=  +0.7 dcy=  -0.3
+f 93 | white n=   0                                       | dark n= 537 w= 78 h= 53 dcx=  -1.1 dcy=  -0.6
+f 94 | white n=   0                                       | dark n= 553 w= 82 h= 59 dcx=  -2.8 dcy=  -1.0
+f 95 | white n=   0                                       | dark n= 548 w= 81 h= 54 dcx=  -3.7 dcy=  -0.8
+f 96 | white n=   0                                       | dark n= 558 w= 83 h= 54 dcx=  -4.8 dcy=  -0.7
+f 97 | white n=   0                                       | dark n= 549 w= 84 h= 54 dcx=  -5.5 dcy=  -0.3
+f 98 | white n=   0                                       | dark n= 548 w= 86 h= 55 dcx=  -5.9 dcy=  +0.2
+f 99 | white n=   0                                       | dark n= 555 w= 86 h= 55 dcx=  -6.2 dcy=  -0.3
+f100 | white n=   0                                       | dark n= 737 w= 91 h= 55 dcx= -12.6 dcy=  +0.3
+f101 | white n=   8 w= 30 h= 47 dcx= -33.4 dcy= +11.1 | dark n= 595 w= 91 h= 57 dcx= -14.4 dcy=  -0.1
+f102 | white n=   8 w= 30 h= 47 dcx= -33.4 dcy= +11.1 | dark n= 599 w= 91 h= 57 dcx= -14.5 dcy=  -0.1
+f103 | white n=   8 w= 30 h= 47 dcx= -33.5 dcy= +11.1 | dark n= 592 w= 91 h= 57 dcx= -14.5 dcy=  -0.1
+f104 | white n=   8 w= 30 h= 47 dcx= -33.5 dcy= +11.1 | dark n= 598 w= 91 h= 57 dcx= -14.3 dcy=  -0.1
+f105 | white n=   8 w= 30 h= 47 dcx= -33.5 dcy= +11.1 | dark n= 589 w= 91 h= 57 dcx= -14.6 dcy=  +0.0
+f106 | white n=   8 w= 30 h= 47 dcx= -33.5 dcy= +11.1 | dark n= 589 w= 91 h= 57 dcx= -14.6 dcy=  +0.0
+f107 | white n=   8 w= 30 h= 47 dcx= -33.5 dcy= +11.0 | dark n= 584 w= 91 h= 57 dcx= -14.6 dcy=  +0.1
+f108 | white n=   8 w= 30 h= 47 dcx= -33.5 dcy= +11.0 | dark n= 589 w= 91 h= 57 dcx= -14.6 dcy=  +0.2
+f109 | white n=   8 w= 30 h= 47 dcx= -33.5 dcy= +11.0 | dark n= 588 w= 91 h= 57 dcx= -14.6 dcy=  +0.1

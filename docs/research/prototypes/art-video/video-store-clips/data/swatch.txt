@@ -1,4 +1,4 @@
-arc centre (342.1, 99.7) radius 41.0; per-swatch dist: 41.1 41.1 40.7 41.0 41.2 41.0 41.0 40.9
+arc centre [removed] radius 41.0; per-swatch dist: 41.1 41.1 40.7 41.0 41.2 41.0 41.0 40.9
 frame  sw1  sw2  sw3  sw4  sw5  sw6  sw7  sw8 
 f  0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0
 f  1   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0

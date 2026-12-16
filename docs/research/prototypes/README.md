@@ -37,8 +37,8 @@ The directory names are unchanged, except where the table names the scratch dire
 | `proto-synthesis` | SYNTHESIS (§2.1 AADF-vs-masks measurement) |
 | `proto-sandbox` (scratch directory `demo`) | reports 11 and 12 (ADR 0024) |
 | `proto-adr0021` | ADR 0021 (epoch model and measurement scripts) |
-| `art-stats` (scratch directories `art`, `rev2/check`, `rev3/check`, `features/package`, `features/critic`, `features/look/calc`) | ADR 0023's art research and calculation scripts (`docs/research/art/`) |
-| `art-video` (scratch directories `features` and `timelapse`) | the video and sound studies R-VB, R-VS, R-VX, R-TB and R-TA of ADRs 0023 and 0024 (`docs/research/art/`); scripts and small text outputs only |
+| `art-stats` (scratch directories `art`, `rev2/check`, `rev3/check`, `features/package`, `features/critic`, `features/look/calc`) | ADR 0023's art research and calculation scripts (`docs/research/art/`); its README lists the changes of ruling R-F12 |
+| `art-video` (scratch directories `features` and `timelapse`) | the video and sound studies R-VB, R-VS, R-VX, R-TB and R-TA of ADRs 0023 and 0024 (`docs/research/art/`); scripts and small text outputs only; its README lists the changes of ruling R-F12 |
 | `art-refimg` (scratch directory `refimg`) | the owner-reference-image study R-OI of ADR 0023 revision 4 (`docs/research/art/owner-reference-images.md`): reports, scripts, numeric outputs, the fidelity prototype's source and twelve renders of our own geometry; its README lists what was kept and how to re-run it |
 
 ## What was copied and what was left out
@@ -52,13 +52,17 @@ Added on 2026-12-16 with ADRs 0023 and 0024 (their amendments files' research co
 - `proto-sandbox`: DR's `tools/bricks.py` and `tools/bricks_out.json`, PM's `tools/count_m.py`
   and `tools/m4_9_hits.tsv`, and `vulkaninfo_xvfb.txt` (ADR 0024 Follow-up 1). Third-party
   downloads (papers, web pages) are not committed; reports 11 and 12 cite them by URL.
-- `art-stats`: 12 scripts and `stats.json`. `stats.json` keeps the store screenshots' URLs and
-  SHA-256 values; the screenshots are not committed.
+- `art-stats`: 12 scripts, `stats.json` and a README. `stats.json` keeps the store screenshots'
+  URLs and SHA-256 values; the screenshots are not committed. Under ruling R-F12 its masks, boxes
+  and edge positions were removed and `stats.py` reads them from a file outside the repository
+  (`art-stats/README.md`).
 - `art-video`: 293 study scripts and small text outputs (`.py`, `.sh`, `.txt`, `.json` and
-  `.csv` files, none empty, each under 200 KiB), in 13 groups. No frame, image, audio or decoded
-  array is committed. Scripts that read the videos, their decoded audio or frames cannot be
-  re-run from the repository: their inputs are the videos named in the header of each note in
-  `docs/research/art/`, at the times the note gives.
+  `.csv` files, none empty, each under 200 KiB), in 13 groups, and a README. No frame, image,
+  audio or decoded array is committed. Scripts that read the videos, their decoded audio or frames
+  cannot be re-run from the repository: their inputs are the videos named in the header of each
+  note in `docs/research/art/`, at the times the note gives. Under ruling R-F12 frame positions
+  in 45 outputs were removed or made relative, and 25 scripts read their frame coordinates from a
+  file outside the repository; `art-video/README.md` lists every changed file.
 
 Added on 2026-12-16 with ADR 0023 revision 4:
 
@@ -68,11 +72,13 @@ Added on 2026-12-16 with ADR 0023 revision 4:
   The owner's four reference images and every image derived from them are never committed;
   `art-refimg/README.md` lists the files, the commands and what was left out.
 
-These scripts are kept byte for byte, so the SHA-256 values that ADR 0023 cites still hold, and
-they still name the scratch paths they ran with. The notes in `docs/research/art/` and reports
-11 and 12 write the scratch folder as `<scratch>/`. A scratch path that neither the table above
-nor the one below maps names a file that was not kept. The `art-video` groups came from these
-scratch directories:
+Apart from the changes of ruling R-F12 in `art-stats`, `art-video` and `art-refimg`, these
+scripts are kept byte for byte, and they still name the scratch paths they ran with. The SHA-256
+values that ADR 0023 cites are those of the files that produced its numbers: for a file that the
+ruling changed, the original's, which the directory's README lists. The notes in
+`docs/research/art/` and reports 11 and 12 write the scratch folder as `<scratch>/`. A scratch
+path that neither the table above nor the one below maps names a file that was not kept. The
+`art-video` groups came from these scratch directories:
 
 | Scratch directory | Directory under `art-video/` |
 |---|---|
@@ -98,9 +104,10 @@ Left out:
 - **Not part of the engine.** Nothing in `crates/` depends on this code. The root `Cargo.toml`
   excludes `docs/`, so these crates build standalone (`cargo build --release` inside a prototype
   directory).
-- **Not maintained.** The code is kept exactly as it was when the measurements were taken. It may
-  use quick-and-dirty methods that the engine's rules (determinism, no unsafe outside delimited
-  modules, tests) would not allow.
+- **Not maintained.** The code is kept exactly as it was when the measurements were taken,
+  except for the changes of ruling R-F12 listed in the `art-stats`, `art-video` and `art-refimg`
+  READMEs. It may use quick-and-dirty methods that the engine's rules (determinism, no unsafe
+  outside delimited modules, tests) would not allow.
 - **Machine context** for the recorded outputs: the 4-vCPU Xeon VM described in AGENTS.md §3 and
   `docs/benchmarks/0001-dependency-compile-time.md`. Wall-clock outputs are relative measurements
   on that VM only (evidence class b, ADR 0004).

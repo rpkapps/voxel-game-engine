@@ -22,43 +22,48 @@ it (its §5), with the study of the owner's four reference images (shaders, colo
 trees and models), done as research note R-OI (`docs/research/art/owner-reference-images.md`); the
 images are never committed. Under the lead's ruling R-F12 the study's committed outputs keep
 aggregate numbers only, with no masks, boxes, traces or other reference-frame geometry
-(`docs/research/prototypes/art-refimg/README.md`). Revision 4 is not yet independently verified. The
-owner's questions from that study (ADR 0023 Open items 12: eye-level blur strength and its ceiling,
-background softening behind the character, vista sharpness, the night and accent hues, day
-mid-tones, aerial perspective at eye level, leaf-scale foliage against memory, oversizing, roof-tile
-size, tower courses, tile jitter, water, the winter hero path) are pending; the defaults are in
-force (eye-level frame cap 0.003 of the screen height, far asymptote 0.001). AGENTS.md rule 10 (the
-visual quality bar, ADR 0023 A2, text in its §20.2) and G-G8's wording await the owner's
-confirmation. M0 (foundations) has met its exit gates on this Linux VM, each gate independently
-reviewed: gate 1 (workspace tests and clippy) passes; gate 2, the dmath, RNG and hash goldens, is
-exact across the x86-64, x86-64-v3, x86-64-v4 (AVX-512) and native builds (B-0003); gate 3, vx-jobs,
-gives 1 bit pattern, equal to the sequential reference, over 1,000 processes (B-0004); gate 4,
-icount with the ADR 0019 L18 cache pins, is recorded (B-0005); gate 5, CAL-1's VM half, is recorded,
-including wall times taken while the VM was idle (B-0006, 1-minute load 0.33–1.07); gate 6, the
-ADRs, is met. Open for M0: B-COMP-2 (needs an idle VM; the EN-1, EN-2 and EN-5 budgets stay
-provisional), the owner's Windows runs of gates 2, 3 and 5, and the follow-ups listed in B-0003 to
-B-0006. M1 stage A is done: vx-voxel and vx-lod are reviewed and merged (gate 1 passes on the merged
-tree); stage B (vx-raycast and vx-fixtures) is reviewed and merged; stage C is recorded (see "M1
-stage C" below); W-LIT and B-REP-LIT are recorded on three CC0 exterior scenes (B-0011, see "W-LIT
-and B-REP-LIT" below), and ADR 0028 rules that gate 3's B-REP-LIT is not met as specified (L53);
-vx-epoch (ADR 0021, M1 scope) is implemented in two stages, each independently reviewed, and merged
-(321686a). ADR 0021 revision 7 (3b6f844; independent review 776246e) answers ADR 0024's requests
-AR-01 to AR-05 (`docs/adr/README.md`, "Amendment requests to ADRs in preparation"): `BuildFx` is
-`EventKind` 0x0100; the later parts' tags are reserved (`0x41` events, `0x42` bodies, `0x45`
-environment, `0x46` field slices, `0x50` attribute planes), each later part framed with its own
-layout version, so no M1 stream or digest changes; AR-04's line needs no format change and comes
-with the first reset path, before the M4b+ track's item 14; α is the presentation clock. vx-epoch
-implements revision 7, and B-0012 records B-EPOCH-1's M1 stage (counters and instruction counts; no
-wall time). Before the M1 freeze, ADR 0025 must answer requests AR-06 to AR-08, AR-12, AR-13 and
-AR-15. On `88705f4` (2026-12-16; the independent check's merge, the same tree as the merge
-`7498c7e`), `CARGO_BUILD_JOBS=2 cargo test --workspace` gives 1004 passed, 0 failed, 27 ignored (the
-sum of its 92 "test result" lines), and the workspace also passes `cargo check` and `cargo clippy`
-for `x86_64-pc-windows-gnu` (the owner's machine runs Windows, AGENTS.md §3); no Windows test run
-has been done. ADR 0024 sets the flagship demo's scope (an owner instruction) and plan: milestone
-M3b, a playable building prototype, follows M3; M4b, an explorable destructible sandbox, follows M3b
-and M4; a non-gating M4b+ track and the owner review point RV-1 follow; M9 is the full demo. Its
-§23.2 maps the owner's 20 features (`tools/progress/features.json`). vx-platform (M3b) needs only
-vx-core and may start now.
+(`docs/research/prototypes/art-refimg/README.md`). The lead extended R-F12 to third-party frames on
+2026-12-16: the video and store-screenshot studies' committed outputs, scripts and notes keep only
+aggregate or relative frame data, and 26 scripts read their frame coordinates from a file outside
+the repository (`docs/research/prototypes/art-video/README.md`, `art-stats/README.md`). An
+independent review of that change found ten items: nine are fixed and the fixes were checked
+independently; one (RV-8: relative outlines and input paths) is the lead's to decide. Revision 4 is
+not yet independently verified. The owner's questions from that study (ADR 0023 Open items 12:
+eye-level blur strength and its ceiling, background softening behind the character, vista sharpness,
+the night and accent hues, day mid-tones, aerial perspective at eye level, leaf-scale foliage
+against memory, oversizing, roof-tile size, tower courses, tile jitter, water, the winter hero path)
+are pending; the defaults are in force (eye-level frame cap 0.003 of the screen height, far
+asymptote 0.001). AGENTS.md rule 10 (the visual quality bar, ADR 0023 A2, text in its §20.2) and
+G-G8's wording await the owner's confirmation. M0 (foundations) has met its exit gates on this Linux
+VM, each gate independently reviewed: gate 1 (workspace tests and clippy) passes; gate 2, the dmath,
+RNG and hash goldens, is exact across the x86-64, x86-64-v3, x86-64-v4 (AVX-512) and native builds
+(B-0003); gate 3, vx-jobs, gives 1 bit pattern, equal to the sequential reference, over 1,000
+processes (B-0004); gate 4, icount with the ADR 0019 L18 cache pins, is recorded (B-0005); gate 5,
+CAL-1's VM half, is recorded, including wall times taken while the VM was idle (B-0006, 1-minute
+load 0.33–1.07); gate 6, the ADRs, is met. Open for M0: B-COMP-2 (needs an idle VM; the EN-1, EN-2
+and EN-5 budgets stay provisional), the owner's Windows runs of gates 2, 3 and 5, and the follow-ups
+listed in B-0003 to B-0006. M1 stage A is done: vx-voxel and vx-lod are reviewed and merged (gate 1
+passes on the merged tree); stage B (vx-raycast and vx-fixtures) is reviewed and merged; stage C is
+recorded (see "M1 stage C" below); W-LIT and B-REP-LIT are recorded on three CC0 exterior scenes
+(B-0011, see "W-LIT and B-REP-LIT" below), and ADR 0028 rules that gate 3's B-REP-LIT is not met as
+specified (L53); vx-epoch (ADR 0021, M1 scope) is implemented in two stages, each independently
+reviewed, and merged (321686a). ADR 0021 revision 7 (3b6f844; independent review 776246e) answers
+ADR 0024's requests AR-01 to AR-05 (`docs/adr/README.md`, "Amendment requests to ADRs in
+preparation"): `BuildFx` is `EventKind` 0x0100; the later parts' tags are reserved (`0x41` events,
+`0x42` bodies, `0x45` environment, `0x46` field slices, `0x50` attribute planes), each later part
+framed with its own layout version, so no M1 stream or digest changes; AR-04's line needs no format
+change and comes with the first reset path, before the M4b+ track's item 14; α is the presentation
+clock. vx-epoch implements revision 7, and B-0012 records B-EPOCH-1's M1 stage (counters and
+instruction counts; no wall time). Before the M1 freeze, ADR 0025 must answer requests AR-06 to
+AR-08, AR-12, AR-13 and AR-15. On `88705f4` (2026-12-16; the independent check's merge, the same
+tree as the merge `7498c7e`), `CARGO_BUILD_JOBS=2 cargo test --workspace` gives 1004 passed, 0
+failed, 27 ignored (the sum of its 92 "test result" lines), and the workspace also passes `cargo
+check` and `cargo clippy` for `x86_64-pc-windows-gnu` (the owner's machine runs Windows, AGENTS.md
+§3); no Windows test run has been done. ADR 0024 sets the flagship demo's scope (an owner
+instruction) and plan: milestone M3b, a playable building prototype, follows M3; M4b, an explorable
+destructible sandbox, follows M3b and M4; a non-gating M4b+ track and the owner review point RV-1
+follow; M9 is the full demo. Its §23.2 maps the owner's 20 features
+(`tools/progress/features.json`). vx-platform (M3b) needs only vx-core and may start now.
 
 **M1 stage C** is recorded in B-0007, B-0008 and B-0009. Run 1 was at `50225e6`, on a loaded VM,
 so it gives counters only and no timings. An independent audit re-ran W-TG, W-RUB-M1 and W-CITY

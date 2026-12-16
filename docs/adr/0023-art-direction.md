@@ -183,7 +183,7 @@ they set advisory values only, like R-VA's.
 
 | Tag | Note | Content | Evidence rules |
 |---|---|---|---|
-| R-VA | `visual-analysis.md` (869 lines) | Measured statistics of the 9 Steam store screenshots S1–S9 (build v1.7.9, 2024; curated, possibly graded JPEGs; display-referred) with `stats.py` (SHA-256 `c0b5f6a5…3d32fe`) → `stats.json` (SHA-256 `d1048088…a1225`); form, material and element-size analysis; mapping to 2.5 cm voxels | [MEAS R-VA] = computed by `stats.py`; [OBS R-VA] = visible in a screenshot; [INF R-VA] = inference |
+| R-VA | `visual-analysis.md` (869 lines) | Measured statistics of the 9 Steam store screenshots S1–S9 (build v1.7.9, 2024; curated, possibly graded JPEGs; display-referred) with `stats.py` (SHA-256 `c0b5f6a5…3d32fe`) → `stats.json` (SHA-256 `d1048088…a1225`; the hashes of the files that produced its numbers: the committed files are trimmed under ruling R-F12, `docs/research/prototypes/art-stats/README.md`); form, material and element-size analysis; mapping to 2.5 cm voxels | [MEAS R-VA] = computed by `stats.py`; [OBS R-VA] = visible in a screenshot; [INF R-VA] = inference |
 | R-TQ | `techniques.md` (776 lines) | Tiny Glade's techniques from 116 developer Steam posts, the store page, 17 80.lv articles and two developer repositories | [READ R-TQ] = a developer-authored primary statement quoted with URL; [INF R-TQ] = inference |
 | R-WR | `world-reference.md` (883 lines) | Elden Ring's world design (via Wikipedia and its citations), aesthetic frameworks, scale bands, coexistence rules, engine implications and derived vista numbers | [READ R-WR] = read from a source with URL; [INF R-WR] = inference; [DERIVED R-WR] = arithmetic shown there |
 | R-VB | `video-builder.md` | Frame study of the two Steam trailers (60 fps): placement, removal and UI motion, camera, time of day | [MEAS R-VB] = computed by its scripts on compressed video; one shot's speed-up cannot be determined |
@@ -2531,3 +2531,7 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
   (requests AR-13 to AR-16) and Open items 11–13. Every R-OI number is a corrected value (checks
   CC-1 to CC-15 and CF-1 to CF-12; the synthesis check CS-1 to CS-13). Not yet independently
   verified.
+- **R-F12 for third-party frames (2026-12-16).** This ADR quotes no absolute frame position, so
+  no quote changed. R-VA's row now says that its two SHA-256 values are those of the files that
+  produced its numbers and points to the trimmed files' record in
+  `docs/research/prototypes/art-stats/README.md`. No rule or number changed.

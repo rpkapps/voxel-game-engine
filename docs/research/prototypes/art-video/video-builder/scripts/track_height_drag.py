@@ -1,16 +1,33 @@
 """Featured n425..530: height handle (white double arrow) vs wall top under it.
 
-Handle: near-neutral bright pixels (max-min < 16, max > 200) in x 600..1800, y 200..900.
+Handle: near-neutral bright pixels (max-min < 16, max > 200) in CROP ([removed]).
 Wall top: in columns handle_x +- 30 (handle pixels masked), topmost row where >= 50 % of the band's
-columns are brick-like (luma > 140 and r - b > 45), searched from y 200 downwards.
+columns are brick-like (luma > 140 and r - b > 45), searched from the crop's top row downwards.
 """
 import sys
 import numpy as np
 sys.path.insert(0, "/tmp/claude-0/s/285910156668/scratchpad/features/scripts")
 import vidlib
 
-X0, Y0 = 600, 200
-a = vidlib.decode("featured", 425, 530, crop=(1200, 700, X0, Y0)).astype(np.int32)
+_SECTION = "art-video/video-builder/scripts/track_height_drag.py"
+
+
+def _coords(key):
+    """Ruling R-F12: frame coordinates are kept outside the repository, in the JSON file named by
+    $ART_VIDEO_COORDS, one section per script (see the READMEs of art-video and art-stats)."""
+    import json
+    import os
+    path = os.environ.get("ART_VIDEO_COORDS")
+    if not path:
+        sys.exit("ruling R-F12: ART_VIDEO_COORDS is not set; %s needs %s from it" % (_SECTION, key))
+    with open(path) as fh:
+        sec = json.load(fh).get(_SECTION, {})
+    if key not in sec:
+        sys.exit("ruling R-F12: %s has no %s in section %s" % (path, key, _SECTION))
+    return sec[key]
+
+CW, CH, X0, Y0 = _coords("CROP")
+a = vidlib.decode("featured", 425, 530, crop=(CW, CH, X0, Y0)).astype(np.int32)
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
 mx = np.maximum(np.maximum(r, g), b)
 mn = np.minimum(np.minimum(r, g), b)
