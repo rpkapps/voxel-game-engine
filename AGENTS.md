@@ -197,6 +197,7 @@ crates/              engine crates (each has a README with its contract, tests a
   vx-bench           benchmark harness and regression gate
   vx-voxel           M1 voxel contract: keys, B8P codec, chunk entries, AADF, ids, edits, hashing
   vx-lod             LodPolicy, clipmap rings, focus points, simulation windows (M1)
+  vx-epoch           presentation epochs (ADR 0021): record, merge, Mirror, log, producer, consumers
   vx-raycast         CPU twin of traversal (ADR 0020 §11): mode V, skips, modes T1/B/C/A, f64 oracle
   vx-fixtures        M1 fixture worlds W-TG, W-RUB-M1, W-CITY, W-TG-L (dev/test/bench use only)
 docs/
