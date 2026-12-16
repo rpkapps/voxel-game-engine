@@ -181,6 +181,9 @@ Additional campaigns run while developing (not part of the default gates):
 
 ## Performance
 
+Instruction counts of 5 kernels (`benches/image_kernels.rs`) are recorded in B-0005
+(`docs/benchmarks/0005-m0-icount-ll-pins.md`).
+
 ### Method
 
 - **Command:** `cargo run --release -p vx-image --example png_bench -- --runs 15`, run three

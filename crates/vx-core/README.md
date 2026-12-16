@@ -6,7 +6,8 @@ math, fixed-point numbers, a counter-based RNG, stable hashing, generational han
 bit sets and Morton codes. It also re-exports `glam`.
 
 * Dependencies: `glam` only (workspace entry; this crate enables its `i32`, `u32` and `i64`
-  features for `IVec3`, `UVec3` and `I64Vec3`). No dev-dependencies.
+  features for `IVec3`, `UVec3` and `I64Vec3`). Dev-dependency: `vx-bench`, for the kernel
+  benchmarks in `benches/core_kernels.rs`.
 * `#![forbid(unsafe_code)]`: the crate contains no `unsafe`.
 * Every public item has a doc comment (`#![warn(missing_docs)]`, clean under clippy `-D warnings`).
 
@@ -246,12 +247,16 @@ cargo test -p vx-core --release -- --ignored --nocapture timing_
 
 ## Known limitations and not implemented
 
-* **Performance not benchmarked.** No numbers are claimed. The `f32` dmath functions run the
+* **No wall-time results.** Instruction counts (Valgrind cachegrind) of 17 kernels are recorded in
+  B-0005 (`docs/benchmarks/0005-m0-icount-ll-pins.md`); no wall-time numbers are claimed. The `f32`
+  dmath functions run the
   `f64` algorithms (so they cost about as much as `f64`); there are no SIMD/vectorized
   versions and no faster reduced-accuracy variants.
 * dmath provides only the listed functions: no `sinh`/`cosh`/`tanh`, `expm1`/`log1p`, `log10`,
   `cbrt`, `hypot`. `pow`/`atan2` were checked by sampling, not exhaustively.
-* Determinism was tested only on x86-64 Linux. x87-only 32-bit targets and FTZ/DAZ modes break
+* Determinism was tested only on x86-64 Linux: the goldens (`examples/golden_dump.rs`) are exact
+  across the x86-64, x86-64-v3, x86-64-v4 (AVX-512) and native builds there (B-0003,
+  `docs/benchmarks/0003-m0-cross-build-goldens.md`); Windows has not been run. x87-only 32-bit targets and FTZ/DAZ modes break
   the guarantees. Signalling NaNs are treated like quiet NaNs (`pow(1, sNaN) == 1`, where glibc
   returns NaN).
 * NaN bit patterns are canonicalized by explicit checks; Rust itself does not guarantee NaN

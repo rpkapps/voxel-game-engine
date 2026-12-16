@@ -198,6 +198,7 @@ docs/
   STATUS.md          implementation status and remaining tasks
   DEPENDENCIES.md    third-party dependency justifications
 tools/
+  m0/                M0 exit-gate scripts (goldens, vx-jobs 1,000 runs, icount pins, CAL-1)
   progress/          progress board (git + workflow journals -> JSON/HTML/PNG; milestones.json)
 ```
 

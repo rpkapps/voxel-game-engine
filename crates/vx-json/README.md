@@ -195,4 +195,6 @@ thread scheduling.
 * Not implemented: streaming or incremental parsing, serde-style typed (de)serialisation (that
   is `vx-reflect`'s job), JSON5 features beyond comments and trailing commas (unquoted keys,
   single quotes, hex numbers), JSON Patch and Merge Patch, and RFC 8785 canonicalisation.
-* No performance benchmark has been run, so no throughput numbers are claimed.
+* No wall-time benchmark has been run, so no throughput numbers are claimed. Instruction counts of
+  2 kernels (`benches/json_kernels.rs`) are recorded in B-0005
+  (`docs/benchmarks/0005-m0-icount-ll-pins.md`).

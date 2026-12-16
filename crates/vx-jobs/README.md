@@ -123,7 +123,9 @@ insertion `O(log q)` / `O(1)`.
 ## Test coverage
 
 `cargo test -p vx-jobs` (debug and `--release`): 18 unit tests, 58 integration tests
-(`tests/jobs/`), 1 doctest.
+(`tests/jobs/`), 1 doctest. `examples/determinism_runs.rs` is M0 exit gate 3's workload: run as
+1,000 separate processes by `tools/m0/gate3-jobs-1000.sh`, it gives one bit pattern, equal to the
+sequential reference (B-0004, `docs/benchmarks/0004-m0-vx-jobs-1000-runs.md`).
 
 * Unit (`src/`): streaming tree equals the recursive definition (1..70 leaves), known small
   shapes, aligned groups are subtrees, block fold then tree, power-of-two grouping; the raw

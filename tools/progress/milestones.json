@@ -4,8 +4,8 @@
     {
       "id": "M0",
       "name": "Foundations",
-      "state": "in_progress",
-      "note": "all 8 foundation crates reviewed and merged; exit gates 2-5 (cross-build goldens, vx-jobs 1,000-run gate, icount with L18 pins, CAL-1 VM half, B-COMP-2) pending"
+      "state": "done",
+      "note": "exit gates 1-6 met on Linux, each independently reviewed (B-0003 goldens, B-0004 vx-jobs 1,000 runs, B-0005 icount pins, B-0006 CAL-1 VM half); open: B-COMP-2 (idle VM), owner Windows runs"
     },
     {
       "id": "M1",
