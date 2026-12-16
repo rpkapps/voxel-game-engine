@@ -1,0 +1,100 @@
+{
+ "set": "A_strong",
+ "signal": "mix",
+ "n": 876,
+ "pairs_excluded_as_mix_repeat": 0,
+ "pairs_r_ge_0.9_after_exclusion": 16,
+ "events_in_groups": 18,
+ "groups": [
+  {
+   "size": 4,
+   "times": [
+    41.056,
+    251.643,
+    310.663,
+    329.394
+   ],
+   "centroid_hz_med": 3296,
+   "f05_f95_med": [
+    1271,
+    6287
+   ],
+   "dur_ms_med": 16.0,
+   "peak_dbfs_med": -23.2
+  },
+  {
+   "size": 3,
+   "times": [
+    5.323,
+    14.518,
+    18.806
+   ],
+   "centroid_hz_med": 256,
+   "f05_f95_med": [
+    70,
+    551
+   ],
+   "dur_ms_med": 259.0,
+   "peak_dbfs_med": -28.3
+  },
+  {
+   "size": 3,
+   "times": [
+    13.981,
+    175.244,
+    177.208
+   ],
+   "centroid_hz_med": 371,
+   "f05_f95_med": [
+    105,
+    820
+   ],
+   "dur_ms_med": 185.0,
+   "peak_dbfs_med": -28.8
+  },
+  {
+   "size": 3,
+   "times": [
+    41.119,
+    251.706,
+    310.726
+   ],
+   "centroid_hz_med": 10473,
+   "f05_f95_med": [
+    480,
+    14578
+   ],
+   "dur_ms_med": 64.0,
+   "peak_dbfs_med": -23.9
+  },
+  {
+   "size": 3,
+   "times": [
+    46.664,
+    52.448,
+    94.939
+   ],
+   "centroid_hz_med": 611,
+   "f05_f95_med": [
+    47,
+    2801
+   ],
+   "dur_ms_med": 87.0,
+   "peak_dbfs_med": -14.7
+  },
+  {
+   "size": 2,
+   "times": [
+    176.615,
+    177.681
+   ],
+   "centroid_hz_med": 311,
+   "f05_f95_med": [
+    82,
+    627
+   ],
+   "dur_ms_med": 411.0,
+   "peak_dbfs_med": -30.1
+  }
+ ]
+}

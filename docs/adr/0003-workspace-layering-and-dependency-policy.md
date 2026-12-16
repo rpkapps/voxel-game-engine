@@ -1,6 +1,7 @@
 # ADR 0003: Workspace layering and dependency policy
 
-- **Status:** Accepted
+- **Status:** Accepted. §1's layer table is extended by ADR 0024 §4: vx-build (L1), vx-character
+  (L2 simulation), game crates such as game-sandbox (L4).
 - **Date:** 2026-12-15
 - **Decides:** D7; SYN §4 (crate layout, rules, parallel tracks); gate B-ARCH-3.
 

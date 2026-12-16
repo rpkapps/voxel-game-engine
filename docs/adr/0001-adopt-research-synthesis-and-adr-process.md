@@ -1,6 +1,7 @@
 # ADR 0001: Adopt the research synthesis and the ADR process
 
-- **Status:** Accepted
+- **Status:** Accepted. Decision 1's roadmap (SYN §6) is amended in part by ADR 0024: milestones
+  M3b and M4b are inserted and M9 is redefined (ADR 0024 §22).
 - **Date:** 2026-12-15
 - **Decided by:** lead architect (adoption of `docs/research/SYNTHESIS.md` and rulings R1–R5)
 

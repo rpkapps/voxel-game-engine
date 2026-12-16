@@ -1,0 +1,20 @@
+clip 1 (rows top->bottom, cols left->right):
+   15.81 17.76 12.44
+   13.81 18.33 11.23
+   13.75 12.02 12.82
+clip 2 (rows top->bottom, cols left->right):
+    8.85 16.02  7.68
+   14.66 10.44  8.00
+    9.24  9.66 10.59
+clip 3 (rows top->bottom, cols left->right):
+   10.28 17.48 10.57
+   10.64 16.08 12.42
+    8.79 12.80 12.68
+clip 4 (rows top->bottom, cols left->right):
+    8.87 14.77 11.46
+    8.81 13.98 14.65
+    8.90 12.90 11.57
+clip 5 (rows top->bottom, cols left->right):
+   23.24 21.38 26.17
+   23.63 19.99 31.48
+   21.74 23.27 22.28

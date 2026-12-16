@@ -1,0 +1,39 @@
+f  1 knob=( 133.7, 258.9) area=472                stair_step= 0.46
+f  2 knob=( 133.7, 258.9) area=472 v=  0.0px/f  stair_step= 1.04
+f  3 knob=( 133.7, 258.9) area=473 v=  0.0px/f  stair_step= 0.99
+f  4 knob=( 133.7, 258.9) area=473 v=  0.0px/f  stair_step= 0.95
+f  5 knob=( 133.7, 258.9) area=473 v=  0.0px/f  stair_step= 1.41
+f  6 knob=( 133.7, 258.9) area=473 v=  0.0px/f  stair_step= 1.06
+f  7 knob=( 133.7, 258.9) area=473 v=  0.0px/f  stair_step= 0.62
+f  8 knob=( 133.7, 258.9) area=473 v=  0.0px/f  stair_step= 0.79
+f  9 knob=( 134.1, 263.0) area=402 v=  4.1px/f  stair_step= 1.17
+f 10 knob=( 134.5, 268.9) area=304 v=  5.9px/f  stair_step= 0.54
+f 11 knob=( 139.1, 270.6) area=273 v=  4.9px/f  stair_step= 2.49
+f 12 knob=( 162.4, 271.4) area=268 v= 23.3px/f  stair_step= 5.47
+f 13 knob=( 193.9, 271.4) area=251 v= 31.5px/f  stair_step=10.86
+f 14 knob=( 231.1, 267.4) area=251 v= 37.4px/f  stair_step= 8.05
+f 15 knob=( 261.5, 261.9) area=261 v= 30.9px/f  stair_step= 6.34
+f 16 knob=( 277.5, 257.4) area=246 v= 16.7px/f  stair_step= 5.69
+f 17 knob=( 282.7, 255.4) area=244 v=  5.5px/f  stair_step= 4.80
+f 18 knob=( 285.3, 254.8) area=248 v=  2.7px/f  stair_step= 3.35
+f 19 knob=( 290.2, 253.8) area=245 v=  4.9px/f  stair_step= 2.91
+f 20 knob=( 293.1, 253.1) area=248 v=  3.0px/f  stair_step= 2.21
+f 21 knob=( 293.0, 253.1) area=249 v=  0.1px/f  stair_step= 1.54
+f 22 knob=( 293.0, 253.1) area=249 v=  0.0px/f  stair_step= 0.98
+f 23 knob=( 293.0, 253.1) area=249 v=  0.0px/f  stair_step= 0.76
+f 24 knob=( 293.0, 253.1) area=249 v=  0.0px/f  stair_step= 0.60
+f 25 knob=( 290.7, 253.8) area=257 v=  2.4px/f  stair_step= 0.73
+f 26 knob=( 287.9, 255.6) area=248 v=  3.4px/f  stair_step= 2.05
+f 27 knob=( 285.4, 256.4) area=255 v=  2.6px/f  stair_step= 1.76
+f 28 knob=( 284.0, 256.9) area=256 v=  1.4px/f  stair_step= 1.92
+f 29 knob=( 283.1, 257.0) area=248 v=  1.0px/f  stair_step= 1.26
+f 30 knob=( 282.9, 256.9) area=252 v=  0.2px/f  stair_step= 0.92
+f 31 knob=( 282.9, 257.0) area=249 v=  0.1px/f  stair_step= 0.85
+f 32 knob=( 282.8, 257.0) area=249 v=  0.1px/f  stair_step= 1.25
+f 33 knob=( 282.8, 252.4) area=312 v=  4.6px/f  stair_step= 0.89
+f 34 knob=( 282.7, 249.0) area=366 v=  3.3px/f  stair_step= 0.76
+f 35 knob=( 282.7, 247.6) area=394 v=  1.4px/f  stair_step= 0.56
+f 36 knob=( 282.7, 246.9) area=407 v=  0.7px/f  stair_step= 0.82
+f 37 knob=( 282.8, 244.9) area=228 v=  2.0px/f  stair_step= 1.77
+f 38 knob=( 297.1, 238.2) area= 39 v= 15.8px/f  stair_step= 1.49
+f 39 knob=( 309.1, 238.5) area= 22 v= 12.0px/f  stair_step= 0.93

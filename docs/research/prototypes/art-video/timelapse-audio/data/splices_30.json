@@ -1,0 +1,13 @@
+{
+ "drop_db": 30.0,
+ "count_A": 0,
+ "rate_per_min_A": 0.0,
+ "post_level_dbfs_p10_50_90_A": null,
+ "drop_size_db_p50_A": null,
+ "count_B": 0,
+ "rate_per_min_B": 0.0,
+ "post_level_dbfs_p10_50_90_B": null,
+ "drop_size_db_p50_B": null,
+ "times_A_first40": [],
+ "times_B": []
+}

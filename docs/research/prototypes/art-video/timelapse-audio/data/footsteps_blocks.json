@@ -1,0 +1,90 @@
+{
+ "period_s": 0.56,
+ "n_periodic": 126,
+ "blocks": [
+  {
+   "t0": 331.7,
+   "n": 12,
+   "centroid_med_hz": 770.0,
+   "f95_med_hz": 2537.0
+  },
+  {
+   "t0": 361.7,
+   "n": 5,
+   "centroid_med_hz": 799.0,
+   "f95_med_hz": 2777.0
+  },
+  {
+   "t0": 391.7,
+   "n": 15,
+   "centroid_med_hz": 884.0,
+   "f95_med_hz": 3000.0
+  },
+  {
+   "t0": 421.7,
+   "n": 19,
+   "centroid_med_hz": 794.0,
+   "f95_med_hz": 2742.0
+  },
+  {
+   "t0": 451.7,
+   "n": 6,
+   "centroid_med_hz": 940.0,
+   "f95_med_hz": 2672.0
+  },
+  {
+   "t0": 481.7,
+   "n": 2,
+   "centroid_med_hz": 696.0,
+   "f95_med_hz": 1828.0
+  },
+  {
+   "t0": 511.7,
+   "n": 9,
+   "centroid_med_hz": 782.0,
+   "f95_med_hz": 2203.0
+  },
+  {
+   "t0": 541.7,
+   "n": 11,
+   "centroid_med_hz": 803.0,
+   "f95_med_hz": 1816.0
+  },
+  {
+   "t0": 571.7,
+   "n": 4,
+   "centroid_med_hz": 839.0,
+   "f95_med_hz": 2994.0
+  },
+  {
+   "t0": 601.7,
+   "n": 10,
+   "centroid_med_hz": 999.0,
+   "f95_med_hz": 3193.0
+  },
+  {
+   "t0": 631.7,
+   "n": 9,
+   "centroid_med_hz": 951.0,
+   "f95_med_hz": 2812.0
+  },
+  {
+   "t0": 661.7,
+   "n": 14,
+   "centroid_med_hz": 944.0,
+   "f95_med_hz": 1828.0
+  },
+  {
+   "t0": 691.7,
+   "n": 0,
+   "centroid_med_hz": null,
+   "f95_med_hz": null
+  },
+  {
+   "t0": 721.7,
+   "n": 10,
+   "centroid_med_hz": 946.0,
+   "f95_med_hz": 2180.0
+  }
+ ]
+}

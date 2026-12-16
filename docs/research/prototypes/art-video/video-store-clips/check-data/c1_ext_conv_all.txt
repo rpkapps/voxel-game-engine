@@ -1,0 +1,15 @@
+region x420-580 y60-200, ref f125, tol 12
+f113 done=0.728 lumaMAD_to_ref=10.51 step= 1.15
+f114 done=0.728 lumaMAD_to_ref=10.49 step= 0.31
+f115 done=0.727 lumaMAD_to_ref=10.47 step= 0.35
+f116 done=0.730 lumaMAD_to_ref=11.13 step= 5.54
+f117 done=0.721 lumaMAD_to_ref=11.48 step= 5.08
+f118 done=0.762 lumaMAD_to_ref=10.04 step= 5.94
+f119 done=0.857 lumaMAD_to_ref= 7.02 step= 7.42
+f120 done=0.918 lumaMAD_to_ref= 5.20 step= 5.18
+f121 done=0.946 lumaMAD_to_ref= 3.80 step= 3.27
+f122 done=0.963 lumaMAD_to_ref= 2.44 step= 2.08
+f123 done=0.978 lumaMAD_to_ref= 1.59 step= 1.54
+f124 done=0.992 lumaMAD_to_ref= 0.73 step= 0.87
+f125 done=1.000 lumaMAD_to_ref= 0.00 step= 0.73
+f126 done=0.969 lumaMAD_to_ref= 2.79 step= 2.79

@@ -1,0 +1,155 @@
+{
+ "assumptions": {
+  "voxel_m": 0.025,
+  "engine_brick_voxels": 512,
+  "stone_unit_voxels": [
+   12,
+   6
+  ],
+  "joint_voxels": 1,
+  "tints": [
+   1,
+   3
+  ]
+ },
+ "tints1": {
+  "wall_10x3x0.6_aligned": {
+   "voxels": 1152000,
+   "mass_m3": 18.0,
+   "engine_bricks": 2250,
+   "full_bricks": 2250,
+   "partial_bricks": 0,
+   "chunks": 14,
+   "b8p_bytes_single_material": 0,
+   "b8p_bytes_masonry": 180000,
+   "max_materials_in_a_brick": 2
+  },
+  "wall_10x3x0.6_offset": {
+   "voxels": 1152000,
+   "mass_m3": 18.0,
+   "engine_bricks": 3060,
+   "full_bricks": 1470,
+   "partial_bricks": 1590,
+   "chunks": 28,
+   "b8p_bytes_single_material": 127200,
+   "b8p_bytes_masonry": 294720,
+   "max_materials_in_a_brick": 2
+  },
+  "wall_10x3x0.6_30deg": {
+   "voxels": 1152120,
+   "mass_m3": 18.002,
+   "engine_bricks": 3210,
+   "full_bricks": 1335,
+   "partial_bricks": 1875,
+   "chunks": 26,
+   "b8p_bytes_single_material": 150000,
+   "b8p_bytes_masonry": 314640,
+   "max_materials_in_a_brick": 2
+  },
+  "wall_10x3x0.6_45deg": {
+   "voxels": 1154640,
+   "mass_m3": 18.041,
+   "engine_bricks": 3255,
+   "full_bricks": 1035,
+   "partial_bricks": 2220,
+   "chunks": 30,
+   "b8p_bytes_single_material": 177600,
+   "b8p_bytes_masonry": 330480,
+   "max_materials_in_a_brick": 2
+  },
+  "tower_R2.5_t0.6_H10": {
+   "shaft": {
+    "voxels": 5308000,
+    "mass_m3": 82.938,
+    "engine_bricks": 14200,
+    "full_bricks": 6500,
+    "partial_bricks": 7700,
+    "chunks": 112,
+    "b8p_bytes_single_material": 616000,
+    "b8p_bytes_masonry": 1383200,
+    "max_materials_in_a_brick": 2
+   },
+   "roof": {
+    "voxels": 153714,
+    "mass_m3": 2.402,
+    "engine_bricks": 1786,
+    "full_bricks": 0,
+    "partial_bricks": 1786,
+    "chunks": 32,
+    "b8p_bytes_single_material": 142880,
+    "b8p_bytes_masonry": 142880,
+    "max_materials_in_a_brick": 1
+   }
+  }
+ },
+ "tints3": {
+  "wall_10x3x0.6_aligned": {
+   "voxels": 1152000,
+   "mass_m3": 18.0,
+   "engine_bricks": 2250,
+   "full_bricks": 2250,
+   "partial_bricks": 0,
+   "chunks": 14,
+   "b8p_bytes_single_material": 0,
+   "b8p_bytes_masonry": 292320,
+   "max_materials_in_a_brick": 4
+  },
+  "wall_10x3x0.6_offset": {
+   "voxels": 1152000,
+   "mass_m3": 18.0,
+   "engine_bricks": 3060,
+   "full_bricks": 1470,
+   "partial_bricks": 1590,
+   "chunks": 28,
+   "b8p_bytes_single_material": 127200,
+   "b8p_bytes_masonry": 408192,
+   "max_materials_in_a_brick": 4
+  },
+  "wall_10x3x0.6_30deg": {
+   "voxels": 1152120,
+   "mass_m3": 18.002,
+   "engine_bricks": 3210,
+   "full_bricks": 1335,
+   "partial_bricks": 1875,
+   "chunks": 26,
+   "b8p_bytes_single_material": 150000,
+   "b8p_bytes_masonry": 438768,
+   "max_materials_in_a_brick": 4
+  },
+  "wall_10x3x0.6_45deg": {
+   "voxels": 1154640,
+   "mass_m3": 18.041,
+   "engine_bricks": 3255,
+   "full_bricks": 1035,
+   "partial_bricks": 2220,
+   "chunks": 30,
+   "b8p_bytes_single_material": 177600,
+   "b8p_bytes_masonry": 464048,
+   "max_materials_in_a_brick": 4
+  },
+  "tower_R2.5_t0.6_H10": {
+   "shaft": {
+    "voxels": 5308000,
+    "mass_m3": 82.938,
+    "engine_bricks": 14200,
+    "full_bricks": 6500,
+    "partial_bricks": 7700,
+    "chunks": 112,
+    "b8p_bytes_single_material": 616000,
+    "b8p_bytes_masonry": 1946400,
+    "max_materials_in_a_brick": 4
+   },
+   "roof": {
+    "voxels": 153714,
+    "mass_m3": 2.402,
+    "engine_bricks": 1786,
+    "full_bricks": 0,
+    "partial_bricks": 1786,
+    "chunks": 32,
+    "b8p_bytes_single_material": 142880,
+    "b8p_bytes_masonry": 142880,
+    "max_materials_in_a_brick": 1
+   }
+  }
+ }
+}

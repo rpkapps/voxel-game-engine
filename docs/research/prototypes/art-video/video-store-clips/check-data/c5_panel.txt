@@ -1,0 +1,24 @@
+f 80 area=    0
+f 81 area=    0
+f 82 area=    0
+f 83 area=    0
+f 84 area=   33 width(2-98%)=  92.4 height= 39.0 x=276-368 y=242-281
+f 85 area=  132 width(2-98%)= 130.0 height= 40.4 x=257-387 y=240-280
+f 86 area=  150 width(2-98%)= 111.3 height= 53.0 x=254-365 y=226-279
+f 87 area=  143 width(2-98%)= 113.7 height= 53.0 x=254-368 y=226-279
+f 88 area=  143 width(2-98%)= 113.7 height= 53.0 x=254-368 y=226-279
+f 89 area=  151 width(2-98%)= 111.0 height= 53.0 x=254-365 y=226-279
+f 90 area=  215 width(2-98%)= 131.0 height= 57.0 x=252-383 y=222-279
+f 91 area=  179 width(2-98%)= 129.1 height= 59.0 x=250-379 y=220-279
+
+f114 area=  145 width(2-98%)= 135.0 height= 61.1 x=255-390 y=218-279
+f115 area=  166 width(2-98%)= 141.4 height= 60.7 x=255-397 y=218-279
+f116 area=  178 width(2-98%)= 134.9 height= 35.0 x=255-389 y=244-279
+f117 area=  176 width(2-98%)= 135.5 height= 52.0 x=256-392 y=227-279
+f118 area=  176 width(2-98%)= 135.5 height= 52.0 x=256-392 y=227-279
+f119 area=  133 width(2-98%)= 135.7 height= 51.0 x=256-391 y=228-279
+f120 area=  125 width(2-98%)= 127.0 height= 28.0 x=260-387 y=253-281
+f121 area=   84 width(2-98%)=  97.0 height= 36.3 x=278-375 y=248-284
+f122 area=    0
+f123 area=    0
+

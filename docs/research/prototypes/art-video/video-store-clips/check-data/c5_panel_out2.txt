@@ -1,0 +1,11 @@
+f113 changed_px= 6518 x=200-394 (w=195) y=215-282 (h= 68)
+f114 changed_px= 6258 x=202-394 (w=193) y=215-282 (h= 68)
+f115 changed_px= 6068 x=211-394 (w=184) y=216-282 (h= 67)
+f116 changed_px= 6102 x=202-394 (w=193) y=218-282 (h= 65)
+f117 changed_px= 5962 x=201-394 (w=194) y=224-282 (h= 59)
+f118 changed_px= 5902 x=203-394 (w=192) y=224-282 (h= 59)
+f119 changed_px= 5759 x=202-393 (w=192) y=225-281 (h= 57)
+f120 changed_px= 4802 x=204-386 (w=183) y=232-284 (h= 53)
+f121 changed_px= 2974 x=204-344 (w=141) y=255-287 (h= 33)
+f122 changed_px=  547 extent none
+f123 changed_px=    0 extent none

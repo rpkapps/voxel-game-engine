@@ -1,0 +1,160 @@
+f  0 pink= 1406 pale=  161 ring n= 492 cx=133.9 cy=258.9 panel=  232
+f  1 pink= 1406 pale=  163 ring n= 492 cx=133.9 cy=258.9 panel=  232
+f  2 pink= 1418 pale=  155 ring n= 492 cx=133.9 cy=258.9 panel=  220
+f  3 pink= 1397 pale=  152 ring n= 492 cx=133.9 cy=258.9 panel=  240
+f  4 pink= 1383 pale=  144 ring n= 492 cx=133.9 cy=258.9 panel=  244
+f  5 pink= 1380 pale=  139 ring n= 493 cx=133.9 cy=258.9 panel=  256
+f  6 pink= 1387 pale=  147 ring n= 493 cx=133.9 cy=258.9 panel=  260
+f  7 pink= 1319 pale=  146 ring n= 493 cx=133.9 cy=258.9 panel=  260
+f  8 pink= 1277 pale=  149 ring n= 493 cx=133.9 cy=258.9 panel=  260
+f  9 pink= 1275 pale=  103 ring n= 421 cx=134.1 cy=262.8 panel=  260
+f 10 pink= 1271 pale=   79 ring n= 315 cx=134.5 cy=268.9 panel=  260
+f 11 pink= 1290 pale=   90 ring n= 284 cx=139.2 cy=270.4 panel=  256
+f 12 pink= 1277 pale=  101 ring n= 278 cx=162.6 cy=271.3 panel=  256
+f 13 pink= 1375 pale=  132 ring n= 266 cx=193.7 cy=271.2 panel=  252
+f 14 pink= 1399 pale=  118 ring n= 268 cx=231.0 cy=267.2 panel=  252
+f 15 pink= 1347 pale=  110 ring n= 268 cx=261.6 cy=261.9 panel=  252
+f 16 pink= 1446 pale=   87 ring n= 259 cx=277.6 cy=257.3 panel=  240
+f 17 pink= 1393 pale=   89 ring n= 260 cx=282.7 cy=255.5 panel=  240
+f 18 pink= 1453 pale=   96 ring n= 255 cx=285.3 cy=254.9 panel=  240
+f 19 pink= 1517 pale=   89 ring n= 254 cx=290.2 cy=253.8 panel=  236
+f 20 pink= 1500 pale=   84 ring n= 258 cx=293.1 cy=253.0 panel=  236
+f 21 pink= 1534 pale=   85 ring n= 259 cx=293.1 cy=253.0 panel=  232
+f 22 pink= 1522 pale=   84 ring n= 257 cx=293.1 cy=253.0 panel=  236
+f 23 pink= 1494 pale=   86 ring n= 257 cx=293.1 cy=253.0 panel=  236
+f 24 pink= 1496 pale=   87 ring n= 256 cx=293.1 cy=253.0 panel=  232
+f 25 pink= 1483 pale=   85 ring n= 264 cx=290.8 cy=253.7 panel=  240
+f 26 pink= 1506 pale=   78 ring n= 263 cx=287.8 cy=255.6 panel=  224
+f 27 pink= 1534 pale=   86 ring n= 262 cx=285.4 cy=256.4 panel=  224
+f 28 pink= 1542 pale=   79 ring n= 266 cx=284.1 cy=256.8 panel=  224
+f 29 pink= 1494 pale=   90 ring n= 259 cx=283.1 cy=257.0 panel=  220
+f 30 pink= 1500 pale=   91 ring n= 262 cx=283.0 cy=257.1 panel=  220
+f 31 pink= 1501 pale=   92 ring n= 258 cx=282.9 cy=257.1 panel=  208
+f 32 pink= 1483 pale=  111 ring n= 259 cx=282.9 cy=257.1 panel=  216
+f 33 pink= 1438 pale=  114 ring n= 327 cx=282.8 cy=252.3 panel=  212
+f 34 pink= 1455 pale=  124 ring n= 385 cx=282.8 cy=248.9 panel=  208
+f 35 pink= 1406 pale=  119 ring n= 414 cx=282.8 cy=247.4 panel=  211
+f 36 pink= 1430 pale=  124 ring n= 424 cx=282.8 cy=247.0 panel=  203
+f 37 pink= 1468 pale=  186 ring n= 268 cx=284.6 cy=244.4 panel=  203
+f 38 pink= 1482 pale=  246 ring n=  72 cx=300.5 cy=239.5 panel=  203
+f 39 pink= 1503 pale=  239 ring n=  47 cx=309.9 cy=236.5 panel=  203
+f 40 pink= 1471 pale=  250 ring n=  47 cx=310.8 cy=233.8 panel=  203
+f 41 pink= 1512 pale=  252 ring n=  46 cx=310.2 cy=237.0 panel=  203
+f 42 pink= 1513 pale=  273 ring n=  55 cx=313.1 cy=230.6 panel=  199
+f 43 pink= 1511 pale=  243 ring n=  64 cx=308.0 cy=231.9 panel=  199
+f 44 pink= 1495 pale=  105 ring n=   6                       panel=  196
+f 45 pink= 1445 pale=   79 ring n=   0                       panel=  196
+f 46 pink= 1445 pale=  226 ring n=   6                       panel=  200
+f 47 pink= 1396 pale=  252 ring n=   6                       panel=  200
+f 48 pink= 1474 pale=  100 ring n=   4                       panel=  196
+f 49 pink= 1487 pale=  388 ring n=   9                       panel=  192
+f 50 pink= 1274 pale=  790 ring n=  43 cx=150.8 cy=248.1 panel=  200
+f 51 pink= 1352 pale=  688 ring n=   9                       panel=  212
+f 52 pink= 1471 pale=  596 ring n=   3                       panel=  212
+f 53 pink= 1456 pale=  513 ring n=   8                       panel=  216
+f 54 pink= 1322 pale=  249 ring n=   6                       panel=  216
+f 55 pink= 1610 pale=  359 ring n=   2                       panel=  220
+f 56 pink= 1823 pale=  323 ring n=   5                       panel=  232
+f 57 pink= 1828 pale=  533 ring n=  15                       panel=  252
+f 58 pink= 1875 pale=  601 ring n=   9                       panel=  252
+f 59 pink= 1778 pale=  523 ring n=   7                       panel=  252
+f 60 pink= 2107 pale=  272 ring n=   6                       panel=  252
+f 61 pink= 2302 pale=  295 ring n=  18 cx=129.1 cy=200.1 panel=  252
+f 62 pink= 2731 pale=  367 ring n=  11                       panel=  252
+f 63 pink= 2624 pale=  661 ring n=  31 cx= 98.6 cy=229.5 panel=  252
+f 64 pink= 2594 pale=  720 ring n=  30 cx=121.0 cy=252.0 panel=  252
+f 65 pink= 2450 pale=  354 ring n=  10                       panel=  252
+f 66 pink= 4243 pale=   53 ring n=   5                       panel=  232
+f 67 pink= 4599 pale=  175 ring n=  13                       panel=  228
+f 68 pink= 4499 pale=  329 ring n= 113 cx= 44.8 cy=214.0 panel=  228
+f 69 pink= 4460 pale=  251 ring n=  34 cx= 69.4 cy=232.6 panel=  220
+f 70 pink= 4351 pale=  395 ring n=  41 cx= 78.6 cy=261.6 panel=  220
+f 71 pink= 4144 pale=  279 ring n=   2                       panel=  220
+f 72 pink= 3730 pale=  429 ring n=   8                       panel=  220
+f 73 pink= 5511 pale=  429 ring n=   0                       panel=  220
+f 74 pink= 5374 pale=  488 ring n=   1                       panel=  216
+f 75 pink= 5603 pale=  160 ring n=   1                       panel=  220
+f 76 pink= 5027 pale=  535 ring n=   1                       panel=  216
+f 77 pink= 5999 pale=  278 ring n=  39 cx=303.0 cy=232.2 panel=  216
+f 78 pink= 6305 pale=  268 ring n=  59 cx=314.9 cy=234.2 panel=  216
+f 79 pink= 6379 pale=  208 ring n=  77 cx=314.5 cy=228.7 panel=  216
+f 80 pink= 6333 pale=  267 ring n=  30 cx=318.7 cy=229.3 panel=  220
+f 81 pink= 6421 pale=  215 ring n=  22 cx=319.6 cy=245.5 panel=  220
+f 82 pink= 6391 pale=   49 ring n=   0                       panel=  220
+f 83 pink= 6416 pale=   38 ring n=   0                       panel=  216
+f 84 pink= 6147 pale=   49 ring n=   0                       panel=  212
+f 85 pink= 5856 pale=   58 ring n=   0                       panel=  212
+f 86 pink= 5981 pale=   55 ring n=   1                       panel=  200
+f 87 pink= 6037 pale=   52 ring n=   0                       panel=  200
+f 88 pink= 6044 pale=   43 ring n=   0                       panel=  200
+f 89 pink= 6122 pale=   44 ring n=   0                       panel=  204
+f 90 pink= 6135 pale=   55 ring n=   0                       panel=  204
+f 91 pink= 6250 pale=   57 ring n=   0                       panel=  204
+f 92 pink= 6257 pale=   47 ring n=   0                       panel=  204
+f 93 pink= 6248 pale=   51 ring n=   0                       panel=  204
+f 94 pink= 6332 pale=   41 ring n=   1                       panel=  204
+f 95 pink= 6366 pale=   38 ring n=   0                       panel=  204
+f 96 pink= 6447 pale=   35 ring n=   0                       panel=  208
+f 97 pink= 6444 pale=   38 ring n=   0                       panel=  208
+f 98 pink= 6348 pale=   48 ring n=   0                       panel=  208
+f 99 pink= 6313 pale=   43 ring n=   0                       panel=  208
+f100 pink= 6242 pale=   40 ring n=   2                       panel=  208
+f101 pink= 6360 pale=   35 ring n=   2                       panel=  204
+f102 pink= 6388 pale=   31 ring n=   2                       panel=  204
+f103 pink= 6301 pale=   34 ring n=   2                       panel=  204
+f104 pink= 6333 pale=   28 ring n=   0                       panel=  204
+f105 pink= 6323 pale=   33 ring n=   1                       panel=  204
+f106 pink= 6298 pale=   32 ring n=   0                       panel=  204
+f107 pink= 6298 pale=   37 ring n=   1                       panel=  216
+f108 pink= 6393 pale=   31 ring n=   0                       panel=  232
+f109 pink= 6481 pale=   30 ring n=   0                       panel=  236
+f110 pink= 6460 pale=   28 ring n=   3                       panel=  236
+f111 pink= 6515 pale=   34 ring n=   3                       panel=  252
+f112 pink= 6514 pale=   33 ring n=   0                       panel=  252
+f113 pink= 6519 pale=   30 ring n=   0                       panel=  252
+f114 pink= 6372 pale=   60 ring n=   0                       panel=  252
+f115 pink= 6035 pale=  179 ring n=  15                       panel=  252
+f116 pink= 6396 pale=  163 ring n=   4                       panel=  244
+f117 pink= 6476 pale=  120 ring n=   3                       panel=  240
+f118 pink= 6449 pale=  195 ring n=   4                       panel=  240
+f119 pink= 6491 pale=  210 ring n=   4                       panel=  240
+f120 pink= 6297 pale=  130 ring n=   4                       panel=  242
+f121 pink= 6235 pale=  141 ring n=   0                       panel=  232
+f122 pink= 5794 pale=  209 ring n=   1                       panel=  232
+f123 pink= 5373 pale=  214 ring n=   0                       panel=  232
+f124 pink= 5237 pale=  188 ring n=   0                       panel=  232
+f125 pink= 5177 pale=  235 ring n=  13                       panel=  232
+f126 pink= 4981 pale=  253 ring n=   1                       panel=  236
+f127 pink= 4914 pale=  180 ring n=   0                       panel=  236
+f128 pink= 4375 pale=  355 ring n=   4                       panel=  232
+f129 pink= 4395 pale=  438 ring n=   1                       panel=  232
+f130 pink= 4722 pale=  386 ring n=   2                       panel=  232
+f131 pink= 4674 pale=  456 ring n=  10                       panel=  224
+f132 pink= 4270 pale=  369 ring n=   0                       panel=  224
+f133 pink= 4115 pale=  536 ring n=   0                       panel=  220
+f134 pink= 4191 pale=  733 ring n=   9                       panel=  220
+f135 pink= 4432 pale=  512 ring n=   4                       panel=  224
+f136 pink= 4454 pale=  672 ring n=  23 cx=123.4 cy=211.2 panel=  220
+f137 pink= 4327 pale=  619 ring n=   0                       panel=  212
+f138 pink= 3574 pale= 1264 ring n=  10                       panel=  212
+f139 pink= 3618 pale= 1383 ring n=   1                       panel=  204
+f140 pink= 3813 pale=  965 ring n=   5                       panel=  208
+f141 pink= 3906 pale= 1020 ring n=   3                       panel=  196
+f142 pink= 3859 pale= 1030 ring n=   0                       panel=  196
+f143 pink= 3790 pale= 1004 ring n=   0                       panel=  200
+f144 pink= 3615 pale= 1202 ring n=  18 cx=100.6 cy=197.1 panel=  200
+f145 pink= 3551 pale= 1224 ring n=  16 cx=120.1 cy=202.7 panel=  200
+f146 pink= 3730 pale= 1112 ring n=   4                       panel=  200
+f147 pink= 3840 pale=  990 ring n=   1                       panel=  200
+f148 pink= 3780 pale= 1015 ring n=   1                       panel=  204
+f149 pink= 3802 pale= 1086 ring n=   1                       panel=  204
+f150 pink= 3790 pale= 1159 ring n=  21 cx= 60.6 cy=196.6 panel=  204
+f151 pink= 3784 pale= 1227 ring n=  15                       panel=  204
+f152 pink= 3882 pale= 1193 ring n=   7                       panel=  200
+f153 pink= 3816 pale=  979 ring n=   1                       panel=  200
+f154 pink= 3887 pale= 1024 ring n=   2                       panel=  200
+f155 pink= 3798 pale= 1084 ring n=   4                       panel=  204
+f156 pink= 3828 pale= 1156 ring n=  11                       panel=  200
+f157 pink= 3835 pale= 1166 ring n=  11                       panel=  196
+f158 pink= 3874 pale= 1161 ring n=  10                       panel=  204
+f159 pink= 3777 pale= 1153 ring n=   9                       panel=  216

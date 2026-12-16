@@ -2,7 +2,9 @@
 
 - **Status:** Accepted (D31, D32, D33 as amended by ruling R4). Two parts depend on the owner:
   the **human 2AFC listening gate** and the **recording programme** (R4). The air-graph pathing is
-  **blocked by legal review** of patent US 9,937,422 (§4).
+  **blocked by legal review** of patent US 9,937,422 (§4). §1 is superseded in part, by addition,
+  by ADR 0023 §7: e(v) and the acoustic records are indexed by `phys_class`, still shared by
+  physics and audio under gate G-EV.
 - **Date:** 2026-12-15
 - **Decides:** D31–D33; ruling R4: `docs/research/critiques/audio-realism.md` §8 (c-aud §8) is the
   audio architecture and supersedes conflicting parts of reports 08–10.

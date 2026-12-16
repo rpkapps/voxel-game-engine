@@ -7,6 +7,8 @@
   rulings L1–L30 on the open items ([ADR 0019](adr/0019-lead-rulings-on-open-items.md)) and
   L31–L41 ([ADR 0022](adr/0022-lead-rulings-round-2.md)), and by the epoch contract
   ([ADR 0021](adr/0021-presentation-epoch-record-and-retention.md): DE-3, DE-6, DT-6, AU-6).
+  The flagship demo's criteria (§4.12 to §4.14), goal G-M8 and workloads W-SB, BS1–BS3 and
+  BS-TOY come from [ADR 0024](adr/0024-flagship-demo-sandbox.md).
   The architecture these criteria test is in [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Nothing here has been measured on the engine.** `docs/benchmarks/` holds one record, B-0001
   (clean build times of four candidate crates built in isolation). It is not a workspace measurement.
@@ -55,6 +57,10 @@
   Deferred to M8 by ADR 0019 L27: no integrated-GPU data can be measured here (§7 item 11).
 - Refresh rates are as in this table: 60 Hz everywhere, 120 Hz presets on MID and HIGH (lead
   default, ADR 0019 L29; the owner may override it).
+- The owner's machine (AGENTS.md §3: RTX 4080 16 GB, Intel UHD integrated GPU, i7-13700K,
+  32 GB RAM, Windows 11) is not a reference machine of any tier: the RTX 4080 sits between the
+  MID and HIGH reference cards. Owner runs (ADR 0024 §17) are recorded in `docs/benchmarks/`
+  labelled "owner machine, not a tier reference" and never close a tier criterion; M8 does.
 
 ### 1.3 Tier independence of simulation (ruling R1, D2, c-eng E1)
 
@@ -169,11 +175,27 @@ definitions except where a report is cited.
 | DS9 | Sand avalanche, 10⁴–10⁵ active 10 cm cells (c-skep) | 30 s |
 | DS10 | Fire through a timber district plus a granular slope failure (c-dest's "DS7", renumbered) | 60 s |
 | ST1–ST4 | 07's streaming runs: sprint at 10 m/s, vehicle at 40 m/s, cold fast travel, flight | per 07 |
+| W-VISTA | A generated castle on a spur above a valley, with generated mountains to 10 km; camera paths on a wall walk and a tower top at the default look's noon and golden-hour keyframes (ADR 0023 §12 item 8) | world plan 20 × 20 km (400 km²); resident extent set by the tier's ring count (`LodPolicy`) |
+| SC-ART-1 to SC-ART-13 | Art-direction reference scenes made by our own generators and building rules (ADR 0023, Verification): seed, journaled commands (time of day, weather), camera and preset ids; each captured from the first milestone at which its content exists | stills at 1920×1080 (capture preset, ADR 0023 §3.2) plus 10 s camera paths |
+| W-SB | Sandbox fixture for M3b: W-TG's terrain generator on a taller extent, fully resident at LOD 0 in M1's `VoxelWorld` (ADR 0024 §19) | 4096 × 1024 × 4096 voxels = 102.4 × 25.6 × 102.4 m; chunk table 64 × 16 × 64 entries × 8 B = 512 KiB [DERIVED ADR 0024 from ADR 0019 L15] |
+| BS1 | Building session on W-SB, a recorded session file replayed through vxe: strokes (walls, paths, steep paths, towers, a closed wall loop, paths crossing and ending on walls), carve-tool edits, edits during generation and slicing, undo and redo, builder and free camera with mode switches (ADR 0024 §19) | length set by its session file |
+| BS2 | BS1's content on W-SB's terrain through vx-world and vx-io under physics, plus destruction tools, a support removed so that what it held collapses, rubble, building onto rubble, repair and rebuild, `SetFocus` switches, and the character walking through doors, up stairs and over rubble in third and first person (ADR 0024 §20) | length set by its scenario file |
+| BS3 | A session in the M9 demo world: walking through the city, building near a castle, planned structures entering the simulation window, destruction and rebuilding (ADR 0024 §21) | length set by its scenario file; world extent set by the world-plan ADR |
+| BS-TOY | Toy session for DE-1: the hammer, the catapult and explosive barrels against built structures on W-SB's terrain under physics (ADR 0024 §10.1) | length set by its scenario file |
 
 Other fixtures named by gates:
 
 - **03's building:** 12.49 M voxels, 27,648 bricks, ≈ 27.6 k BCG nodes [MEAS r03].
 - **B-FRAME-1:** 03's scripted demolition of a 10-building block.
+- **Masonry fixtures** (ADR 0023 §7; B-REP-MASONRY, AD-5), all with the default presets: at M3b,
+  bare ashlar walls 20, 40 and 60 cm thick, a generated roof with its deck (with a GX-4 leak
+  check) and the castle fixture as far as vx-build v0 realises it (ADR 0024 §19); a snow-capped
+  wall top, a plastered wall with peeled patches, a wall with a window opening and a plank wall
+  when vx-build realises them, by the M5 exit at the latest.
+- **Castle fixture** (ADR 0023 §12): a castle design on a spur, realised by vx-build (ADR 0024),
+  used by B-REP-MASONRY, the CI stand test and as an extra data point for DS4 and PH-7, and as a
+  fixed design by AD-14 on W-VISTA from M2; the pre-registered fixtures and rules do not change.
+- **Penumbra fixture** (ADR 0023, AD-2): a 35 cm post on paving under a clear-day sun.
 
 ---
 
@@ -191,7 +213,7 @@ Goal ids used in the criteria tables. Priority where goals conflict: Performance
 | G-P6 | good on low-end, fully exploits high-end | G-D6 | water, fire, smoke, granular materials |
 | G-P7 | near-instant loading, seamless streaming | G-D7 | mass/energy conservation within stated tolerances |
 | G-P8 | primary target: modern gaming PCs | G-D8 | additive construction and rebuilding |
-| G-G1 | Elden-Ring-class lighting and atmosphere | G-A1 | no graphical editor required |
+| G-G1 | lighting and atmosphere technology (the look is G-G8) | G-A1 | no graphical editor required |
 | G-G2 | voxel-native geometry | G-A2 | autonomous testing and performance optimization |
 | G-G3 | no required authored textures or UVs | G-A3 | procedural models and materials |
 | G-G4 | smooth (non-blocky) surfaces | G-A4 | complete machine-readable inspection |
@@ -203,8 +225,8 @@ Goal ids used in the criteria tables. Priority where goals conflict: Performance
 | G-M3 | persistent evolving worlds | G-E4 | memory safety |
 | G-M4 | NPC navigation through destroyed environments | G-E5 | fast compilation and iteration |
 | G-M5 | physically simulated environmental audio (with rule 9) | G-E6 | major subsystems built from scratch |
-| G-M6 | multiple genres | | |
-| G-M7 | procedural worlds | | |
+| G-M6 | multiple genres | G-G8 | art direction and world reference: a Tiny Glade-style look as style data, on an open world in the spirit of the Elden Ring reference (castles, landscapes), at human scale (AGENTS.md §1; ADR 0023) |
+| G-M7 | procedural worlds | G-M8 | flagship demo: a cozy building-and-destruction sandbox (ADR 0024) |
 
 ---
 
@@ -214,7 +236,8 @@ Columns:
 
 - **Ev** is the evidence class and **Where** is where the criterion can be checked (§1.5).
 - **Here** marks whether agents in this container can verify it: Y / P / N.
-- **Gate** is the benchmark or milestone gate that checks it (SYN §3.2–§3.3, §6).
+- **Gate** is the benchmark or milestone gate that checks it (SYN §3.2–§3.3, §6; ADR 0024 §19–§22
+  for M3b, M4b and M9).
 - **Status** is "not yet measured" unless a record in `docs/benchmarks/` covers it.
 
 "all" means one threshold for every tier.
@@ -233,8 +256,8 @@ Columns:
 | PF-8 | G-P3, G-P5 | No O(world) memory: RSS(64 km² world) ÷ RSS(1 km² world), two seeds, same replay | ≤ 1.05 | ≤ 1.05 | ≤ 1.05 | a | c | Y | PF-8 replay pair | not yet measured |
 | PF-9 | G-P4, G-P6 | LOW tick critical path (work/span) with W = 2: p99 span; `sim_stall_ms`; every sub-rate solver's per-tick peak ÷ average; DS1–DS10, SC1 | span ≤ 12 ms (LOW units); stall = 0; peak ≤ 1.25× | — | — | a, b | c | P: span from Ir here; unvalidated (CAL-1) | B-TICK (M4 gate 6); `sim_stall_ms` = 0 on DS1–DS9 (c-skep M3) | not yet measured |
 | PF-10 | G-P6 | `vx_trace` ISA gate (RADV null device, polaris10 / navi10 / navi33) | no spills; ≥ 5 waves/SIMD on Polaris (≤ 48 VGPRs) | same compile | same compile | a | c | Y | B-ISA (CI from M3) | not yet measured (prototype kernel: 36 VGPRs, 7 waves [MEAS c-skep §2.1]) |
-| PF-11 | G-P1, G-P6 | Primary trace P3, p99, SC1–SC5 incl. W-TG-L horizon views | ≤ 3.0 ms at 720p | ≤ 2.0 ms at 1080p | — (P3 alloc 1.0 ms, PF-5) | c | g | N | B1 (M8). On failure, 02 §8 item 1 fallbacks in order: lower internal resolution, larger κ, checkerboard tracing (N6), then a raster LOD path | not yet measured |
-| PF-12 | G-G1, G-G5 | Total lighting + atmosphere + post per frame | ≤ 3.6 ms | ≤ 5.1 ms | ≤ 5.4 ms; HIGH-120 ≤ 3.0 ms | c | g | N | B-L6 (M8) [ALLOC r07] | not yet measured |
+| PF-11 | G-P1, G-P6, G-G8 | Primary trace P3, p99, SC1–SC5 incl. W-TG-L and W-VISTA horizon views (W-VISTA: ADR 0023) | ≤ 3.0 ms at 720p | ≤ 2.0 ms at 1080p | — (P3 alloc 1.0 ms, PF-5) | c | g | N | B1 (M8). On failure, 02 §8 item 1 fallbacks in order: lower internal resolution, larger κ, checkerboard tracing (N6), then a raster LOD path | not yet measured |
+| PF-12 | G-G1, G-G5, G-G8 | Total lighting + atmosphere + post per frame, including the default look's depth of field, look transform, region LUT blending and dithering (ADR 0023), at every time-of-day keyframe of the default look including golden hour and on W-VISTA, with ADR 0023 §6.1's per-tier allocation and pre-registered degradation order (HIGH-120 without depth of field until B-L6 measures it). The LOW and MID golden-hour pass is unproven until B-L8 | ≤ 3.6 ms | ≤ 5.1 ms | ≤ 5.4 ms; HIGH-120 ≤ 3.0 ms | c | g | N | B-L6 (M8) [ALLOC r07] | not yet measured |
 
 Notes:
 
@@ -269,6 +292,7 @@ Notes:
 | ME-3 | G-P2, G-P5 | Resident geometry + material: bytes per surface voxel; bytes per 2.5 cm column | ≤ 3.0 B; ≤ 16 B | same | same | a | c | Y | B-REP-1 / B-REP-LIT: within 1.5× of 01 Table A, or the VRAM budgets are re-derived | not yet measured |
 | ME-4 | G-P5 | RSS slope after warm-up, 30 min of DS5 + ST1 | ≤ 1 MB/min | same | same | a | c | Y | B-MEM-1 | not yet measured |
 | ME-5 | G-P1 | Heap allocations per steady-state frame on the main thread | 0 in hot loops; p99 ≤ 16 | same | same | a | c | Y | counting allocator | not yet measured |
+| ME-6 | G-P5, G-G8 | Weathering and attribute planes (ADR 0023 §7.1): resident bytes per surface voxel on W-TG, W-CITY, DS4 after fire and an ADR 0024 BS2 session rained on and walked on | all: ≤ 0.5 B [ALLOC ADR 0023; dense packed layouts 0.375–0.500 B, DERIVED ADR 0023] | all | all | a | c | Y | M4 (age and soot planes); every field by M9 (M4b+ track) | not yet measured |
 
 Notes:
 
@@ -286,6 +310,7 @@ Notes:
 | ST-4 | G-P7 | Cold boot to first interactive frame, SATA SSD | ≤ 3 s | ≤ 3 s | ≤ 2 s | c | g | N | M8 | not yet measured |
 | ST-5 | G-M3, G-D5 | Edit loss window after `kill -9`; then reload equality | ≤ 1 s; 100% ledger and state-hash equality over 100 kills at random ticks on DS4 and DS10 | same | same | a | c | Y | B-PERSIST-1 (M2 gate 3) | not yet measured |
 | ST-6 | G-P7, G-E2 | Residency scan cost; reads of PENDING bricks by physics | O(Δ) scan ≤ 0.2 ms p99; 0 PENDING reads | same | same | a, b | c | P: 0 reads Y; ms unvalidated (CAL-1) | B-RES / B-STR-5+ (M2 gate 4) | not yet measured |
+| ST-7 | G-P7 | No loading screen (ADR 0024 §14.2): (i) frames presented before the first world frame; (ii) coarse-before-fine residency order violations; (iii) full-screen fades during load, fast travel or mode changes; (iv) frames from the first world frame to player control | (i) 0; (ii) 0; (iii) each ≤ 500 ms [ALLOC ADR 0024, matching ST-3's 0.5 s first coarse frame]; (iv) reported, threshold set at M8 with ST-4 | same | same | a | c, l | Y: (i)–(iii) | M4b+ (first cut); M9 | not yet measured |
 
 Notes:
 
@@ -359,6 +384,16 @@ Notes:
 - PH-4 capacity: 450 / 900 / 2,300 bodies at ≈ 7 µs each [EST r03, D29]. Under R1 these are tier
   capacities. The `SimProfile` cap is one value per game or world; the default profile's cap is
   450, the LOW figure (ADR 0019 L5).
+- **DE-2 during fades** (ADR 0024 §16): DE-2 applies from the first presented frame. A higher cap
+  during fades or fast travel is allowed on a tier only where PF-1 and PF-2 hold during the fade
+  (owner runs, HM-7, and M8); otherwise DE-2 holds and the coarse fill is slower: for 1,200 MB
+  uncompressed, 2.50 / 1.25 / 0.625 s on LOW / MID / HIGH [DERIVED ADR 0024].
+- **Paced construction** (ADR 0024 §8): for a `Place` op admitted with a declared slice schedule,
+  the first visible change stays ≤ 2 frames and every slice applies within 2 ticks of its
+  scheduled tick when the build quota does not bind [ALLOC ADR 0024]; the declared schedule
+  replaces the 30-tick bulk bound for that op, and DE-3 counts from its first slice (waits
+  before it are on the wait meter, ADR 0024 §11). Unpaced edits keep ≤ 30 ticks from admission.
+  This amends ADR 0019 L13 in part.
 
 ### 4.5 Graphics
 
@@ -375,6 +410,11 @@ Notes:
 | GX-9 | G-G5, G-P4 | VSRC update caps: destruction tile updates per frame; new-tile cap vs B-L14 p99 demand at the tier's maximum traversal speed | 4k tiles; ≥ 1.3× (**at risk** at 40 m/s, ADR 0022 L37) | 12k; ≥ 1.3× | 40k; ≥ 1.3× | a | c, l | Y | B-L5 / B-L8 / B-L14 | not yet measured |
 | GX-10 | G-G3, G-A3 | No authored textures or UVs: the material schema (04 §6.2) has no texture or UV field; texture/UV assets loaded per reference scene; `material_lint` (plausible albedo, metal F0, energy conservation; 04 §6.2) on every material table | all: 0 fields; 0 assets; 0 lint failures | all | all | a | c, l | Y | schema test; asset-load counter; `material_lint` | not yet measured |
 | GX-11 | G-G4 | Smooth surfaces: B-SMOOTH FLIP against a 4× supersampled reference and steps per ray, W-TG and W-RUB (SYN §3.2) | O7 rule decides the method (SYN §2.7); absolute threshold **TODO** | same | same | a | l | P: method choice Y; no absolute threshold | B-SMOOTH (M5 gate 4) | not yet measured |
+| GX-12 | G-G1, G-G5, G-G8 | Response to sun motion (ADR 0023 §6 item 14): (i) frames between a `SunState` change in the epoch and the direct sun and sky changing; (ii) sun-map angular lag during a sweep; (iii) frames until bounce is within 10% after a sweep stops; (iv) FLIP at sweep keyframes against converged references | (i) 0; (ii) ≤ 1× the style sun angular radius [ALLOC ADR 0023]; (iii) ≤ 30 (GX-5's values); (iv) τ **TODO(threshold)**: B-ARCH-9 | (iii) ≤ 20; others as LOW | (iii) ≤ 15; others as LOW | a | l | Y ((iv) once τ is set) | M5 | not yet measured |
+| GX-13 | G-G8, G-G2 | No visible LOD pop-in (ADR 0023 §12 item 8): on every hero path, a static-world pass with wind, animation and particles off counts the 32 × 32 px tiles whose reprojected residual exceeds τ_pop, whether or not a transition was logged; pool coarsening, VSRC tile LOD changes, the edge-wear window switch (ADR 0023 §8 item 7) and the sway fade (ADR 0023 §9) count | all: 0 pops above τ_pop per path; τ_pop **TODO(threshold)**: B-LOD-POP (M5) calibrates it (0 false positives on transition-free paths, ≥ 95% detection of injected switches at the visibility threshold) | all | all | a | l | Y (once τ_pop is set) | M5 (calibration); M8 (display resolution); ADR 0024's HM-3 | not yet measured |
+| GX-14 | G-G1, G-G6, G-G8 | Cloud-shadow consistency (ADR 0023 §6 item 16): irradiance ratio across a cloud edge on surfaces, VSRC, froxels, particles and the path tracer against the map's transmittance ratio | all: within 5% on every consumer [ALLOC ADR 0023] | all | all | a | l | Y | M5 | not yet measured |
+| GX-15 | G-G1, G-G5 | Media and particle leaks (ADR 0023 §6 item 15): froxel in-scattering and motes behind 1-, 2- and 3-voxel walls at every sub-cell offset | all: ≤ 10⁻³ of the beam (GX-4's value) | all | all | a | l | Y | M5 | not yet measured |
+| GX-16 | G-G7, G-E2 | Photo mode (ADR 0023 §6 item 18): path-traced accumulation against `render.pathtrace_ref` for the same seed and spp; hash lanes after a photo session; resume; cosmetic effects while t is frozen (ADR 0023 §1.1) | all: hash-equal; 0 lane differences; resume bit-identical; 0 cosmetic changes | all | all | a | l, c | Y | M5 | not yet measured |
 
 Notes:
 
@@ -397,6 +437,8 @@ Notes:
   GX-10's 0 thresholds restate AGENTS.md §1 and 04 L8 ("no authored textures"); 04's albedo range
   is 0.02–0.9 [RECALLED r04]. GX-11's method rule is [ALLOC SYN §2.7]: adopt 02 N4 only if FLIP
   improves by ≥ 15% at ≤ 10% more steps per ray.
+- GX-1's captures run with placement motion, settles and sway off; moving units are covered by
+  PL-2 (ADR 0024 §8.1).
 
 ### 4.6 Determinism (G-E2)
 
@@ -518,6 +560,21 @@ Notes:
 
 The metric definitions are in 10 §4.2 and c-aud §8.9.
 
+AU-3 additions (ADR 0024 Appendix A; thresholds [ALLOC ADR 0024]; ADR 0016's M6 revision adopts
+or replaces them):
+
+| Gate | Applies to | Threshold |
+|---|---|---|
+| G-SPEED | scrapes, rolling | excitation band centroid against slip speed on a speed sweep: one octave ± 1/6 octave per doubling of speed |
+| G-SCRAPE | scrapes | level against speed vs the white-box prediction from logged values: ±1.5 dB |
+| G-CREAK | creak | crackle onset rate within ±10 % of the rate from the logged d(damage)/dt; first creak ≥ 0.3 s before the first fracture on the reference slow-failure scene; creak before fracture in 100 % of collapse scenes |
+| G-PERIOD | scrapes over joints, fences, colonnades (amends R1) | after removing the geometry-implied period v ÷ s, D_shape ≥ 3 dB for ≥ 90 % of pairs |
+| S2′ | creak and squeal (amends S2) | S2 does not apply; TODO(threshold): the recording programme sets the bound |
+| G-AVSYNC | construction, toys, footsteps | the absolute difference between the visual seat time and t_seat ≤ 1 frame, offline and integer-exact; the audio side is X2 (≤ 48 samples, 1.00 ms [DERIVED ADR 0024]); end-to-end latency from owner runs reported for information only |
+| G-REV | undo, slow-motion replay | normalised cross-correlation of the undo render against the time-reversed removal render ≤ 0.2 |
+| G-CONSTRUCT | construction | one `construction` event per seated unit or the documented aggregation (≤ 6 individually rendered events per second per element); counts reconcile exactly |
+| G-REPEAT | every class | no pair of events of one class within 60 s with a normalised cross-correlation ≥ 0.9 over 120 ms |
+
 ### 4.10 Engineering
 
 | Id | Goal | Metric | Threshold (all tiers) | Ev | Where | Here | Gate | Status |
@@ -558,13 +615,170 @@ Notes:
 - **EN-8 is verifier-added** (confirmed by ADR 0019 L24): G-E1 and G-E6 are policy goals with no
   metric in the sources.
 
+### 4.11 Art direction and world reference (G-G8; ADR 0023)
+
+The look's verdict is the owner's (AD-8); AD-1 to AD-5 and AD-9 to AD-14 are necessary gates and
+AD-6 is advisory (ADR 0023 §3). M3b, RV-1 and SB-19 are ADR 0024's. GX-12 to GX-16 are in §4.5
+and ME-6 in §4.2.
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| AD-1 | G-G8 | Invariant image gates on every SC-ART capture of a default-look preset (ADR 0023 §3.2): (i) NaN or Inf pixels in the HDR target; (ii) clipped-white share (minimum sRGB channel ≥ 250/255) outside the sun-disc and emissive masks; (iii) circle of confusion from the preset's lens parameters: vista and first-person presets at depths ≥ 2 m, third-person presets on the character, builder presets on the object being edited (the pivot); (iv) DoF scope: every preset outside the builder view has a focal-plane tilt of 0 (preset data) | all: (i) 0; (ii) ≤ 0.01% [ALLOC ADR 0023; reference 0.0 in every shot, below R-VA's 0.0005% rounding limit, MEAS R-VA]; (iii) ≤ 0.5 px [ALLOC ADR 0023]; (iv) 0 presets | all | all | a | c, l | Y | `art_stats` and preset lint on SC-ART (nightly; M5) | not yet measured |
+| AD-2 | G-G1, G-G8 | Style never masks correctness: GX-2 to GX-8, GX-11 (B-SMOOTH, style scenes included), B-LOD-MAT and ADR 0024's sandbox goldens (SB-5, B-GOLD-SB) run with the neutral record (ADR 0023 §1); every style parameter that changes light transport (sun angular radius, sky, cloud, fog, emitter colour) is also passed to `render.pathtrace_ref`; on the penumbra fixture, the 10–90% penumbra width grows with occluder distance | all: 0 exemptions; 0 parameters missing from the reference; far ÷ near width > 1 | all | all | a | l | Y | B-L-correctness (M5 gate 1); penumbra fixture (M5) | not yet measured |
+| AD-3 | G-G8, G-A5, G-E2 | Style as data: every style parameter (ADR 0023 §14) has a `vx-reflect` schema and hot-reloads; a presentation-only style change leaves the simulation state hashes of a DS1 replay unchanged; a building-rule style change changes `build_rules_hash` and a generator style change changes `gen_hash`; time of day, weather and season change only through journaled commands; every style record round-trips through VXP `config.get` / `config.set` | all: 100%; 0 hash changes; 100%; 0 unjournaled changes; 100% | all | all | a | c, l | Y | schema coverage, reload and replay-pair tests (M5); VXP round trip (M7, with `vx-ctl`) | not yet measured |
+| AD-4 | G-G8, G-G4 | Realised element sizes on SC-ART-1 to SC-ART-7 and the masonry fixtures: every piece inside its preset's declared ranges (ADR 0023 §4); roof tiles and planks ≥ 2 voxels thick, on closed decks and backings; rotation jitter 0 until O7's method is adopted (ADR 0023 §7); `MaterialId` bands and every declared covers / separates pair (ADR 0023 §8); functional dimensions from ADR 0024's character data; the default builder preset's focal plane inside the tier's LOD0 ring (ADR 0023 §4); building proportions outside ADR 0023 §13's door-height band are reported, never failed | all: 0 violations | all | all | a | c | Y | vx-build rule lint (M3b); SC-ART (M5) | not yet measured |
+| AD-5 | G-G8, G-P5 | ME-3 on the masonry wall and castle fixtures with the default presets, finish, opening and snow cases included (B-REP-MASONRY, ADR 0023 §7) | ME-3 unchanged: ≤ 3.0 B per surface voxel; ≤ 16 B per column | same | same | a | c | Y | B-REP-MASONRY (M3b; finish, opening, plank and snow cases when realised, by the M5 exit) | not yet measured |
+| AD-6 | G-G8 | Advisory style report on every SC-ART capture: ADR 0023 §3.4 bands (screenshot and timelapse phase bands); P3 sign flags: clear day, mean OKLab b of sun-visible minus sun-occluded pixels of the same `MaterialId` (AOVs), averaged over materials with ≥ 1,000 pixels in both sets, flagged if ≤ 0; night, best 90° hue-window share of chromatic pixels (C ≥ 0.03), flagged if < 0.80; drift against the owner-approved baseline. Flagged or drifted captures go to AD-8; nothing fails | 100% of captures reported; flag limits [ALLOC ADR 0023]; drift tolerance **TODO** (set at the first full AD-8 review (M5 exit)) | same | same | a | l | Y (report); the verdict is AD-8's | `art_stats` (nightly; M5) | not yet measured |
+| AD-7 | G-G8 | Originality: (i) every image under `docs/art/` has provenance JSON and none is derived from reference material; (ii) a denylist lint for reference proper nouns over material, preset, building-rule, generator and player-facing text data; (iii) owner originality review of every SC-ART render at each AD-8 review, and per release of a region preset, the world castle rules and the building kit (vx-build's masonry, roof, timber and window rules): "Would a player who knows either game recognise a specific place, asset, building, kit piece or screen?"; (iv) palette provenance: every albedo, emission and grade colour of the default presets records its source (a cited measured real-material albedo, or an OKLCh rule); `material_lint` flags, without failing, any default-preset colour within ΔE_OK 0.02 of a reference `dominant_colours` entry | (i) 100%, 0 derived; (ii) 0 hits; (iii) "no", recorded; (iv) 100% sourced, flags reviewed in (iii) [ALLOC ADR 0023: ΔE_OK 0.02] | same | same | a; c | c; h | P: (i), (ii), (iv) Y; (iii) N | provenance, denylist and palette lints (M3b); owner review (M5, M9) | not yet measured |
+| AD-8 | G-G8 | Owner look review of SC-ART-1 to SC-ART-13 and the hero paths of ADR 0023 §17 item 1: committed PNG renders and a live run on the owner's RTX 4080, the final judge (AGENTS.md §1, feature-list item 20); the iGPU run is optional and informative (ADR 0023 §17); verdict per scene or path: accept, or revise with notes | all scenes and paths accepted by M9 | same | same | c | h | N | a review, not an exit gate before M9: M3b (form only); the first full review at the M5 exit (static SC-ART scenes, HP-1, HP-6); RV-1 (HP-2, HP-8, HP-9, SC-ART-11 to -13); M9 (final, within ADR 0024's owner playtest SB-19); a "revise" verdict creates work items closed before M9 | not yet measured |
+| AD-9 | G-G8, G-G1 | (i) Aerial perspective layering (ADR 0023 §12 item 12): ridge-to-sky contrast of identical generated ridges at 0.5, 1, 2, 5 and 10 km (up to the tier's view distance), at the noon and golden-hour keyframes; (ii) view distance (ADR 0023 §12 item 8): on W-VISTA's static horizon views, the farthest ring resident and drawn, per tier | all: (i) monotone decrease, 0 inversions; (ii) equal to the tier's ring count recorded by the vista and residency ADR (**TODO(threshold)**: B-RES and B-FAR, M2 exit; the M8 tier-preset ADR sets the final counts), 0 rings short | all | all | a | l | Y | lavapipe runs: (i) M5; (ii) M5 with the M2 counts, M8 with the final counts | not yet measured |
+| AD-10 | G-G8, G-D5 | Weathering fixtures (ADR 0023 §7.1): soot (SC-ART-12): soot > 0 only on cells whose air cell exceeded T_soot, 0 elsewhere, char count equal to the ledger's combustion booking; greening (SC-ART-13): freshness 1 at age 0, moss weight ≥ 0.9 × the material's moss at ≥ 5 τ_green on up-facing mossable rubble, weights monotone in age; wetness (SC-ART-11; one specification with ADR 0024's PL-22): 0 wet sheltered cells inside the simulation window after the stated refresh latency, and beyond it the GPU value equals the CPU D function within Class F tolerance; planes round-trip a checkpoint exactly, including the age sweep past the wrap | all: every assertion passes [ALLOC ADR 0023: 0.9] | all | all | a | l, c | Y | planes at M4 (exit 9); freshness and moss M5; soot, rubble and wetness RV-1 | not yet measured |
+| AD-11 | G-G8, G-E2 | Living-world bounds (ADR 0023 §9, ADR 0023 §10): sway ≤ A_max and 0 beyond the fade ring k_sway, only on `foliage` voxels; every cosmetic work meter ≤ its cap; ambient life absent from hash lanes (DT-6); 0 cosmetic pieces inside solid voxels; every cosmetic effect a function of t and stable ids (ADR 0023 §1.1: two runs with one presentation schedule are hash-equal) | all: every bound holds; A_max 1 voxel (grass), 2 voxels (canopy) [ALLOC ADR 0023] | all | all | a | l, c | Y | M5 | not yet measured |
+| AD-12 | G-G8 | Per-camera DoF (ADR 0023 §5): CoC in third person on the character, first person, vista, the free camera's default and photo poses below θ_min; builder CoC radius ÷ screen height inside the preset's band | all: ≤ 0.5 px (AD-1 (iii)); builder band set at the first full AD-8 review (M5 exit) | all | all | a | l | Y | M5 | not yet measured |
+| AD-13 | G-G8 | Living-world and material presence (ADR 0023 §6, ADR 0023 §7, ADR 0023 §8, ADR 0023 §9, ADR 0023 §10): (i) p50 foliage displacement with wind on in HP-1 and HP-6; (ii) lit motes in view in SC-ART-10; (iii) in-scattered luminance inside the shaft ÷ beside it in SC-ART-10; (iv) frames with a bird flock on screen in HP-1 and HP-3; (v) frames with pollen, in every region preset with a flowering material; (vi) per-voxel colour variation on SC-ART-1, in the base-albedo debug view at LOD0 (render record plus `albedo_var`; no light, no weathering): the standard deviation of OKLab L over the pixels of each tint variant (`MaterialId`), and that of the variants' mean L within one `phys_class` (classes with ≥ 2 variants); (vii) soft worn edges on SC-ART-1, in the edge-wear debug view (P4's wear weight): its mean over convex-edge pixels minus its mean over flat-face pixels of the same `MaterialId`; (viii) frames with chimney or fire smoke in view in HP-1 and on SC-ART-12's capture path | all: (i) ≥ 0.5 voxel; (ii) ≥ 100; (iii) ≥ 1.5×; (iv), (v), (viii) ≥ 50 % [ALLOC ADR 0023; confirmed or replaced at the first full AD-8 review]; (vi) within-variant > 0 and below between-variant; (vii) > 0 [ALLOC ADR 0023]; magnitudes of (vi) and (vii) **TODO(threshold)**: the first full AD-8 review (M5 exit) | all | all | a | l | Y | M5 ((i)–(iii), (v)–(vii)); RV-1 ((iv) on HP-3; (viii)) | not yet measured |
+| AD-14 | G-G8 | Castle siting (ADR 0023 §12 item 6): every landmark castle on W-VISTA and in the M9 world plan has a terrain drop within a distance of its wall footprint and is sky-backed from its declared vista points | all: drop ≥ 20 m within 30 m [ALLOC ADR 0023]; 0 violations | all | all | a | c | Y | M2 (W-VISTA's fixture castle); M9 (world plan) | not yet measured |
+
+Notes:
+
+- AD-1 (ii)'s 0.01% is an allocation twenty times R-VA's rounding limit [DERIVED ADR 0023:
+  0.01 ÷ 0.0005]: specular glints on wet or metal voxels may clip legitimately. AD-1 (iii)'s
+  0.5 px is an allocation, not a measured threshold, and the single no-DoF threshold: AD-12 and
+  photo mode use it too. Until characters exist (ADR 0024: M4b), third-person presets focus on a
+  static proxy body of character size. AD-1 (iv) enforces AGENTS.md §1 feature-list item 5
+  (tilt-shift only in the overhead builder view); photo presets count as presets of the view
+  they are entered from.
+- AD-6's P3 flags encode a taste (P3's warm key and single-hue night, ADR 0023 §2), so they flag
+  and never fail; the owner's AD-8 verdict decides. They say nothing about which hues. The
+  advisory bands are ADR 0023 §3.4: the reference shots' measured extremes and the timelapse's
+  phase bands, rounded outward [MEAS R-VA; MEAS R-TB; DERIVED ADR 0023]. AD-6's flag limits and
+  AD-7 (iv)'s ΔE_OK 0.02 are [ALLOC ADR 0023].
+- AD-2's penumbra fixture is in §2. "Clear-day" scenes have the sun above the horizon and the
+  simulated weather "clear"; golden-hour keyframes count. "Night" scenes have the sun below the
+  horizon.
+- AD-4 checks rule self-consistency, not beauty. AD-5 is ME-3 itself on new fixtures; it adds no
+  threshold.
+- AD-8 at M3b reviews form and building rules only (M3b has direct sun and no post); at M9 it is
+  part of ADR 0024's SB-19. Acceptance of every scene and path is required at M9, because M9's
+  gate names every criterion (SYN §6). The objective checks are necessary gates; the owner's
+  verdict is the final gate and may reject a scene or path whose metrics pass.
+- AD-10 to AD-14's thresholds are [ALLOC ADR 0023]. AD-13's counts make "present" testable and
+  are confirmed or replaced at the first full AD-8 review (M5 exit); AD-11 bounds the same
+  effects from above. AD-13 (vi) and (vii) read `vx-render` debug views, so shading alone cannot
+  pass them. AD-9 (ii)'s ring counts come from B-RES and B-FAR (M2 exit) and the M8 tier-preset
+  ADR.
+
+### 4.12 Flagship demo sandbox (G-M8; ADR 0024)
+
+| Id | Goal | Metric | Threshold (all tiers) | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|
+| SB-1 | G-M8, G-E2 | Sandbox determinism: per-tick hash lanes, the design lane included, on BS1 (M3b), BS2 (M4b) and BS3 (M9) at 1, 2, 3 and 7 workers with schedule fuzzing, debug and release, replayed from the journal | 100% equal | a | c | Y | B-BUILD-1 (M3b gate 1; M4b gate 6; M9 gate 1) | not yet measured |
+| SB-2 | G-M8, G-A3 | Building generator over 10⁴ random clamped designs, full and coarse (ghost) modes: (i) realisation against a per-voxel reference evaluation of the same rules (AGENTS.md rule 3); (ii) a region realised alone against the same region cut from the whole realisation; (iii) totality: no panic, no invalid op, every `Place` op one element and ≤ 64 k bricks counted over every brick it writes (bricks(R) ∪ bricks(R′) for a merge, bricks(R) ∪ bricks(R″) for an undo), over 10⁴ random edits and undos | 0 mismatches; 0 panics; 0 invalid or oversized ops | a | c | Y | M3b gate 2 | not yet measured |
+| SB-3 | G-M8, G-D8 | `EditOp::Place` in both modes against the dense reference over 10⁶ random ops, as M1 gate 1 does for `Carve` and `Fill`; `IfEquals` compares material and the loose flag | 0 mismatches; per-slice mass deltas exact | a | c | Y | M3b gate 3 | not yet measured |
+| SB-4 | G-M8 | Rule tests over a rule corpus kept in the repository: doors where a path crosses a wall or ends on its footprint at ground level, with clear width and height from the character record; stairs where a path's slope exceeds the maximum walkable slope, with risers ≤ the style's maximum riser, a stage-0 value of the character record below 25 cm until the character ADR cites a cap (ADR 0024 §7 rule 12; PL-12); every raised walkable element (wall walk, tower top) reachable from the ground by stairs or a ramp (the access rule, ADR 0024 §7 rule 7); tower radial roofs; convex hip roofs equal to the lower envelope of edge planes; non-convex straight-skeleton roofs once implemented (flat-roof stub in M3b); footings reach the first non-loose voxel; pier spacing ≤ the style's maximum span; every bed joint in a voxel layer with y ≡ 7 (mod 8); perpends not contiguous across courses; static clearances from the recorded character values (B-WALK-1, static part) | 0 failures | a | c | Y | M3b gate 4 | not yet measured |
+| SB-5 | G-M8, G-E2 | Sandbox goldens under GX-2's golden key and rule: BS1 views (builder and free camera, ghost overlay) at M3b; BS2 third- and first-person views with rubble at M4b | identical hash; hash change without an ADR fails; FLIP p99 > 0.05 fails | a | c, l | Y | B-GOLD-SB (M3b gate 5; M4b gate 8) | not yet measured |
+| SB-6 | G-M8, G-A2 | Interactive path: (i) a recorded platform-event stream, each event stamped with the frame and tick at which the UI consumed it, replayed through the platform trait with every clock read replaced by the recorded stamps (B-INPUT-1); (ii) a windowed smoke test under Xvfb on lavapipe, the last frame presented at interpolation factor 1 against the headless capture of the same tick (B-WIN-1) | (i) byte-identical journal and equal hash lanes; (ii) ≥ 600 frames presented, 0 errors from wgpu's error scopes and, where the Khronos validation layer is installed, 0 layer errors; FLIP p99 ≤ 0.05 | a | c, l | Y | M3b gate 6 | not yet measured |
+| SB-7 | G-M8, G-E2 | Camera independence: DT-6 (i) on BS1 and BS2 with each camera mode (builder and free; third and first person from M4b), the same journal (`SetFocus` commands included) and a mode switch every 60 ticks | hash lanes equal | a | c | Y | B-CAM-1 (M3b gate 7; M4b gate 6) | not yet measured |
+| SB-8 | G-M8, G-D8 | Construction cost: instructions (Ev a) and relative time (Ev b) per engine brick to generate and place a wall, a tower and a roof, and the ghost job's cost and latency from input to ghost; sizes the build quota and the unit costs | records from M3b; threshold **TODO**, set with G-D8's throughput threshold in M4 (ADR 0019 L26) | a, b | c | P: records here; core-ms unvalidated (CAL-1) | B-BUILD-2 (M3b gate 9; M4b gate 9) | not yet measured |
+| SB-9 | G-M8, G-D8 | Undo: `Add` then `Undo` with no other event in the op's region; `Redo` after it; an `Undo` issued while the op is still slicing; footings over loose rubble through `ReplaceLoose`, then `Undo`; two sources editing one element (undo only while the op is the latest on each element it touched) | `content_hash` and the live design hash restored exactly (the captured loose voxels included); `Redo` restores the post-`Add` hashes; cancelled slices compensated exactly; with another event in the region, the three-way merge result equals SB-10's reference | a | c | Y | B-BUILD-6 (M3b gate 8; M4b gate 6) | not yet measured |
+| SB-10 | G-M8, G-D8, G-D5 | Editing a damaged design: three-way merge (`IfEquals { expected: R }`) against a plain-array reference over random damage: carve damage (M3b); physics damage and baked rubble (M4b). Cases: loose rubble where a pristine voxel was; footings written over loose rubble by `ReplaceLoose`; terrain under a footing carved after placement, then the element edited; a ladder-reinforced element edited and undone (M4b); an element edited after a `SetConfig`; an `Edit` during generation and during slicing; an active body in the way past W_wait (M4b) | 0 mismatches; booked ledger exact (PH-1 = 0) | a | c | Y | B-BUILD-5 (M3b gate 8; M4b gate 6) | not yet measured |
+| SB-11 | G-M8, G-D3 | No failure states under physics: over a sweep of the clamped design domain and of the context cases (two elements glued to one structure in the same tick; a stroke onto a structure with a pending damage event; a merge into a wall whose damage grows during verification; footings on loose rubble; the character standing on the element; a stroke onto a structure that is burning or receiving granular write-back every tick, which places within R_max + 1 verifications after the counters settle without delaying other structures' ops), verify-then-place, then the full RBSM f64 reference at the load case (γ_cert and the live load) on every slice prefix and on the result; the share of designs that needed ≥ 1 reinforcement round and the number of re-verifications are reported | 0 failing bonds | a | c | Y | B-BUILD-3 (M4b gate 1) | not yet measured |
+| SB-12 | G-M8, G-D3 | Construction order: every slice prefix of every generated `Place` op is connected to an anchor and has 0 L1 and 0 L1.5 failures; the full RBSM f64 reference on every prefix of SB-11's sweep; uses of the named fallback are counted | 0 detachments and 0 L1, L1.5 or reference failures during placement | a | c | Y | B-BUILD-4 (M4b gate 2) | not yet measured |
+| SB-13 | G-M8, G-D4 | Joint-following fracture: share of fracture surface area on mortar voxels in masonry walls | ≥ X%, X **TODO** (set by the masonry ADR before B-BUILD-7 runs); PH-1 = 0 | a | c | Y once X is set | B-BUILD-7 (M4b gate 3) | not yet measured |
+| SB-14 | G-M8, G-M2 | Character: controller positions per tick against a reference swept-capsule implementation, the T7 depenetration included, also in a column filled by rubble up to the bake limit (B-CHAR-1); traversal of the rule corpus: doors, paths, stairs, rubble up to the step height (B-WALK-1, dynamic part) | positions equal; 0 ticks ending inside solid voxels; every corpus route traversed | a | c | Y | B-CHAR-1, B-WALK-1 (M4b gate 4) | not yet measured |
+| SB-15 | G-M8, G-M3 | Sandbox persistence: B-PERSIST-1 on BS2 with the design lane and `build_rules_hash` checked; loading a session recorded with a different `build_rules_hash` | as ST-5: edit loss ≤ 1 s, 100% ledger and state-hash equality over 100 kills at random ticks; the load fails with an error naming both hashes, every time | a | c | Y | B-PERSIST-1 (M4b gate 5) | not yet measured |
+| SB-16 | G-M8 | Owner playtest of M3b on the owner's machine with `tools/owner/M3b/` (ADR 0024 §17): build from source, checklist, a recorded session replayed on the same machine; a silent feel review unless M6's A1 phase has delivered (ADR 0024 §15); includes ADR 0023's M3b review (AD-8 at M3b: form and building rules only, not light) | the owner accepts; verdict and notes recorded in STATUS.md; the replay's hash lanes equal; an AD-8 "revise" verdict creates work items and never fails M3b | c | h | N: needs the owner | M3b gate 12 | not yet measured |
+| SB-17 | G-M8 | Owner playtest of M4b, as SB-16 with `tools/owner/M4b/` | as SB-16 | c | h | N: needs the owner | M4b gate 11 | not yet measured |
+| SB-19 | G-M8 | Owner playtest of the M9 demo, as SB-16, including ADR 0023's final look review (AD-8) and originality review (AD-7 (iii)) | as SB-16; the AD-8 and AD-7 (iii) verdicts recorded | c | h | N: needs the owner | M9 gate 3 | not yet measured |
+| SB-20 | G-M8, G-D3 | World structures stand: every planned structure (castle, ruin, city building), certified offline by the world-plan build at G3's load case, entering the simulation window on BS3 | 0 L0 detachments and 0 L1, L1.5 or L2 failures within N ticks of entering; N **TODO** (the world-plan ADR) | a | c | Y once N is set | M9 gate 4 | not yet measured |
+
+| Id | Goal | Metric | LOW | MID | HIGH | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SB-18 | G-M8, G-P1 | Frame time on BS3 in the demo world: p50 / p99 / p99.9 / max | ≤ 0.75T / T / 1.25T / 2T at 1080p60 | same at 1440p60; same on the 120 Hz preset | same at 4K60; same at 1440p→4K 120 Hz | c | g | N | M9 gate 2, on M8's reference PCs with PF-1's method | not yet measured |
+
+Notes:
+
+- SB-1 to SB-20 come from ADR 0024 (§19–§21 and its Verification table). Thresholds of 0,
+  "equal", "exact" or "identical" use no new numbers. 10⁴ designs and edits (SB-2), ≥ 600 frames
+  (SB-6) and the 60-tick camera switch (SB-7) are [ALLOC ADR 0024]; SB-2's 64 k-brick op
+  envelope is DE-3's; 10⁶ ops (SB-3) is M1 gate 1's count; SB-5's and SB-6's FLIP bound is
+  GX-2's; SB-15's thresholds are ST-5's; SB-18's are PF-1's.
+- Sessions: BS1 at M3b, BS2 at M4b, BS3 at M9 (§2). M9 gate 1 re-runs every SB criterion on the
+  demo build, with BS3 added where a criterion names sessions. M4b re-runs SB-1, SB-5, SB-7, SB-9
+  and SB-10 under physics (ADR 0024 §20 gates 6 and 8).
+- **Owner gates** (SB-16, SB-17, SB-19) follow ADR 0024 §17: agents prepare
+  `tools/owner/<milestone>/` (a PowerShell run script, a checklist and a results template); the
+  owner builds from source and returns the checklist answers, session files, a provenance record
+  and frame statistics. The owner's machine is not a tier reference (§1.2): its numbers never close
+  a tier criterion. A session recorded on Windows and replayed here is a DT-5 data point only.
+- "Feel", "cozy" and the look cannot be verified in this container; they are owner verdicts
+  (SB-16, SB-17, SB-19).
+- **TODO:** SB-8's threshold (with G-D8's throughput threshold, M4, ADR 0019 L26); SB-13's X (the
+  masonry ADR); SB-20's N (the world-plan ADR); the build and verification quotas, W_wait, γ_cert
+  and the live load (B-BUILD-2, B-BUILD-3, the M4b ADR); R_max (B-BUILD-3, Proposed until
+  SB-11); the stage-0 character values and
+  clearance margins (before M3b gate 4; the character ADR before M4b); BS1–BS3 lengths (their
+  session and scenario files).
+
+### 4.13 Hero moments (G-M8; ADR 0024 §17.1)
+
+| Id | Goal | Metric | Threshold (all tiers) | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|
+| HM-1 | G-M8, G-E2 | Every hero path (`HeroPath` HP-1 to HP-10; the owner asked for 5–10) replays with equal hash lanes across two runs and with capture on or off | 100% equal | a | c | Y | M3 gate 6 (traversal-lite path); each path's first milestone; M9 gate 6 | not yet measured |
+| HM-2 | G-M8, G-G8 | Image invariants on every captured frame of a hero path: NaN or Inf (AD-1 (i)); clipped-white share outside sun and emissive masks; camera-in-solid frames (the CPU twin checks the near-plane quad's voxels); repeated presented frames (presented index steps by 1, epoch index monotone); stale tiles (masked by a residual noise floor); cosmetic pieces inside solid voxels | clipped share ≤ AD-1 (ii); every other count 0 | a | l, c | Y | M3 gate 6; then every path | not yet measured |
+| HM-3 | G-M8, G-G8 | Temporal quality on hero paths: GX-13's pops; GX-6 flicker on slow segments; character penetration into static voxels on walking paths | 0 pops above τ_pop; flicker ≤ τ_f; penetration ≤ SB-14's controller tolerance; TODO(threshold): B-LOD-POP sets τ_pop and M5 sets GX-6's τ_f; values reported until then | a | l | Y once τ_pop and τ_f are set | M5, M9 gate 6 | not yet measured |
+| HM-4 | G-M8, G-P1 | Tier frame times per hero path on M8's reference PCs, ≥ 5 replays | PF-1, PF-2 and DE-1 | c | g | N | M8, M9 | not yet measured |
+| HM-5 | G-M8, G-M5 | Audio per hero path: AU-3, AU-6 and AU-7 on each path's audio render; WAVs under `docs/audio/` for a human listening pass (agents report metrics only) | as AU-3, AU-6, AU-7 | a | c | Y (objective part) | M6, M9 gate 6 | not yet measured |
+| HM-6 | G-M8 | Owner verdict per hero path | the owner accepts each path | c | h | N: needs the owner | SB-17, the M5 review, RV-1, M9 | not yet measured |
+| HM-7 | G-M8 | Frame times on the owner's machine (owner machine, not a tier criterion): preset OP-1 (the MID preset at 2560 × 1440, 60 Hz) on the RTX 4080, ≥ 5 replays per path | PF-1: p50 ≤ 12.50 ms, p99 ≤ 16.67, p99.9 ≤ 20.83, max ≤ 33.33; PF-2: p99 of the absolute change of the present interval ≤ 2 ms; DE-1 on HP-4 and HP-5 (event window ± 2 s): p99 ≤ 16.67 ms, max ≤ 25.00, 0 frames above 33.33 [DERIVED ADR 0024 from PF-1's multiples of T at 60 Hz]; never closes a tier criterion | c | g (owner) | N | recorded at M4b (HP-4) and M5 (HP-1, HP-6); gates M9 | not yet measured |
+
+### 4.14 Play and builder feel (G-M8; ADR 0024 §2.1, §23.2)
+
+| Id | Goal | Metric | Threshold (all tiers) | Ev | Where | Here | Gate | Status |
+|---|---|---|---|---|---|---|---|---|
+| PL-1 | G-M8 | (6a, 6b, 6d) Placement order and pace over a corpus with doors, arcades, bridges, lowered walls and roofs: (i) the topological wave order; (ii) slice pace when the quota does not bind, roof start after the last course below; (iii) commit-frame readability | (i) 0 violations (every unit's full support set applied before it); (ii) each slice within 2 ticks of its schedule, roof start ≤ 3 ticks, commit to first slice reported; (iii) 0 frames with a unit of the op drawn as neither solid nor ghost | a | c, l | Y | M3b gate 13 (order); M4b (under G3); M9 gate 6 | not yet measured |
+| PL-2 | G-M8 | (6a–6d, 7a, 7b) Drawn world against the solid set: the integer visibility buffer decoded to voxels on BS1 and BS2 captures with motion on; the character capsule against solid voxels every tick | 0 mismatches outside listed in-flight units; an in-flight unit displaced ≤ 1 unit height for ≤ 133 ms (masonry, tiles, posts, props) or ≤ one shell (10 cm) for ≤ 700 ms (vegetation); a unit masked for reversed debris ≤ the debris life (≤ 1,000 ms); capsule and solid disjoint | a | l, c | Y | M4b+; M9 gate 6 | not yet measured |
+| PL-3 | G-M8 | (6c, 6d, UI) Overshoot from the captured extent | within ±2 percentage points of the data; vegetation data in [5 %, 15 %] and displacement ≤ one shell; stone and timber 0 crossings of the final extent (2-point measurement tolerance); settled within 1 % by the class's declared settle time | a | l | Y | M4b+; M9 gate 6 | not yet measured |
+| PL-4 | G-M8 | (7a) Debris on removal | 100 % of materials classified; ≤ 24 pieces per unit; life 0.3–1.0 s; ≤ 25 % of the result occluded at 100 ms and 0 % after the life; 0 pieces inside solid voxels; hash lanes equal with debris on or off; PH-1 = 0 | a | c, l | Y | M4b+; M9 gate 6 | not yet measured |
+| PL-5 | G-M8, G-D8 | (7b) Undo plays removal in reverse: (i) SB-9; (ii) reverse slice order; (iii) reversed debris ends on its unit, also under DS destruction load; (iv) G-REV | (i) as SB-9; (ii) 0 violations; (iii) within 1 px; (iv) ≤ 0.2 | a | c, l | Y | M3b (i, ii; reported); M4b+ (iii); M6 (iv); M9 gate 6 | not yet measured |
+| PL-6 | G-M8 | (8a) Ghost latency by input replay at 60 and 120 Hz outside DS destruction windows (inside them the lag is reported); (iii) input while ops slice | sample n shown in frame n in ≥ 2 of 3 frames, never more than 1 frame late; 0 frames with the generated end behind the pointer; PF-3 holds; ghost ≤ 1.0 LOW core-ms per frame; PF-9 span unchanged; (iii) 0 input samples dropped or delayed | a | c, l | Y | M3b (reported); M9 gate 6 | not yet measured |
+| PL-7 | G-M8 | (8b, 8c) Stroke fitting, soft snapping and smart corners | idempotent; angle snap ±0.5°; exact capture inside r_snap ÷ 3; ≤ 1 voxel Hausdorff across 30–240 Hz resampling; identical commands on SB-6's replay; 10⁴ junction pairs with 0 gaps and 0 overlaps | a | c | Y | M3b gate 14 | not yet measured |
+| PL-8 | G-M8 | (8d) UI audit | 0 modal dialogs; 0 menus needed to reach any design parameter; 0 radial menus; 100 % of design parameters reachable by a handle or gesture; fades within ±1 tick of data | a | c | Y | M4b+; M9 gate 6 | not yet measured |
+| PL-9 | G-M8, G-D8 | (8e) Unlimited undo | 10⁵ ops then 10⁵ undos restore the empty-design hash; mean entry ≤ 256 B; undo icount at depth 10 and 10⁵ within ±10 % | a | c | Y | M3b (entry size, depth 10³; reported); M4b+ (10⁵); M9 gate 6 | not yet measured |
+| PL-10 | G-M8, G-D3 | (8f) No failure states: random gesture sequences, with SB-2, SB-11 and SB-12 | 10⁵ sequences: 0 panics, 0 rejected commands, 0 error states | a | c | Y | M3b gate 15 (build mode); M4b | not yet measured |
+| PL-11 | G-M8 | (9a) Doors where paths meet walls | an opening ≥ the clearance at 100 % of ground-level path-wall crossings; detail slices start ≤ 10 ticks after contact; 0 order violations | a | c, l | Y | M3b gate 16 | not yet measured |
+| PL-12 | G-M8, G-M2 | (9b) Stairs on slopes: every path segment steeper than the maximum walkable slope becomes stairs | risers < 25 cm until a sourced cap; treads from the character data; 0 violations; 100 % traversed (SB-14); ghost equals the committed result | a | c | Y | M3b (rules, SB-4); M4b (traversal, SB-14); M9 gate 6 | not yet measured |
+| PL-13 | G-M8 | (9c) Ivy | SB-1 equal; 0 host and keep-out (door clearance volume) violations; PH-1 = 0; ST-5 equal | a | c | Y | M4b+; M9 gate 6 | not yet measured |
+| PL-14 | G-M8 | (9d) Lanterns | realised door-lantern share within ±0.05 of `p_lantern`; spacing within ±1 voxel of the data; emissive core ≥ 2 voxels; GX-4 and GX-8 at M5 | a | c, l | Y | M4b+; M5; M9 gate 6 | not yet measured |
+| PL-15 | G-M8, G-M3 | (9e) Paths that wear in | equal across worker counts; monotone counters and exact thresholds; ST-5 equal; ≤ 0.05 LOW core-ms per tick; PH-1 = 0; mean albedo change ≥ ΔE after k walks, TODO(threshold): B-WEAR-1 sets ΔE and k | a | c, l | Y | M4b+; M9 gate 6 | not yet measured |
+| PL-16 | G-M8 | (10a–10c) (i) camera nudges; (ii) particle puffs; (iii) synced sound | (i) 100 % within caps, 0 on ordinary placement, 0 in first-person aim, builder default as the owner chose; (ii) ≤ 8 cubelets, life ≤ the animation + 33 ms; (iii) G-AVSYNC | a | c, l | Y | M4b+ (i, ii); M6 and M9 (iii) | not yet measured |
+| PL-17 | G-M8 | (11) The swoop from the builder view into third person | timing within ±1 tick of the data; skip within 1 tick; 0 frames with the camera inside solid voxels; ST-1 = 0 during the swoop; depth of field at its end per AD-12 | a | c, l | Y | M4b+; M5; M9 gate 6 | not yet measured |
+| PL-18 | G-M8, G-M2 | (12a–12c) Grounded character: (i) foot contact; (ii) lean; (iii) hand contact | (i) ±1 voxel in ≥ 99 % of stance frames, 0 frames deeper than 1 voxel, slide ≤ 1 voxel; (ii) within ±1° of the formula; (iii) ±1 voxel in ≥ 90 % of reach frames, 0 frames deeper than 1 voxel; hash lanes equal with IK off | a | c, l | Y | M4b+ (i, ii); M9 (iii) | not yet measured |
+| PL-19 | G-M8, G-P4 | (13a–13c) Destruction toys: hammer, catapult, explosive barrels | equal across worker counts; PH-1 = 0 with booked sources; the aim preview equals the simulated trajectory to first contact; blast law within ±1 %; PH-4's cap holds; DE-1 on BS-TOY (M8) and HM-7 on HP-4 | a | c, g | P: the DE-1 part needs hardware | M4b (hammer); M4b+; M9 gate 6 | not yet measured |
+| PL-20 | G-M8, G-D3 | (13d) Collapse driven only by structural integrity: a static audit of removal paths; a progressive-collapse scenario | 0 removal paths outside L0–L2; the scenario collapses ≥ X % of its span, 100 % certified; TODO(threshold): B-TOY-1 sets X | a | c | Y once X is set | M4b+; gating at M9 gate 6 | not yet measured |
+| PL-21 | G-M8, G-E2 | (14a–14c) Slow-motion replay of any collapse from any angle | hash lanes equal every tick at 1, 2, 3 and 7 workers; after exit `content_hash` equals the paused state's; equal across time scales, three camera paths and no camera; AU-7 bit-identical at 1×; 100 % of collapses in a saved history replayable from their bookmarks; seek p99 ≤ 1.0 s in LOW units for ring-cached ranges, in icount on DS4 (uncached seeks reported); memory TODO(threshold): B-REPLAY-1 | a | c | P: the seek in icount here | M4b+; M7 (VXP `replay.seek`); M9 (audio) | not yet measured |
+| PL-22 | G-M8, G-G6 | (16a; one specification with AD-10's wetness fixture) Rain that wets surfaces | hash lane equal; 0 wet sheltered cells inside the window after the stated refresh latency (reported in ticks); rates exact; GX-2 goldens; fire coupling as the weather ADR specifies; ≤ 0.2 LOW core-ms per tick | a | c, l | Y | M4b+; M5; M9 gate 6 | not yet measured |
+| PL-23 | G-M8, G-D6 | (16b) Fire that spreads | ignition deterministic; spread equal to the model; wet against dry delay as specified; a burnt lintel fails with a certificate in 100 % of runs; DE-1 on DS10 (M8); HM-7 on HP-5 | a | c, g | Y (the c part) | M4; M4b+; M9 gate 6 | not yet measured |
+| PL-24 | G-M8 | (3a, 8d) `Restyle`: a material remap within one `phys_class` (ADR 0024 §6) | 0 verification jobs; no derived-feature or support rule evaluated beyond re-realising R; the solid mask and every `phys_class` unchanged; `Undo` restores R exactly; hover preview ≤ 1 frame | a | c, l | Y | M4b+; M9 gate 6 | not yet measured |
+
+Notes:
+
+- HM-1 to HM-7 and PL-1 to PL-24 come from ADR 0024 (§2.1, §17.1, §23.2 and its Verification
+  table). Their numbers are [ALLOC ADR 0024] except HM-7's, which are [DERIVED ADR 0024] from
+  PF-1's multiples of T, and the 133 ms and 33 ms bounds, which are ADR 0024's 60 Hz tick
+  conversions (8 and 2 ticks) [DERIVED ADR 0024].
+- **TODO(threshold)**, each set by a pre-registered experiment before it runs: HM-3's τ_pop
+  (B-LOD-POP) and τ_f (M5); PL-15's ΔE and k (B-WEAR-1); PL-20's X (B-TOY-1); PL-21's memory
+  bound (B-REPLAY-1).
+- HM-7 is an owner run (ADR 0024 §17): recorded in `docs/benchmarks/` labelled "owner machine,
+  not a tier reference"; it never closes a tier criterion.
+
 ---
 
 ## 5. Goal coverage
 
 | Goal | Criteria | Gap |
 |---|---|---|
-| G-P1 | PF-1, PF-2, PF-3, PF-4, PF-5, PF-11, ME-5 | — |
+| G-P1 | PF-1, PF-2, PF-3, PF-4, PF-5, PF-11, ME-5, SB-18 | — |
 | G-P2 | PF-7, ME-3, DE-4 | — |
 | G-P3 | PF-7, PF-8 | — |
 | G-P4 | DE-1, DE-2, DE-3, DE-6, DE-7, PF-9, PH-4, GX-9, DT-7 | — |
@@ -572,36 +786,38 @@ Notes:
 | G-P6 | PF-1, PF-3, PF-4, PF-6, PF-9, PF-10, PF-11 | "Fully exploits high-end" has only PF-6's HIGH value; the 8 → 16 core run needs hardware |
 | G-P7 | ST-1 to ST-4, ST-6 | — |
 | G-P8 | Tier definitions (§1.2) | Reference PCs for M8 are supplied by the owner (ADR 0019 L29) |
-| G-G1 | GX-3, GX-6, GX-8, PF-12 | "Elden-Ring-class" has no direct metric; GX-3's τ values (B-ARCH-9) and GX-6's τ_f are **TODO**, assigned to M5 (ADR 0019 L26). A per-tier GI quality gap is allowed as presentation and measured per tier by the GX criteria (ADR 0019 L29) |
+| G-G1 | GX-3, GX-6, GX-8, GX-12, GX-14, GX-15, PF-12, AD-2 | Technology only; the look is G-G8 (ADR 0023). GX-3's τ values (B-ARCH-9) and GX-6's τ_f are **TODO**, assigned to M5 (ADR 0019 L26). A per-tier GI quality gap is allowed as presentation and measured per tier by the GX criteria (ADR 0019 L29). AD-2 keeps style from masking these tests |
 | G-G2 | GX-1, PF-11 | — |
 | G-G3 | GX-10 (verifier-added) | — (GX-10 confirmed, ADR 0019 L24) |
 | G-G4 | GX-11 (verifier-added) | O7 (B-SMOOTH) decides the method; no absolute threshold in the sources (GX-11 confirmed, ADR 0019 L24) |
 | G-G5 | GX-4, GX-5, GX-8, GX-9, PF-12 | — |
 | G-G6 | GX-8 (sky, froxels), PF-12 | **TODO:** no quality criterion for weather or clouds; assigned to M5 (ADR 0019 L26) |
 | G-G7 | GX-7 | — |
+| G-G8 | AD-1 to AD-14; GX-12 to GX-16; ME-6; ME-3 through AD-5; PF-11 and PF-12 on W-VISTA and at every time-of-day keyframe | The look has no complete objective metric: AD-1 to AD-5 and AD-9 to AD-14 are necessary gates, AD-6 is advisory and AD-8 (the owner's review) is the verdict, as the human listening gates AU-10 and AU-11 are for audio. AD-6's drift tolerance and AD-13's counts are set at the first full AD-8 review (M5 exit); GX-13's τ_pop is **TODO** (B-LOD-POP, M5). The flagship's look is also reviewed at RV-1 and in SB-19 (M9; ADR 0024) |
 | G-D1 | DE-4 (removal only) | **TODO:** fill, `ExtractFragment` and N3 insertion rates (c-dest F14) |
 | G-D2 | PH-4, PH-5, PH-8, DE-6 | — |
-| G-D3 | DE-5, DE-8, PH-3, PH-7, PH-9 | N_L2 is **TODO** (ADR 0012) |
-| G-D4 | PH-3 | **TODO:** no criterion for material-specific fracture patterns or deformation; assigned to M4 (ADR 0019 L26) |
-| G-D5 | PH-8, ST-5 | — |
+| G-D3 | DE-5, DE-8, PH-3, PH-7, PH-9, SB-11, SB-12, SB-20 | N_L2 is **TODO** (ADR 0012) |
+| G-D4 | PH-3, SB-13 | **TODO:** no criterion for material-specific fracture patterns or deformation; assigned to M4 (ADR 0019 L26). SB-13 covers masonry joints only; its X is **TODO** (the masonry ADR, ADR 0024) |
+| G-D5 | PH-8, ST-5, SB-10 | — |
 | G-D6 | PH-6 | Smoke has no simulation criterion; GPU cost only (PF-5 particles/water/smoke row) |
 | G-D7 | PH-1, PH-2 | — (PH-2 tolerance settled, ADR 0019 L11) |
-| G-D8 | DE-2, DE-7 (edits in general) | **TODO:** no fill or construction throughput criterion (c-dest F14); assigned to M4 (ADR 0019 L26) |
+| G-D8 | DE-2, DE-7 (edits in general), SB-3, SB-8, SB-9, SB-10 | **TODO:** no fill or construction throughput threshold (c-dest F14); assigned to M4 (ADR 0019 L26). SB-8 records construction cost from M3b and is judged against it (ADR 0024) |
 | G-A1 | AI-2, AI-7 | — |
-| G-A2 | AI-2, AI-6, AI-7, AI-8 | — |
-| G-A3 | DT-10, GX-10 (verifier-added) | GX-10 runs 04's `material_lint` (albedo 0.02–0.9 [RECALLED r04]); no other material-authoring criterion |
+| G-A2 | AI-2, AI-6, AI-7, AI-8, SB-6 | — |
+| G-A3 | DT-10, GX-10 (verifier-added), SB-2 | GX-10 runs 04's `material_lint` (albedo 0.02–0.9 [RECALLED r04]); no other material-authoring criterion |
 | G-A4 | AI-1, AI-7 | — |
 | G-A5 | AI-3, AI-4 | — |
 | G-A6 | AI-5 | — |
 | G-M1 | ST-1, ST-2, PF-8 | — |
-| G-M2 | GM-2 | No CPU-side animation criterion |
-| G-M3 | ST-5, PH-1 (across reload), DT-1 | — |
+| G-M2 | GM-2, SB-14, PL-18 | SB-14 covers the character controller; PL-18 is the CPU-side animation criterion (foot, lean and hand contacts; ADR 0024) |
+| G-M3 | ST-5, PH-1 (across reload), DT-1, SB-15 | — |
 | G-M4 | GM-1 | Crowd scale (B-NAV-2, 10³–10⁴ agents [r06]) has no threshold |
 | G-M5 | AU-1 to AU-11 | AU-10 and AU-11 need humans and recordings |
 | G-M6 | GM-3 (verifier-added) | — (GM-3 confirmed, ADR 0019 L24) |
 | G-M7 | DT-10 | — |
+| G-M8 | SB-1 to SB-20, PL-1 to PL-24, HM-1 to HM-7, ST-7 | "Feel", "cozy" and the look have no metric here; they are owner verdicts (SB-16, SB-17, SB-19, HM-6). SB-8's threshold, SB-13's X and SB-20's N are **TODO** (M4; the masonry ADR; the world-plan ADR); HM-3's τ values, PL-15's ΔE and k, PL-20's X and PL-21's memory bound are TODO(threshold), each set by its experiment (ADR 0024 §23.2) |
 | G-E1, G-E6 | EN-4a, EN-8 (verifier-added) | Policy goals (EN-8 confirmed, ADR 0019 L24) |
-| G-E2 | DT-1 to DT-10, GX-1, GX-2, AU-7 | — |
+| G-E2 | DT-1 to DT-10, GX-1, GX-2, AU-7, SB-1, SB-5, SB-7 | — |
 | G-E3 | EN-4a, EN-4b, EN-4c | EN-4a–c accepted (ADR 0019 L21); EN-4b budget **TODO** (B-COMP-2) |
 | G-E4 | EN-6 | — (Miri on a pinned nightly, ADR 0019 L19) |
 | G-E5 | EN-1, EN-2, EN-3, EN-5, EN-7 | EN-1, EN-2 and B-ARCH-3's ≤ 1 s provisional until B-COMP-2 (ADR 0019 L22) |
@@ -612,9 +828,9 @@ Notes:
 
 | Verdict here | Criteria |
 |---|---|
-| **Y**: full pass/fail here | PF-7, PF-8, PF-10; ME-2, ME-3, ME-4, ME-5; ST-1, ST-5; DE-2, DE-3, DE-5, DE-6, DE-7; PH-1, PH-2, PH-3, PH-4, PH-6, PH-8; GX-1, GX-2, GX-4, GX-5, GX-8, GX-9, GX-10 (and GX-3, GX-6 once τ is set); DT-1 to DT-4, DT-6 to DT-10; AI-1 to AI-8; GM-3; AU-3, AU-4, AU-6, AU-7, AU-8, AU-9; EN-1 to EN-8 |
-| **P**: proxy or VM half here; final verdict needs CAL-1 factors or hardware | PF-3, PF-4, PF-6, PF-9; ME-1; ST-2, ST-3, ST-6; DE-4, DE-8; PH-5, PH-7, PH-9; GX-7, GX-11; GM-1; AU-1, AU-2, AU-5 |
-| **N**: real hardware or humans only | PF-1, PF-2, PF-5, PF-11, PF-12; ST-4; DE-1; DT-5; GM-2; AU-10, AU-11 |
+| **Y**: full pass/fail here | PF-7, PF-8, PF-10; ME-2, ME-3, ME-4, ME-5; ST-1, ST-5; DE-2, DE-3, DE-5, DE-6, DE-7; PH-1, PH-2, PH-3, PH-4, PH-6, PH-8; GX-1, GX-2, GX-4, GX-5, GX-8, GX-9, GX-10 (and GX-3, GX-6 once τ is set); DT-1 to DT-4, DT-6 to DT-10; AI-1 to AI-8; GM-3; AU-3, AU-4, AU-6, AU-7, AU-8, AU-9; EN-1 to EN-8; AD-1 to AD-5, AD-6 (report; the verdict is AD-8's), AD-9 to AD-14; GX-12 to GX-16 (GX-12 (iv) and GX-13 once τ and τ_pop are set); ME-6; SB-1 to SB-7, SB-9 to SB-12, SB-14, SB-15 (and SB-13 once X is set, SB-20 once N is set); HM-1, HM-2, HM-5 (objective part); PL-1 to PL-18 and PL-20 to PL-24 (their c and l parts; PL-20 once X is set); ST-7 (i)–(iii); HM-3 once its τ values are set |
+| **P**: proxy or VM half here; final verdict needs CAL-1 factors or hardware | PF-3, PF-4, PF-6, PF-9; ME-1; ST-2, ST-3, ST-6; DE-4, DE-8; PH-5, PH-7, PH-9; GX-7, GX-11; GM-1; AU-1, AU-2, AU-5; AD-7 ((i), (ii), (iv) here; (iii) is the owner's); SB-8; PL-19 (the DE-1 part on hardware), PL-21 (the seek in icount here) |
+| **N**: real hardware or humans only | PF-1, PF-2, PF-5, PF-11, PF-12; ST-4; DE-1; DT-5; GM-2; AU-10, AU-11; AD-8; SB-16 to SB-19; HM-4, HM-6, HM-7 |
 
 Order of first runs here: SYN §3.2 priority 1 (CAL-1 VM half, B-ISA, B-DET-2, B-ORACLE-1,
 B-GOLD-1+), then priority 2.
@@ -626,7 +842,9 @@ B-GOLD-1+), then priority 2.
 [ADR 0019](adr/0019-lead-rulings-on-open-items.md) settles or defers items 1–16. Its ruling (Lx)
 is noted under each item, and the criteria above are updated. Items 17–18 were found while
 applying it. [ADR 0022](adr/0022-lead-rulings-round-2.md) settles them (L32, L31) and defers
-item 4's N_L2 (L35).
+item 4's N_L2 (L35). Items 20–22 come from
+[ADR 0023](adr/0023-art-direction.md) and are open.
+Item 23 was found while writing [ADR 0024](adr/0024-flagship-demo-sandbox.md) and is open.
 
 1. **Capacity formula.** SYN §5.3 uses (cores − 1); SYN §5.1 and 06 use W = cores − 2; B-TICK
    uses W = 2 on LOW. c-eng E9 recommends one formula W × T × u, with W from 06's thread plan and
@@ -713,3 +931,33 @@ item 4's N_L2 (L35).
     [EST c-dest F3], so DE-3's ≤ 2 frames cannot hold for it. ADR 0021 proposes DE-3 measured
     with no concurrent backlog, plus a reported, not gated, latency under B-FRAME-1 (B-ATOM-1,
     M3). The lead rules.
+20. **Art direction values (ADR 0023).** AD-6's drift tolerance, the default sun angular radius,
+    the builder DoF band, AD-13's presence counts and the magnitudes of its (vi) and (vii) are
+    set at the first full AD-8 review (M5 exit); AD-9 (ii)'s ring counts by B-RES and B-FAR (M2
+    exit) and the M8 tier-preset ADR; GX-13's τ_pop by B-LOD-POP (M5); GX-12 (iv)'s τ by
+    B-ARCH-9; θ_min for photo-mode tilt-shift in M5; the emitter-luminance tolerance of
+    `material_lint` is **TODO** (M5).
+21. **Vegetation (O14; ADR 0023 §9).** No vegetation criterion until B-VEG decides O14 (M5 counts,
+    M8 milliseconds). A layer, if adopted, gets an allocation that the M5 ADR sets from the frame
+    reserve; HIGH-120 has no reserve.
+22. **G-G1 split (ADR 0023).** G-G1 covers the lighting and atmosphere technology only; the art
+    direction and world reference are G-G8 (§3, §5), whose wording awaits the owner's
+    confirmation (ADR 0023, Open items 2).
+23. **Flagship demo values** (found writing ADR 0024). ADR 0024 leaves these open:
+    - SB-13's X, set by the masonry ADR before B-BUILD-7 runs;
+    - the build quota and the generation unit costs (B-BUILD-2), and SB-8's threshold, set with
+      G-D8's throughput threshold in M4 (ADR 0019 L26);
+    - the verification quota (B-BUILD-3), W_wait, γ_cert, the live load and the footing cure time
+      (the M4b ADR);
+    - the character values beyond the 1.8 m height [EST r06 §4.3] and r06 P5's radius and
+      step height, 0.3 m and 0.4 m [READ r06 §4.1], and the clearance margins: stage-0 values
+      before M3b gate 4, then the character ADR before M4b;
+    - the stage-0 brick cap (M3b);
+    - SB-20's N (the world-plan ADR);
+    - BS1–BS3 and BS-TOY lengths, set by their session and scenario files;
+    - R_max (B-BUILD-3; Proposed until SB-11);
+    - the TODO(threshold) values of the feature list (ADR 0024 §23.2): HM-3's τ_pop
+      (B-LOD-POP) and τ_f (M5); PL-15's ΔE and k (B-WEAR-1); PL-20's X (B-TOY-1); PL-21's
+      memory bound (B-REPLAY-1) and the checkpoint interval that bounds uncached seeks;
+      S2′'s bound (the recording programme); the wetness test's per-tick column budget (B-WX-1);
+    - the source of the stair riser cap (the character ADR; < 25 cm until then).

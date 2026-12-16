@@ -1,0 +1,8 @@
+{
+ "integrated_lufs_A": -32.7,
+ "lra_lu_A": 13.72,
+ "momentary_frac_below_-50_A": 0.458,
+ "integrated_lufs_B": -32.65,
+ "lra_lu_B": 15.68,
+ "momentary_frac_below_-50_B": 0.216
+}

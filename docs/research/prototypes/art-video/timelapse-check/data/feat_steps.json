@@ -1,0 +1,683 @@
+{
+ "label": "steps_reportgroups",
+ "band": [
+  100.0,
+  4000.0
+ ],
+ "post_ms": 80.0,
+ "n": 64,
+ "q25_50_75": {
+  "centroid_hz": [
+   668.0,
+   806.0,
+   950.25
+  ],
+  "f05_hz": [
+   135.0,
+   178.5,
+   287.0
+  ],
+  "f95_hz": [
+   1611.0,
+   2153.0,
+   2830.25
+  ],
+  "peak_rms5ms_dbfs": [
+   -39.5,
+   -38.150000000000006,
+   -33.975
+  ],
+  "attack_ms": [
+   6.75,
+   17.0,
+   25.25
+  ],
+  "dur20_ms": [
+   44.0,
+   49.0,
+   66.0
+  ]
+ },
+ "events": [
+  {
+   "t": 332.877,
+   "centroid_hz": 819,
+   "f05_hz": 363,
+   "f95_hz": 1523,
+   "peak_rms5ms_dbfs": -34.8,
+   "pre_dbfs": -66.2,
+   "attack_ms": 16.0,
+   "dur20_ms": 53.0
+  },
+  {
+   "t": 341.496,
+   "centroid_hz": 802,
+   "f05_hz": 287,
+   "f95_hz": 1611,
+   "peak_rms5ms_dbfs": -34.0,
+   "pre_dbfs": -61.2,
+   "attack_ms": 13.0,
+   "dur20_ms": 50.0
+  },
+  {
+   "t": 390.227,
+   "centroid_hz": 781,
+   "f05_hz": 223,
+   "f95_hz": 1652,
+   "peak_rms5ms_dbfs": -33.7,
+   "pre_dbfs": -65.2,
+   "attack_ms": 38.0,
+   "dur20_ms": 76.0
+  },
+  {
+   "t": 407.23,
+   "centroid_hz": 939,
+   "f05_hz": 275,
+   "f95_hz": 2021,
+   "peak_rms5ms_dbfs": -34.1,
+   "pre_dbfs": -59.5,
+   "attack_ms": 37.0,
+   "dur20_ms": 74.0
+  },
+  {
+   "t": 411.358,
+   "centroid_hz": 864,
+   "f05_hz": 281,
+   "f95_hz": 2379,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -64.9,
+   "attack_ms": 14.0,
+   "dur20_ms": 67.0
+  },
+  {
+   "t": 427.14,
+   "centroid_hz": 803,
+   "f05_hz": 287,
+   "f95_hz": 1600,
+   "peak_rms5ms_dbfs": -33.8,
+   "pre_dbfs": -65.9,
+   "attack_ms": 16.0,
+   "dur20_ms": 53.0
+  },
+  {
+   "t": 431.348,
+   "centroid_hz": 795,
+   "f05_hz": 281,
+   "f95_hz": 1611,
+   "peak_rms5ms_dbfs": -34.1,
+   "pre_dbfs": -59.0,
+   "attack_ms": 14.0,
+   "dur20_ms": 51.0
+  },
+  {
+   "t": 514.463,
+   "centroid_hz": 790,
+   "f05_hz": 264,
+   "f95_hz": 1488,
+   "peak_rms5ms_dbfs": -33.7,
+   "pre_dbfs": -57.4,
+   "attack_ms": 13.0,
+   "dur20_ms": 64.0
+  },
+  {
+   "t": 539.38,
+   "centroid_hz": 812,
+   "f05_hz": 281,
+   "f95_hz": 1916,
+   "peak_rms5ms_dbfs": -33.0,
+   "pre_dbfs": -59.7,
+   "attack_ms": 27.0,
+   "dur20_ms": 68.0
+  },
+  {
+   "t": 547.936,
+   "centroid_hz": 809,
+   "f05_hz": 281,
+   "f95_hz": 1617,
+   "peak_rms5ms_dbfs": -34.2,
+   "pre_dbfs": -56.2,
+   "attack_ms": 13.0,
+   "dur20_ms": 51.0
+  },
+  {
+   "t": 608.879,
+   "centroid_hz": 787,
+   "f05_hz": 275,
+   "f95_hz": 1570,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -31.5,
+   "attack_ms": 0.0,
+   "dur20_ms": 0.0
+  },
+  {
+   "t": 634.661,
+   "centroid_hz": 844,
+   "f05_hz": 281,
+   "f95_hz": 1682,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -61.1,
+   "attack_ms": 18.0,
+   "dur20_ms": 66.0
+  },
+  {
+   "t": 334.533,
+   "centroid_hz": 760,
+   "f05_hz": 164,
+   "f95_hz": 2736,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -72.5,
+   "attack_ms": 5.0,
+   "dur20_ms": 39.0
+  },
+  {
+   "t": 340.351,
+   "centroid_hz": 591,
+   "f05_hz": 164,
+   "f95_hz": 2156,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -60.9,
+   "attack_ms": 4.0,
+   "dur20_ms": 42.0
+  },
+  {
+   "t": 363.477,
+   "centroid_hz": 509,
+   "f05_hz": 59,
+   "f95_hz": 1922,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -75.1,
+   "attack_ms": 10.0,
+   "dur20_ms": 48.0
+  },
+  {
+   "t": 392.645,
+   "centroid_hz": 621,
+   "f05_hz": 152,
+   "f95_hz": 2977,
+   "peak_rms5ms_dbfs": -44.0,
+   "pre_dbfs": -72.9,
+   "attack_ms": 5.0,
+   "dur20_ms": 40.0
+  },
+  {
+   "t": 407.765,
+   "centroid_hz": 758,
+   "f05_hz": 158,
+   "f95_hz": 2730,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -57.5,
+   "attack_ms": 4.0,
+   "dur20_ms": 42.0
+  },
+  {
+   "t": 412.885,
+   "centroid_hz": 1235,
+   "f05_hz": 158,
+   "f95_hz": 5965,
+   "peak_rms5ms_dbfs": -34.1,
+   "pre_dbfs": -64.7,
+   "attack_ms": 4.0,
+   "dur20_ms": 51.0
+  },
+  {
+   "t": 425.995,
+   "centroid_hz": 562,
+   "f05_hz": 152,
+   "f95_hz": 2010,
+   "peak_rms5ms_dbfs": -33.8,
+   "pre_dbfs": -71.5,
+   "attack_ms": 5.0,
+   "dur20_ms": 44.0
+  },
+  {
+   "t": 446.459,
+   "centroid_hz": 624,
+   "f05_hz": 152,
+   "f95_hz": 2338,
+   "peak_rms5ms_dbfs": -33.6,
+   "pre_dbfs": -67.1,
+   "attack_ms": 5.0,
+   "dur20_ms": 40.0
+  },
+  {
+   "t": 544.396,
+   "centroid_hz": 632,
+   "f05_hz": 158,
+   "f95_hz": 2338,
+   "peak_rms5ms_dbfs": -33.6,
+   "pre_dbfs": -54.6,
+   "attack_ms": 4.0,
+   "dur20_ms": 41.0
+  },
+  {
+   "t": 561.329,
+   "centroid_hz": 482,
+   "f05_hz": 152,
+   "f95_hz": 1535,
+   "peak_rms5ms_dbfs": -33.4,
+   "pre_dbfs": -47.9,
+   "attack_ms": 3.0,
+   "dur20_ms": 33.0
+  },
+  {
+   "t": 609.415,
+   "centroid_hz": 785,
+   "f05_hz": 158,
+   "f95_hz": 3322,
+   "peak_rms5ms_dbfs": -33.9,
+   "pre_dbfs": -65.3,
+   "attack_ms": 10.0,
+   "dur20_ms": 45.0
+  },
+  {
+   "t": 679.457,
+   "centroid_hz": 812,
+   "f05_hz": 164,
+   "f95_hz": 1951,
+   "peak_rms5ms_dbfs": -38.2,
+   "pre_dbfs": -78.1,
+   "attack_ms": 5.0,
+   "dur20_ms": 37.0
+  },
+  {
+   "t": 411.887,
+   "centroid_hz": 374,
+   "f05_hz": 129,
+   "f95_hz": 627,
+   "peak_rms5ms_dbfs": -38.7,
+   "pre_dbfs": -62.0,
+   "attack_ms": 23.0,
+   "dur20_ms": 47.0
+  },
+  {
+   "t": 445.893,
+   "centroid_hz": 247,
+   "f05_hz": 129,
+   "f95_hz": 340,
+   "peak_rms5ms_dbfs": -37.8,
+   "pre_dbfs": -72.1,
+   "attack_ms": 26.0,
+   "dur20_ms": 49.0
+  },
+  {
+   "t": 502.501,
+   "centroid_hz": 399,
+   "f05_hz": 129,
+   "f95_hz": 1266,
+   "peak_rms5ms_dbfs": -37.3,
+   "pre_dbfs": -54.6,
+   "attack_ms": 14.0,
+   "dur20_ms": 38.0
+  },
+  {
+   "t": 514.992,
+   "centroid_hz": 239,
+   "f05_hz": 129,
+   "f95_hz": 311,
+   "peak_rms5ms_dbfs": -36.4,
+   "pre_dbfs": -65.6,
+   "attack_ms": 25.0,
+   "dur20_ms": 47.0
+  },
+  {
+   "t": 539.91,
+   "centroid_hz": 435,
+   "f05_hz": 129,
+   "f95_hz": 2654,
+   "peak_rms5ms_dbfs": -38.0,
+   "pre_dbfs": -62.8,
+   "attack_ms": 22.0,
+   "dur20_ms": 46.0
+  },
+  {
+   "t": 549.584,
+   "centroid_hz": 323,
+   "f05_hz": 129,
+   "f95_hz": 768,
+   "peak_rms5ms_dbfs": -38.2,
+   "pre_dbfs": -66.2,
+   "attack_ms": 23.0,
+   "dur20_ms": 57.0
+  },
+  {
+   "t": 556.14,
+   "centroid_hz": 232,
+   "f05_hz": 129,
+   "f95_hz": 299,
+   "peak_rms5ms_dbfs": -37.4,
+   "pre_dbfs": -57.4,
+   "attack_ms": 22.0,
+   "dur20_ms": 44.0
+  },
+  {
+   "t": 503.06,
+   "centroid_hz": 879,
+   "f05_hz": 363,
+   "f95_hz": 1816,
+   "peak_rms5ms_dbfs": -37.6,
+   "pre_dbfs": -61.3,
+   "attack_ms": 43.0,
+   "dur20_ms": 68.0
+  },
+  {
+   "t": 545.509,
+   "centroid_hz": 851,
+   "f05_hz": 451,
+   "f95_hz": 1740,
+   "peak_rms5ms_dbfs": -38.4,
+   "pre_dbfs": -66.0,
+   "attack_ms": 45.0,
+   "dur20_ms": 70.0
+  },
+  {
+   "t": 556.751,
+   "centroid_hz": 972,
+   "f05_hz": 352,
+   "f95_hz": 2045,
+   "peak_rms5ms_dbfs": -38.4,
+   "pre_dbfs": -62.4,
+   "attack_ms": 43.0,
+   "dur20_ms": 68.0
+  },
+  {
+   "t": 581.648,
+   "centroid_hz": 834,
+   "f05_hz": 357,
+   "f95_hz": 1488,
+   "peak_rms5ms_dbfs": -38.1,
+   "pre_dbfs": -57.0,
+   "attack_ms": 4.0,
+   "dur20_ms": 18.0
+  },
+  {
+   "t": 649.013,
+   "centroid_hz": 838,
+   "f05_hz": 434,
+   "f95_hz": 1746,
+   "peak_rms5ms_dbfs": -39.6,
+   "pre_dbfs": -52.3,
+   "attack_ms": 3.0,
+   "dur20_ms": 9.0
+  },
+  {
+   "t": 680.57,
+   "centroid_hz": 881,
+   "f05_hz": 498,
+   "f95_hz": 1488,
+   "peak_rms5ms_dbfs": -41.6,
+   "pre_dbfs": -75.0,
+   "attack_ms": 47.0,
+   "dur20_ms": 63.0
+  },
+  {
+   "t": 744.454,
+   "centroid_hz": 941,
+   "f05_hz": 510,
+   "f95_hz": 2074,
+   "peak_rms5ms_dbfs": -41.8,
+   "pre_dbfs": -79.1,
+   "attack_ms": 47.0,
+   "dur20_ms": 72.0
+  },
+  {
+   "t": 364.588,
+   "centroid_hz": 732,
+   "f05_hz": 135,
+   "f95_hz": 2795,
+   "peak_rms5ms_dbfs": -38.9,
+   "pre_dbfs": -54.8,
+   "attack_ms": 7.0,
+   "dur20_ms": 26.0
+  },
+  {
+   "t": 427.666,
+   "centroid_hz": 692,
+   "f05_hz": 129,
+   "f95_hz": 2742,
+   "peak_rms5ms_dbfs": -39.0,
+   "pre_dbfs": -74.3,
+   "attack_ms": 19.0,
+   "dur20_ms": 48.0
+  },
+  {
+   "t": 431.874,
+   "centroid_hz": 689,
+   "f05_hz": 123,
+   "f95_hz": 2537,
+   "peak_rms5ms_dbfs": -39.2,
+   "pre_dbfs": -68.2,
+   "attack_ms": 17.0,
+   "dur20_ms": 44.0
+  },
+  {
+   "t": 461.005,
+   "centroid_hz": 969,
+   "f05_hz": 117,
+   "f95_hz": 3902,
+   "peak_rms5ms_dbfs": -38.8,
+   "pre_dbfs": -54.8,
+   "attack_ms": 7.0,
+   "dur20_ms": 26.0
+  },
+  {
+   "t": 541.027,
+   "centroid_hz": 746,
+   "f05_hz": 129,
+   "f95_hz": 2918,
+   "peak_rms5ms_dbfs": -39.2,
+   "pre_dbfs": -67.4,
+   "attack_ms": 17.0,
+   "dur20_ms": 62.0
+  },
+  {
+   "t": 611.087,
+   "centroid_hz": 890,
+   "f05_hz": 123,
+   "f95_hz": 3674,
+   "peak_rms5ms_dbfs": -39.5,
+   "pre_dbfs": -64.5,
+   "attack_ms": 18.0,
+   "dur20_ms": 59.0
+  },
+  {
+   "t": 333.952,
+   "centroid_hz": 970,
+   "f05_hz": 158,
+   "f95_hz": 3234,
+   "peak_rms5ms_dbfs": -40.6,
+   "pre_dbfs": -70.6,
+   "attack_ms": 17.0,
+   "dur20_ms": 47.0
+  },
+  {
+   "t": 445.319,
+   "centroid_hz": 772,
+   "f05_hz": 141,
+   "f95_hz": 2801,
+   "peak_rms5ms_dbfs": -39.5,
+   "pre_dbfs": -65.6,
+   "attack_ms": 18.0,
+   "dur20_ms": 46.0
+  },
+  {
+   "t": 583.315,
+   "centroid_hz": 680,
+   "f05_hz": 135,
+   "f95_hz": 2801,
+   "peak_rms5ms_dbfs": -39.2,
+   "pre_dbfs": -71.8,
+   "attack_ms": 18.0,
+   "dur20_ms": 47.0
+  },
+  {
+   "t": 610.515,
+   "centroid_hz": 705,
+   "f05_hz": 146,
+   "f95_hz": 2549,
+   "peak_rms5ms_dbfs": -39.8,
+   "pre_dbfs": -63.2,
+   "attack_ms": 17.0,
+   "dur20_ms": 46.0
+  },
+  {
+   "t": 334.028,
+   "centroid_hz": 1523,
+   "f05_hz": 557,
+   "f95_hz": 3246,
+   "peak_rms5ms_dbfs": -47.9,
+   "pre_dbfs": -69.1,
+   "attack_ms": 29.0,
+   "dur20_ms": 69.0
+  },
+  {
+   "t": 540.535,
+   "centroid_hz": 1468,
+   "f05_hz": 609,
+   "f95_hz": 3328,
+   "peak_rms5ms_dbfs": -47.5,
+   "pre_dbfs": -69.3,
+   "attack_ms": 51.0,
+   "dur20_ms": 95.0
+  },
+  {
+   "t": 549.089,
+   "centroid_hz": 1312,
+   "f05_hz": 299,
+   "f95_hz": 3047,
+   "peak_rms5ms_dbfs": -47.8,
+   "pre_dbfs": -63.8,
+   "attack_ms": 26.0,
+   "dur20_ms": 47.0
+  },
+  {
+   "t": 610.591,
+   "centroid_hz": 2022,
+   "f05_hz": 680,
+   "f95_hz": 4822,
+   "peak_rms5ms_dbfs": -47.2,
+   "pre_dbfs": -63.7,
+   "attack_ms": 6.0,
+   "dur20_ms": 41.0
+  },
+  {
+   "t": 389.713,
+   "centroid_hz": 944,
+   "f05_hz": 82,
+   "f95_hz": 2766,
+   "peak_rms5ms_dbfs": -38.0,
+   "pre_dbfs": -57.9,
+   "attack_ms": 5.0,
+   "dur20_ms": 45.0
+  },
+  {
+   "t": 453.517,
+   "centroid_hz": 1015,
+   "f05_hz": 264,
+   "f95_hz": 2285,
+   "peak_rms5ms_dbfs": -38.4,
+   "pre_dbfs": -63.7,
+   "attack_ms": 8.0,
+   "dur20_ms": 49.0
+  },
+  {
+   "t": 541.107,
+   "centroid_hz": 1171,
+   "f05_hz": 258,
+   "f95_hz": 2789,
+   "peak_rms5ms_dbfs": -38.6,
+   "pre_dbfs": -65.2,
+   "attack_ms": 8.0,
+   "dur20_ms": 49.0
+  },
+  {
+   "t": 446.994,
+   "centroid_hz": 1089,
+   "f05_hz": 211,
+   "f95_hz": 3100,
+   "peak_rms5ms_dbfs": -42.4,
+   "pre_dbfs": -73.6,
+   "attack_ms": 63.0,
+   "dur20_ms": 105.0
+  },
+  {
+   "t": 544.93,
+   "centroid_hz": 1309,
+   "f05_hz": 193,
+   "f95_hz": 3510,
+   "peak_rms5ms_dbfs": -41.9,
+   "pre_dbfs": -61.3,
+   "attack_ms": 24.0,
+   "dur20_ms": 66.0
+  },
+  {
+   "t": 609.95,
+   "centroid_hz": 1123,
+   "f05_hz": 217,
+   "f95_hz": 3135,
+   "peak_rms5ms_dbfs": -42.5,
+   "pre_dbfs": -67.7,
+   "attack_ms": 63.0,
+   "dur20_ms": 105.0
+  },
+  {
+   "t": 333.387,
+   "centroid_hz": 1222,
+   "f05_hz": 398,
+   "f95_hz": 3299,
+   "peak_rms5ms_dbfs": -45.5,
+   "pre_dbfs": -68.2,
+   "attack_ms": 5.0,
+   "dur20_ms": 102.0
+  },
+  {
+   "t": 425.409,
+   "centroid_hz": 1183,
+   "f05_hz": 211,
+   "f95_hz": 3311,
+   "peak_rms5ms_dbfs": -44.9,
+   "pre_dbfs": -76.9,
+   "attack_ms": 8.0,
+   "dur20_ms": 103.0
+  },
+  {
+   "t": 340.906,
+   "centroid_hz": 451,
+   "f05_hz": 135,
+   "f95_hz": 1189,
+   "peak_rms5ms_dbfs": -37.9,
+   "pre_dbfs": -63.5,
+   "attack_ms": 23.0,
+   "dur20_ms": 60.0
+  },
+  {
+   "t": 561.884,
+   "centroid_hz": 368,
+   "f05_hz": 135,
+   "f95_hz": 1119,
+   "peak_rms5ms_dbfs": -36.0,
+   "pre_dbfs": -57.0,
+   "attack_ms": 22.0,
+   "dur20_ms": 61.0
+  },
+  {
+   "t": 413.993,
+   "centroid_hz": 1041,
+   "f05_hz": 434,
+   "f95_hz": 2150,
+   "peak_rms5ms_dbfs": -38.3,
+   "pre_dbfs": -59.0,
+   "attack_ms": 36.0,
+   "dur20_ms": 62.0
+  },
+  {
+   "t": 548.459,
+   "centroid_hz": 868,
+   "f05_hz": 439,
+   "f95_hz": 1898,
+   "peak_rms5ms_dbfs": -38.2,
+   "pre_dbfs": -64.5,
+   "attack_ms": 46.0,
+   "dur20_ms": 71.0
+  }
+ ]
+}

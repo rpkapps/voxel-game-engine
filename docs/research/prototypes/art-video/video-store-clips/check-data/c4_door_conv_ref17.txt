@@ -1,0 +1,19 @@
+region x310-350 y95-140, ref f17, tol 12
+f  5 done=0.361 lumaMAD_to_ref=17.01 step= 1.27
+f  6 done=0.351 lumaMAD_to_ref=16.94 step= 1.48
+f  7 done=0.321 lumaMAD_to_ref=20.89 step= 4.47
+f  8 done=0.352 lumaMAD_to_ref=18.16 step= 7.03
+f  9 done=0.781 lumaMAD_to_ref= 7.88 step=15.21
+f 10 done=0.913 lumaMAD_to_ref= 4.09 step= 5.66
+f 11 done=0.974 lumaMAD_to_ref= 2.88 step= 2.54
+f 12 done=0.962 lumaMAD_to_ref= 2.77 step= 2.19
+f 13 done=0.991 lumaMAD_to_ref= 2.04 step= 1.17
+f 14 done=0.994 lumaMAD_to_ref= 1.65 step= 0.96
+f 15 done=0.999 lumaMAD_to_ref= 1.02 step= 0.85
+f 16 done=0.998 lumaMAD_to_ref= 0.99 step= 0.93
+f 17 done=1.000 lumaMAD_to_ref= 0.00 step= 0.99
+f 18 done=0.999 lumaMAD_to_ref= 0.87 step= 0.87
+f 19 done=0.997 lumaMAD_to_ref= 1.27 step= 0.74
+f 20 done=0.977 lumaMAD_to_ref= 2.06 step= 1.02
+f 21 done=0.987 lumaMAD_to_ref= 2.13 step= 1.20
+f 22 done=0.949 lumaMAD_to_ref= 3.01 step= 1.89

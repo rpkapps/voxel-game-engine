@@ -1,0 +1,15 @@
+f62 dark=1150 red=   0 of 2310
+f63 dark=1150 red=   0 of 2310
+f64 dark=1100 red= 179 of 2310
+f65 dark=1229 red=  18 of 2310
+f66 dark=1281 red=   6 of 2310
+f67 dark=1339 red=  37 of 2310
+f68 dark=1044 red= 215 of 2310
+f69 dark= 864 red= 433 of 2310
+f70 dark= 806 red= 489 of 2310
+f71 dark= 805 red= 561 of 2310
+f72 dark= 770 red= 554 of 2310
+f73 dark= 774 red= 554 of 2310
+f74 dark= 775 red= 555 of 2310
+f75 dark= 778 red= 552 of 2310
+f76 dark= 769 red= 556 of 2310

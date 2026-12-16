@@ -1,0 +1,5 @@
+clip 1: n=146 medianMAD=0.65 maxMAD=3.56 at f63->f64 ratio=5.4; max frac(|dY|>24)=0.049 at f63; holds(maxdiff<=2)=[]; min last-vs-first36=11.15 (f33); min first-vs-last36=9.63
+clip 2: n=83 medianMAD=0.95 maxMAD=2.18 at f17->f18 ratio=2.3; max frac(|dY|>24)=0.016 at f21; holds(maxdiff<=2)=[]; min last-vs-first20=7.80 (f15); min first-vs-last20=7.74
+clip 3: n=105 medianMAD=0.53 maxMAD=3.30 at f30->f31 ratio=6.2; max frac(|dY|>24)=0.048 at f30; holds(maxdiff<=2)=[]; min last-vs-first26=11.44 (f10); min first-vs-last26=11.78
+clip 4: n=110 medianMAD=0.61 maxMAD=2.31 at f30->f31 ratio=3.8; max frac(|dY|>24)=0.028 at f30; holds(maxdiff<=2)=[]; min last-vs-first27=6.30 (f26); min first-vs-last27=7.06
+clip 5: n=160 medianMAD=1.27 maxMAD=4.36 at f12->f13 ratio=3.4; max frac(|dY|>24)=0.046 at f12; holds(maxdiff<=2)=[]; min last-vs-first40=7.56 (f39); min first-vs-last40=11.04
