@@ -1,0 +1,6 @@
+fetch-w-lit-pbrt: /home/user/mmp/pbrt-v4-scenes is at the pinned commit 30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572
+fetch-w-lit-pbrt: all 1731 pinned files present in /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes, sizes and SHA-256 match
+
+real	0m36.807s
+user	0m21.759s
+sys	0m4.074s

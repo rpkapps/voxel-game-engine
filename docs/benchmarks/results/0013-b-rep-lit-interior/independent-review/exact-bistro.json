@@ -1,0 +1,121 @@
+[
+ {
+  "box": [
+   1436,
+   397,
+   449,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 205,
+  "fixture_shell_voxels": 1252,
+  "exact_shell_voxels": 1252,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   693,
+   217,
+   55,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 72,
+  "fixture_shell_voxels": 754,
+  "exact_shell_voxels": 754,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   1904,
+   181,
+   1726,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 566,
+  "fixture_shell_voxels": 1426,
+  "exact_shell_voxels": 1426,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   682,
+   858,
+   1008,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 51,
+  "fixture_shell_voxels": 641,
+  "exact_shell_voxels": 641,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   219,
+   342,
+   428,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 513,
+  "fixture_shell_voxels": 1368,
+  "exact_shell_voxels": 1368,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   0,
+   614,
+   257,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 11,
+  "fixture_shell_voxels": 331,
+  "exact_shell_voxels": 331,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ },
+ {
+  "box": [
+   523,
+   167,
+   0,
+   16,
+   16,
+   16
+  ],
+  "candidate_triangles": 1551,
+  "fixture_shell_voxels": 3840,
+  "exact_shell_voxels": 3840,
+  "tie_zone_voxels": 0,
+  "mismatches_outside_tie_zone": 0,
+  "differences_in_tie_zone": 0,
+  "first": []
+ }
+]

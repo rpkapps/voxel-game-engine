@@ -6,13 +6,15 @@
 #
 # Usage: tools/m1/stage-c.sh OUT_DIR [--fixtures "W-TG W-CITY"] [--icount] [-- extra harness args]
 #
-# * The W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE; B-REP-LIT, record 0011) are run
-#   only when named in --fixtures; they need VX_W_LIT_DIR (tools/m1/fetch-w-lit.sh DIR), else
-#   the script exits 2. Their peak RSS stays below 2 GB (record 0011): no lock.
-# * W-CITY and W-TG-L (peak RSS 1.7 and 8.0 GB) run under `flock "$STAGE_C_LOCK"` so that only
-#   one big fixture is built at a time on a shared machine: set STAGE_C_LOCK to the lock every
-#   other job on the machine uses (default ${TMPDIR:-/tmp}/vx-big-fixture.lock; its directory is
-#   created). Without `flock` the script refuses to run them (exit 2).
+# * The W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE; B-REP-LIT, record 0011; and
+#   W-LIT-BATH, W-LIT-BISTRO, record 0013) are run only when named in --fixtures; they need
+#   VX_W_LIT_DIR (tools/m1/fetch-w-lit.sh DIR, tools/m1/fetch-w-lit-pbrt.sh DIR), else the
+#   script exits 2. Peak RSS below 2 GB (records 0011 and 0013) except W-LIT-BISTRO's.
+# * W-CITY, W-TG-L and W-LIT-BISTRO (peak RSS 1.7, 8.0 and above 2 GB) run under
+#   `flock "$STAGE_C_LOCK"` so that only one big fixture is built at a time on a shared machine:
+#   set STAGE_C_LOCK to the lock every other job on the machine uses (default
+#   ${TMPDIR:-/tmp}/vx-big-fixture.lock; its directory is created). Without `flock` the script
+#   refuses to run them (exit 2).
 # * --icount: Valgrind instruction counts per mode (context only; B-ISA instructions per step are
 #   M3) on synthetic:hills, written to OUT_DIR/icount.json.
 # * Results are written under OUT_DIR only; nothing goes to docs/benchmarks (the Run stage files
@@ -23,7 +25,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 || "$1" == -* ]]; then
-  sed -n '2,22p' "$0" >&2
+  sed -n '2,24p' "$0" >&2
   exit 2
 fi
 OUT=$1
@@ -48,15 +50,17 @@ LOCK=${STAGE_C_LOCK:-${TMPDIR:-/tmp}/vx-big-fixture.lock}
 mkdir -p "$(dirname "$LOCK")"
 for f in $FIXTURES; do
   case "$f" in
-    W-CITY|W-TG-L)
+    W-CITY|W-TG-L|W-LIT-BISTRO)
       if ! command -v flock >/dev/null; then
         echo "stage-c.sh: flock not found: $f must run under the big-fixture lock ($LOCK)" >&2
         exit 2
       fi
       ;;
+  esac
+  case "$f" in
     W-LIT-*)
       if [[ -z "${VX_W_LIT_DIR:-}" ]]; then
-        echo "stage-c.sh: $f needs VX_W_LIT_DIR (tools/m1/fetch-w-lit.sh DIR)" >&2
+        echo "stage-c.sh: $f needs VX_W_LIT_DIR (tools/m1/fetch-w-lit.sh DIR, fetch-w-lit-pbrt.sh DIR)" >&2
         exit 2
       fi
       ;;
@@ -78,7 +82,7 @@ for f in $FIXTURES; do
     echo "stage-c: $f: complete result exists, skipped" >&2
   fi
   case "$f" in
-    W-CITY|W-TG-L)
+    W-CITY|W-TG-L|W-LIT-BISTRO)
       echo "stage-c: $f: waiting for $LOCK" >&2
       flock "$LOCK" "$BIN" --world "$f" --out "$OUT" "${EXTRA[@]}" | tee -a "$VERDICTS"
       ;;

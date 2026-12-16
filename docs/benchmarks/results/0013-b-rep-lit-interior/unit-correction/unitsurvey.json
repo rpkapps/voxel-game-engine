@@ -1,0 +1,99 @@
+{
+ "shapes": 1591,
+ "ctm_scale_by_shape_kind": {
+  "plymesh": [
+   [
+    "0.014240",
+    5
+   ],
+   [
+    "0.015568",
+    5
+   ],
+   [
+    "0.016000",
+    804
+   ],
+   [
+    "0.016512",
+    6
+   ],
+   [
+    "0.016811",
+    6
+   ],
+   [
+    "non-uniform",
+    24
+   ]
+  ],
+  "trianglemesh": [
+   [
+    "0.016000",
+    741
+   ]
+  ]
+ },
+ "furniture_local": {
+  "MASTER_Bistro_Main_Door": {
+   "shapes": 8,
+   "local_dy_median": 222.753,
+   "local_dy_min": 15.167,
+   "local_dy_max": 550.31,
+   "scales": [
+    [
+     0.016,
+     8
+    ]
+   ]
+  },
+  "MASTER_Doors": {
+   "shapes": 14,
+   "local_dy_median": 149.356,
+   "local_dy_min": 30.789,
+   "local_dy_max": 652.609,
+   "scales": [
+    [
+     0.016,
+     14
+    ]
+   ]
+  },
+  "Paris_Chair_01": {
+   "shapes": 22,
+   "local_dy_median": 72.666,
+   "local_dy_min": 72.343,
+   "local_dy_max": 81.288,
+   "scales": [
+    [
+     0.016,
+     22
+    ]
+   ]
+  },
+  "Paris_Table_Terrace": {
+   "shapes": 11,
+   "local_dy_median": 116.793,
+   "local_dy_min": 116.367,
+   "local_dy_max": 124.959,
+   "scales": [
+    [
+     0.016,
+     11
+    ]
+   ]
+  },
+  "Vespa": {
+   "shapes": 1,
+   "local_dy_median": 141.2,
+   "local_dy_min": 141.2,
+   "local_dy_max": 141.2,
+   "scales": [
+    [
+     0.016,
+     1
+    ]
+   ]
+  }
+ }
+}

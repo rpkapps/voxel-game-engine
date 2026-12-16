@@ -1,0 +1,32 @@
+stage-c: building the harness (release)
+   Compiling vx-fixtures v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-1/crates/vx-fixtures)
+   Compiling vx-raycast v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-1/crates/vx-raycast)
+    Finished `release` profile [optimized] target(s) in 18.73s
+m1_stage_c: W-LIT-BATH: world built
+m1_stage_c: W-LIT-BATH: B-REP-1 done
+m1_stage_c: W-LIT-BATH: B-FMT-1 done
+W-LIT-BATH	B-REP-1 table_a_1_5x	pass
+W-LIT-BATH	B-REP-1 table_a_1_5x_two_sided	pass
+W-LIT-BATH	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-BATH	B-REP-1 me3_bytes_per_column	context
+W-LIT-BATH	B-FMT-1 consistency	pass
+stage-c: W-LIT-BISTRO: waiting for /tmp/claude-0/s/285910156668/scratchpad/locks/big-fixture.lock
+m1_stage_c: W-LIT-BISTRO: world built
+m1_stage_c: W-LIT-BISTRO: B-REP-1 done
+m1_stage_c: W-LIT-BISTRO: B-FMT-1 done
+W-LIT-BISTRO	B-REP-1 table_a_1_5x	pass
+W-LIT-BISTRO	B-REP-1 table_a_1_5x_two_sided	pass
+W-LIT-BISTRO	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-BISTRO	B-REP-1 me3_bytes_per_column	context
+W-LIT-BISTRO	B-FMT-1 consistency	pass
+stage-c: verdicts (world, gate, verdict):
+W-LIT-BATH	B-REP-1 table_a_1_5x	pass
+W-LIT-BATH	B-REP-1 table_a_1_5x_two_sided	pass
+W-LIT-BATH	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-BATH	B-REP-1 me3_bytes_per_column	context
+W-LIT-BATH	B-FMT-1 consistency	pass
+W-LIT-BISTRO	B-REP-1 table_a_1_5x	pass
+W-LIT-BISTRO	B-REP-1 table_a_1_5x_two_sided	pass
+W-LIT-BISTRO	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-BISTRO	B-REP-1 me3_bytes_per_column	context
+W-LIT-BISTRO	B-FMT-1 consistency	pass

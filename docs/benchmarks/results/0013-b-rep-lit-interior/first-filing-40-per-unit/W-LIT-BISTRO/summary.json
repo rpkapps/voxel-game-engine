@@ -1,0 +1,31 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "world": "W-LIT-BISTRO",
+  "complete": false,
+  "only": ["rep","fmt"],
+  "reduced_parameters": [],
+  "date": "2026-12-16T15:43:22Z",
+  "peak_rss_bytes": 2638835712,
+  "gates": [
+    {
+      "gate": "B-REP-1 table_a_1_5x",
+      "verdict": "pass"
+    },
+    {
+      "gate": "B-REP-1 table_a_1_5x_two_sided",
+      "verdict": "pass"
+    },
+    {
+      "gate": "B-REP-1 me3_bytes_per_surface_voxel",
+      "verdict": "pass"
+    },
+    {
+      "gate": "B-REP-1 me3_bytes_per_column",
+      "verdict": "context"
+    },
+    {
+      "gate": "B-FMT-1 consistency",
+      "verdict": "pass"
+    }
+  ]
+}

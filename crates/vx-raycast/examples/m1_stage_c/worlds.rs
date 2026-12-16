@@ -1,11 +1,14 @@
 //! World selection: a whole fixture, a fixture sub-box (`W-TG@x,y,z+sx,sy,sz`, in chunks), a
 //! W-LIT scene (`W-LIT-FORT`, `W-LIT-CLIFF`, `W-LIT-FACADE`: assets from `VX_W_LIT_DIR`, see
-//! `tools/m1/fetch-w-lit.sh`), or a synthetic world (`synthetic:tiny`, `synthetic:hills`).
+//! `tools/m1/fetch-w-lit.sh`; `W-LIT-BATH`, `W-LIT-BISTRO`: pbrt-v4 scenes from the same
+//! directory, see `tools/m1/fetch-w-lit-pbrt.sh`), or a synthetic world (`synthetic:tiny`,
+//! `synthetic:hills`).
 
 use crate::views::{ViewSpec, box_views};
 use vx_bench::json::{Json, ObjBuilder};
 use vx_core::IVec3;
 use vx_fixtures::lit::{LitFixture, LitScene};
+use vx_fixtures::lit_pbrt::{self, MATERIAL_BASE, PbrtLitScene};
 use vx_fixtures::{Fixture, FixtureId};
 use vx_jobs::JobSystem;
 use vx_voxel::{Extent, MaterialId, VoxelWorld};
@@ -19,6 +22,8 @@ pub enum WorldArg {
     SubBox(FixtureId, [i32; 3], [u32; 3]),
     /// A W-LIT scene (published glTF model voxelised at 2.5 cm, `vx_fixtures::lit`).
     Lit(LitScene),
+    /// A W-LIT pbrt-v4 scene (`vx_fixtures::lit_pbrt`, record 0013).
+    LitPbrt(PbrtLitScene),
     /// A synthetic world by name.
     Synthetic(String),
 }
@@ -36,7 +41,11 @@ impl WorldArg {
         if let Some(scene) = LitScene::from_name(s) {
             return Ok(WorldArg::Lit(scene));
         }
-        if s.split_once('@').is_some_and(|(f, _)| LitScene::from_name(f).is_some()) {
+        if let Some(scene) = PbrtLitScene::from_name(s) {
+            return Ok(WorldArg::LitPbrt(scene));
+        }
+        let lit = |f: &str| LitScene::from_name(f).is_some() || PbrtLitScene::from_name(f).is_some();
+        if s.split_once('@').is_some_and(|(f, _)| lit(f)) {
             return Err("W-LIT scenes take no sub-box".into());
         }
         let (fx, rest) = match s.split_once('@') {
@@ -68,8 +77,15 @@ impl WorldArg {
                 format!("{}@{},{},{}+{},{},{}", id.name(), lo[0], lo[1], lo[2], s[0], s[1], s[2])
             }
             WorldArg::Lit(scene) => scene.name().to_string(),
+            WorldArg::LitPbrt(scene) => scene.name().to_string(),
             WorldArg::Synthetic(n) => format!("synthetic-{n}"),
         }
+    }
+
+    /// Whether every column of the world has ground (the fixtures): ME-3's per-column rule is
+    /// judged on these only; on the W-LIT scenes it is context (ADR 0028 L54).
+    pub fn is_filled(&self) -> bool {
+        matches!(self, WorldArg::Fixture(_) | WorldArg::SubBox(..))
     }
 
     /// The Table A scene this world is compared with (B-REP-1), and its B8P rank-compacted
@@ -82,6 +98,12 @@ impl WorldArg {
             // terrain is the natural-ground one (01 has no rock-only scene).
             WorldArg::Lit(LitScene::Fort | LitScene::Facade) => return Some(("buildings", 1.11)),
             WorldArg::Lit(LitScene::Cliff) => return Some(("terrain_grass", 2.94)),
+            // Record 0013: Table A's buildings scene is houses with walls, windows, slabs,
+            // partitions, furniture boxes and roofs (01 §4.2). The bathroom is a building's
+            // interior (walls, floor, ceiling, fittings, furniture); the Bistro region is a
+            // street of buildings (facades, roofs, shop fronts, cafe furniture). Of Table A's
+            // scenes, buildings is the match for both; the others are context.
+            WorldArg::LitPbrt(_) => return Some(("buildings", 1.11)),
             WorldArg::Synthetic(_) => return None,
         };
         Some(match id {
@@ -133,6 +155,15 @@ pub fn build(arg: &WorldArg, jobs: &JobSystem) -> Built {
             let views = box_views(&world, vfov);
             Built { world, views, seed: None, lit: Some(lit_json(&f)) }
         }
+        WorldArg::LitPbrt(scene) => {
+            let f = lit_pbrt::load_from_env(*scene).unwrap_or_else(|e| {
+                eprintln!("m1_stage_c: {scene}: {e}");
+                std::process::exit(2)
+            });
+            let world = f.build(jobs).expect("W-LIT world builds");
+            let views = box_views(&world, vfov);
+            Built { world, views, seed: None, lit: Some(lit_pbrt_json(&f)) }
+        }
         WorldArg::Synthetic(n) => {
             let world = if n == "tiny" { tiny_world() } else { hills_world() };
             let views = box_views(&world, vfov);
@@ -183,6 +214,123 @@ pub fn lit_json(f: &LitFixture) -> Json {
         .put("triangles", Json::u64(f.triangles() as u64))
         .put("materials", Json::Arr(table))
         .put("interior_material", Json::u64(v.interior() as u64))
+        .put("shift_voxels", f3(p.shift))
+        .put("domain_voxels", Json::Arr(d.iter().map(|&x| Json::u64(x as u64)).collect()))
+        .put("domain_columns", Json::u64((d[0] * d[2]) as u64))
+        .put("bounds_min_m", f3(p.bounds_m[0]))
+        .put("bounds_max_m", f3(p.bounds_m[1]))
+        .put("shell_voxels", Json::u64(v.shell_voxels()))
+        .put("interior_voxels", Json::u64(v.interior_voxels()))
+        .put("occupied_voxels", Json::u64(v.occupied_voxels()))
+        .build()
+}
+
+/// A pbrt W-LIT scene's provenance (pinned commit, files checked at load, licence and
+/// attribution as stated) and voxelisation (named materials, placement, region, counts, and the
+/// scene features the voxelisation ignores or keeps; record 0013).
+pub fn lit_pbrt_json(f: &LitFixture) -> Json {
+    let info = f.pbrt().expect("loaded from the pinned pbrt files");
+    let scene = info.scene;
+    let pins = lit_pbrt::pins().expect("the pins parse (unit test)");
+    let pair = |(n, t): (usize, u64)| {
+        ObjBuilder::new().put("shapes", Json::u64(n as u64)).put("triangles", Json::u64(t)).build()
+    };
+    let table = info
+        .materials
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            ObjBuilder::new()
+                .put("named_material", Json::str(m.name.clone()))
+                .put("pbrt_type", Json::str(m.kind.clone()))
+                .put("material", Json::u64(MATERIAL_BASE as u64 + i as u64))
+                .build()
+        })
+        .collect();
+    let v = f.voxels();
+    let p = v.placement();
+    let f3 = |a: [f64; 3]| Json::Arr(a.iter().map(|&x| Json::f64(x)).collect());
+    let d = p.domain;
+    let e = f.extent().size_chunks();
+    let region = match (&info.region, p.region) {
+        (Some((tried, chunks)), Some(r)) => ObjBuilder::new()
+            .put(
+                "rule",
+                Json::str(concat!(
+                    "square of columns centred on the camera eye's column; side: the largest of ",
+                    "128, 64, 32, ... chunks whose static build bytes fit half of the 4 GiB ",
+                    "budget; all heights",
+                )),
+            )
+            .put(
+                "tried_chunks_and_static_build_bytes",
+                Json::Arr(
+                    tried.iter().map(|&(c, b)| Json::Arr(vec![Json::u64(c as u64), Json::u64(b)])).collect(),
+                ),
+            )
+            .put("chunks_per_side", Json::u64(*chunks as u64))
+            .put("anchor_column_whole_placement", Json::Arr(r.anchor.iter().map(|&x| Json::i64(x)).collect()))
+            .put("lo_voxel_whole_placement", Json::Arr(r.lo.iter().map(|&x| Json::i64(x)).collect()))
+            .put("whole_shift_voxels", f3(r.full_shift))
+            .put(
+                "whole_domain_voxels",
+                Json::Arr(r.full_domain.iter().map(|&x| Json::u64(x as u64)).collect()),
+            )
+            .put("whole_triangles", Json::u64(f.triangles() as u64))
+            .put("kept_triangles", Json::u64(r.triangles as u64))
+            .build(),
+        _ => Json::Null,
+    };
+    let shapes =
+        info.shapes.iter().fold(ObjBuilder::new(), |b, (k, n)| b.put(k, Json::u64(*n as u64))).build();
+    ObjBuilder::new()
+        .put("scene", Json::str(scene.name()))
+        .put("source", Json::str("github.com/mmp/pbrt-v4-scenes"))
+        .put("commit", Json::str(pins.commit.clone()))
+        .put("top_file", Json::str(scene.top_file()))
+        .put("interior_scene", Json::Bool(scene.is_interior()))
+        .put("licence", Json::str(scene.licence()))
+        .put("attribution", Json::str(scene.attribution()))
+        .put("files_sha256_checked_at_load", Json::u64(info.files as u64))
+        .put("file_bytes", Json::u64(info.file_bytes))
+        .put("pins_file", Json::str("tools/m1/w-lit-pbrt.pins"))
+        .put("triangles", Json::u64(f.triangles() as u64))
+        .put("shapes", shapes)
+        .put("area_light", pair(info.area_light))
+        .put("alpha_texture_ignored", pair(info.alpha_texture))
+        .put("reverse_orientation_shapes", Json::u64(info.reverse_orientation as u64))
+        .put("rotated_shapes", Json::u64(info.rotated as u64))
+        .put(
+            "loop_subdiv_control_levels_triangles",
+            Json::Arr(
+                info.loop_subdiv
+                    .iter()
+                    .map(|&(c, l, t)| {
+                        Json::Arr(vec![Json::u64(c as u64), Json::u64(l as u64), Json::u64(t as u64)])
+                    })
+                    .collect(),
+            ),
+        )
+        .put("metres_per_scene_unit", Json::f64(scene.metres_per_unit()))
+        .put("camera_eye_m", f3(info.camera_eye))
+        .put("materials", Json::Arr(table))
+        .put("interior_material", Json::u64(v.interior() as u64))
+        .put(
+            "interior_votes",
+            Json::Arr(
+                v.interior_votes()
+                    .iter()
+                    .map(|&(m, n)| Json::Arr(vec![Json::u64(m as u64), Json::u64(n)]))
+                    .collect(),
+            ),
+        )
+        .put(
+            "air_seed_voxel",
+            v.seed().map_or(Json::Null, |s| Json::Arr(s.iter().map(|&x| Json::u64(x as u64)).collect())),
+        )
+        .put("region", region)
+        .put("origin_voxels", Json::Arr(f.origin().iter().map(|&x| Json::i64(x)).collect()))
+        .put("extent_size_chunks", Json::Arr(e.iter().map(|&x| Json::u64(x as u64)).collect()))
         .put("shift_voxels", f3(p.shift))
         .put("domain_voxels", Json::Arr(d.iter().map(|&x| Json::u64(x as u64)).collect()))
         .put("domain_columns", Json::u64((d[0] * d[2]) as u64))
@@ -268,6 +416,19 @@ mod tests {
         assert_eq!(WorldArg::Lit(LitScene::Fort).table_a_scene(), Some(("buildings", 1.11)));
         assert_eq!(WorldArg::Lit(LitScene::Facade).table_a_scene(), Some(("buildings", 1.11)));
         assert_eq!(WorldArg::Lit(LitScene::Cliff).table_a_scene(), Some(("terrain_grass", 2.94)));
+        for s in PbrtLitScene::ALL {
+            let w = WorldArg::parse(s.name()).unwrap();
+            assert_eq!(w, WorldArg::LitPbrt(s));
+            assert_eq!(w.name(), s.name());
+            assert_eq!(w.table_a_scene(), Some(("buildings", 1.11)));
+            assert!(!w.is_filled());
+            assert!(WorldArg::parse(&format!("{}@0,0,0+1,1,1", s.name())).is_err());
+        }
+        assert_eq!(WorldArg::parse("w-lit-bath"), Ok(WorldArg::LitPbrt(PbrtLitScene::Bath)));
+        assert!(WorldArg::Fixture(FixtureId::WTg).is_filled());
+        assert!(WorldArg::parse("W-TG@1,2,3+4,5,6").unwrap().is_filled());
+        assert!(!WorldArg::Lit(LitScene::Fort).is_filled());
+        assert!(!WorldArg::Synthetic("tiny".into()).is_filled());
     }
 
     #[test]

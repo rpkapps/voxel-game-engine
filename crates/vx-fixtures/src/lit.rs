@@ -226,6 +226,18 @@ pub enum LitError {
     Vox(VoxError),
     /// The voxelised domain does not fit an extent.
     Extent,
+    /// The pbrt reader refused the scene (`crate::pbrt`).
+    Pbrt(crate::pbrt::PbrtError),
+    /// A file the pbrt scene reads is not in `tools/m1/w-lit-pbrt.pins`.
+    Unpinned(String),
+    /// A pbrt scene file has the wrong size: path, pinned, found.
+    PinnedSize(String, u64, u64),
+    /// A pbrt scene file has the wrong SHA-256: path, pinned, found.
+    PinnedHash(String, String, String),
+    /// `tools/m1/w-lit-pbrt.pins` is malformed (what).
+    Pins(String),
+    /// The pbrt scene has no camera eye to seed its air (`crate::lit_pbrt`).
+    NoCamera,
 }
 
 impl core::fmt::Display for LitError {
@@ -244,6 +256,12 @@ impl core::fmt::Display for LitError {
             LitError::Triangles(want, got) => write!(f, "{got} triangles, pinned {want}"),
             LitError::Vox(e) => write!(f, "voxelisation: {e}"),
             LitError::Extent => f.write_str("voxelised domain does not fit an extent"),
+            LitError::Pbrt(e) => write!(f, "pbrt: {e}"),
+            LitError::Unpinned(p) => write!(f, "{p}: not in tools/m1/w-lit-pbrt.pins"),
+            LitError::PinnedSize(p, want, got) => write!(f, "{p}: {got} bytes, pinned {want}"),
+            LitError::PinnedHash(p, want, got) => write!(f, "{p}: SHA-256 {got}, pinned {want}"),
+            LitError::Pins(m) => write!(f, "tools/m1/w-lit-pbrt.pins: {m}"),
+            LitError::NoCamera => f.write_str("the pbrt scene sets no LookAt camera"),
         }
     }
 }
@@ -313,10 +331,14 @@ pub fn read_mesh(
 #[derive(Debug)]
 pub struct LitFixture {
     scene: Option<LitScene>,
+    pub(crate) pbrt: Option<crate::lit_pbrt::PbrtInfo>,
     voxels: VoxelScene,
     triangles: usize,
     extent: Extent,
     offset: [f64; 3],
+    /// The domain voxel of world voxel 0: `(1, 0, 1)` for a column region (its x and z pad
+    /// layers lie outside the extent), else 0.
+    origin: [i64; 3],
 }
 
 impl LitFixture {
@@ -371,10 +393,43 @@ impl LitFixture {
         let map =
             |m: Option<u32>| m.and_then(|i| materials.get(i as usize)).map(|e| e.1).filter(|&id| id != 0);
         let voxels = VoxelScene::build_with(mesh, map, interior, options)?;
-        let size = voxels.dims().map(|d| d.div_ceil(64) as u32);
+        // A column region's extent is its columns exactly (module documentation of
+        // `crate::lit_pbrt`); a whole scene's is its domain.
+        let (origin, cols) = match voxels.placement().region {
+            Some(_) => ([1, 0, 1], [voxels.dims()[0] - 2, voxels.dims()[1], voxels.dims()[2] - 2]),
+            None => ([0; 3], voxels.dims()),
+        };
+        let size = cols.map(|d| d.div_ceil(64) as u32);
         let extent = Extent::from_chunks(IVec3::ZERO, size).map_err(|_| LitError::Extent)?;
         let offset = options.offset;
-        Ok(LitFixture { scene: None, voxels, triangles: mesh.triangles.len(), extent, offset })
+        Ok(LitFixture {
+            scene: None,
+            pbrt: None,
+            voxels,
+            triangles: mesh.triangles.len(),
+            extent,
+            offset,
+            origin,
+        })
+    }
+
+    /// The pbrt scene, if loaded with `crate::lit_pbrt::load`.
+    pub fn pbrt(&self) -> Option<&crate::lit_pbrt::PbrtInfo> {
+        self.pbrt.as_ref()
+    }
+
+    /// The fixture's name: the W-LIT scene's (`W-LIT-FORT`, ..., `W-LIT-BATH`), or `None`.
+    pub fn name(&self) -> Option<&'static str> {
+        match (&self.scene, &self.pbrt) {
+            (Some(s), _) => Some(s.name()),
+            (None, Some(p)) => Some(p.scene.name()),
+            (None, None) => None,
+        }
+    }
+
+    /// The domain voxel of world voxel 0 (`(1, 0, 1)` for a column region, else 0).
+    pub fn origin(&self) -> [i64; 3] {
+        self.origin
     }
 
     /// The placement offset in voxels per axis (0 unless built with other options).
@@ -397,14 +452,16 @@ impl LitFixture {
         self.triangles
     }
 
-    /// The extent: chunks `0 .. ⌈D_k / 64⌉` per axis.
+    /// The extent: chunks `0 .. ⌈D_k / 64⌉` per axis (for a column region, `0 .. ⌈(D_k − 2) / 64⌉`
+    /// in x and z: its columns; world voxel `p` is domain voxel `p + origin`).
     pub fn extent(&self) -> Extent {
         self.extent
     }
 
     /// The material of voxel `p` (empty outside the voxelised domain).
     pub fn material(&self, p: IVec3) -> MaterialId {
-        self.voxels.material(p.x as i64, p.y as i64, p.z as i64)
+        let o = self.origin;
+        self.voxels.material(p.x as i64 + o[0], p.y as i64 + o[1], p.z as i64 + o[2])
     }
 
     /// Builds the world over [`LitFixture::extent`], generating chunks on `jobs` (any worker
@@ -418,7 +475,9 @@ impl ColumnGen for LitFixture {
     type Col = i32;
 
     fn column(&self, x: i32, z: i32) -> i32 {
-        self.voxels.column_top(x as i64, z as i64).unwrap_or(i32::MIN)
+        let o = self.origin;
+        // Column tops are domain y; the y origin is 0 for every fixture.
+        self.voxels.column_top(x as i64 + o[0], z as i64 + o[2]).unwrap_or(i32::MIN)
     }
 
     fn top(&self, col: &i32) -> i32 {
@@ -426,7 +485,8 @@ impl ColumnGen for LitFixture {
     }
 
     fn voxel(&self, col: &i32, x: i32, y: i32, z: i32) -> MaterialId {
-        if y > *col { 0 } else { self.voxels.material(x as i64, y as i64, z as i64) }
+        let o = self.origin;
+        if y > *col { 0 } else { self.voxels.material(x as i64 + o[0], y as i64 + o[1], z as i64 + o[2]) }
     }
 }
 

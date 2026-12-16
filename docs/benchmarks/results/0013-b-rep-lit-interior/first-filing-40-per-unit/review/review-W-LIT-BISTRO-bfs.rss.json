@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "./target/release/examples/w_lit_pbrt_review",
+  "W-LIT-BISTRO",
+  "--assets",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets",
+  "--bfs"
+ ],
+ "exit": 0,
+ "wall_s": 414.279,
+ "maxrss_kib": 4157688,
+ "user_s": 399.445,
+ "sys_s": 3.598,
+ "loadavg_before": "3.86 3.70 3.46 4/179 23622",
+ "loadavg_after": "5.63 4.05 3.63 5/199 1731"
+}

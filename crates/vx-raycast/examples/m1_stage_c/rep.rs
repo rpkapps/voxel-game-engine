@@ -384,6 +384,7 @@ pub fn rep_json(
     scene: Option<(&str, f64)>,
     windows: Json,
     occupied: Option<u64>,
+    filled: bool,
 ) -> (Json, Json) {
     let (t, r) = (c.bytes_t() as f64, c.bytes_r() as f64);
     let surf = s.surface as f64;
@@ -455,6 +456,27 @@ pub fn rep_json(
         ),
         None => v.push("table_a_1_5x", crate::record::context("synthetic world: no Table A scene")),
     }
+    // ADR 0028 L52: the registered rule is two-sided ("differ by more than 1.5x"): the judged
+    // verdict. `table_a_1_5x` above stays one-sided, as B-0009 and B-0011 recorded it.
+    match scene {
+        Some((name, refv)) => {
+            let r = b_per_surf_t / refv;
+            v.push(
+                "table_a_1_5x_two_sided",
+                verdict(
+                    (1.0 / TABLE_A_FACTOR..=TABLE_A_FACTOR).contains(&r),
+                    "B-REP-1 / B-REP-LIT (ADR 0028 L52): T bytes per surface voxel within 1.5x of report 01 Table A both ways (1/1.5 <= ratio <= 1.5)",
+                    ObjBuilder::new()
+                        .put("scene", Json::str(name))
+                        .put("table_a_b_per_surf", num(refv))
+                        .put("measured_t_b_per_surf", num(b_per_surf_t))
+                        .put("ratio", num(r))
+                        .build(),
+                ),
+            )
+        }
+        None => v.push("table_a_1_5x_two_sided", crate::record::context("synthetic world: no Table A scene")),
+    }
     v.push(
         "me3_bytes_per_surface_voxel",
         verdict(
@@ -463,14 +485,25 @@ pub fn rep_json(
             num(r / surf),
         ),
     );
-    v.push(
-        "me3_bytes_per_column",
-        verdict(
-            r / cols <= ME3_B_PER_COL,
-            "ACCEPTANCE ME-3: <= 16 B per 2.5 cm column (resident accounting R)",
-            num(r / cols),
-        ),
-    );
+    if filled {
+        v.push(
+            "me3_bytes_per_column",
+            verdict(
+                r / cols <= ME3_B_PER_COL,
+                "ACCEPTANCE ME-3: <= 16 B per 2.5 cm column (resident accounting R)",
+                num(r / cols),
+            ),
+        );
+    } else {
+        // ADR 0028 L54: the per-column rule is judged on filled-world fixtures only.
+        let mut c = crate::record::context(
+            "ACCEPTANCE ME-3 per column (<= 16 B per 2.5 cm column, accounting R) is judged on filled-world fixtures only (ADR 0028 L54): value per extent column, context",
+        );
+        if let Json::Obj(m) = &mut c {
+            m.push(("detail".to_string(), num(r / cols)));
+        }
+        v.push("me3_bytes_per_column", c);
+    }
     (counters, v.build())
 }
 
@@ -544,7 +577,7 @@ mod tests {
         assert_eq!(c.bytes_r(), 248);
         assert_eq!(c.columns, 4096);
         let s = SurfaceTotals { surface: 1, surface_outside_solid: 1, ..Default::default() };
-        let (counters, _) = rep_json(&c, &s, None, Json::Null, Some(3));
+        let (counters, _) = rep_json(&c, &s, None, Json::Null, Some(3), true);
         assert_eq!(counters.get("t_bytes_per_surface_voxel").and_then(Json::as_f64), Some(216.0));
         assert_eq!(counters.get("hidden_bricks").and_then(Json::as_u64), Some(0));
         assert_eq!(counters.get("hidden_brick_share").and_then(Json::as_f64), Some(0.0));
@@ -552,8 +585,33 @@ mod tests {
         assert_eq!(h.get("1").and_then(Json::as_u64), Some(1));
         let occ = counters.get("occupied_columns").expect("occupied");
         assert_eq!(occ.get("t_bytes_per_occupied_column").and_then(Json::as_f64), Some(72.0));
-        let (counters, _) = rep_json(&c, &s, None, Json::Null, None);
+        let (counters, _) = rep_json(&c, &s, None, Json::Null, None, true);
         assert_eq!(counters.get("occupied_columns").and_then(Json::as_str), Some("not computed"));
+        // ADR 0028 L52: the two-sided verdict beside the one-sided one (216 B per surface voxel
+        // against Table A values giving ratios 0.5, 2/3, 1, 1.5 and 2), and L54: ME-3 per
+        // column is context on a world that is not filled.
+        let verdict_of = |v: &Json, k: &str| {
+            v.get(k).and_then(|x| x.get("verdict")).and_then(Json::as_str).map(str::to_string)
+        };
+        for (refv, one, two) in [
+            (432.0, "pass", "fail"),
+            (324.0, "pass", "pass"),
+            (216.0, "pass", "pass"),
+            (144.0, "pass", "pass"),
+            (108.0, "fail", "fail"),
+        ] {
+            let (_, v) = rep_json(&c, &s, Some(("buildings", refv)), Json::Null, None, true);
+            assert_eq!(verdict_of(&v, "table_a_1_5x").as_deref(), Some(one), "{refv}");
+            assert_eq!(verdict_of(&v, "table_a_1_5x_two_sided").as_deref(), Some(two), "{refv}");
+        }
+        let (_, v) = rep_json(&c, &s, None, Json::Null, None, true);
+        assert_eq!(verdict_of(&v, "table_a_1_5x_two_sided").as_deref(), Some("context"));
+        assert_eq!(verdict_of(&v, "me3_bytes_per_column").as_deref(), Some("pass"));
+        let (_, v) = rep_json(&c, &s, None, Json::Null, None, false);
+        assert_eq!(verdict_of(&v, "me3_bytes_per_column").as_deref(), Some("context"));
+        let det = v.get("me3_bytes_per_column").and_then(|x| x.get("detail")).and_then(Json::as_f64);
+        assert_eq!(det, Some(248.0 / 4096.0));
+        assert_eq!(verdict_of(&v, "me3_bytes_per_surface_voxel").as_deref(), Some("fail"));
         // Table A context against every scene: 216 B per surface voxel / 2.94 etc.
         let ctx = match counters.get("table_a_context") {
             Some(Json::Arr(a)) => a.clone(),

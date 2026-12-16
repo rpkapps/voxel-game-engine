@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Tables of the M1 stage C records (B-0007, B-0008, B-0009, B-0011) from the harness's raw JSON.
+"""Tables of the M1 stage C records (B-0007, B-0008, B-0009, B-0011, B-0013) from the harness's
+raw JSON.
 
 Usage: tools/m1/stage-c-tables.py RESULTS_DIR SECTION
 
 RESULTS_DIR holds one directory per fixture (W-TG, W-RUB-M1, W-CITY, W-TG-L, and the W-LIT scenes
-W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE), each written by `tools/m1/stage-c.sh` (example
-`m1_stage_c` of vx-raycast), plus `icount.json`. Records a run did not write (`--only`) are
-skipped in `env`.
+W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE, W-LIT-BATH, W-LIT-BISTRO), each written by
+`tools/m1/stage-c.sh` (example `m1_stage_c` of vx-raycast), plus `icount.json`. Records a run
+did not write (`--only`) are skipped in `env`.
 SECTION is one of: env, gate2, adversarial, oracle, aadf-primary, aadf-sun, aadf-pooled,
 aadf-adversarial, aadf-reference, ds5, icount, rep, rep-materials, window, fmt, fmt-delta, fmt-storage, id,
-lit (W-LIT provenance, voxelisation, hidden bricks, the judged Table A ratio read both ways,
-palette histogram, occupied columns).
+lit (the glTF W-LIT scenes: provenance, voxelisation, hidden bricks, the judged Table A ratio
+read both ways, palette histogram, occupied columns), lit-pbrt (the same for the pbrt W-LIT
+scenes, record 0013, with their pinned source, region and scene features).
 
 Prints Markdown tables to stdout. Standard library only; reads the JSON and does arithmetic on
 the recorded counters (ratios, sums); every number it prints comes from the raw files.
@@ -20,7 +22,8 @@ import json
 import os
 import sys
 
-FIXTURES = ["W-TG", "W-RUB-M1", "W-CITY", "W-TG-L", "W-LIT-FORT", "W-LIT-CLIFF", "W-LIT-FACADE"]
+FIXTURES = ["W-TG", "W-RUB-M1", "W-CITY", "W-TG-L", "W-LIT-FORT", "W-LIT-CLIFF", "W-LIT-FACADE",
+            "W-LIT-BATH", "W-LIT-BISTRO"]
 MODES = ["V", "T1", "B", "C", "A"]
 
 
@@ -321,7 +324,10 @@ def rep(root):
     header(["fixture", "criterion", "verdict", "value", "rule"])
     for fx in fixtures(root):
         v = load(root, fx, "b_rep_1")["verdicts"]
-        for k in ["table_a_1_5x", "me3_bytes_per_surface_voxel", "me3_bytes_per_column"]:
+        for k in ["table_a_1_5x", "table_a_1_5x_two_sided", "me3_bytes_per_surface_voxel",
+                  "me3_bytes_per_column"]:
+            if k not in v:
+                continue  # records before ADR 0028 L52 have no two-sided field
             x = v[k]
             det = x.get("detail")
             if isinstance(det, float):
@@ -444,8 +450,13 @@ def ids(root):
              d["verdicts"]["verdict"]])
 
 
+def gltf_scenes(root):
+    return [fx for fx in fixtures(root)
+            if fx.startswith("W-LIT-") and "asset" in load(root, fx, "world")["world"]["w_lit"]]
+
+
 def lit(root):
-    scenes = [fx for fx in fixtures(root) if fx.startswith("W-LIT-")]
+    scenes = gltf_scenes(root)
     header(["scene", "asset (authors)", "file", "bytes", "SHA-256 (checked at load)"])
     for fx in scenes:
         w = load(root, fx, "world")["world"]["w_lit"]
@@ -468,6 +479,56 @@ def lit(root):
              " x ".join(i(x) for x in w["domain_voxels"]), i(w["shell_voxels"]), i(w["interior_voxels"]),
              i(w["occupied_voxels"])])
     print()
+    lit_bytes(root, scenes)
+
+
+def lit_pbrt(root):
+    scenes = [fx for fx in fixtures(root) if fx.startswith("W-LIT-") and fx not in gltf_scenes(root)]
+    header(["scene", "source (commit)", "top file", "interior", "licence (as stated)", "attribution",
+            "files read (SHA-256 checked)", "bytes"])
+    for fx in scenes:
+        w = load(root, fx, "world")["world"]["w_lit"]
+        row([fx, f"{w['source']} (`{w['commit']}`)", f"`{w['top_file']}`", str(w["interior_scene"]).lower(),
+             w["licence"], w["attribution"], i(w["files_sha256_checked_at_load"]), i(w["file_bytes"])])
+    print()
+    header(["scene", "triangles", "shapes", "area-light shapes (triangles)", "alpha-texture shapes (triangles, ignored)",
+            "Loop subdivision (control, levels, triangles)", "named materials", "interior material (votes)"])
+    for fx in scenes:
+        w = load(root, fx, "world")["world"]["w_lit"]
+        votes = dict((m, n) for m, n in w["interior_votes"])
+        im = w["interior_material"]
+        name = next(m["named_material"] for m in w["materials"] if m["material"] == im)
+        row([fx, i(w["triangles"]), ", ".join(f"{k} {i(n)}" for k, n in sorted(w["shapes"].items())),
+             f"{i(w['area_light']['shapes'])} ({i(w['area_light']['triangles'])})",
+             f"{i(w['alpha_texture_ignored']['shapes'])} ({i(w['alpha_texture_ignored']['triangles'])})",
+             "; ".join(", ".join(i(x) for x in t) for t in w["loop_subdiv_control_levels_triangles"]) or "-",
+             i(len(w["materials"])), f"{im} `{name}` ({i(votes.get(im, 0))} of {i(sum(votes.values()))})"])
+    print()
+    header(["scene", "m per scene unit", "camera eye (m)",
+            "region: chunks per side (tried: chunks, static build bytes)",
+            "kept / whole triangles", "bounds (m, whole scene)", "shift (voxels)", "domain (voxels)",
+            "extent (chunks)", "shell voxels", "interior voxels", "occupied voxels"])
+    for fx in scenes:
+        w = load(root, fx, "world")["world"]["w_lit"]
+        r = w["region"]
+        size = [hi - lo for lo, hi in zip(w["bounds_min_m"], w["bounds_max_m"])]
+        reg = "whole scene"
+        kept = "-"
+        if r is not None:
+            reg = f"{r['chunks_per_side']} (" + "; ".join(f"{c}: {i(b)}" for c, b in
+                                                          r["tried_chunks_and_static_build_bytes"]) + ")"
+            kept = f"{i(r['kept_triangles'])} / {i(r['whole_triangles'])}"
+        # Record 0013's first filing predates the field (it read every scene at 1 m per unit).
+        row([fx, str(w.get("metres_per_scene_unit", "not recorded")),
+             ", ".join(str(x) for x in w["camera_eye_m"]), reg, kept, " x ".join(f2(x) for x in size),
+             ", ".join(str(int(x)) for x in w["shift_voxels"]), " x ".join(i(x) for x in w["domain_voxels"]),
+             " x ".join(i(x) for x in w["extent_size_chunks"]), i(w["shell_voxels"]), i(w["interior_voxels"]),
+             i(w["occupied_voxels"])])
+    print()
+    lit_bytes(root, scenes)
+
+
+def lit_bytes(root, scenes):
     header(["scene", "surface voxels", "non-empty bricks", "hidden bricks (share)", "payload bricks",
             "T B / surface voxel", "R B / surface voxel", "columns: extent / domain / occupied",
             "T B / column: extent / domain / occupied", "R B / column: extent / domain / occupied"])
@@ -533,6 +594,7 @@ SECTIONS = {
     "fmt-storage": fmt_storage,
     "id": ids,
     "lit": lit,
+    "lit-pbrt": lit_pbrt,
 }
 
 

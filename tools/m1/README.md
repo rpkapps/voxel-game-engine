@@ -2,7 +2,8 @@
 
 Stage C produces the remaining M1 exit-gate evidence: gate 2, B-ORACLE-1, B-AADF-1 (CPU),
 B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). B-REP-LIT runs B-REP-1 on the W-LIT scenes
-(published models voxelised at 2.5 cm, `vx_fixtures::lit`; record 0011).
+(published models voxelised at 2.5 cm, `vx_fixtures::lit`; record 0011; and the pbrt scenes
+W-LIT-BATH and W-LIT-BISTRO, `vx_fixtures::lit_pbrt`; record 0013).
 
 * **Program:** `crates/vx-raycast/examples/m1_stage_c/` (example `m1_stage_c`). It is an
   example of vx-raycast because ADR 0003 allows vx-fixtures only as a dev-dependency, examples,
@@ -24,7 +25,14 @@ B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). B-REP-LIT runs B-REP-1 on the W
   parses them) and uses the generic box views. `world.json` gains `w_lit` (files and SHA-256,
   material table, placement, shell and interior voxels). The driver runs them only when named
   in `--fixtures`, and exits 2 if `VX_W_LIT_DIR` is unset; their peak RSS is below 1 GB
-  (record 0011), so they take no lock. No sub-boxes.
+  (record 0011), so they take no lock. No sub-boxes. `--world W-LIT-BATH|W-LIT-BISTRO` (record
+  0013) loads a pbrt scene from `$VX_W_LIT_DIR/pbrt-v4-scenes` (filled by
+  `tools/m1/fetch-w-lit-pbrt.sh DIR`; every file is checked against `w-lit-pbrt.pins` before it
+  is parsed); `world.json`'s `w_lit` then holds the pinned source and commit, licence and
+  attribution as the repository states them, files read, shapes, area-light and alpha counts,
+  materials, metres per scene unit, the region rule's candidates and the interior votes.
+  W-LIT-BISTRO peaks above 2 GB (record 0013 lists the peak), so the driver runs it under
+  `flock "$STAGE_C_LOCK"` like W-CITY and W-TG-L.
 * **Small worlds:** `--world synthetic:tiny|hills` or a fixture sub-box
   `--world W-TG@x,y,z+sx,sy,sz` (chunks). These use four generic "box views" instead of the
   fixture views. `--only gate2,aadf,rep,fmt,id,ds5` runs a subset; a subset run never marks
@@ -146,15 +154,21 @@ Source: report 01 §4.1–4.2 (Table A), ACCEPTANCE ME-3, ADR 0005, ADR 0020 §3
 * **Verdicts:** T bytes per surface voxel ≤ 1.5 × Table A's "B8P palette, rank-compacted
   indices" (W-TG, W-RUB-M1, W-TG-L: terrain_grass 2.94; W-CITY: buildings 1.11; W-LIT-FORT and
   W-LIT-FACADE: buildings 1.11; W-LIT-CLIFF: terrain_grass 2.94, record 0011 says why); ME-3 on R:
-  ≤ 3.0 B per surface voxel and ≤ 16 B per column. `table_a_1_5x` checks only the upper side;
-  under ADR 0028 L52 the verdict is the two-sided reading (a ratio from 1 / 1.5 to 1.5: the `lit`
-  table's "within 1.5x both ways") until the harness gets a two-sided field, and on the W-LIT
-  scenes `me3_bytes_per_column` is context, not a pass (L54). `table_a_context` gives T's ratios
-  to all four Table A scenes, per surface voxel and per column (context). Table A prints KiB per
-  m² in parentheses (its heading says "KB per m²"; terrain 2.94 B × 5.33 surface voxels per
-  column × 1,600 / 1,024 = 24.5), so its bytes per column are `table_a_kib_per_m2` × 1,024 /
-  1,600 (`table_a_b_per_column`: 15.68, 7.23, 9.47, 12.99). The harness at commit `139ab9f` put
-  the KiB value in `table_a_b_per_column` and divided by it (per-column ratios 1.5625× too low).
+  ≤ 3.0 B per surface voxel and ≤ 16 B per column. `table_a_context` gives T's ratios to all
+  four Table A scenes, per surface voxel and per column (context). W-LIT-BATH and W-LIT-BISTRO
+  are judged against buildings 1.11 (record 0013 says why). **ADR 0028 L52:** the registered
+  rule is two-sided ("differ by more than 1.5×"), so `table_a_1_5x_two_sided` (pass when
+  1/1.5 ≤ ratio ≤ 1.5) is the judged verdict from record 0013 on; `table_a_1_5x` stays
+  one-sided (it checks only the upper side) as B-0009 and B-0011 recorded it. **L54:**
+  `me3_bytes_per_column` is a verdict only on filled-world fixtures (W-TG, W-RUB-M1, W-CITY,
+  W-TG-L and their sub-boxes); on W-LIT and synthetic worlds it is `context` with the value per
+  extent column in `detail`. Records written before this change have neither: on them the
+  verdict is the two-sided reading of the ratio (the `lit` table's "within 1.5x both ways"), and
+  on their W-LIT scenes `me3_bytes_per_column` is context, not a pass. Table A prints KiB per m²
+  in parentheses (its heading says "KB per m²"; terrain 2.94 B × 5.33 surface voxels per column
+  × 1,600 / 1,024 = 24.5), so its bytes per column are `table_a_kib_per_m2` × 1,024 / 1,600
+  (`table_a_b_per_column`: 15.68, 7.23, 9.47, 12.99). The harness at commit `139ab9f` put the
+  KiB value in `table_a_b_per_column` and divided by it (per-column ratios 1.5625× too low).
 * **LOD 0 window** (SYNTHESIS §3.2 "VRAM at the LOD0 window"): the render LOD 0 window is a
   `LodPolicy` value (ADR 0007), so `lod0_window.render_lod0_ring` gives, per PROVISIONAL tier
   preset (LOW, MID, HIGH: R = 24, 45, 88 chunks) and per view eye, the R bytes of ring 0 of
@@ -246,9 +260,11 @@ filing work, so that it can be repeated:
 * **`tools/m1/stage-c-tables.py RESULTS_DIR SECTION`** prints the records' Markdown tables
   from the raw JSON (sections: `env`, `gate2`, `adversarial`, `oracle`, `aadf-primary`,
   `aadf-sun`, `aadf-pooled`, `aadf-adversarial`, `aadf-reference`, `ds5`, `icount`, `rep`,
-  `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `id`, and `lit` for the W-LIT
-  scenes: provenance, material tables, voxelisation, hidden bricks, occupied columns, the judged
-  Table A ratio read both ways (c-skep M2's "differ by more than 1.5×"), palette histogram). `env`
+  `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `id`, and `lit` for the glTF
+  W-LIT scenes: provenance, material tables, voxelisation, hidden bricks, occupied columns, the
+  judged Table A ratio read both ways (c-skep M2's "differ by more than 1.5×"), palette
+  histogram; `lit-pbrt` the same for W-LIT-BATH and W-LIT-BISTRO with their pinned source,
+  region and scene features). `rep` prints `table_a_1_5x_two_sided` where a record has it. `env`
   skips records a `--only` run did not write. Every number it prints
   is a recorded counter or arithmetic on recorded counters (ratios, differences, sums), and the
   two prototype reference tables it prints beside them (SYNTHESIS §2.1's O1 table and report
@@ -291,3 +307,30 @@ filing work, so that it can be repeated:
 * Run: `VX_W_LIT_DIR=DIR tools/m1/stage-c.sh OUT --fixtures "W-LIT-FORT W-LIT-CLIFF
   W-LIT-FACADE" -- --only rep,fmt`, then `tools/m1/stage-c-tables.py OUT lit` (and `rep`,
   `rep-materials`, `fmt`, `env`).
+
+## W-LIT pbrt (W-LIT-BATH, W-LIT-BISTRO; record 0013)
+
+* **`tools/m1/fetch-w-lit-pbrt.sh DIR [--from CLONE]`** puts the 1,731 files pinned in
+  **`tools/m1/w-lit-pbrt.pins`** (commit `30cf4a0` of `mmp/pbrt-v4-scenes`: scene and geometry
+  files and three licence and readme documents, no texture) under `DIR/pbrt-v4-scenes/`, by a
+  partial sparse clone at the pinned commit or by copying from an existing checkout (`--from`;
+  git is not run there). Fail closed: each file is copied to a temporary name, checked (size,
+  SHA-256) and only then renamed into place; a mismatch, a missing file or a symbolic link
+  exits 1, a present file that does not match is reported and left alone, usage errors exit 2.
+  `crates/vx-fixtures` compiles in the same pins file and checks every file it opens against
+  it. Nothing from the repository is committed.
+* **`python3 -I tools/m1/w-lit-pbrt-oracle.py ROOT SCENE MODE ...`** (review of record 0013;
+  standard library only; ROOT is `DIR/pbrt-v4-scenes`): `reader` is a second PLY reader, pbrt
+  subset reader and Loop subdivision that converts to metres as `lit_pbrt::read_scene` does (the
+  Bistro at 0.625 m per scene unit: record 0013, RV1), printing counts, the camera eye, the
+  placement, the
+  SHA-256 of the voxel-space triangles and, for W-LIT-BISTRO, the region rule (static build
+  bytes recomputed from `voxelize::build_bytes`'s documented formula) and the kept triangles'
+  hash; `vx-fixtures`'s example `w_lit_pbrt_review` prints the same for the Rust reader.
+  `boxes FILE` picks 24-voxel sub-boxes (for the region, one on each side where a kept
+  triangle crosses the clip plane); `check FILE DUMPDIR SUMMARY` decides the voxel rule
+  exactly with `w-lit-oracle.py`'s rational clipping and compares the shell and solidified
+  dumps of `w_lit_pbrt_review SCENE --boxes FILE --out DUMPDIR`. It exits 1 on any difference.
+* Run: `VX_W_LIT_DIR=DIR STAGE_C_LOCK=LOCK tools/m1/stage-c.sh OUT --fixtures "W-LIT-BATH
+  W-LIT-BISTRO" -- --only rep,fmt`, then `tools/m1/stage-c-tables.py OUT lit-pbrt` (and `rep`,
+  `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `env`).

@@ -447,9 +447,10 @@ fn main() {
             .collect();
         let windows = rep::lod0_windows_json(&built.world, &eyes);
         // The W-LIT scenes do not cover their extent: bytes per occupied column as well.
-        let occupied =
-            matches!(o.world, WorldArg::Lit(_)).then(|| surface::occupied_columns(&built.world, &jobs));
-        let (counters, verdicts) = rep::rep_json(c, s, o.world.table_a_scene(), windows, occupied);
+        let lit = matches!(o.world, WorldArg::Lit(_) | WorldArg::LitPbrt(_));
+        let occupied = lit.then(|| surface::occupied_columns(&built.world, &jobs));
+        let (counters, verdicts) =
+            rep::rep_json(c, s, o.world.table_a_scene(), windows, occupied, o.world.is_filled());
         // The driver flags failures by "FAIL", as `pass` writes them.
         let ok = |k: &str| {
             verdicts
@@ -458,7 +459,9 @@ fn main() {
                 .and_then(Json::as_str)
                 .map(|v| if v == "fail" { "FAIL".to_string() } else { v.to_string() })
         };
-        for k in ["table_a_1_5x", "me3_bytes_per_surface_voxel", "me3_bytes_per_column"] {
+        for k in
+            ["table_a_1_5x", "table_a_1_5x_two_sided", "me3_bytes_per_surface_voxel", "me3_bytes_per_column"]
+        {
             gates.push((format!("B-REP-1 {k}"), ok(k).unwrap_or_default()));
         }
         m.finish(&run, Json::Null, counters, verdicts);

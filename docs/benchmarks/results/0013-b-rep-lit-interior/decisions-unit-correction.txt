@@ -1,0 +1,25 @@
+Decision log (fix stage of record 0013, review finding RV1), written 2026-12-16T17:29:38Z, before
+any voxelisation at the scale below ran. Inputs looked at: the Bistro's pbrt text and PLY vertices
+(unit-correction/), two fetched assimp sources (unit-correction/assimp-sources.txt), the first
+filing's results at 40 voxels per scene unit and the review's unit evidence
+(independent-review/units-*). No result at the new scale.
+1. The Bistro's scene unit is read as 0.625 m. Its meshes are centimetres and the transforms scale
+   them by 0.016: 1,545 of its 1,591 shapes (741 trianglemesh, 804 plymesh) sit under a uniform
+   0.016000 (six decimals), 22 under 0.014240 to 0.016811, 24 under non-uniform ones
+   (unitsurvey.json). One scene unit is then 1 / 0.016 = 62.5 cm. Evidence for centimetre meshes:
+   the FBX metadata copied into bistro_cafe.pbrt (OriginalUnitScaleFactor 1; assimp reads the factor
+   as "size relative to cm"); the mesh-unit heights of a terrace table (84.34), a chair (102.59) and
+   the Vespa (128.74) (localext.txt). Not proven: the file's declared unit (UnitScaleFactor 100) is
+   the metre, under which that table is 1.35 m tall; where the factor 1.6 entered is not known.
+2. W-LIT-BISTRO: after reading, positions and the camera eye are multiplied by 0.625 (metres per
+   scene unit) and voxelised at 40 voxels per metre like every W-LIT scene: 25 voxels per scene
+   unit, 2.5 cm relative to the objects under item 1. W-LIT-BATH stays at 1 m per scene unit
+   (unchanged).
+3. The region rule of decisions-before-voxelisation.txt item 2 applies unchanged, in metres after
+   the scaling: a square of 2^k chunks per side centred on the cafe camera eye's column in the whole
+   placement, all heights, k the largest of 7, 6, ... whose static build bytes fit half of the 4 GiB
+   budget; no fallback. Solidification (item 3) and materials (item 4) unchanged. Side not
+   predicted.
+4. The first filing (40 voxels per scene unit: 1.5625 cm relative to the objects under item 1) is
+   kept as context in first-filing-40-per-unit/, not as a verdict. Choosing the other reading stays
+   open to the lead (RV1).

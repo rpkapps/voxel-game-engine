@@ -1,0 +1,18 @@
+Sources fetched 2026-12-16 17:27 UTC for finding RV1 (read, not executed; not committed):
+curl https://raw.githubusercontent.com/assimp/assimp/master/<path>, HTTP 200 each; `git ls-remote`
+gave master = 8c747075737f0cbd88e50ed2c360754131b8f60f right after the fetch.
+
+code/AssetLib/FBX/FBXImporter.cpp, 7,707 B, SHA-256
+  e3606f2f11977064a4c3160072da52ecc36b3a1d0174329cff71f29366f5cfa3
+  lines 171-180: "// size relative to cm" / "float size_relative_to_cm =
+  doc.GlobalSettings().UnitScaleFactor();" ... "// Set FBX file scale is relative to CM must be
+  converted to M for" / "// assimp universal format (M)" / "SetFileScale(size_relative_to_cm *
+  0.01f);". So UnitScaleFactor 100 declares a metre file and OriginalUnitScaleFactor 1 a centimetre
+  original (both as printed in the header of bistro/bistro_cafe.pbrt).
+code/Pbrt/PbrtExporter.cpp, 38,653 B, SHA-256
+  997c763efaedd124c4e3335d01d84fa947d95ce319d74712c0fdca6f117d4a08
+  lines 196-250: WriteMetaData prints "# Scene metadata:" and "# - <key> : <value>", and
+  " Vector3D (unable to print)" for vectors: the header of bistro/bistro_cafe.pbrt has these exact
+  lines, so the Bistro's pbrt files were written by (a version of) this exporter. Lines 938-947:
+  WriteGeometricObjects writes each node's accumulated node transform as `Transform [ ... ]`
+  without any unit scale of its own.

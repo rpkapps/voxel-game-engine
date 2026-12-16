@@ -1,0 +1,66 @@
+{
+ "fixture": "W-LIT-BISTRO",
+ "commit": "30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572",
+ "files_read": 853,
+ "triangles": 2832120,
+ "triangles_pinned": 2832120,
+ "shapes": {
+  "plymesh": 850,
+  "trianglemesh": 741
+ },
+ "rotated_shapes": 0,
+ "named_materials": 132,
+ "metres_per_scene_unit": 0.625,
+ "camera_eye": [
+  -7.3125,
+  1.5625,
+  4.0625
+ ],
+ "whole_shift": [
+  -1564.0,
+  -192.0,
+  -2201.0
+ ],
+ "whole_domain": [
+  4348,
+  1282,
+  4615
+ ],
+ "whole_triangle_sha256": "064a75591aad77be6ba7d16edc1458f50c37497a24a7bf8fc4f2f34c43328900",
+ "region_tried": [
+  [
+   128,
+   23015000758
+  ],
+  [
+   64,
+   5988275270
+  ],
+  [
+   32,
+   1423719646
+  ]
+ ],
+ "region_chunks": 32,
+ "region_anchor": [
+  1271,
+  2363
+ ],
+ "region_lo": [
+  247,
+  184,
+  1339
+ ],
+ "fixture_shift": [
+  -1318.0,
+  -9.0,
+  -863.0
+ ],
+ "fixture_domain": [
+  2050,
+  1099,
+  2050
+ ],
+ "fixture_triangles": 1782243,
+ "fixture_triangle_sha256": "01db047b0f465848a1e774968edce1361dd569c24abf030776f98f4313a8a33a"
+}

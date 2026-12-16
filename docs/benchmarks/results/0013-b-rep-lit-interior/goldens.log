@@ -1,0 +1,41 @@
+commit 54e535bb3c5e85beef8f32fe898e43afba5111ea + 6 changed or untracked paths (git status --porcelain), none under crates/ or tools/: 0 there
+2026-12-16T18:04:07Z
+4.92 3.55 3.30 7/166 13153
+--- glTF W-LIT goldens
+   Compiling vx-fixtures v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-3/crates/vx-fixtures)
+    Finished `release` profile [optimized] target(s) in 14.71s
+     Running tests/w_lit.rs (target/release/deps/w_lit-f1a6cc724f0c6b93)
+
+running 4 tests
+test w_lit_cliff ... W-LIT-CLIFF: 13.1 s, VmHWM Some(465551360) bytes, domain [3475, 444, 974], shell 5813640, interior 30, hash 0xa2a5d495ac263976, node chunks 1304, bricks 88888, partial 88888
+ok
+test w_lit_damaged_files_are_typed_errors ... W-LIT-FORT: damaged files: typed errors in every targeted case; random damage 145 ok, 155 errors
+W-LIT-CLIFF: damaged files: typed errors in every targeted case; random damage 91 ok, 209 errors
+W-LIT-FACADE: damaged files: typed errors in every targeted case; random damage 111 ok, 189 errors
+ok
+test w_lit_facade ... W-LIT-FACADE: 2.9 s, VmHWM Some(465551360) bytes, domain [2066, 684, 271], shell 1907949, interior 88246, hash 0xbbd002e55269afe9, node chunks 553, bricks 23478, partial 23450
+ok
+test w_lit_fort ... W-LIT-FORT: 12.4 s, VmHWM Some(744546304) bytes, domain [1710, 551, 2859], shell 10442238, interior 27850890, hash 0x24c9c5697c1cab3f, node chunks 2200, bricks 191851, partial 152735
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 49.24s
+
+exit 0
+2026-12-16T18:06:54Z
+4.23 4.11 3.58 3/161 13783
+--- pbrt W-LIT goldens
+   Compiling vx-fixtures v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-3/crates/vx-fixtures)
+    Finished `release` profile [optimized] target(s) in 7.48s
+     Running tests/w_lit_pbrt.rs (target/release/deps/w_lit_pbrt-d60da4014efb17e3)
+
+running 2 tests
+test w_lit_bath ... W-LIT-BATH: load 0.5 s, total 0.8 s, VmHWM Some(78688256) bytes, domain [455, 306, 552], shell 389736, interior 33335, interior material 101, hash 0xbc227f53ba733f4e, extent [8, 5, 9], node chunks 84, bricks 5302, partial 5258
+ok
+test w_lit_bistro ... W-LIT-BISTRO: load 35.7 s, total 53.8 s, VmHWM Some(1937858560) bytes, domain [2050, 1099, 2050], shell 40958987, interior 112840265, interior material 139, hash 0x3644c6a336c0413b, extent [32, 18, 32], node chunks 5060, bricks 677614, partial 492848
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.68s
+
+exit 0
+2026-12-16T18:07:56Z
+2.91 3.76 3.50 2/162 14147

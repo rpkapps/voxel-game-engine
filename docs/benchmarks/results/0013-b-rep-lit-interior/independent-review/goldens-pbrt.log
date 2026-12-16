@@ -1,0 +1,16 @@
+   Compiling glam v0.34.3
+   Compiling vx-jobs v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-2/crates/vx-jobs)
+   Compiling vx-json v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-2/crates/vx-json)
+   Compiling vx-core v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-2/crates/vx-core)
+   Compiling vx-voxel v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-2/crates/vx-voxel)
+   Compiling vx-fixtures v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-2/crates/vx-fixtures)
+    Finished `release` profile [optimized] target(s) in 17.12s
+     Running tests/w_lit_pbrt.rs (target/release/deps/w_lit_pbrt-d60da4014efb17e3)
+
+running 2 tests
+test w_lit_bath ... W-LIT-BATH: load 0.8 s, total 1.0 s, VmHWM Some(78774272) bytes, domain [455, 306, 552], shell 389736, interior 33335, interior material 101, hash 0xbc227f53ba733f4e, extent [8, 5, 9], node chunks 84, bricks 5302, partial 5258
+ok
+test w_lit_bistro ... W-LIT-BISTRO: load 44.6 s, total 72.0 s, VmHWM Some(2639769600) bytes, domain [2050, 1756, 2050], shell 49064329, interior 68049426, interior material 143, hash 0xf726fa2d30e2abe1, extent [32, 28, 32], node chunks 6355, bricks 724775, partial 618795
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.16s

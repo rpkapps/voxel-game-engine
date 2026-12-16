@@ -1,0 +1,19 @@
+{
+ "argv": [
+  "/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-3/target/release/examples/w_lit_pbrt_review",
+  "W-LIT-BISTRO",
+  "--assets",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets",
+  "--boxes",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/rv1-review/W-LIT-BISTRO.boxes",
+  "--out",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/rv1-review/dumps/W-LIT-BISTRO"
+ ],
+ "exit": 0,
+ "wall_s": 67.593,
+ "maxrss_kib": 2137472,
+ "user_s": 64.743,
+ "sys_s": 2.363,
+ "loadavg_before": "2.52 3.16 3.25 1/157 6632",
+ "loadavg_after": "2.17 2.93 3.16 2/155 6958"
+}

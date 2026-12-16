@@ -1,0 +1,16 @@
+{
+ "argv": [
+  "./target/release/examples/w_lit_pbrt_review",
+  "W-LIT-BATH",
+  "--assets",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets",
+  "--bfs"
+ ],
+ "exit": 0,
+ "wall_s": 3.213,
+ "maxrss_kib": 187608,
+ "user_s": 2.984,
+ "sys_s": 0.224,
+ "loadavg_before": "0.39 2.13 3.52 1/157 11831",
+ "loadavg_after": "0.52 2.13 3.51 3/158 11845"
+}

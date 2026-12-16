@@ -13,6 +13,9 @@
 //! The W-LIT scenes ([`lit`]: W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE) are published glTF models
 //! voxelised at 2.5 cm ([`gltf`], [`voxelize`]); their assets are downloaded separately
 //! (`tools/m1/fetch-w-lit.sh`) and checked against pinned SHA-256 ([`sha256`]) before use.
+//! The W-LIT pbrt scenes ([`lit_pbrt`]: W-LIT-BATH, an interior, and W-LIT-BISTRO, an exterior
+//! street) come from the pbrt-v4-scenes repository through [`pbrt`], [`ply`] and
+//! [`loop_subdiv`] (`tools/m1/fetch-w-lit-pbrt.sh`, pins in `tools/m1/w-lit-pbrt.pins`).
 //!
 //! # Who may depend on it
 //!
@@ -39,8 +42,12 @@ pub mod city;
 pub mod generate;
 pub mod gltf;
 pub mod lit;
+pub mod lit_pbrt;
+pub mod loop_subdiv;
 pub mod materials;
 pub mod noise;
+pub mod pbrt;
+pub mod ply;
 pub mod sha256;
 pub mod stats;
 pub mod tg;

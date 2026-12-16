@@ -1,0 +1,18 @@
+{
+ "argv": [
+  "python3",
+  "-I",
+  "/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-3/tools/m1/w-lit-pbrt-oracle.py",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes",
+  "W-LIT-BATH",
+  "boxes",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/rv1-review/W-LIT-BATH.boxes"
+ ],
+ "exit": 0,
+ "wall_s": 5.414,
+ "maxrss_kib": 473148,
+ "user_s": 5.086,
+ "sys_s": 0.283,
+ "loadavg_before": "2.50 3.32 3.30 2/158 4411",
+ "loadavg_after": "2.46 3.30 3.30 2/160 4420"
+}

@@ -1,0 +1,20 @@
+{
+ "argv": [
+  "python3",
+  "-I",
+  "tools/m1/w-lit-pbrt-oracle.py",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/assets/pbrt-v4-scenes",
+  "W-LIT-BATH",
+  "check",
+  "docs/benchmarks/results/0013-b-rep-lit-interior/review/W-LIT-BATH.boxes",
+  "/tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/oracle/bath-dump",
+  "docs/benchmarks/results/0013-b-rep-lit-interior/review/review-W-LIT-BATH-boxes.json"
+ ],
+ "exit": 0,
+ "wall_s": 54.705,
+ "maxrss_kib": 405144,
+ "user_s": 53.973,
+ "sys_s": 0.271,
+ "loadavg_before": "0.73 1.30 2.13 1/153 3876",
+ "loadavg_after": "0.90 1.25 2.06 1/150 4108"
+}

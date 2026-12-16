@@ -1,0 +1,375 @@
+{
+  "schema": "vx-raycast/m1_stage_c/1",
+  "measurement": "surface_pass",
+  "gate": "B-REP-1, B-FMT-1, B-ID-1 inputs",
+  "evidence_class": "a (counters: steps, bytes, sectors, counts, hashes, mismatches); timing is context only (one sample, one invocation)",
+  "world": {
+    "name": "W-LIT-BATH",
+    "seed": null,
+    "extent_min_chunk": [0,0,0],
+    "extent_size_chunks": [8,5,9],
+    "content_hash": "bc227f53ba733f4e",
+    "views": [
+      {
+        "name": "box_grazing_1.7m",
+        "eye": [31.5,70.5,287.5],
+        "yaw_deg": 90.0,
+        "pitch_deg": -4.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_down45",
+        "eye": [255.5,319.5,287.5],
+        "yaw_deg": 40.0,
+        "pitch_deg": -45.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_aerial",
+        "eye": [51.5,319.5,57.5],
+        "yaw_deg": 45.0,
+        "pitch_deg": -20.0,
+        "vfov_deg": 59.077564519116194
+      },
+      {
+        "name": "box_level",
+        "eye": [255.5,40.5,287.5],
+        "yaw_deg": 0.0,
+        "pitch_deg": 0.0,
+        "vfov_deg": 59.077564519116194
+      }
+    ],
+    "w_lit": {
+      "scene": "W-LIT-BATH",
+      "source": "github.com/mmp/pbrt-v4-scenes",
+      "commit": "30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572",
+      "top_file": "contemporary-bathroom/contemporary-bathroom.pbrt",
+      "interior_scene": true,
+      "licence": "CC Zero (Public Domain), as stated in pbrt-v4-scenes README.md (link: Public Domain Mark 1.0); no licence file in the folder; not independently verified",
+      "attribution": "Mareck via Blend Swap (blend 13303); pbrt-v4 conversion: mmp/pbrt-v4-scenes",
+      "files_sha256_checked_at_load": 875,
+      "file_bytes": 16871502,
+      "pins_file": "tools/m1/w-lit-pbrt.pins",
+      "triangles": 601642,
+      "shapes": {
+        "loopsubdiv": 2,
+        "plymesh": 872
+      },
+      "area_light": {
+        "shapes": 5,
+        "triangles": 1538
+      },
+      "alpha_texture_ignored": {
+        "shapes": 0,
+        "triangles": 0
+      },
+      "reverse_orientation_shapes": 8,
+      "rotated_shapes": 0,
+      "loop_subdiv_control_levels_triangles": [
+        [2048,2,32768],
+        [2336,2,37376]
+      ],
+      "camera_eye_m": [0.0,1.25,-0.5],
+      "materials": [
+        {
+          "named_material": "bathtube",
+          "pbrt_type": "measured",
+          "material": 64
+        },
+        {
+          "named_material": "bathtube.001",
+          "pbrt_type": "dielectric",
+          "material": 65
+        },
+        {
+          "named_material": "bathtube.002",
+          "pbrt_type": "conductor",
+          "material": 66
+        },
+        {
+          "named_material": "carpet",
+          "pbrt_type": "diffuse",
+          "material": 67
+        },
+        {
+          "named_material": "ceilling_white",
+          "pbrt_type": "diffuse",
+          "material": 68
+        },
+        {
+          "named_material": "drawing",
+          "pbrt_type": "diffuse",
+          "material": 69
+        },
+        {
+          "named_material": "drawing2",
+          "pbrt_type": "diffuse",
+          "material": 70
+        },
+        {
+          "named_material": "feuilles",
+          "pbrt_type": "diffuse",
+          "material": 71
+        },
+        {
+          "named_material": "feuilles.001",
+          "pbrt_type": "diffuse",
+          "material": 72
+        },
+        {
+          "named_material": "ficelle",
+          "pbrt_type": "coateddiffuse",
+          "material": 73
+        },
+        {
+          "named_material": "floor",
+          "pbrt_type": "coateddiffuse",
+          "material": 74
+        },
+        {
+          "named_material": "glass_ewt_window",
+          "pbrt_type": "dielectric",
+          "material": 75
+        },
+        {
+          "named_material": "glass_globe",
+          "pbrt_type": "dielectric",
+          "material": 76
+        },
+        {
+          "named_material": "glass_globe.001",
+          "pbrt_type": "dielectric",
+          "material": 77
+        },
+        {
+          "named_material": "inox",
+          "pbrt_type": "conductor",
+          "material": 78
+        },
+        {
+          "named_material": "inox_pied",
+          "pbrt_type": "conductor",
+          "material": 79
+        },
+        {
+          "named_material": "light",
+          "pbrt_type": "coateddiffuse",
+          "material": 80
+        },
+        {
+          "named_material": "low_light",
+          "pbrt_type": "coateddiffuse",
+          "material": 81
+        },
+        {
+          "named_material": "low_light.001",
+          "pbrt_type": "dielectric",
+          "material": 82
+        },
+        {
+          "named_material": "low_light_plan",
+          "pbrt_type": "dielectric",
+          "material": 83
+        },
+        {
+          "named_material": "marble",
+          "pbrt_type": "coateddiffuse",
+          "material": 84
+        },
+        {
+          "named_material": "metal_gold",
+          "pbrt_type": "coateddiffuse",
+          "material": 85
+        },
+        {
+          "named_material": "metal_windows",
+          "pbrt_type": "coateddiffuse",
+          "material": 86
+        },
+        {
+          "named_material": "metalic_plate",
+          "pbrt_type": "coateddiffuse",
+          "material": 87
+        },
+        {
+          "named_material": "miroir",
+          "pbrt_type": "conductor",
+          "material": 88
+        },
+        {
+          "named_material": "papier",
+          "pbrt_type": "coateddiffuse",
+          "material": 89
+        },
+        {
+          "named_material": "plastic_black",
+          "pbrt_type": "coateddiffuse",
+          "material": 90
+        },
+        {
+          "named_material": "pots",
+          "pbrt_type": "coateddiffuse",
+          "material": 91
+        },
+        {
+          "named_material": "store_knot",
+          "pbrt_type": "coateddiffuse",
+          "material": 92
+        },
+        {
+          "named_material": "store_knot_plastic",
+          "pbrt_type": "coateddiffuse",
+          "material": 93
+        },
+        {
+          "named_material": "stores",
+          "pbrt_type": "coateddiffuse",
+          "material": 94
+        },
+        {
+          "named_material": "tableau1",
+          "pbrt_type": "coateddiffuse",
+          "material": 95
+        },
+        {
+          "named_material": "tableau2",
+          "pbrt_type": "coateddiffuse",
+          "material": 96
+        },
+        {
+          "named_material": "vase_white",
+          "pbrt_type": "coateddiffuse",
+          "material": 97
+        },
+        {
+          "named_material": "wall_blue",
+          "pbrt_type": "diffuse",
+          "material": 98
+        },
+        {
+          "named_material": "wall_grey",
+          "pbrt_type": "coateddiffuse",
+          "material": 99
+        },
+        {
+          "named_material": "wall_grey.001",
+          "pbrt_type": "coateddiffuse",
+          "material": 100
+        },
+        {
+          "named_material": "wood",
+          "pbrt_type": "coateddiffuse",
+          "material": 101
+        },
+        {
+          "named_material": "wood_baguette",
+          "pbrt_type": "coateddiffuse",
+          "material": 102
+        },
+        {
+          "named_material": "wood_cadre",
+          "pbrt_type": "coateddiffuse",
+          "material": 103
+        },
+        {
+          "named_material": "wood_white",
+          "pbrt_type": "coateddiffuse",
+          "material": 104
+        }
+      ],
+      "interior_material": 101,
+      "interior_votes": [
+        [71,6],
+        [72,22],
+        [73,3],
+        [76,125],
+        [78,74],
+        [84,890],
+        [85,10],
+        [86,130],
+        [88,2210],
+        [91,40],
+        [92,1],
+        [94,126],
+        [97,288],
+        [99,4286],
+        [101,11399],
+        [104,144]
+      ],
+      "air_seed_voxel": [311,228,432],
+      "region": null,
+      "origin_voxels": [0,0,0],
+      "extent_size_chunks": [8,5,9],
+      "shift_voxels": [-311.0,-178.0,-452.0],
+      "domain_voxels": [455,306,552],
+      "domain_columns": 251160,
+      "bounds_min_m": [-7.714910984039307,-4.399744987487793,-11.240965843200684],
+      "bounds_max_m": [3.5593700408935547,3.1578309535980225,2.465843915939331],
+      "shell_voxels": 389736,
+      "interior_voxels": 33335,
+      "occupied_voxels": 423071
+    }
+  },
+  "git": {
+    "commit": "bd161ebed19aeb36a348efd3d4a31f1843710b19",
+    "dirty": false
+  },
+  "date_start": "2026-12-16T15:41:34Z",
+  "date_end": "2026-12-16T15:41:34Z",
+  "command": "/home/user/voxel-game-engine/.claude/worktrees/wf_92fb09cc-dcc-1/target/release/examples/m1_stage_c --world W-LIT-BATH --out /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/run0013/stage-c --only rep,fmt",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpu_id": "6/207/2",
+    "cores": 4,
+    "flags": ["sse4_2","popcnt","avx","avx2","fma","bmi1","bmi2","abm","movbe","f16c","avx512f","avx512dq","avx512cd","avx512bw","avx512vl","avx512_vnni","hypervisor","constant_tsc","nonstop_tsc"],
+    "cache_size": "266240 KB",
+    "ram_gb": 15.71,
+    "kernel": "Linux 6.18.44-fc-v2641 #1 SMP PREEMPT_DYNAMIC @0 x86_64",
+    "virt": "systemd-detect-virt: docker; cpuinfo hypervisor flag: yes",
+    "clocksource": "tsc",
+    "gpu": null
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "profile": "release",
+    "profile_dir": "release",
+    "opt_level": "3",
+    "target": "x86_64-unknown-linux-gnu",
+    "target_cpu": "x86-64-v3",
+    "target_features": ["avx","avx2","bmi1","bmi2","cmpxchg16b","f16c","fma","fxsr","lzcnt","movbe","popcnt","sse","sse2","sse3","sse4.1","sse4.2","ssse3","xsave"],
+    "debug_assertions": false,
+    "lto": null
+  },
+  "env": {
+    "load_start": [3.1,3.08,3.32],
+    "load_end": [3.1,3.08,3.32],
+    "steal_ticks": 0,
+    "pinned_cpu": null,
+    "cpus_allowed": "0-3",
+    "sched": "SCHED_OTHER nice=0",
+    "lp_num_threads": null,
+    "valgrind_opts": null,
+    "glibc_tunables": null,
+    "malloc_vars": {}
+  },
+  "timing": {
+    "status": "not measured (1-minute load above 1.5 at start or end, or unknown; wall and CPU time are context only)",
+    "wall_ms": 1.356787,
+    "cpu_ms": 10
+  },
+  "reduced_parameters": [],
+  "params": null,
+  "counters": {
+    "surface_voxels": 369613,
+    "surface_voxels_outside_solid": 369613,
+    "chunks": 360
+  },
+  "verdicts": {
+    "verdict": "context",
+    "rule": "surface voxels per chunk and storage counts (shared pass; timing context)"
+  },
+  "exit_status": 0,
+  "stderr_tail": "m1_stage_c: W-LIT-BATH: world built\nm1_stage_c: W-LIT-BATH: B-REP-1 done\nm1_stage_c: W-LIT-BATH: B-FMT-1 done",
+  "artifact_exists": true,
+  "provenance_note": "Filed by record 0013: exit_status 0 (the driver runs under set -euo pipefail and went on after this world; it exited 0 after its verdict summary), stderr_tail = this process's 'm1_stage_c: <world>:' lines of stage-c.log, artifact_exists true. Run from a scratch directory, copied here unchanged apart from these four fields."
+}

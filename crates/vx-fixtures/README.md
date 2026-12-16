@@ -23,12 +23,20 @@ pinned SHA-256 (section [W-LIT](#w-lit-w-lit-fort-w-lit-cliff-w-lit-facade)):
 | W-LIT-CLIFF | `Cliff` | 3,475 × 444 × 974 | 55 × 7 × 16 | Poly Haven `coastal_cliff_04`: a scanned rock cliff (open shell), CC0 |
 | W-LIT-FACADE | `Facade` | 2,066 × 684 × 271 | 33 × 11 × 5 | Poly Haven `modular_urban_apartments_facade`: an apartment facade kit, CC0 |
 
+Two more W-LIT scenes come from the pbrt-v4 scene repository `mmp/pbrt-v4-scenes` (record 0013;
+section [W-LIT pbrt](#w-lit-pbrt-w-lit-bath-w-lit-bistro)), read by a pbrt-v4 subset reader:
+
+| Fixture | `PbrtLitScene` | Domain (voxels) | Chunks | Content |
+|---|---|---|---|---|
+| W-LIT-BATH | `Bath` | 455 × 306 × 552 | 8 × 5 × 9 | `contemporary-bathroom`: a bathroom **interior** by Mareck via Blend Swap; "CC Zero (Public Domain)" as the repository states it (stated, not independently verified) |
+| W-LIT-BISTRO | `Bistro` | 2,050 × 1,099 × 2,050 | 32 × 18 × 32 | `bistro/bistro_cafe.pbrt`: a square column region, 51.2 m wide (81.92 scene units at the inferred 0.625 m per unit: record 0013, RV1), of Amazon Lumberyard's Bistro **exterior** (ORCA), CC BY 4.0 |
+
 ## Who may depend on it
 
 Test and benchmark support, layer L3 (tooling), beside `vx-bench` (ADR 0026 L50, which amends
 ADR 0003 §1–§2): it depends on `vx-core` and `vx-json` (L0; `vx-json` for the JSON reports and
 the glTF reader) and on `vx-voxel` and `vx-jobs` (L1) only, and on no third-party crate (its
-SHA-256 and glTF reader are written here, standard library only). **Only
+SHA-256, glTF, PLY and pbrt readers are written here, standard library only). **Only
 `[dev-dependencies]`, examples, benches and tools may depend on `vx-fixtures`**; an engine crate
 must never list it under `[dependencies]`. Its material ids are provisional and its generators
 exist for measurements and tests; they are not the engine's procedural generation (vx-gen).
@@ -50,8 +58,13 @@ exist for measurements and tests; they are not the engine's procedural generatio
 | `gltf` | minimal glTF 2.0 reader: `Document::parse` / `load`, `triangles(&bin)` → `TriangleMesh` (world-space positions in f64, triangles with their primitive's material); typed `GltfError` |
 | `voxelize` | conservative triangle voxeliser and solidification: `place`, `TriSat`, `voxelize` (and `voxelize_brute_force`), `fill_outside` (and `fill_outside_brute_force`), `VoxelScene` |
 | `sha256` | FIPS 180-4 SHA-256 (`sha256`, `Sha256`, `hex`), tested on the NIST vectors |
+| `lit_pbrt` | `PbrtLitScene::{Bath, Bistro}` (`name`, `from_name`, `top_file`, `triangles`, `is_interior`, `is_region`, `metres_per_unit`, `licence`, `attribution`), `pins` / `parse_pins` (`tools/m1/w-lit-pbrt.pins`, compiled in), `read_scene` / `read_scene_pinned` / `read_pinned` (every file checked against the pins before parsing; the first two convert to metres with `scale_to_metres`), `choose_region`, `load` / `load_from_env` → `LitFixture`, `PbrtInfo`, `triangle_hash` |
+| `pbrt` | pbrt-v4 scene subset reader: `parse_scene` → `PbrtScene` (shapes in world space, named materials, camera); typed `PbrtError` with file and line |
+| `ply` | binary little-endian triangle PLY reader (the pinned files' layout): `read_ply` → `PlyMesh`; typed `PlyError`; `write_ply` for tests and tools |
+| `loop_subdiv` | pbrt-v4's `LoopSubdivide` (`loop_subdivide`, `MAX_FACES`), typed `SubdivError` |
 | example `fixture_stats` | builds one fixture (or W-LIT scene) and prints its statistics as JSON |
 | example `w_lit_review` | independent checks of a W-LIT scene: voxel-space triangle hash, sub-box dumps for `tools/m1/w-lit-oracle.py`, a face-plane census, a breadth-first solidification check |
+| example `w_lit_pbrt_review` | the same for W-LIT-BATH and W-LIT-BISTRO: triangle hashes, region candidates, interior votes, sub-box dumps for `tools/m1/w-lit-pbrt-oracle.py`, a breadth-first check of every domain voxel |
 
 ## Contract
 
@@ -382,6 +395,95 @@ world-space vertices bit for bit (it passes with a notice without `python3`);
 `transforms_gltf_matches_its_transforms_written_out` checks `transforms.gltf` against its
 transforms written out by hand (within 10⁻¹²).
 
+## W-LIT pbrt (W-LIT-BATH, W-LIT-BISTRO)
+
+Record 0013 (`docs/benchmarks/0013-b-rep-lit-interior.md`) adds two scenes of the public
+repository `mmp/pbrt-v4-scenes` (commit `30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572`), read access
+approved by the project owner: W-LIT-BATH, a closed bathroom **interior**, and W-LIT-BISTRO, a
+region of the Bistro **exterior** (the pbrt copy of the Bistro is the exterior; it is not an
+interior). `lit_pbrt.rs`'s module documentation is the full contract.
+
+**Licences** (as the repository states them; record 0013 quotes them in full):
+
+* W-LIT-BATH: `README.md` states "CC Zero (Public Domain) license" for "A model of a contemporary
+  bathroom, courtesy of Mareck via Blend Swap" (blend 13303); its link is the Public Domain Mark
+  1.0 page and the folder has no licence file. **Stated, not independently verified.**
+* W-LIT-BISTRO: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (text:
+  `bistro/LICENSE.txt`, whose Section 5 disclaims warranties; no copyright notice supplied).
+  Attribution: "Amazon Lumberyard Bistro, Open Research Content Archive (ORCA)", Amazon
+  Lumberyard, 2017, http://developer.nvidia.com/orca/amazon-lumberyard-bistro; converted to
+  pbrt-v4 in mmp/pbrt-v4-scenes; voxelised (changed) here. `PbrtLitScene::licence` and
+  `attribution` carry these (record 0013, RV6).
+
+**Assets.** Nothing from the repository is committed (no mesh, scene or texture file).
+`tools/m1/fetch-w-lit-pbrt.sh DIR [--from CLONE]` puts the 1,731 pinned files (338,262,222
+bytes: scene, geometry and the three licence and readme documents; no texture) under
+`DIR/pbrt-v4-scenes/`, either by a partial sparse clone at the pinned commit or by copying from
+an existing checkout, and fails closed: each file is checked against `tools/m1/w-lit-pbrt.pins`
+(size and SHA-256) before it is renamed into place; a mismatch, a missing file or a symbolic
+link exits 1. `DIR` is `VX_W_LIT_DIR`, shared with the glTF scenes. The fixture checks every
+file it opens against the same pins (compiled in) before parsing it; an unpinned file is an
+error.
+
+**Reader** (`pbrt`, `ply`, `loop_subdiv`; standard library only; their module documentation
+is the contract): only the pbrt-v4 subset the pinned files use, with pbrt-v4's semantics.
+Handled: `WorldBegin` (resets the transform), `AttributeBegin`/`End`, `Transform` (read
+column-major, as pbrt), `Rotate`, `Scale`, `ReverseOrientation`, `MakeNamedMaterial` and
+`NamedMaterial` (forward references allowed), `Include` (paths relative to the top file's
+directory, pbrt-v4's search directory; at most 16 deep), `AreaLightSource` and the shapes
+`plymesh` (binary little-endian triangle PLY), `trianglemesh` and `loopsubdiv` (a port of
+pbrt-v4's `LoopSubdivide`). `Camera`, `LookAt` (the eye), `Film`, `Sampler`, `Integrator`,
+`Texture` and `LightSource` are parsed and skipped. Every other directive, shape, parameter or
+PLY layout is a typed error with file and line (`PbrtError`), never a panic. Area lights are
+voxelised with their material; alpha textures are ignored (whole triangles); both are counted
+(`PbrtInfo`).
+
+**Units.** `read_scene` multiplies positions and the camera eye by
+`PbrtLitScene::metres_per_unit`: 1 for the bathroom (metres: its ceiling is at 2.79 m), 0.625 for
+the Bistro (record 0013, "Units and scale", RV1: its meshes are centimetres, as the FBX's
+`OriginalUnitScaleFactor : 1` says and a terrace table's 84.34-unit mesh height suggests, under
+0.016-scale transforms; inferred, not proven: the file's declared unit, `UnitScaleFactor : 100`,
+is the metre, under which the table would be 1.35 m tall). The first filing of record 0013 read
+the Bistro at 1 m per scene unit; its results are kept as context.
+
+**Voxelisation.** 40 voxels per metre (2.5 cm) as the other W-LIT scenes (25 per Bistro scene unit),
+the same conservative voxeliser, with two additions (`voxelize.rs`, "Air seeds and the interior
+rule"): the camera eye's voxel seeds the outside as well as the domain boundary (the bathroom is
+closed), and the interior material is the fixture material with the most shell voxels next to a
+cavity (ties: the smaller id). One fixture material per `MakeNamedMaterial`, id `MATERIAL_BASE` (64)
+plus the index (provisional).
+
+**Bistro region.** The whole Bistro at 2.5 cm (a 4,348 × 1,282 × 4,615-voxel domain) exceeds the
+4 GiB build budget, so W-LIT-BISTRO is a square column region centred on the
+`bistro_cafe.pbrt` eye column, side the largest of 128, 64, 32, … chunks whose static build
+bytes fit half the budget (`choose_region`; the rule was written down before any voxelisation
+and applied unchanged at the corrected unit): 32 chunks (51.2 m), 1,782,243 of 2,832,120
+triangles kept, clipped at the region's sides.
+Buildings cut by the region's sides are open there, so their insides are not filled.
+
+| | W-LIT-BATH | W-LIT-BISTRO |
+|---|---|---|
+| triangles (whole scene) | 601,642 | 2,832,120 |
+| shell / interior voxels | 389,736 / 33,335 | 40,958,987 / 112,840,265 |
+| interior material | 64 + 37 `wood` (11,399 of 19,754 votes) | 64 + 75 `MASTER_Concrete` (2,103,761 of 8,370,818) |
+| `content_hash` | `0xbc22_7f53_ba73_3f4e` | `0x3644_c6a3_36c0_413b` |
+| node chunks / non-empty bricks / partial bricks | 84 / 5,302 / 5,258 | 5,060 / 677,614 / 492,848 |
+
+**Goldens:** `tests/w_lit_pbrt.rs` (`#[ignore]`d: they need the files) pins, per scene, what was
+read (files and bytes, shapes, named materials, the camera eye, area-light and alpha counts),
+the placement and region, the voxel counts and interior votes, the `content_hash`, the chunk and
+brick counts, and 4,096 sampled voxels against the fixture:
+`VX_W_LIT_DIR=DIR cargo test --release -p vx-fixtures --test w_lit_pbrt -- --ignored --nocapture`.
+W-LIT-BISTRO peaks above 2 GB of RSS (record 0013 lists the peak): on a shared machine run it
+under the big-fixture lock.
+
+**Independent review checks** (record 0013, "Independent checks"): `tools/m1/w-lit-pbrt-oracle.py`
+is a second pbrt, PLY and Loop-subdivision reader in Python (run with `python3 -I`; it executes
+nothing from the files) that recomputes the triangle hashes, the placement and the region rule,
+and checks `w_lit_pbrt_review --boxes` dumps voxel by voxel with an exact rational rule; it exits
+1 on any difference. `w_lit_pbrt_review --bfs` compares every domain voxel with a plain
+breadth-first fill and recounts the interior votes.
+
 ## Goldens
 
 `content_hash` (ADR 0020 §9: over the logical content, ids excluded) with the canonical seed. The
@@ -503,6 +605,16 @@ gap that explains is not measured.
   retained allocations, the pinned scenes fit), `lit` (names, pins, the fetch script's pin list,
   size-then-hash check, material-name and buffer checks).
 * `tests/w_lit.rs`: see [W-LIT](#w-lit-w-lit-fort-w-lit-cliff-w-lit-facade).
+* W-LIT pbrt unit tests: `ply` (round trip with skipped properties, other scalar types and
+  property orders, typed refusals, body checks, random damage never panics), `pbrt` (a sample
+  scene, transforms composed and `Rotate` as pbrt, bad syntax, unknown and unsupported
+  directives and shapes, shape parameters, placement, nesting and materials, paths and the
+  `Include` depth limit, random damage never panics), `loop_subdiv` (one level by hand on a
+  tetrahedron and a single triangle, zero levels, agreement with a reference implementation,
+  refused control meshes), `lit_pbrt` (pins parsed, malformed pins refused, the fetch script
+  reads the same pins file, every read checked against the pins, names, the region rule against
+  build bytes computed by hand, the triangle hash).
+* `tests/w_lit_pbrt.rs`: see [W-LIT pbrt](#w-lit-pbrt-w-lit-bath-w-lit-bistro).
 * `tests/gltf_crosscheck.rs`: the glTF reader against `tools/m1/w-lit-oracle.py file` on the four
   hand-made files, bit for bit (needs `python3`, else passes with a notice), and
   `transforms.gltf` against its transforms written out.

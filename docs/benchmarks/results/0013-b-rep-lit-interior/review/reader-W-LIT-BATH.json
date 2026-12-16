@@ -1,0 +1,42 @@
+{
+ "fixture": "W-LIT-BATH",
+ "commit": "30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572",
+ "files_read": 875,
+ "triangles": 601642,
+ "triangles_pinned": 601642,
+ "shapes": {
+  "loopsubdiv": 2,
+  "plymesh": 872
+ },
+ "rotated_shapes": 0,
+ "named_materials": 41,
+ "metres_per_scene_unit": 1.0,
+ "camera_eye": [
+  0.0,
+  1.25,
+  -0.5
+ ],
+ "whole_shift": [
+  -311.0,
+  -178.0,
+  -452.0
+ ],
+ "whole_domain": [
+  455,
+  306,
+  552
+ ],
+ "whole_triangle_sha256": "35ae32a38ba60af726390b751402f63fb2bcae1e31f5913241f48fc17515975e",
+ "fixture_shift": [
+  -311.0,
+  -178.0,
+  -452.0
+ ],
+ "fixture_domain": [
+  455,
+  306,
+  552
+ ],
+ "fixture_triangles": 601642,
+ "fixture_triangle_sha256": "35ae32a38ba60af726390b751402f63fb2bcae1e31f5913241f48fc17515975e"
+}

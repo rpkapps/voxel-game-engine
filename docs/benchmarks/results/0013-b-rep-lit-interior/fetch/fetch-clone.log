@@ -1,0 +1,9 @@
+2026-12-16T15:09:14Z
+fetch-w-lit-pbrt: partial sparse clone of https://github.com/mmp/pbrt-v4-scenes into /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/clone-test/.pbrt-v4-scenes-clone.28H4UN/repo
+fetch-w-lit-pbrt: all 1731 pinned files present in /tmp/claude-0/s/285910156668/scratchpad/wlitpbrt/clone-test/pbrt-v4-scenes, sizes and SHA-256 match
+
+real	0m34.622s
+user	0m26.690s
+sys	0m6.386s
+exit 0
+2026-12-16T15:09:48Z

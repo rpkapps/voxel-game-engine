@@ -1,0 +1,6 @@
+2026-12-16T15:57:22Z
+box: 229 242 352 24 24 24 (box 0 of review/bath-boxes.txt)
+1. box-0-shell.u16 with its first non-empty voxel zeroed: exit 1; w-lit-pbrt-oracle: FAILED: mismatches, solid_inconsistent, closure_violations
+2. summary with a wrong fixture_triangle_sha256: exit 1; w-lit-pbrt-oracle: FAILED: fixture_triangle_sha256
+3. unchanged dump and summary: exit 0
+2026-12-16T15:57:39Z

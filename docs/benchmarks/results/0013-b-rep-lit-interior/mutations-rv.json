@@ -1,0 +1,68 @@
+{
+ "commit": "54e535bb3c5e85beef8f32fe898e43afba5111ea",
+ "mutations": [
+  {
+   "mutation": "read_scene converts to metres (mutant: no conversion)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::the_scenes_are_read_in_metres"
+   ],
+   "killed": true,
+   "seconds": 1.4
+  },
+  {
+   "mutation": "the Bistro is 0.625 m per scene unit (mutant: 1 m)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::the_scenes_are_read_in_metres"
+   ],
+   "killed": true,
+   "seconds": 1.2
+  },
+  {
+   "mutation": "positions are scaled (mutant: kept)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::the_scenes_are_read_in_metres"
+   ],
+   "killed": true,
+   "seconds": 6.3
+  },
+  {
+   "mutation": "the camera eye is scaled (mutant: kept)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::the_scenes_are_read_in_metres"
+   ],
+   "killed": true,
+   "seconds": 6.3
+  },
+  {
+   "mutation": "CC BY 4.0 licence names its URI and warranty disclaimer (mutant: the first filing's string)",
+   "file": "crates/vx-fixtures/src/lit_pbrt.rs",
+   "test_command": "cargo test -p vx-fixtures --lib lit_pbrt::",
+   "exit": 101,
+   "compiled": true,
+   "failing_tests": [
+    "lit_pbrt::tests::the_bistro_licence_and_attribution_carry_cc_by_4_0_s_notices"
+   ],
+   "killed": true,
+   "seconds": 10.5
+  }
+ ],
+ "killed": 5,
+ "total": 5,
+ "unmutated_exit": 0
+}
