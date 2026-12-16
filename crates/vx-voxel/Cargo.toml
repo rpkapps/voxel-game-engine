@@ -1,0 +1,13 @@
+[package]
+name = "vx-voxel"
+description = "M1 voxel contract (ADR 0020): keys, B8P brick codec, chunk entries and blobs, chunk AADF, BrickIds, edits, reports, content hash, queries."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vx-core = { path = "../vx-core" }
