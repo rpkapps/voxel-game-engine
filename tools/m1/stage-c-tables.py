@@ -504,7 +504,8 @@ def lit_pbrt(root):
              "; ".join(", ".join(i(x) for x in t) for t in w["loop_subdiv_control_levels_triangles"]) or "-",
              i(len(w["materials"])), f"{im} `{name}` ({i(votes.get(im, 0))} of {i(sum(votes.values()))})"])
     print()
-    header(["scene", "camera eye (m)", "region: chunks per side (tried: chunks, static build bytes)",
+    header(["scene", "m per scene unit", "camera eye (m)",
+            "region: chunks per side (tried: chunks, static build bytes)",
             "kept / whole triangles", "bounds (m, whole scene)", "shift (voxels)", "domain (voxels)",
             "extent (chunks)", "shell voxels", "interior voxels", "occupied voxels"])
     for fx in scenes:
@@ -517,7 +518,9 @@ def lit_pbrt(root):
             reg = f"{r['chunks_per_side']} (" + "; ".join(f"{c}: {i(b)}" for c, b in
                                                           r["tried_chunks_and_static_build_bytes"]) + ")"
             kept = f"{i(r['kept_triangles'])} / {i(r['whole_triangles'])}"
-        row([fx, ", ".join(str(x) for x in w["camera_eye_m"]), reg, kept, " x ".join(f2(x) for x in size),
+        # Record 0013's first filing predates the field (it read every scene at 1 m per unit).
+        row([fx, str(w.get("metres_per_scene_unit", "not recorded")),
+             ", ".join(str(x) for x in w["camera_eye_m"]), reg, kept, " x ".join(f2(x) for x in size),
              ", ".join(str(int(x)) for x in w["shift_voxels"]), " x ".join(i(x) for x in w["domain_voxels"]),
              " x ".join(i(x) for x in w["extent_size_chunks"]), i(w["shell_voxels"]), i(w["interior_voxels"]),
              i(w["occupied_voxels"])])

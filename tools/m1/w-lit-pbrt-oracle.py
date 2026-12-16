@@ -13,7 +13,9 @@ Standard library only. Written from pbrt-v4's scene-file format and Loop subdivi
 LoopSubdivide), the PLY format and the documented placement and voxel rules
 (crates/vx-fixtures/src/voxelize.rs, lit_pbrt.rs), not from the Rust code paths.
 
-* reader: a second PLY reader, pbrt-subset reader and Loop subdivision. Prints the triangle
+* reader: a second PLY reader, pbrt-subset reader and Loop subdivision; positions and the camera
+  eye are then multiplied by the scene's metres per scene unit (SCENES: 0.625 for the Bistro, record
+  0013's finding RV1; 1 for the bathroom), as lit_pbrt::read_scene does. Prints the triangle
   count, shapes per type, named materials, the camera eye, the whole placement (shift, domain),
   the SHA-256 of every triangle's voxel-space vertices in the whole placement (f64
   little-endian, scene order, then the fixture material id 64 + named-material index as u32)
@@ -45,9 +47,11 @@ import sys
 from array import array
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Top file, triangles, region or not, metres per scene unit (record 0013, finding RV1: the Bistro's
+# centimetre meshes under 0.016-scale transforms make a scene unit 0.625 m; the bathroom is metres).
 SCENES = {
-    "W-LIT-BATH": ("contemporary-bathroom/contemporary-bathroom.pbrt", 601642, False),
-    "W-LIT-BISTRO": ("bistro/bistro_cafe.pbrt", 2832120, True),
+    "W-LIT-BATH": ("contemporary-bathroom/contemporary-bathroom.pbrt", 601642, False, 1.0),
+    "W-LIT-BISTRO": ("bistro/bistro_cafe.pbrt", 2832120, True, 0.625),
 }
 MATERIAL_BASE = 64
 REGION_CHUNKS = [128, 64, 32, 16, 8, 4, 2, 1]
@@ -576,15 +580,26 @@ class Placed:
         return h.hexdigest()
 
 
+def to_metres(sc, metres_per_unit):
+    """Every position and the camera eye times metres_per_unit (one f64 product each)."""
+    for a in (sc.px, sc.py, sc.pz):
+        for i in range(len(a)):
+            a[i] = a[i] * metres_per_unit
+    if sc.eye is not None:
+        sc.eye = [c * metres_per_unit for c in sc.eye]
+
+
 def reader(root, scene):
-    top, want, is_region = SCENES[scene]
+    top, want, is_region, metres_per_unit = SCENES[scene]
     files = Files(root)
     sc = Scene(files, top)
+    to_metres(sc, metres_per_unit)
     pl = Placed(sc)
     info = {"fixture": scene, "commit": files.commit, "files_read": len(files.read),
             "triangles": pl.n, "triangles_pinned": want, "shapes": dict(sorted(sc.shapes.items())),
             "rotated_shapes": sc.rotated_shapes, "named_materials": len(sc.mat_defs),
-            "camera_eye": sc.eye, "whole_shift": pl.shift, "whole_domain": pl.domain,
+            "metres_per_scene_unit": metres_per_unit, "camera_eye": sc.eye,
+            "whole_shift": pl.shift, "whole_domain": pl.domain,
             "whole_triangle_sha256": pl.whole_hash()}
     if is_region:
         tried = []

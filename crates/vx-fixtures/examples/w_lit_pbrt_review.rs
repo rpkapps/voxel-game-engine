@@ -19,8 +19,8 @@
 //! * `--bfs`: a plain breadth-first search over voxels from the domain boundary and the air seed
 //!   (a different algorithm from the row-run fill), compared with every voxel of the fixture;
 //!   also recounts the interior votes from it. Memory: two bits per domain voxel plus the queue
-//!   (record 0013 ran it on both scenes; the Bistro region's 7,379,590,000 voxels need about
-//!   1.8 GB of bits, and that run peaked at 4,157,688 KiB VmHWM: take the big-fixture lock).
+//!   (record 0013 ran it on both scenes and lists the peaks; the Bistro region's billions of
+//!   voxels need gigabytes: take the big-fixture lock).
 
 use std::collections::{BTreeMap, VecDeque};
 use std::io::Write;
@@ -121,6 +121,7 @@ fn main() -> ExitCode {
     o.insert("files_read", Value::from(info.files as u64));
     o.insert("file_bytes", Value::from(info.file_bytes));
     o.insert("named_materials", Value::from(info.materials.len() as u64));
+    o.insert("metres_per_scene_unit", Value::from(scene.metres_per_unit()));
     o.insert("camera_eye", arr(&info.camera_eye, Value::from));
     let mut shapes = Map::new();
     for (k, n) in &info.shapes {

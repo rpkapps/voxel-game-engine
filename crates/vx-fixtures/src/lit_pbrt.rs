@@ -29,20 +29,28 @@
 //! # From pbrt to voxels
 //!
 //! `crate::pbrt` reads the scene (its subset: PLY meshes, triangle meshes, Loop subdivision
-//! surfaces, transforms, named materials); the scale stays 40 voxels per scene unit, which is
-//! 2.5 cm if the unit is the metre. The bathroom reads as metres (record 0013: its ceiling is at
-//! 2.79 m). The Bistro's unit is not established (record 0013, "Units and scale", RV1): its
-//! FBX metadata says `UnitScaleFactor : 100`, but its `Transform` matrices scale by 0.016, not
-//! 0.01, and a terrace table is 1.35 units tall. Area lights (emissive shapes)
+//! surfaces, transforms, named materials). [`read_scene`] then multiplies every position and the
+//! camera eye by the scene's metres per scene unit ([`PbrtLitScene::metres_per_unit`],
+//! [`scale_to_metres`]), and the voxeliser takes 40 voxels per metre, as for every W-LIT scene
+//! (2.5 cm voxels). The bathroom's unit is the metre (record 0013: its ceiling is at 2.79 m, its
+//! bathtub 1.65 m long). The Bistro's unit is read as **0.625 m** (record 0013, "Units and
+//! scale", finding RV1): its meshes are centimetres (the FBX metadata in `bistro_cafe.pbrt`:
+//! `OriginalUnitScaleFactor : 1`; a terrace table's mesh is 84.34 units tall) and 1,545 of its
+//! 1,591 shapes sit under a uniform 0.016 `Transform` scale, so a scene unit is 62.5 cm and the
+//! Bistro is voxelised at 25 voxels per scene unit. That reading is inferred, not proven: the
+//! file's declared unit (`UnitScaleFactor : 100`) is the metre, under which the same table would
+//! be 1.35 m tall; record 0013's first filing used it (40 voxels per scene unit) and keeps those
+//! results as context. Area lights (emissive shapes)
 //! are voxelised like any shape with their material; alpha textures are ignored (whole
 //! triangles); both are counted ([`PbrtInfo`]). `crate::voxelize` then places, voxelises and
 //! solidifies with two additions for these scenes (its documentation): the camera eye seeds the
 //! outside too (the bathroom is a closed room), and the interior material is the fixture
 //! material with the most shell voxels next to a cavity.
 //!
-//! **Bistro region.** The whole Bistro at 2.5 cm (a 6,955 × 2,048 × 7,381-voxel domain) needs far
-//! more than the 4 GiB build budget, so W-LIT-BISTRO is a column region of it, by a rule written
-//! down before any voxelisation ran (record 0013): a square of `2^k` chunks per side centred on
+//! **Bistro region.** The whole Bistro at 2.5 cm needs far more than the 4 GiB build budget, so
+//! W-LIT-BISTRO is a column region of it, by a rule written down before any voxelisation ran
+//! (record 0013; applied unchanged at the corrected unit): a square of `2^k` chunks per side
+//! centred on
 //! the `bistro_cafe.pbrt` camera eye's column, all heights the kept triangles reach, with `k`
 //! the largest of 7, 6, ..., 0 whose static build bytes (`voxelize::build_bytes`) fit half of
 //! `voxelize::MAX_BUILD_BYTES` ([`choose_region`]); no other fallback. The fixture's extent is
@@ -128,14 +136,29 @@ impl PbrtLitScene {
         self == PbrtLitScene::Bistro
     }
 
-    /// The licence as the repository states it.
+    /// Metres per scene unit (module documentation, "From pbrt to voxels"; record 0013, finding
+    /// RV1): 1 for the bathroom, 0.625 for the Bistro (centimetre meshes under 0.016-scale
+    /// transforms; inferred, not proven). Exact in binary.
+    pub fn metres_per_unit(self) -> f64 {
+        match self {
+            PbrtLitScene::Bath => 1.0,
+            PbrtLitScene::Bistro => 0.625,
+        }
+    }
+
+    /// The licence as the repository states it. For the Bistro (CC BY 4.0) it names the licence
+    /// with its URI (§3(a)(1)(C)) and the licence text's place, whose Section 5 is the
+    /// disclaimer of warranties (§3(a)(1)(A)(iv)); the repository supplies no copyright notice.
     pub fn licence(self) -> &'static str {
         match self {
             PbrtLitScene::Bath => {
                 "CC Zero (Public Domain), as stated in pbrt-v4-scenes README.md (link: Public Domain Mark \
                  1.0); no licence file in the folder; not independently verified"
             }
-            PbrtLitScene::Bistro => "CC BY 4.0 (bistro/LICENSE.txt)",
+            PbrtLitScene::Bistro => {
+                "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (text: bistro/LICENSE.txt; its \
+                 Section 5 disclaims warranties); no copyright notice supplied"
+            }
         }
     }
 
@@ -211,9 +234,29 @@ pub fn pins() -> Result<Pins, LitError> {
 }
 
 /// Reads `scene` from `dir/pbrt-v4-scenes/`: every file is checked against the pins before the
-/// reader sees a byte.
+/// reader sees a byte. Positions and the camera eye are in metres ([`read_scene_pinned`]).
 pub fn read_scene(scene: PbrtLitScene, dir: &Path) -> Result<PbrtScene, LitError> {
-    read_pinned(scene.top_file(), &dir.join(SUBDIR), &pins()?)
+    read_scene_pinned(scene, &dir.join(SUBDIR), &pins()?)
+}
+
+/// Reads `scene`'s top file from `root` with `pins` ([`read_pinned`]), then converts it to metres
+/// with [`scale_to_metres`] and [`PbrtLitScene::metres_per_unit`].
+pub fn read_scene_pinned(scene: PbrtLitScene, root: &Path, pins: &Pins) -> Result<PbrtScene, LitError> {
+    let mut parsed = read_pinned(scene.top_file(), root, pins)?;
+    scale_to_metres(&mut parsed, scene.metres_per_unit());
+    Ok(parsed)
+}
+
+/// Multiplies every position and the camera eye of `scene` by `metres_per_unit` (one rounded
+/// `f64` product per coordinate; a factor of 1 changes nothing). Nothing else of the scene is a
+/// length.
+pub fn scale_to_metres(scene: &mut PbrtScene, metres_per_unit: f64) {
+    for p in &mut scene.mesh.positions {
+        *p = p.map(|c| c * metres_per_unit);
+    }
+    if let Some(eye) = &mut scene.camera_eye {
+        *eye = eye.map(|c| c * metres_per_unit);
+    }
 }
 
 /// Reads the scene whose top file is `top` from `root`, checking every file against `pins`.
@@ -255,7 +298,7 @@ pub struct PbrtInfo {
     pub scene: PbrtLitScene,
     /// The named materials (fixture id = [`MATERIAL_BASE`] + index).
     pub materials: Vec<PbrtMaterial>,
-    /// The camera eye (metres), the air seed.
+    /// The camera eye in metres (scene units × [`PbrtLitScene::metres_per_unit`]), the air seed.
     pub camera_eye: [f64; 3],
     /// Files read and their bytes.
     pub files: usize,
@@ -494,6 +537,73 @@ mod tests {
         assert!(matches!(read_pinned("bad.pbrt", &root, &p), Err(LitError::Pbrt(_))));
         std::fs::remove_dir_all(&tmp).unwrap();
         assert_eq!(triangle_hash(&[]), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    }
+
+    /// Finding RV1 of record 0013: the Bistro is read in metres at 0.625 m per scene unit, the
+    /// bathroom at 1 m; positions and the camera eye are scaled, through the same path as
+    /// [`read_scene`], on hand-made files under both scenes' top-file names.
+    #[test]
+    fn the_scenes_are_read_in_metres() {
+        assert_eq!(PbrtLitScene::Bath.metres_per_unit(), 1.0);
+        assert_eq!(PbrtLitScene::Bistro.metres_per_unit(), 0.625);
+        let tmp = std::env::temp_dir().join(format!("vx-fixtures-lit-pbrt-units-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let text =
+            b"LookAt -11.7 2.5 6.5   -8.5 2.8 8   0 1 0\nCamera \"perspective\" \"float fov\" [ 53 ]\n\
+                     WorldBegin\nMakeNamedMaterial \"m\" \"string type\" \"diffuse\"\nNamedMaterial \"m\"\n\
+                     Shape \"trianglemesh\" \"point3 P\" [ 8 0 -16  0.8 4 0  -11.7 0.3 6.5 ]\n";
+        let mut p = Pins { commit: "0".repeat(40), files: BTreeMap::new() };
+        for s in PbrtLitScene::ALL {
+            let f = tmp.join(s.top_file());
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(&f, text).unwrap();
+            p.files.insert(s.top_file().into(), (text.len() as u64, hex(&sha256(text))));
+        }
+        let scene_units = [[8.0, 0.0, -16.0], [0.8, 4.0, 0.0], [-11.7, 0.3, 6.5]];
+        let bath = read_scene_pinned(PbrtLitScene::Bath, &tmp, &p).unwrap();
+        assert_eq!(bath.mesh.positions, scene_units);
+        assert_eq!(bath.camera_eye, Some([-11.7, 2.5, 6.5]));
+        let bistro = read_scene_pinned(PbrtLitScene::Bistro, &tmp, &p).unwrap();
+        assert_eq!(
+            bistro.mesh.positions,
+            [[5.0, 0.0, -10.0], [0.5, 2.5, 0.0], [-11.7 * 0.625, 0.3 * 0.625, 4.0625]]
+        );
+        assert_eq!(bistro.camera_eye, Some([-7.3125, 1.5625, 4.0625]));
+        assert_eq!((&bistro.mesh.triangles, &bistro.materials), (&bath.mesh.triangles, &bath.materials));
+        assert_eq!((bistro.shapes.len(), bistro.shapes[0].triangles), (1, 1));
+        // A factor of 1 leaves every bit as it was (the bathroom), including signed zeros.
+        let mut z = bath.clone();
+        z.mesh.positions.push([-0.0, 0.0, -0.0]);
+        let before = z.clone();
+        scale_to_metres(&mut z, 1.0);
+        assert!(
+            z.mesh
+                .positions
+                .iter()
+                .flatten()
+                .zip(before.mesh.positions.iter().flatten())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+        std::fs::remove_dir_all(&tmp).unwrap();
+    }
+
+    /// Finding RV6 of record 0013: CC BY 4.0 §3(a)(1) asks whoever shares the Bistro (modified)
+    /// for the creator, the material's URI, an indication of changes, a notice referring to the
+    /// disclaimer of warranties and the licence's text, URI or hyperlink.
+    #[test]
+    fn the_bistro_licence_and_attribution_carry_cc_by_4_0_s_notices() {
+        let l = PbrtLitScene::Bistro.licence();
+        assert!(l.starts_with("CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ "), "{l}");
+        assert!(l.contains("bistro/LICENSE.txt") && l.contains("Section 5 disclaims warranties"), "{l}");
+        assert!(pins().unwrap().files.contains_key("bistro/LICENSE.txt"));
+        let a = PbrtLitScene::Bistro.attribution();
+        for part in [
+            "Amazon Lumberyard Bistro",
+            "http://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+            "voxelised",
+        ] {
+            assert!(a.contains(part), "{a}");
+        }
     }
 
     #[test]

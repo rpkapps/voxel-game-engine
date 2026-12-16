@@ -30,9 +30,9 @@ W-LIT-BATH and W-LIT-BISTRO, `vx_fixtures::lit_pbrt`; record 0013).
   `tools/m1/fetch-w-lit-pbrt.sh DIR`; every file is checked against `w-lit-pbrt.pins` before it
   is parsed); `world.json`'s `w_lit` then holds the pinned source and commit, licence and
   attribution as the repository states them, files read, shapes, area-light and alpha counts,
-  materials, the region rule's candidates and the interior votes. W-LIT-BISTRO peaked at
-  2,638,835,712 B (record 0013), so the driver runs it under `flock "$STAGE_C_LOCK"` like
-  W-CITY and W-TG-L.
+  materials, metres per scene unit, the region rule's candidates and the interior votes.
+  W-LIT-BISTRO peaks above 2 GB (record 0013 lists the peak), so the driver runs it under
+  `flock "$STAGE_C_LOCK"` like W-CITY and W-TG-L.
 * **Small worlds:** `--world synthetic:tiny|hills` or a fixture sub-box
   `--world W-TG@x,y,z+sx,sy,sz` (chunks). These use four generic "box views" instead of the
   fixture views. `--only gate2,aadf,rep,fmt,id,ds5` runs a subset; a subset run never marks
@@ -319,7 +319,9 @@ filing work, so that it can be repeated:
   it. Nothing from the repository is committed.
 * **`python3 -I tools/m1/w-lit-pbrt-oracle.py ROOT SCENE MODE ...`** (review of record 0013;
   standard library only; ROOT is `DIR/pbrt-v4-scenes`): `reader` is a second PLY reader, pbrt
-  subset reader and Loop subdivision, printing counts, the camera eye, the placement, the
+  subset reader and Loop subdivision that converts to metres as `lit_pbrt::read_scene` does (the
+  Bistro at 0.625 m per scene unit: record 0013, RV1), printing counts, the camera eye, the
+  placement, the
   SHA-256 of the voxel-space triangles and, for W-LIT-BISTRO, the region rule (static build
   bytes recomputed from `voxelize::build_bytes`'s documented formula) and the kept triangles'
   hash; `vx-fixtures`'s example `w_lit_pbrt_review` prints the same for the Rust reader.

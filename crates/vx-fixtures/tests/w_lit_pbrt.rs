@@ -48,7 +48,9 @@ struct Golden {
 }
 
 /// Values from the runs of record 0013 (`w_lit_pbrt_review` and these tests' own output; the
-/// voxel-space triangles were checked against `tools/m1/w-lit-pbrt-oracle.py`).
+/// voxel-space triangles were checked against `tools/m1/w-lit-pbrt-oracle.py`). W-LIT-BISTRO's are
+/// those of the corrected unit, 0.625 m per scene unit (finding RV1; the first filing's, at 1 m per
+/// scene unit, are in its `first-filing-40-per-unit/` results).
 fn golden(s: PbrtLitScene) -> Golden {
     match s {
         PbrtLitScene::Bath => Golden {
@@ -77,21 +79,22 @@ fn golden(s: PbrtLitScene) -> Golden {
             file_bytes: 321_357_313,
             shapes: &[("plymesh", 850), ("trianglemesh", 741)],
             named_materials: 132,
-            camera_eye: [-11.7, 2.5, 6.5],
+            // The LookAt eye (-11.7, 2.5, 6.5) in scene units, times 0.625 m per unit (exact here).
+            camera_eye: [-7.3125, 1.5625, 4.0625],
             area_light: (102, 20_638),
             alpha_texture: (243, 300_828),
             loop_subdiv: &[],
-            region: Some((&[(128, 36_467_331_262), (64, 8_068_593_784), (32, 2_133_283_288)], 32, 1_205_572)),
-            shift: [-1493.0, -13.0, -765.0],
-            domain: [2050, 1756, 2050],
-            extent_chunks: [32, 28, 32],
-            shell_voxels: 49_064_329,
-            interior_voxels: 68_049_426,
-            interior: 143,
-            hash: 0xf726_fa2d_30e2_abe1,
-            chunks_node: 6_355,
-            nonempty_bricks: 724_775,
-            node_partial: 618_795,
+            region: Some((&[(128, 23_015_000_758), (64, 5_988_275_270), (32, 1_423_719_646)], 32, 1_782_243)),
+            shift: [-1318.0, -9.0, -863.0],
+            domain: [2050, 1099, 2050],
+            extent_chunks: [32, 18, 32],
+            shell_voxels: 40_958_987,
+            interior_voxels: 112_840_265,
+            interior: 139,
+            hash: 0x3644_c6a3_36c0_413b,
+            chunks_node: 5_060,
+            nonempty_bricks: 677_614,
+            node_partial: 492_848,
         },
     }
 }

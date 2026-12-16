@@ -311,6 +311,7 @@ pub fn lit_pbrt_json(f: &LitFixture) -> Json {
                     .collect(),
             ),
         )
+        .put("metres_per_scene_unit", Json::f64(scene.metres_per_unit()))
         .put("camera_eye_m", f3(info.camera_eye))
         .put("materials", Json::Arr(table))
         .put("interior_material", Json::u64(v.interior() as u64))

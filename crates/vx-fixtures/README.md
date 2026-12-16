@@ -29,7 +29,7 @@ section [W-LIT pbrt](#w-lit-pbrt-w-lit-bath-w-lit-bistro)), read by a pbrt-v4 su
 | Fixture | `PbrtLitScene` | Domain (voxels) | Chunks | Content |
 |---|---|---|---|---|
 | W-LIT-BATH | `Bath` | 455 × 306 × 552 | 8 × 5 × 9 | `contemporary-bathroom`: a bathroom **interior** by Mareck via Blend Swap; "CC Zero (Public Domain)" as the repository states it (stated, not independently verified) |
-| W-LIT-BISTRO | `Bistro` | 2,050 × 1,756 × 2,050 | 32 × 28 × 32 | `bistro/bistro_cafe.pbrt`: a square column region, 51.2 scene units wide (metres not established: record 0013, RV1), of Amazon Lumberyard's Bistro **exterior** (ORCA), CC BY 4.0 |
+| W-LIT-BISTRO | `Bistro` | 2,050 × 1,099 × 2,050 | 32 × 18 × 32 | `bistro/bistro_cafe.pbrt`: a square column region, 51.2 m wide (81.92 scene units at the inferred 0.625 m per unit: record 0013, RV1), of Amazon Lumberyard's Bistro **exterior** (ORCA), CC BY 4.0 |
 
 ## Who may depend on it
 
@@ -58,7 +58,7 @@ exist for measurements and tests; they are not the engine's procedural generatio
 | `gltf` | minimal glTF 2.0 reader: `Document::parse` / `load`, `triangles(&bin)` → `TriangleMesh` (world-space positions in f64, triangles with their primitive's material); typed `GltfError` |
 | `voxelize` | conservative triangle voxeliser and solidification: `place`, `TriSat`, `voxelize` (and `voxelize_brute_force`), `fill_outside` (and `fill_outside_brute_force`), `VoxelScene` |
 | `sha256` | FIPS 180-4 SHA-256 (`sha256`, `Sha256`, `hex`), tested on the NIST vectors |
-| `lit_pbrt` | `PbrtLitScene::{Bath, Bistro}` (`name`, `from_name`, `top_file`, `triangles`, `is_interior`, `is_region`, `licence`, `attribution`), `pins` / `parse_pins` (`tools/m1/w-lit-pbrt.pins`, compiled in), `read_scene` / `read_pinned` (every file checked against the pins before parsing), `choose_region`, `load` / `load_from_env` → `LitFixture`, `PbrtInfo`, `triangle_hash` |
+| `lit_pbrt` | `PbrtLitScene::{Bath, Bistro}` (`name`, `from_name`, `top_file`, `triangles`, `is_interior`, `is_region`, `metres_per_unit`, `licence`, `attribution`), `pins` / `parse_pins` (`tools/m1/w-lit-pbrt.pins`, compiled in), `read_scene` / `read_scene_pinned` / `read_pinned` (every file checked against the pins before parsing; the first two convert to metres with `scale_to_metres`), `choose_region`, `load` / `load_from_env` → `LitFixture`, `PbrtInfo`, `triangle_hash` |
 | `pbrt` | pbrt-v4 scene subset reader: `parse_scene` → `PbrtScene` (shapes in world space, named materials, camera); typed `PbrtError` with file and line |
 | `ply` | binary little-endian triangle PLY reader (the pinned files' layout): `read_ply` → `PlyMesh`; typed `PlyError`; `write_ply` for tests and tools |
 | `loop_subdiv` | pbrt-v4's `LoopSubdivide` (`loop_subdivide`, `MAX_FACES`), typed `SubdivError` |
@@ -407,10 +407,12 @@ interior). `lit_pbrt.rs`'s module documentation is the full contract.
 * W-LIT-BATH: `README.md` states "CC Zero (Public Domain) license" for "A model of a contemporary
   bathroom, courtesy of Mareck via Blend Swap" (blend 13303); its link is the Public Domain Mark
   1.0 page and the folder has no licence file. **Stated, not independently verified.**
-* W-LIT-BISTRO: CC BY 4.0 (`bistro/LICENSE.txt`). Attribution: "Amazon Lumberyard Bistro, Open
-  Research Content Archive (ORCA)", Amazon Lumberyard, 2017,
-  http://developer.nvidia.com/orca/amazon-lumberyard-bistro; converted to pbrt-v4 in
-  mmp/pbrt-v4-scenes; voxelised (changed) here.
+* W-LIT-BISTRO: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (text:
+  `bistro/LICENSE.txt`, whose Section 5 disclaims warranties; no copyright notice supplied).
+  Attribution: "Amazon Lumberyard Bistro, Open Research Content Archive (ORCA)", Amazon
+  Lumberyard, 2017, http://developer.nvidia.com/orca/amazon-lumberyard-bistro; converted to
+  pbrt-v4 in mmp/pbrt-v4-scenes; voxelised (changed) here. `PbrtLitScene::licence` and
+  `attribution` carry these (record 0013, RV6).
 
 **Assets.** Nothing from the repository is committed (no mesh, scene or texture file).
 `tools/m1/fetch-w-lit-pbrt.sh DIR [--from CLONE]` puts the 1,731 pinned files (338,262,222
@@ -435,36 +437,44 @@ PLY layout is a typed error with file and line (`PbrtError`), never a panic. Are
 voxelised with their material; alpha textures are ignored (whole triangles); both are counted
 (`PbrtInfo`).
 
-**Voxelisation.** 40 voxels per scene unit (2.5 cm where the unit is the metre; the Bistro's
-unit is not established: record 0013, RV1) as the other W-LIT scenes, the same conservative
-voxeliser, with two additions (`voxelize.rs`, "Air seeds and the interior rule"): the camera
+**Units.** `read_scene` multiplies positions and the camera eye by
+`PbrtLitScene::metres_per_unit`: 1 for the bathroom (metres: its ceiling is at 2.79 m), 0.625 for
+the Bistro (record 0013, "Units and scale", RV1: its meshes are centimetres, as the FBX's
+`OriginalUnitScaleFactor : 1` says and a terrace table's 84.34-unit mesh height suggests, under
+0.016-scale transforms; inferred, not proven: the file's declared unit, `UnitScaleFactor : 100`,
+is the metre, under which the table would be 1.35 m tall). The first filing of record 0013 read
+the Bistro at 1 m per scene unit; its results are kept as context.
+
+**Voxelisation.** 40 voxels per metre (2.5 cm) as the other W-LIT scenes (25 per Bistro scene
+unit), the same conservative voxeliser, with two additions (`voxelize.rs`, "Air seeds and the interior rule"): the camera
 eye's voxel seeds the outside as well as the domain boundary (the bathroom is closed), and the
 interior material is the fixture material with the most shell voxels next to a cavity (ties:
 the smaller id). One fixture material per `MakeNamedMaterial`, id `MATERIAL_BASE` (64) + index
 (provisional).
 
-**Bistro region.** The whole Bistro at 2.5 cm (a 6,955 × 2,048 × 7,381-voxel domain) exceeds the
+**Bistro region.** The whole Bistro at 2.5 cm (a 4,348 × 1,282 × 4,615-voxel domain) exceeds the
 4 GiB build budget, so W-LIT-BISTRO is a square column region centred on the
 `bistro_cafe.pbrt` eye column, side the largest of 128, 64, 32, … chunks whose static build
-bytes fit half the budget (`choose_region`; the rule was written down before any voxelisation):
-32 chunks (51.2 scene units), 1,205,572 of 2,832,120 triangles kept, clipped at the region's sides.
+bytes fit half the budget (`choose_region`; the rule was written down before any voxelisation
+and applied unchanged at the corrected unit): 32 chunks (51.2 m), 1,782,243 of 2,832,120
+triangles kept, clipped at the region's sides.
 Buildings cut by the region's sides are open there, so their insides are not filled.
 
 | | W-LIT-BATH | W-LIT-BISTRO |
 |---|---|---|
 | triangles (whole scene) | 601,642 | 2,832,120 |
-| shell / interior voxels | 389,736 / 33,335 | 49,064,329 / 68,049,426 |
-| interior material | 64 + 37 `wood` (11,399 of 19,754 votes) | 64 + 79 `MASTER_Concrete_Smooth` (1,587,319 of 7,082,008) |
-| `content_hash` | `0xbc22_7f53_ba73_3f4e` | `0xf726_fa2d_30e2_abe1` |
-| node chunks / non-empty bricks / partial bricks | 84 / 5,302 / 5,258 | 6,355 / 724,775 / 618,795 |
+| shell / interior voxels | 389,736 / 33,335 | 40,958,987 / 112,840,265 |
+| interior material | 64 + 37 `wood` (11,399 of 19,754 votes) | 64 + 75 `MASTER_Concrete` (2,103,761 of 8,370,818) |
+| `content_hash` | `0xbc22_7f53_ba73_3f4e` | `0x3644_c6a3_36c0_413b` |
+| node chunks / non-empty bricks / partial bricks | 84 / 5,302 / 5,258 | 5,060 / 677,614 / 492,848 |
 
 **Goldens:** `tests/w_lit_pbrt.rs` (`#[ignore]`d: they need the files) pins, per scene, what was
 read (files and bytes, shapes, named materials, the camera eye, area-light and alpha counts),
 the placement and region, the voxel counts and interior votes, the `content_hash`, the chunk and
 brick counts, and 4,096 sampled voxels against the fixture:
 `VX_W_LIT_DIR=DIR cargo test --release -p vx-fixtures --test w_lit_pbrt -- --ignored --nocapture`.
-W-LIT-BISTRO peaks above 2 GB of RSS (2,639,581,184 B VmHWM in record 0013): on a shared machine
-run it under the big-fixture lock.
+W-LIT-BISTRO peaks above 2 GB of RSS (record 0013 lists the peak): on a shared machine run it
+under the big-fixture lock.
 
 **Independent review checks** (record 0013, "Independent checks"): `tools/m1/w-lit-pbrt-oracle.py`
 is a second pbrt, PLY and Loop-subdivision reader in Python (run with `python3 -I`; it executes
