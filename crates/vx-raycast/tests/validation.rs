@@ -158,3 +158,32 @@ fn subnormals_are_flushed_after_validation() {
     assert_eq!(r.step, [1, -1, -1]);
     assert_eq!(r.g.map(f32::to_bits), [GUARD.to_bits(), (-GUARD).to_bits(), (-GUARD).to_bits()]);
 }
+
+/// `t_max` is validated but not flushed (§11 flushes `frac` and `dir` only). A subnormal
+/// `t_max` still behaves exactly like 0 in every mode, because no `t_entry` lies in
+/// (0, 2⁻¹²⁶): after the flush, `(n − cell) as f32 − frac` is 0 or at least 2⁻¹²⁶ in magnitude
+/// and |inv| ≥ 1. `f32::MIN_POSITIVE` itself can differ from 0 (an entry at exactly 2⁻¹²⁶).
+#[test]
+fn a_subnormal_t_max_behaves_like_zero() {
+    let extent = common::extent([-1, 0, 0], [2, 1, 1]);
+    let w = common::build(extent, &common::Mixed { seed: 21 });
+    let tracer = Tracer::new(&w);
+    let mut rays = common::random_rays(&extent, 22, 20_000, 3);
+    // Origins with tiny normal fractions moving toward lower boundaries: entries at t = frac.
+    for (i, r) in rays.iter_mut().enumerate().take(5_000) {
+        r.frac = Vec3::new(f32::MIN_POSITIVE, [0.0, f32::MIN_POSITIVE, 0.5][i % 3], 0.25);
+        r.dir = Vec3::new(-1.0, -0.5, [1.0, -1.0, 0.0][i % 3]);
+    }
+    let sub = [f32::from_bits(1), f32::from_bits(0x007F_FFFF)];
+    let mut differs_at_min_positive = 0;
+    for r in &rays {
+        for m in Mode::ALL {
+            let zero = tracer.cast(m, r, 0.0).unwrap();
+            for s in sub {
+                assert_eq!(tracer.cast(m, r, s).unwrap(), zero, "mode {m:?}, t_max {s:e}, {r:?}");
+            }
+            differs_at_min_positive += usize::from(tracer.cast(m, r, f32::MIN_POSITIVE).unwrap() != zero);
+        }
+    }
+    assert!(differs_at_min_positive > 0, "the test rays must reach t_entry = 2^-126");
+}
