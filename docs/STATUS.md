@@ -16,9 +16,11 @@ crates are implemented, independently reviewed and merged (vx-json, vx-reflect a
 M0's exit gates 2–5 have not been run yet (goldens across x86-64-v3 and AVX-512 builds, the vx-jobs
 1,000-run gate, vx-bench instruction counts with the ADR 0019 L18 cache pins, the CAL-1 VM half, and
 B-COMP-2). M1 stage A is done: vx-voxel and vx-lod are reviewed and merged (gate 1 passes on the
-merged tree); stage B (vx-raycast and the fixtures) is in progress; vx-epoch (ADR 0021) is not
-started. The workspace also passes `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` (the
-owner's machine runs Windows, AGENTS.md §3); no Windows test run has been done.
+merged tree); stage B (vx-raycast and vx-fixtures) is reviewed and merged, with the workspace tests
+passing on the merged tree (761 passed, 0 failed, 23 ignored); stage C (gate 2 on the fixtures,
+B-AADF-1, B-REP-1, B-FMT-1, B-ID-1) is next; vx-epoch (ADR 0021) is being implemented (not merged).
+The workspace also passes `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` (the owner's
+machine runs Windows, AGENTS.md §3); no Windows test run has been done.
 
 ## Crates
 
@@ -34,14 +36,16 @@ owner's machine runs Windows, AGENTS.md §3); no Windows test run has been done.
 | vx-bench | done | Reviewed (impl 18dccb1, review 93a40b3). Wall, alloc, icount (cachegrind) and frames modes plus the regression gate. The review's open medium finding (the gate passed with only inconclusive comparisons) is fixed in 9f478a6. That fix's own independent review found three medium and four low problems; 3d9fe62 fixes all but one: a wall comparison whose CI reaches beyond 1 ± threshold is now inconclusive (underpowered) instead of unchanged, and records without load or with a missing alloc counter get notes. Open (low): wall comparisons always gate, while ADR 0004 §1 says memory-bound wall time never gates; this needs an evidence-class field in the record. Icount records with the ADR 0019 L18 cache pins (M0 gate 4) have not been made. No PresentMon ingestion, no frames gating, no hardware counters. |
 | vx-voxel | partial | Reviewed (impl 909823a, review 671ef44, merged in 0a913b1). ADR 0020 rev 5 §1–§10: Morton keys, B8P codec, chunk entries and blobs, chunk AADF with upkeep, ids and generations, i128 edits, reports and `content_hash`, the LOD rule, queries; M1 gate 1 (0 mismatches against a dense reference over 10⁶ random ops) passed in review on 671ef44 and again on the merged tree 0a913b1 (`cargo test -p vx-voxel --release -- --include-ignored`, 2026-12-16, 115 tests passed, counters identical to the README). No benchmark numbers. NOT IMPLEMENTED (M1, ADR 0021 §5, in force since this crate merged): `PresentationDelta::apply_seq`, `LogicalEntry` with `from_value`, the trait `epoch_view::PresentationView` (implemented by `VoxelWorld`), and the source scan's coverage of `PresentationView` and `epoch_view`. NOT IMPLEMENTED (M4): fragment edit ops. Open (low, need an ADR or M2 work): `EditOp` has no per-op sequence number or tick (ADR 0010 §1); no partial-apply (Morton slice) API for M2 slicing; ids readable through the §4 GPU and disk forms; dense per-chunk arrays of about 13 B per extent chunk (computed, not measured). See its README. |
 | vx-lod | done | Reviewed (impl 81f9568, review 7e119eb, merged in c8b1a9f). `LodPolicy` (validation, Annular rejected, exact hand-off), clipmap rings with hysteresis and toroidal slots, O(Δ) slabs, focus points and the square simulation window (ADR 0020 §12). No timings measured. No distance-to-LOD helper (ADR 0020 §12 does not fix the owner of a distance of exactly d_k). Open contract point: the slot rule implies a dense 2R+1 table in y too, 6.3 / 34.5 / 211.5 MiB at LOW / MID / HIGH [computed, not measured] against 05 §4.6's 29 MB; to be decided with vx-world (M2). Tier presets provisional until M8. |
+| vx-raycast | done | Reviewed (impl f94ff13 + 0c524fc, review f4e73f7 on merge 69f4ff7; merged in 245d003). ADR 0020 rev 5 §11: validation by value before the flush, normative f32 arithmetic, mode V, exact skips with lexicographic counting, entry from outside, modes T1/B/C/A (C and A side structures rebuilt, not maintained), guarded f64 oracle, `compare_modes`/`compare_oracle` on vx-jobs, adversarial/random/camera ray sets, vx-bench `raycast/v_vs_b`. Review: an independent stepper equals every mode on 1,000,800 rays (0 mismatches); an independent oracle equals the crate's on 1,008,932 rays, with 0 untied V mismatches; side structures equal brute force; 20 mutants all caught (`cargo test --release -p vx-raycast -- --ignored`, 2026-12-16). Deterministic counts on the bench world: V 306.85 vs B 30.74 steps per ray; 695.4M vs 282.0M instructions per 12,288-ray pass (icount). No wall times measured. STUB: chunks that are not resident are an opaque stop (M2). Open: M1 gate 2 on the fixtures (2^20 rays per view, every mode vs V) is stage C; three ADR 0020 §11 clarifications (t_max not flushed, the oracle's t_max decisions at every visited voxel, the validation order) are pinned by tests and wait for an ADR 0020 note; no clipmap rings or gameplay-ray clamp (M2/M3). See its README. |
+| vx-fixtures | partial | Reviewed (impl 441cfc1, review fixes 2398125 and record 79d8361; merged in ec6b1f9). M1 fixture worlds at LOD 0 built with `VoxelWorld::build`: W-TG and W-RUB-M1 are bit-identical ports of aadf_vs_masks `build_grid` (797,465 / 827,728 partial bricks, as the prototype measured); W-CITY is 8 x 8 copies of report 03's building (12,487,008 voxels in 27,648 bricks each) on flat ground with streets; W-TG-L is 16384 x 1024 x 16384. Full-world goldens pass (ignored tests, run in review on 2026-12-16). W-TG-L peaks at 6.6 GB (VmHWM 6,603,501,568 B, `fixture_stats W-TG-L`, 34 min on the shared VM) against ADR 0020's 1.3 GB estimate: node blobs alone are 5.37 GB, because no fixture chunk is Uniform (every solid chunk crosses a 24-voxel stratum band). Generation runs on about one core (`VoxelWorld::build` samples mixed chunks sequentially). Views are data for B-AADF-1 and carry no sun direction. Missing: W-LIT, coarser LODs, DS4 debris. Material ids are provisional (STUB, pending ADR 0025). Layer not yet listed in ADR 0003. |
 
 ## Not started
 
-vx-epoch (M1; ADR 0021: record, images, producer, log, merge and fold, `Mirror`, canonical stream,
-digest, decoder, access scan; its body, field-slice, audio-event and weather parts are M4–M6 by
-design, ADR 0021 §3). World storage beyond the M1 contract (vx-world, M2), world generation,
-renderer, lighting, physics/destruction, streaming, audio, navigation, animation, control protocol
-(VXP), engine runner, flagship demo.
+vx-epoch (M1, implementation in progress, not merged; ADR 0021: record, images, producer, log, merge
+and fold, `Mirror`, canonical stream, digest, decoder, access scan; its body, field-slice,
+audio-event and weather parts are M4–M6 by design, ADR 0021 §3). World storage beyond the M1
+contract (vx-world, M2), world generation, renderer, lighting, physics/destruction, streaming,
+audio, navigation, animation, control protocol (VXP), engine runner, flagship demo.
 
 ## Known risks
 

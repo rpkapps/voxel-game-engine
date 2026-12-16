@@ -11,7 +11,7 @@
       "id": "M1",
       "name": "Voxel contract + CPU twin",
       "state": "in_progress",
-      "note": "stage A done: vx-voxel and vx-lod reviewed and merged, gate 1 (0 mismatches over 10^6 ops) passes on the merged tree; stage B (vx-raycast, fixtures) in progress; ADR 0021 (epochs) verified and in force; vx-epoch not started"
+      "note": "stage A done: vx-voxel and vx-lod reviewed and merged, gate 1 (0 mismatches over 10^6 ops) passes on the merged tree; stage B done: vx-raycast and vx-fixtures reviewed and merged; stage C (gate 2 on fixtures, B-AADF-1, B-REP-1, B-FMT-1, B-ID-1) next; ADR 0021 (epochs) verified and in force; vx-epoch not started"
     },
     {
       "id": "M2",
