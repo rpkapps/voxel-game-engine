@@ -193,11 +193,11 @@ cargo bench -p vx-raycast --bench raycast -- --out <file.jsonl>              # w
 cargo bench -p vx-raycast --bench raycast -- --mode icount --out <file.jsonl> # instructions
 ```
 
-vx-bench has no default destination: pass `--out` (or set `VX_BENCH_OUT`). Without either, the
-bench binary exits with status 2 ("no output destination"), so `cargo bench` fails; run without
-arguments, as `cargo test --benches` runs it, the binary measures and writes nothing. cargo runs a
-bench binary in its crate's directory, so a relative `--out` path resolves in
-`crates/vx-raycast/`.
+vx-bench has no default destination: pass `--out` (or set `VX_BENCH_OUT`). Without either, a
+measuring run of the bench binary exits with status 2 ("no output destination"), so `cargo bench`
+fails; `--list` and `--help` need no destination, and run without arguments, as `cargo test
+--benches` runs it, the binary measures and writes nothing. cargo runs a bench binary in its
+crate's directory, so a relative `--out` path resolves in `crates/vx-raycast/`.
 
 Reviewer's run, 2026-12-16T04:44Z, 4-core Xeon VM (x86-64-v3, Rust 1.97.0, valgrind 3.22.0),
 tree 69f4ff7 plus this review's uncommitted changes (the adversarial generator and tests, which

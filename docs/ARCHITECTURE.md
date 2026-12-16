@@ -153,8 +153,8 @@ Legend:
 **Status** (docs/STATUS.md; checked 2026-12-16):
 
 - The 8 foundation crates are done; M0 met its exit gates on this Linux VM.
-- M1: `vx-voxel` (partial), `vx-lod`, `vx-raycast` and `vx-fixtures` (partial) are merged;
-  `vx-epoch` is being implemented (not merged); the `vx-material` schema waits for ADR 0025.
+- M1: `vx-voxel` (partial), `vx-lod`, `vx-raycast`, `vx-fixtures` (partial) and `vx-epoch`
+  (partial) are merged; the `vx-material` schema waits for ADR 0025.
 - Every other crate is **not started**.
 - Workspace deps: for merged crates, the edges in their `Cargo.toml` (checked 2026-12-16;
   dev-dependencies marked "dev"), with SYN §4.2's planned edges in brackets where they differ; for
@@ -171,7 +171,7 @@ Legend:
 | L1 | vx-jobs | deterministic pool, tick graph, ordered combine, fixed-latency jobs, work/span accounting; the submitting thread helps execute its batch (ADR 0019 L6) | — (SYN §4.2: vx-core, vx-trace) | — | F | M0 | done |
 | L1 | **vx-voxel** | **Contract.** B8P brick, palette, chunk, `BrickId`/generation, `EditOp`/`EditReport`/`VoxelQuery`, mask and distance builders, ledger counts; Class I | vx-core | — | C | M1 | partial |
 | L1 | **vx-lod** | **Contract.** `LodPolicy`, clipmap math, focus points, `SimProfile` window radii | vx-core | — | C | M1 | done |
-| L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records | vx-core, vx-voxel | — | C | M1 | in progress (not merged) |
+| L1 | **vx-epoch** | **Contract.** Epoch record (voxel part; later parts by ADR 0021 §3), `EpochLog`, `EpochProducer`, merge, `Mirror`, audio event records | vx-core, vx-voxel (dev: vx-bench, vx-fixtures, vx-jobs) | — | C | M1 | partial (merged 321686a) |
 | L1 | vx-material | Material table (render, physics, acoustic), **schema (contract)** with `phys_class` and `MaterialId` bands (ADR 0023), hot reload, `material_lint` (id order and bands, emitter luminance) | vx-core, vx-reflect, vx-json | — | C (schema) | M1 (schema) | not started |
 | L1 | vx-raycast | CPU twin of every GPU traversal kernel; layout constants, tie-aware oracle, step counters; gameplay rays clamped to the simulation window (M2; not in M1) | vx-core, vx-voxel, vx-jobs (dev: vx-bench, vx-fixtures, vx-lod; SYN §4.2: vx-core, vx-voxel; ADR 0026 L50) | — | C | M1 | done for M1 (gate 2 passes, B-0007) |
 | L1 | vx-space | Free-space labelling for navigation, flight and the audio air graph | vx-core, vx-voxel, vx-jobs | — | 4 | M6 (audio air graph); M9 (navigation) | not started |

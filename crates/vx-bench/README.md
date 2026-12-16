@@ -125,7 +125,9 @@ themselves, but a run in which only non-gating comparisons matched still fails, 
 was judged. An earlier version passed with inconclusive, invalid or incomparable gating
 comparisons, so an all-inconclusive candidate passed (review finding, fixed). Rules per kind:
 
-- **icount Ir** regresses when `|cand/base − 1| > max(0.5 %, history fence)`.
+- **icount Ir** regresses when `|cand/base − 1| > max(0.5 %, history fence)`. For a record with
+  `ir_exact: false` (baseline or candidate) the gate raises this threshold, and the misses' T
+  below, to at least the spread of the record's two windows, `summary.max / summary.min − 1`.
 - **icount L1/LL misses** are informational unless `--gate-misses` is given. A change counts when
   `|cand − base| > max(T · |base|, K / N)` per iteration: T = `max(2 %, history fence)` is the
   relative threshold (`--floor-misses`), K = 1 miss per measured window the absolute floor

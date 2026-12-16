@@ -11,7 +11,7 @@
 //!
 //! Run: `cargo bench -p vx-epoch --bench b_epoch_1 -- --out <file>` (`--mode icount` for
 //! instruction counts, `--mode alloc` for allocation counts). `--out` (or `VX_BENCH_OUT`) is
-//! required: vx-bench has no default; a relative path resolves in `crates/vx-epoch/`.
+//! required to measure: vx-bench has no default; a relative path resolves in `crates/vx-epoch/`.
 
 use std::sync::Arc;
 

@@ -281,10 +281,11 @@ and load averages.
 * **`benches/b_epoch_1.rs`** is a `vx-bench` harness (`harness = false`). Run it with
   `cargo bench -p vx-epoch --bench b_epoch_1 -- --out <file>`; add `--mode icount` for
   instruction counts or `--mode alloc` for allocation counts. Pass `--out` (or set
-  `VX_BENCH_OUT`): vx-bench has no default destination, and without either the bench binary
-  exits with status 2 ("no output destination"), so `cargo bench` fails; run without arguments,
-  as `cargo test --benches` runs it, the binary measures and writes nothing. cargo runs a bench
-  binary in its crate's directory, so a relative `--out` path resolves in `crates/vx-epoch/`.
+  `VX_BENCH_OUT`): vx-bench has no default destination, and without either a measuring run of
+  the bench binary exits with status 2 ("no output destination"), so `cargo bench` fails;
+  `--list` and `--help` need no destination, and run without arguments, as `cargo test
+  --benches` runs it, the binary measures and writes nothing. cargo runs a bench binary in its
+  crate's directory, so a relative `--out` path resolves in `crates/vx-epoch/`.
   The benchmarks run on a synthetic 4 × 4 × 4-chunk world (Uniform ground, a layered surface,
   towers) with a cyclic 3-tick edit workload:
   * `cycle_apply_vs_apply_add_apply_finish_tick`: an A/B pair over one cycle of 3 ticks. A runs

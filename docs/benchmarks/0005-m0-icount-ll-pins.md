@@ -981,15 +981,18 @@ not carry the new `env` fields. Sources: `crates/vx-bench/README.md`, `src/cache
   `VX_BENCH_OUT` measures nothing: with no arguments at all, which is how `cargo test --benches`
   and `--all-targets` run bench targets in any profile, it prints a note on stderr and exits 0;
   with other arguments (`cargo bench` passes `--bench`) it exits 2 ("no output destination");
-  `--list` and `--help` need no destination (unit test `no_output_destination_measures_nothing`).
+  `--list` and `--help` need no destination (unit test `no_output_destination_measures_nothing`
+  for `--list`; `--help` returns before the check, `run_with_env` in `src/runner.rs`).
   This supersedes the limitation on `cargo test --release --benches`, R6's "Not fixed" and the
   "release `cargo test` remains" of finding 2, except when `VX_BENCH_OUT` is set in that
   environment, which counts as a destination. The debug-build guard of `b1782da` is kept and
   still returns first.
 - **14(d), the absolute miss floor (as revised in `074daee`).** A change of L1 or LL misses
   counts when |cand − base| > max(T · |base|, K / N) per iteration, with T the relative threshold
-  (`--floor-misses`, 2% or the history fence), K = `--floor-misses-abs` (default 1 miss per
-  window) and N = `harness.iters`. A base ≤ 0 has no ratio, and its difference is judged in
+  (`--floor-misses`, 2%, raised by the history fence and, for a record with `ir_exact: false`, to
+  at least the spread of its two windows, `summary.max / summary.min − 1`, as for Ir in
+  interpretation 3; `compare_icount` in `src/gate.rs`), K = `--floor-misses-abs` (default 1 miss
+  per window) and N = `harness.iters`. A base ≤ 0 has no ratio, and its difference is judged in
   misses per window. At N = 8, 0 → 0.125 (one miss per window) is therefore `unchanged` and
   0 → 0.25 a regression (gate unit test `icount_misses_absolute_floor`). This supersedes the end
   of interpretation 4 and widens "Read first"'s `unchanged` for the miss metrics. Ir keeps its
@@ -1006,7 +1009,9 @@ not carry the new `env` fields. Sources: `crates/vx-bench/README.md`, `src/cache
   vx-bench, which now passes `--vgdb=no` itself, so with the current vx-bench it would show
   `--vgdb=no` twice; its output (quoted above, and R5) needs a checkout before `7b3e351` and was
   not re-run here. The current version, run on `01b033c` at 2026-12-16 12:40:08–12:42:19 UTC (it
-  builds the benches first; 1-minute load 13.65 → 15.20):
+  builds the benches first; 1-minute load 13.65 → 15.20), on this record's VM type (4 vCPU Intel
+  Xeon @ 2.10GHz, family/model/stepping 6/207/2; glibc 2.39; valgrind-3.22.0; rustc 1.97.0,
+  x86-64-v3):
 
   ```text
   binary: /home/user/voxel-game-engine/.claude/worktrees/wf_71a57545-118-1/target/x86-64-v3/release/deps/core_kernels-d2e6bb225931f15a --help
@@ -1019,7 +1024,11 @@ not carry the new `env` fields. Sources: `crates/vx-bench/README.md`, `src/cache
   ```
 
   The pattern is the record's: with valgrind's default the 5-digit PIDs cost 4 instructions fewer
-  and the 3- and 4-digit cases are equal; with `--vgdb=no` all three counts are equal.
+  and the 3- and 4-digit cases are equal; with `--vgdb=no` all three counts are equal. A re-run on
+  the same VM on `9f508f0` (`3f71bc0`, which added this note, merged into `3814937`; the working
+  tree differed only in docs and in comments of crates these subcommands do not build), at
+  2026-12-16 13:28:20–13:29:48 UTC (1-minute load 7.66 → 7.01), printed the same six `I refs`
+  lines; only the worktree directory in the `binary:` line differs (`wf_71a57545-118-3`).
 - **`selftest` re-run.** `tools/m0/gate4-icount.sh selftest` on `01b033c`, 2026-12-16
   12:39:05–12:39:41 UTC (it builds `vx-bench-gate` and runs no benchmark), ended with `== selftest
   passed: analyze passed the unchanged copy and failed each of the 10 planted differences`. Its
@@ -1050,7 +1059,10 @@ not carry the new `env` fields. Sources: `crates/vx-bench/README.md`, `src/cache
   `analyze`'s exact run 1 vs run 2 check fails the planted step. In case 8 the gate refuses the
   relabelled file (exit 2, no verdict; R4: exit 0, `pass` with 213 `unchanged`), so `analyze`
   prints an empty verdict in its FAIL line. The gate alone still passes 6 of the 10 planted
-  differences (cases 2, 4, 5, 7, 9 and 11; R4: 2, 5, 7, 8, 9 and 11).
+  differences (cases 2, 4, 5, 7, 9 and 11; R4: 2, 5, 7, 8, 9 and 11). A re-run on `9f508f0` at
+  2026-12-16 13:27:53–13:28:20 UTC (1-minute load 6.48 → 7.66) ended with the same line, exit
+  status 0, and differs from R4's output in exactly the case 4 and case 8 lines quoted above
+  (apart from the temporary directory names).
 - **The committed data under the current gate.** On the same tree, 2026-12-16 12:45:53–12:45:55
   UTC, `tools/m0/gate4-icount.sh analyze` ends with `== all checks passed`, and every line it
   prints is in "Results" apart from its three table titles, which the section headings replace;
@@ -1058,7 +1070,8 @@ not carry the new `env` fields. Sources: `crates/vx-bench/README.md`, `src/cache
   `tools/m0/gate4-icount.sh compare docs/benchmarks/results/0005-review-rerun` prints R2's quoted
   output line for line, so `--gate-misses` across the two environments still fails: for
   `core/dmath/f64/exp` (100 → 107 L1 misses per iteration, N = 8) the relative bound, 2% of 800
-  misses per window, is above the floor of 1, and the ratio rule applies as before.
+  misses per window, is above the floor of 1, and the ratio rule applies as before. Both
+  subcommands gave the same results on `9f508f0` at 2026-12-16 13:30:13–13:30:14 UTC.
 
 ## Raw data
 
