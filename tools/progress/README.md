@@ -20,7 +20,7 @@ node tools/progress/shot.js OUT/progress.html OUT/progress.png
 |---|---|
 | Lines of Rust | Every line of the crate's `.rs` files at the listed commit, read with `git show` |
 | Tests | Number of `#[test]` attributes at that commit, `#[ignore]`d tests included. Whether they pass is decided by the reviewers and the workspace gates, not by this board |
-| Crate state | Agent workflow journals (`impl:<key>` / `review:<key>` agents and their reported branch and commit). Without journals, every crate shows its state on the current branch |
+| Crate state | `docs/STATUS.md`'s crate rows for merged crates (`done`, or `partial`, counted as independently reviewed when the row cites a review); agent workflow journals (`impl:<key>` / `review:<key>` agents and their reported branch and commit) for the rest. Without journals, every other crate shows its state on the current branch |
 | Milestone states and notes | Maintained by hand in `milestones.json`. Keep them in step with `docs/STATUS.md` |
 
 The board reports facts about the repository. It does not report benchmark results. Benchmarks
@@ -38,4 +38,5 @@ survives regeneration while a record's id is unchanged.
 python3 -I tools/progress/features.py            # regenerate features.json
 python3 -I tools/progress/features.py --check    # exit 1 if the table and the JSON differ
 python3 -I tools/progress/test_features.py       # unit tests
+python3 -I tools/progress/test_progress.py       # unit tests of progress.py's STATUS parsing
 ```

@@ -101,6 +101,32 @@ def read_journal(path):
     return agents
 
 
+STATUS_ROW = re.compile(r"\|\s*(vx-[a-z0-9-]+)\s*\|\s*(done|partial|skeleton|missing)\s*\|(.*)")
+CITES_REVIEW = re.compile(r"\b[Rr]eview")
+
+
+def parse_status_rows(status_md):
+    """Crate rows of docs/STATUS.md as {crate: {"status": ..., "reviewed": bool}}.
+
+    A "done" row is implemented, independently reviewed and merged by definition. Any other row
+    counts as reviewed only when its notes cite a review ("Reviewed (impl ..., review ...)").
+    """
+    rows = {}
+    for line in status_md.split("\n"):
+        m = STATUS_ROW.match(line)
+        if m:
+            status = m.group(2)
+            rows[m.group(1)] = {"status": status,
+                                "reviewed": status == "done" or bool(CITES_REVIEW.search(m.group(3)))}
+    return rows
+
+
+def reviewed_crates(crates):
+    """Crates an independent reviewer has finished: merged, reviewed, or partial with a cited review."""
+    return [c for c in crates
+            if c["state"] in ("reviewed", "merged") or (c["state"] == "partial" and c.get("reviewed"))]
+
+
 def collect(args):
     repo = os.path.abspath(args.repo)
     head = git(repo, "rev-parse", "--short", "HEAD").strip()
@@ -163,21 +189,19 @@ def collect(args):
 
     # docs/STATUS.md at HEAD is the record of merged work: a crate whose row says "done" is
     # implemented, independently reviewed and merged, whatever the journals say.
-    status_rows = {}
     try:
         status_md = git(repo, "show", "HEAD:docs/STATUS.md")
     except subprocess.CalledProcessError:
         status_md = ""
-    for line in status_md.split("\n"):
-        m = re.match(r"\|\s*(vx-[a-z0-9-]+)\s*\|\s*(done|partial|skeleton|missing)\s*\|", line)
-        if m:
-            status_rows[m.group(1)] = m.group(2)
+    status_rows = parse_status_rows(status_md)
     crates = []
     on_main = sorted(d for d in git(repo, "ls-tree", "--name-only", "HEAD", "crates/").split("\n") if d)
     names = sorted(set([os.path.basename(d) for d in on_main]) | set(crate_state))
     for c in names:
-        if status_rows.get(c) in ("done", "partial"):
-            st = {"state": "merged" if status_rows[c] == "done" else "partial", "commit": head}
+        row = status_rows.get(c)
+        if row and row["status"] in ("done", "partial"):
+            st = {"state": "merged" if row["status"] == "done" else "partial", "commit": head,
+                  "reviewed": row["reviewed"]}
         else:
             st = dict(crate_state.get(c, {"state": "on_main", "commit": head}))
         if st["commit"] is None:  # implementing: count what is on the main branch so far
@@ -202,7 +226,9 @@ def collect(args):
             "rs_lines": "all lines in the crate's .rs files at the listed commit (code, tests, comments)",
             "test_attrs": "count of #[test] attributes at that commit (includes #[ignore]d long tests)",
             "states": "merged = docs/STATUS.md says done (implemented, independently reviewed, merged); "
-                      "partial = STATUS.md says partial; reviewed = independent reviewer finished, not yet merged; "
+                      "partial = STATUS.md says partial (merged, parts missing; counted as independently "
+                      "reviewed when its row cites a review); reviewed = independent reviewer finished, not yet "
+                      "merged; "
                       "review_running / review_queued = implementation committed on its branch, review not "
                       "finished; on_main = as on the main branch (skeleton)",
         },
@@ -232,7 +258,7 @@ def compact(n):
 def render(d):
     e = html.escape
     impl = [c for c in d["crates"] if c["state"] not in ("on_main", "implementing")]
-    reviewed = [c for c in d["crates"] if c["state"] in ("reviewed", "merged")]
+    reviewed = reviewed_crates(d["crates"])
     total_lines = sum(c["rs_lines"] for c in d["crates"])
     total_tests = sum(c["test_attrs"] for c in d["crates"])
     cur = next((m for m in d["milestones"] if m["state"] == "in_progress"), None)
