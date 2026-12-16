@@ -7,17 +7,20 @@
 # Usage: tools/m1/stage-c.sh OUT_DIR [--fixtures "W-TG W-CITY"] [--icount] [-- extra harness args]
 #
 # * W-CITY and W-TG-L (1.3 GB and ~6.6 GB peak) run under `flock "$STAGE_C_LOCK"` so that only
-#   one big fixture is built at a time on a shared machine (default lock:
-#   ${TMPDIR:-/tmp}/vx-big-fixture.lock; the lock's directory is created).
+#   one big fixture is built at a time on a shared machine: set STAGE_C_LOCK to the lock every
+#   other job on the machine uses (default ${TMPDIR:-/tmp}/vx-big-fixture.lock; its directory is
+#   created). Without `flock` the script refuses to run them (exit 2).
 # * --icount: Valgrind instruction counts per mode (context only; B-ISA instructions per step are
 #   M3) on synthetic:hills, written to OUT_DIR/icount.json.
 # * Results are written under OUT_DIR only; nothing goes to docs/benchmarks (the Run stage files
 #   records after review). Metric definitions: tools/m1/README.md.
-# * Exit status: 0 if every gate passed or is context, 1 if a gate failed, 2 on usage errors.
+# * Exit status: 0 if every gate passed or is context, 1 if a gate failed, 2 on usage errors or
+#   a missing `flock`. A pass under reduced harness parameters prints "pass (reduced parameters:
+#   not a gate result)" and its world is not marked complete.
 set -euo pipefail
 
 if [[ $# -lt 1 || "$1" == -* ]]; then
-  sed -n '2,17p' "$0" >&2
+  sed -n '2,20p' "$0" >&2
   exit 2
 fi
 OUT=$1
@@ -40,6 +43,16 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 LOCK=${STAGE_C_LOCK:-${TMPDIR:-/tmp}/vx-big-fixture.lock}
 mkdir -p "$(dirname "$LOCK")"
+for f in $FIXTURES; do
+  case "$f" in
+    W-CITY|W-TG-L)
+      if ! command -v flock >/dev/null; then
+        echo "stage-c.sh: flock not found: $f must run under the big-fixture lock ($LOCK)" >&2
+        exit 2
+      fi
+      ;;
+  esac
+done
 
 echo "stage-c: building the harness (release)" >&2
 CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-2} cargo build --release -p vx-raycast --example m1_stage_c >&2
@@ -57,12 +70,8 @@ for f in $FIXTURES; do
   fi
   case "$f" in
     W-CITY|W-TG-L)
-      if ! complete "$f" && command -v flock >/dev/null; then
-        echo "stage-c: $f: waiting for $LOCK" >&2
-        flock "$LOCK" "$BIN" --world "$f" --out "$OUT" "${EXTRA[@]}" | tee -a "$VERDICTS"
-      else
-        "$BIN" --world "$f" --out "$OUT" "${EXTRA[@]}" | tee -a "$VERDICTS"
-      fi
+      echo "stage-c: $f: waiting for $LOCK" >&2
+      flock "$LOCK" "$BIN" --world "$f" --out "$OUT" "${EXTRA[@]}" | tee -a "$VERDICTS"
       ;;
     *)
       "$BIN" --world "$f" --out "$OUT" "${EXTRA[@]}" | tee -a "$VERDICTS"

@@ -10,7 +10,9 @@
 //! ```
 //!
 //! Records go to `DIR/<world>/`; a world whose `summary.json` says `"complete": true` is skipped
-//! (resumable). Order: gate 2 and B-ORACLE-1, B-AADF-1 (steps), B-REP-1, B-ID-1 memory, B-FMT-1
+//! (resumable). Only a full run with the gate parameters is complete: a subset (`--only`) or
+//! reduced parameters (see [`reduced_parameters`]) is not, and its passes print as
+//! "pass (reduced parameters: not a gate result)". Order: gate 2 and B-ORACLE-1, B-AADF-1 (steps), B-REP-1, B-ID-1 memory, B-FMT-1
 //! (read-only), then the edits: B-ID-1's blasts, then the DS5 storm.
 //! Metric definitions: `tools/m1/README.md` and each module's documentation.
 
@@ -21,6 +23,8 @@ mod ids;
 mod record;
 mod rep;
 mod repair;
+#[cfg(test)]
+mod review;
 mod surface;
 mod views;
 mod worlds;
@@ -60,7 +64,7 @@ fn parse(args: &[String]) -> Opts {
         world: WorldArg::Synthetic("tiny".into()),
         out: PathBuf::new(),
         workers: vx_jobs::recommended_workers(),
-        adversarial: 10_000,
+        adversarial: ADVERSARIAL_DEFAULT,
         adv_seed: 0x5EED_0007,
         gate2_side: views::GATE2_SIDE,
         aadf_size: (views::AADF_W, views::AADF_H),
@@ -110,6 +114,40 @@ fn parse(args: &[String]) -> Opts {
     }
     o
 }
+
+/// The verdict printed for a pass under reduced parameters.
+const REDUCED_PASS: &str = "pass (reduced parameters: not a gate result)";
+
+/// The options that differ from the gate run's (SYNTHESIS §5.4 M1 exit (2): 2²⁰ rays per view;
+/// the harness's documented defaults for the rest). Seeds are not reductions.
+fn reduced_parameters(o: &Opts) -> Vec<String> {
+    let mut r = Vec::new();
+    if u64::from(o.gate2_side).pow(2) < gate2::GATE2_RAYS_PER_VIEW {
+        r.push(format!("--gate2-side {} (< {})", o.gate2_side, views::GATE2_SIDE));
+    }
+    if o.adversarial < ADVERSARIAL_DEFAULT {
+        r.push(format!("--adversarial {} (< {ADVERSARIAL_DEFAULT})", o.adversarial));
+    }
+    if !o.view_oracle {
+        r.push("--no-view-oracle (B-ORACLE-1 on the adversarial set only)".to_string());
+    }
+    if o.aadf_size != (views::AADF_W, views::AADF_H) {
+        r.push(format!(
+            "--aadf-size {}x{} (not {}x{})",
+            o.aadf_size.0,
+            o.aadf_size.1,
+            views::AADF_W,
+            views::AADF_H
+        ));
+    }
+    if o.ds5_blasts < repair::DS5_BLASTS {
+        r.push(format!("--ds5-blasts {} (< {})", o.ds5_blasts, repair::DS5_BLASTS));
+    }
+    r
+}
+
+/// The harness's default adversarial set size.
+const ADVERSARIAL_DEFAULT: usize = 10_000;
 
 fn wants(o: &Opts, what: &str) -> bool {
     o.only.is_empty() || o.only.iter().any(|w| w == what)
@@ -184,7 +222,8 @@ fn main() {
         .put("content_hash", Json::str(format!("{:016x}", built.world.content_hash())))
         .put("views", Json::Arr(built.views.iter().map(|v| v.to_json()).collect()))
         .build();
-    let run = RunInfo { dir: dir.clone(), argv: argv.clone(), world_json, git };
+    let reduced = reduced_parameters(&o);
+    let run = RunInfo { dir: dir.clone(), argv: argv.clone(), world_json, git, reduced: reduced.clone() };
     let rss = || vx_fixtures::stats::peak_rss_bytes().map_or(Json::Null, Json::u64);
     m.finish(
         &run,
@@ -214,14 +253,15 @@ fn main() {
             let mo = Measurement::start("b_oracle_1", "B-ORACLE-1");
             let mut view_rows = Vec::new();
             let mut oracle_rows = Vec::new();
-            let mut total = 0u64;
+            let mut view_tallies = Vec::new();
+            let mut adv_tallies = Vec::new();
             let (mut untied, mut tied, mut oracle_rays) = (0u64, 0u64, 0u64);
             for v in &built.views {
                 let mut cam = v.gate2_camera();
                 (cam.width, cam.height) = (o.gate2_side, o.gate2_side);
                 let rays = cam.rays();
                 let c = gate2::compare(&tracer, &jobs, &rays, f32::INFINITY);
-                total += c.total_mismatches();
+                view_tallies.push(c.tally());
                 view_rows.push(
                     ObjBuilder::new()
                         .put("view", Json::str(v.name.clone()))
@@ -249,7 +289,7 @@ fn main() {
             let mut adv_rows = Vec::new();
             for t in ADVERSARIAL_T_MAX {
                 let c = gate2::compare(&tracer, &jobs, &adv, t);
-                total += c.total_mismatches();
+                adv_tallies.push((t, c.tally()));
                 adv_rows.push(
                     ObjBuilder::new()
                         .put("t_max", Json::str(format!("{t:e}")))
@@ -271,6 +311,7 @@ fn main() {
                 }
             }
             eprintln!("m1_stage_c: {name}: gate 2 adversarial done");
+            let g2 = gate2::gate2_verdict(&view_tallies, &adv_tallies);
             let params = ObjBuilder::new()
                 .put(
                     "view_rays",
@@ -292,13 +333,29 @@ fn main() {
                     .put("views", Json::Arr(view_rows))
                     .put("adversarial", Json::Arr(adv_rows))
                     .build(),
-                verdict(
-                    total == 0,
-                    "every mode (T1, B, C, A) returns mode V's hit (voxel, face, t bits) on every ray",
-                    Json::u64(total),
-                ),
+                ObjBuilder::new()
+                    .put(
+                        "verdict",
+                        Json::str(if g2.pass() {
+                            "pass"
+                        } else if g2.defects.is_empty() {
+                            "not a gate result (reduced parameters)"
+                        } else {
+                            "fail"
+                        }),
+                    )
+                    .put("rule", Json::str("every mode (T1, B, C, A) returns mode V's hit (voxel, face, t bits) on every ray: >= 2^20 rays per view, the adversarial set at every t_max, no ray rejected by validation, 0 mismatches"))
+                    .put(
+                        "detail",
+                        ObjBuilder::new()
+                            .put("mismatches", Json::u64(g2.mismatches))
+                            .put("failed_because", Json::Arr(g2.defects.iter().map(|w| Json::str(w.clone())).collect()))
+                            .put("reduced_because", Json::Arr(g2.reduced.iter().map(|w| Json::str(w.clone())).collect()))
+                            .build(),
+                    )
+                    .build(),
             );
-            gates.push(("gate 2 (modes == V)".into(), pass(total == 0)));
+            gates.push(("gate 2 (modes == V)".into(), g2.label(REDUCED_PASS)));
             mo.finish(
                 &run,
                 params,
@@ -309,12 +366,12 @@ fn main() {
                     .put("rows", Json::Arr(oracle_rows))
                     .build(),
                 verdict(
-                    untied == 0,
+                    untied == 0 && oracle_rays > 0,
                     "B-ORACLE-1: mode V differs from the guarded f64 oracle only on tied rays",
                     Json::u64(untied),
                 ),
             );
-            gates.push(("B-ORACLE-1".into(), pass(untied == 0)));
+            gates.push(("B-ORACLE-1".into(), pass(untied == 0 && oracle_rays > 0)));
         }
         if wants(&o, "aadf") {
             let m = Measurement::start("b_aadf_1_steps", "B-AADF-1");
@@ -377,41 +434,15 @@ fn main() {
     if wants(&o, "rep") {
         let m = Measurement::start("b_rep_1", "B-REP-1");
         let (c, s) = (counts.as_ref().expect("counts"), totals.as_ref().expect("surface"));
-        let win = vx_lod::SimWindow::DEFAULT;
-        let (lo, hi) = (e.min_voxel(), e.max_voxel());
-        let mut foci =
-            vec![("extent_centre".to_string(), IVec3::new((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2))];
-        for v in &built.views {
-            let x = (v.eye[0].floor() as i32).clamp(lo.x, hi.x);
-            let z = (v.eye[2].floor() as i32).clamp(lo.z, hi.z);
-            foci.push((format!("eye_{}", v.name), IVec3::new(x, 0, z)));
-        }
-        let rows = foci
+        let eyes: Vec<(String, IVec3)> = built
+            .views
             .iter()
-            .map(|(n, f)| {
-                let (chunks, nodes, bytes) = rep::window_bytes(&built.world, &win, *f);
-                ObjBuilder::new()
-                    .put("focus", Json::str(n.clone()))
-                    .put("focus_xz", Json::Arr(vec![Json::i64(f.x as i64), Json::i64(f.z as i64)]))
-                    .put("chunks", Json::u64(chunks))
-                    .put("node_chunks", Json::u64(nodes))
-                    .put("bytes_r", Json::u64(bytes))
-                    .put("mib_r", Json::f64(bytes as f64 / (1u64 << 20) as f64))
-                    .build()
+            .map(|v| {
+                let p = v.eye.map(|c| c.floor() as i32);
+                (format!("eye_{}", v.name), IVec3::new(p[0], p[1], p[2]))
             })
             .collect();
-        let windows = ObjBuilder::new()
-            .put(
-                "window",
-                Json::str(format!(
-                    "ADR 0020 §12 default SimWindow: square, half-width {} voxels (side {} voxels = {:.3} m), all heights; a chunk is in it if the focus clamped into the chunk's x/z range is within the half-width (vx_lod::SimWindow::chunk_intersects)",
-                    win.half_width_vox,
-                    win.side_vox(),
-                    win.side_vox() as f64 * 0.025
-                )),
-            )
-            .put("foci", Json::Arr(rows))
-            .build();
+        let windows = rep::lod0_windows_json(&built.world, &eyes);
         let (counters, verdicts) = rep::rep_json(c, s, o.world.table_a_scene(), windows);
         // The driver flags failures by "FAIL", as `pass` writes them.
         let ok = |k: &str| {
@@ -481,6 +512,8 @@ fn main() {
             ObjBuilder::new()
                 .put("blasts", Json::str("per view up to 4 carves of radius 40 voxels (1 m) at the voxels seen by pixels (W/2,H/2), (W/4,H/2), (3W/4,H/2), (W/2,3H/4); mode B renders before and after"))
                 .put("deferred_to_gpu", Json::str("reprojection under camera motion, VSRC tiles reset, upload bytes and allocator operations per frame (c-gpu F2), M3"))
+                .put("deferred_edit_traces", Json::str("c-gpu F2's sustained simulation edits are not exercised: fire at 15 Hz on 2,000 bricks, granular write-back at 30 Hz and fragment bake-back (inserts) need M4/M5 simulation; only carves (1 m blasts) run here"))
+                .put("check_strength", Json::str("carves only remove voxels, so a pixel whose brick is unchanged sees the same voxel afterwards: a rejected pixel's before-brick is a changed brick unless an id is unstable, and rejected_outside = 0 then holds by construction; unstable_ids (unchanged bricks keep their id) is the discriminating check, and insert traces (deferred_edit_traces) are needed to test the allowed area itself"))
                 .build(),
             ObjBuilder::new()
                 .put("memory", id_memory.clone().unwrap_or(Json::Null))
@@ -511,11 +544,21 @@ fn main() {
         eprintln!("m1_stage_c: {name}: DS5 done");
     }
 
+    // A run with reduced parameters is never "complete" (the driver would skip the world and
+    // print its stored verdicts as if they were the gate's) and its passes say so.
+    if !reduced.is_empty() {
+        for (_, v) in gates.iter_mut() {
+            if v == "pass" {
+                *v = REDUCED_PASS.to_string();
+            }
+        }
+    }
     let summary = ObjBuilder::new()
         .put("schema", Json::str(record::SCHEMA))
         .put("world", Json::str(name.clone()))
-        .put("complete", Json::Bool(o.only.is_empty()))
+        .put("complete", Json::Bool(o.only.is_empty() && reduced.is_empty()))
         .put("only", Json::Arr(o.only.iter().map(|s| Json::str(s.clone())).collect()))
+        .put("reduced_parameters", Json::Arr(reduced.iter().map(|s| Json::str(s.clone())).collect()))
         .put("date", Json::str(vx_bench::machine::now_utc()))
         .put("peak_rss_bytes", rss())
         .put(
@@ -536,5 +579,37 @@ fn main() {
     write_json(&summary_path, &summary);
     for (g, v) in &gates {
         println!("{name}\t{g}\t{v}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn opts(extra: &[&str]) -> Opts {
+        let mut a: Vec<String> = ["m1_stage_c", "--world", "W-TG", "--out", "x"].map(String::from).to_vec();
+        a.extend(extra.iter().map(|s| s.to_string()));
+        parse(&a)
+    }
+
+    /// The defaults are the gate run; every reduction is named, so the run is not "complete"
+    /// and its passes are marked.
+    #[test]
+    fn reduced_parameters_are_named() {
+        assert!(reduced_parameters(&opts(&[])).is_empty());
+        assert!(
+            reduced_parameters(&opts(&["--adv-seed", "5", "--ds5-seed", "9", "--workers", "1"])).is_empty()
+        );
+        for (args, n) in [
+            (&["--gate2-side", "1023"][..], 1),
+            (&["--adversarial", "100"][..], 1),
+            (&["--no-view-oracle"][..], 1),
+            (&["--aadf-size", "96x54"][..], 1),
+            (&["--ds5-blasts", "10"][..], 1),
+            (&["--gate2-side", "64", "--ds5-blasts", "1", "--no-view-oracle"][..], 3),
+        ] {
+            assert_eq!(reduced_parameters(&opts(args)).len(), n, "{args:?}");
+        }
+        assert!(!REDUCED_PASS.contains("FAIL") && REDUCED_PASS != "pass");
     }
 }

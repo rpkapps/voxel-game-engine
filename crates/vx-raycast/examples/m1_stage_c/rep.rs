@@ -1,5 +1,5 @@
 //! B-REP-1 (bytes per surface voxel, per brick and per column; raw-mode bricks; distinct
-//! materials per brick; LOD 0 window bytes) and B-ID-1's memory part (ids and generations).
+//! materials per brick; render LOD 0 window bytes) and B-ID-1's memory part (ids and generations).
 //!
 //! Two byte accountings:
 //!
@@ -18,6 +18,8 @@ use std::collections::BTreeMap;
 use vx_bench::json::{Json, ObjBuilder};
 use vx_core::IVec3;
 use vx_lod::SimWindow;
+use vx_lod::presets::PROVISIONAL_TIER_PRESETS;
+use vx_lod::rings::{ChunkBox, ClipmapRings, view_chunk};
 use vx_voxel::node::BRICK_REF_UNIFORM;
 use vx_voxel::{EntryValue, VoxelWorld};
 
@@ -48,6 +50,9 @@ pub struct Counts {
     pub blob_bytes: u64,
     /// Bricks by distinct non-empty materials (Uniform chunks: 512 bricks of 1).
     pub distinct: BTreeMap<u32, u64>,
+    /// Payload bricks only by distinct non-empty materials: report 01 Table A's "palette size"
+    /// histogram counts mixed bricks only (`proto-voxrep` `analyze`: `palette_hist`).
+    pub distinct_payload: BTreeMap<u32, u64>,
     /// Largest brick id + 1 (ids of Node bricks and Uniform chunk bases).
     pub id_high_water: u64,
     /// Voxel columns of the extent (x · z).
@@ -123,6 +128,7 @@ impl Counts {
                             p.palette_len() as u32
                         };
                         *c.distinct.entry(k).or_default() += 1;
+                        *c.distinct_payload.entry(k).or_default() += 1;
                     }
                 }
             }
@@ -130,10 +136,19 @@ impl Counts {
         c
     }
 
-    /// Report 01 Table A's palette-size buckets plus wider ones.
+    /// Report 01 Table A's palette-size buckets plus wider ones, over every non-empty brick.
     pub fn distinct_buckets(&self) -> Json {
+        Counts::buckets(&self.distinct)
+    }
+
+    /// The same buckets over payload (mixed) bricks only, as Table A's histogram counts them.
+    pub fn distinct_payload_buckets(&self) -> Json {
+        Counts::buckets(&self.distinct_payload)
+    }
+
+    fn buckets(m: &BTreeMap<u32, u64>) -> Json {
         let mut b = [("1", 0u64), ("2", 0), ("3-4", 0), ("5-8", 0), ("9-16", 0), ("17-255", 0), ("256+", 0)];
-        for (&k, &n) in &self.distinct {
+        for (&k, &n) in m {
             let i = match k {
                 0 | 1 => 0,
                 2 => 1,
@@ -180,13 +195,14 @@ pub fn surface_totals(s: &[Option<ChunkSurface>]) -> SurfaceTotals {
     t
 }
 
-/// Bytes resident in the LOD 0 window around `focus` (accounting R, and chunk counts).
-pub fn window_bytes(w: &VoxelWorld, win: &SimWindow, focus: IVec3) -> (u64, u64, u64) {
+/// Bytes of the extent's chunks that `keep` selects (accounting R: 8 B entry + node blob), with
+/// the chunk and node-chunk counts.
+fn bytes_where(w: &VoxelWorld, keep: impl Fn(IVec3) -> bool) -> (u64, u64, u64) {
     let e = w.extent();
     let (mut chunks, mut nodes, mut bytes) = (0u64, 0u64, 0u64);
     for ci in 0..e.chunk_count() {
         let k = e.chunk_at(ci);
-        if !win.chunk_intersects(focus, IVec3::new(k.x, k.y, k.z)) {
+        if !keep(IVec3::new(k.x, k.y, k.z)) {
             continue;
         }
         chunks += 1;
@@ -197,6 +213,125 @@ pub fn window_bytes(w: &VoxelWorld, win: &SimWindow, focus: IVec3) -> (u64, u64,
         }
     }
     (chunks, nodes, bytes)
+}
+
+/// Bytes resident in the simulation window around `focus` (accounting R, and chunk counts). This
+/// is a RAM residency window (05 §4.6's RAM table), not the render LOD 0 window.
+pub fn window_bytes(w: &VoxelWorld, win: &SimWindow, focus: IVec3) -> (u64, u64, u64) {
+    bytes_where(w, |c| win.chunk_intersects(focus, c))
+}
+
+/// Bytes of the chunks of a render ring that lie in the extent (accounting R, chunk counts).
+pub fn ring_bytes(w: &VoxelWorld, ring: &ChunkBox) -> (u64, u64, u64) {
+    bytes_where(w, |c| ring.contains(c))
+}
+
+/// 05 §4.6's VRAM estimate for LOD 0 per tier (MB; full clipmap window, terrain-like content,
+/// 9.47 B per LOD-0 column), in `PROVISIONAL_TIER_PRESETS` order.
+pub const VRAM_LOD0_05_MB: [f64; 3] = [56.0, 225.0, 901.0];
+
+/// B-REP-1's "VRAM at the LOD0 window" (SYNTHESIS §3.2): the render LOD 0 window is a
+/// `LodPolicy` value (ADR 0007), ring 0 of `ClipmapRings` (the cube `[c0 − R, c0 + R]^3` chunks
+/// around the view's chunk), per PROVISIONAL tier preset and per view eye. Rows whose ring is
+/// not inside the extent are lower bounds. The simulation window (ADR 0020 §12 `SimWindow`,
+/// RAM) is reported beside it as context, around the same eyes and the extent centre.
+pub fn lod0_windows_json(w: &VoxelWorld, eyes: &[(String, IVec3)]) -> Json {
+    let e = w.extent();
+    let (lo, hi) = (e.min_voxel(), e.max_voxel());
+    let ext = ChunkBox::new(view_chunk(lo, 0), view_chunk(hi, 0));
+    let mut rows = Vec::new();
+    for (preset, ref_mb) in PROVISIONAL_TIER_PRESETS.iter().zip(VRAM_LOD0_05_MB) {
+        for (name, eye) in eyes {
+            let rings = ClipmapRings::new(&preset.policy, 1, *eye).expect("a PROVISIONAL preset validates");
+            let ring = rings.ring(0);
+            let (chunks, nodes, bytes) = ring_bytes(w, &ring);
+            let cols = {
+                let (a, b) = (ring.min.max(ext.min), ring.max.min(ext.max));
+                let span = |l: i32, h: i32| if h < l { 0 } else { (h - l + 1) as u64 };
+                span(a.x, b.x) * span(a.z, b.z) * 4096
+            };
+            rows.push(
+                ObjBuilder::new()
+                    .put("tier_preset", Json::str(preset.name))
+                    .put("focus", Json::str(name.clone()))
+                    .put("eye_voxel", Json::Arr([eye.x, eye.y, eye.z].map(|v| Json::i64(v as i64)).to_vec()))
+                    .put("ring_radius_chunks", Json::u64(rings.radius() as u64))
+                    .put("ring_chunks", Json::u64(ring.count()))
+                    .put("ring_chunks_in_extent", Json::u64(chunks))
+                    .put("ring_inside_extent", Json::Bool(ext.contains_box(&ring)))
+                    .put("node_chunks", Json::u64(nodes))
+                    .put("bytes_r", Json::u64(bytes))
+                    .put("mib_r", Json::f64(bytes as f64 / (1u64 << 20) as f64))
+                    .put("columns_in_extent", Json::u64(cols))
+                    .put("bytes_r_per_column", ratio(bytes as f64, cols as f64))
+                    .put("ref_05_vram_lod0_mb", num(ref_mb))
+                    .build(),
+            );
+        }
+    }
+    let win = SimWindow::DEFAULT;
+    let mut foci = vec![("extent_centre".to_string(), IVec3::new((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2))];
+    foci.extend(
+        eyes.iter().map(|(n, p)| (n.clone(), IVec3::new(p.x.clamp(lo.x, hi.x), 0, p.z.clamp(lo.z, hi.z)))),
+    );
+    let sim = foci
+        .iter()
+        .map(|(n, f)| {
+            let (chunks, nodes, bytes) = window_bytes(w, &win, *f);
+            ObjBuilder::new()
+                .put("focus", Json::str(n.clone()))
+                .put("focus_xz", Json::Arr(vec![Json::i64(f.x as i64), Json::i64(f.z as i64)]))
+                .put("chunks", Json::u64(chunks))
+                .put("node_chunks", Json::u64(nodes))
+                .put("bytes_r", Json::u64(bytes))
+                .put("mib_r", Json::f64(bytes as f64 / (1u64 << 20) as f64))
+                .build()
+        })
+        .collect();
+    ObjBuilder::new()
+        .put(
+            "render_lod0_ring_definition",
+            Json::str("B-REP-1 'VRAM at the LOD0 window': ring 0 of vx_lod::ClipmapRings for each PROVISIONAL tier preset (LodPolicy, ADR 0007/0020 §12): the cube [c0 - R, c0 + R]^3 chunks around the eye's chunk; bytes are accounting R of the ring's chunks inside the extent (a lower bound when ring_inside_extent is false). ref_05_vram_lod0_mb is report 05 §4.6's estimate (full clipmap window, terrain-like content, 9.47 B per LOD-0 column), a different window geometry: compare bytes_r_per_column with 9.47"),
+        )
+        .put("render_lod0_ring", Json::Arr(rows))
+        .put(
+            "simulation_window_definition",
+            Json::str(format!(
+                "context, not the B-REP-1 quantity: ADR 0020 §12 default SimWindow (RAM residency, 05 §4.6 RAM table: 140-250 MB LOW), square, half-width {} voxels (side {} voxels = {:.3} m), all heights; a chunk is in it if the focus clamped into the chunk's x/z range is within the half-width (vx_lod::SimWindow::chunk_intersects)",
+                win.half_width_vox,
+                win.side_vox(),
+                win.side_vox() as f64 * 0.025
+            )),
+        )
+        .put("simulation_window", Json::Arr(sim))
+        .build()
+}
+
+/// Report 01 Table A's "B8P palette, rank-compacted indices" row: (scene, B per surface voxel,
+/// B per column), for every scene.
+pub const TABLE_A_B8P: [(&str, f64, f64); 4] = [
+    ("terrain_grass", 2.94, 24.5),
+    ("buildings", 1.11, 11.3),
+    ("rubble", 1.74, 14.8),
+    ("foliage", 1.72, 20.3),
+];
+
+/// T's ratios to every Table A scene (context: the verdict uses the world's own scene).
+pub fn table_a_context(t: f64, surf: f64, cols: f64) -> Json {
+    Json::Arr(
+        TABLE_A_B8P
+            .iter()
+            .map(|&(scene, bs, bc)| {
+                ObjBuilder::new()
+                    .put("scene", Json::str(scene))
+                    .put("table_a_b_per_surf", num(bs))
+                    .put("t_b_per_surf_ratio", ratio(t / surf, bs))
+                    .put("table_a_b_per_column", num(bc))
+                    .put("t_b_per_column_ratio", ratio(t / cols, bc))
+                    .build()
+            })
+            .collect(),
+    )
 }
 
 /// ACCEPTANCE ME-3 thresholds.
@@ -230,6 +365,11 @@ pub fn rep_json(c: &Counts, s: &SurfaceTotals, scene: Option<(&str, f64)>, windo
         .put("payload_bricks_partial", Json::u64(c.partial_bricks))
         .put("raw_mode_bricks", Json::u64(c.raw_mode_bricks))
         .put("distinct_materials_per_brick", c.distinct_buckets())
+        .put("distinct_materials_per_payload_brick", c.distinct_payload_buckets())
+        .put(
+            "distinct_materials_note",
+            Json::str("per_brick counts every non-empty brick (inline uniform and Uniform-chunk bricks in bucket 1); per_payload_brick counts mixed bricks only, as report 01 Table A's palette-size row (proto-voxrep palette_hist)"),
+        )
         .put("payload_bytes", Json::u64(c.payload_bytes))
         .put("node_blob_bytes", Json::u64(c.blob_bytes))
         .put("bytes_t_table_a_style", Json::u64(c.bytes_t()))
@@ -244,6 +384,7 @@ pub fn rep_json(c: &Counts, s: &SurfaceTotals, scene: Option<(&str, f64)>, windo
         .put("mean_payload_bytes_per_payload_brick", ratio(c.payload_bytes as f64, c.payload_bricks() as f64))
         .put("t_bytes_per_nonempty_brick", ratio(t, c.nonempty_bricks() as f64))
         .put("r_bytes_per_nonempty_brick", ratio(r, c.nonempty_bricks() as f64))
+        .put("table_a_context", table_a_context(t, surf, cols))
         .put("lod0_window", windows)
         .build();
     let b_per_surf_t = t / surf;
@@ -339,6 +480,17 @@ mod tests {
         let s = SurfaceTotals { surface: 1, surface_outside_solid: 1, ..Default::default() };
         let (counters, _) = rep_json(&c, &s, None, Json::Null);
         assert_eq!(counters.get("t_bytes_per_surface_voxel").and_then(Json::as_f64), Some(216.0));
+        // Table A context against every scene: 216 B per surface voxel / 2.94 etc.
+        let ctx = match counters.get("table_a_context") {
+            Some(Json::Arr(a)) => a.clone(),
+            _ => panic!("table_a_context"),
+        };
+        assert_eq!(ctx.len(), 4);
+        for (row, (scene, bs, bc)) in ctx.iter().zip(TABLE_A_B8P) {
+            assert_eq!(row.get("scene").and_then(Json::as_str), Some(scene));
+            assert_eq!(row.get("t_b_per_surf_ratio").and_then(Json::as_f64), Some(216.0 / bs));
+            assert_eq!(row.get("t_b_per_column_ratio").and_then(Json::as_f64), Some(216.0 / 4096.0 / bc));
+        }
         let ids = id_json(&c, &s);
         assert_eq!(ids.get("ids").and_then(Json::as_u64), Some(1));
         assert_eq!(ids.get("id_bytes").and_then(Json::as_u64), Some(4));
@@ -361,5 +513,55 @@ mod tests {
         let all = window_bytes(&w, &SimWindow::DEFAULT, IVec3::new(0, 0, 0));
         assert_eq!(all.0, 18);
         assert_eq!(all.2, Counts::of(&w).bytes_r());
+    }
+
+    /// B-REP-1's LOD 0 window is the render ring 0 of each tier preset (ADR 0007: a `LodPolicy`
+    /// value), not the simulation window: radii 24 / 45 / 88 chunks, Chebyshev around the eye's
+    /// chunk in all three axes (heights included), clipped to the extent.
+    #[test]
+    fn the_lod0_window_is_render_ring_0_per_tier_preset() {
+        let w = crate::worlds::tiny_world();
+        let r = |k: vx_voxel::ChunkKey| 8 + w.chunk_node(k).map_or(0, |n| n.blob().len() as u64);
+        // Eye in chunk (25, 0, 0): LOW's ring 0 is x in 1..=49, so only the chunks x = 1 of the
+        // tiny world (x -1..=1, y 0..=1, z -1..=1); MID (R = 45) and HIGH (R = 88) hold all 18.
+        let eye = IVec3::new(25 * 64 + 5, 3, 7);
+        let j = lod0_windows_json(&w, &[("e".to_string(), eye)]);
+        let rows = match j.get("render_lod0_ring") {
+            Some(Json::Arr(a)) => a.clone(),
+            _ => panic!("render_lod0_ring rows"),
+        };
+        assert_eq!(rows.len(), 3);
+        let u = |row: &Json, k: &str| row.get(k).and_then(Json::as_u64).expect(k);
+        let low_bytes: u64 = (0..2)
+            .flat_map(|y| (-1..2).map(move |z| (y, z)))
+            .map(|(y, z)| r(vx_voxel::ChunkKey::lod0(1, y, z)))
+            .sum();
+        for (row, (name, radius, chunks, bytes)) in rows.iter().zip([
+            ("LOW", 24, 6, low_bytes),
+            ("MID", 45, 18, Counts::of(&w).bytes_r()),
+            ("HIGH", 88, 18, Counts::of(&w).bytes_r()),
+        ]) {
+            assert_eq!(row.get("tier_preset").and_then(Json::as_str), Some(name));
+            assert_eq!(u(row, "ring_radius_chunks"), radius);
+            assert_eq!(u(row, "ring_chunks"), (2 * radius + 1).pow(3));
+            assert_eq!(u(row, "ring_chunks_in_extent"), chunks, "{name}");
+            assert_eq!(u(row, "bytes_r"), bytes, "{name}");
+            assert_eq!(row.get("ring_inside_extent"), Some(&Json::Bool(false)));
+        }
+        assert_eq!(u(&rows[0], "columns_in_extent"), 3 * 4096);
+        // A ring above the world (eye 30 chunks up) holds none of it; the simulation window,
+        // which spans all heights, holds all of it: the two windows are different quantities.
+        let high = lod0_windows_json(&w, &[("up".to_string(), IVec3::new(0, 30 * 64, 0))]);
+        let first = match high.get("render_lod0_ring") {
+            Some(Json::Arr(a)) => a[0].clone(),
+            _ => panic!(),
+        };
+        assert_eq!(u(&first, "ring_chunks_in_extent"), 0);
+        let sim = match high.get("simulation_window") {
+            Some(Json::Arr(a)) => a.clone(),
+            _ => panic!(),
+        };
+        assert_eq!(sim.len(), 2);
+        assert!(sim.iter().all(|row| u(row, "chunks") == 18));
     }
 }

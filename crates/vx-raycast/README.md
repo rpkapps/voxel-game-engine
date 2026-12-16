@@ -229,4 +229,7 @@ writes one JSON record per measurement: gate 2 and B-ORACLE-1, B-AADF-1 (steps, 
 DS5 repair counts), B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). `tools/m1/stage-c.sh`
 drives it over the four fixtures; `tools/m1/README.md` defines every metric. vx-fixtures and
 vx-lod are dev-dependencies for it only (ADR 0003). Its tests (`test = true`) pin the metric
-definitions on hand-made worlds and check that a planted mismatch is reported.
+definitions on hand-made worlds, check that every planted one-field fault (`t` ulp, `t` sign,
+face, voxel, hit/miss) in every mode fails gate 2's verdict and that reduced runs never pass,
+and include an independent review (`review.rs`) that recomputes the B-REP-1, B-FMT-1 storage and
+B-AADF-1 step and eff numbers from their definitions and compares them with the harness.

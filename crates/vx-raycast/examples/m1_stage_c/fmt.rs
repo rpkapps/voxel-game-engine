@@ -336,6 +336,13 @@ pub enum Layout {
     Summary,
     /// Exposed-only compaction where it applies.
     Exposed,
+    /// ADR 0020 §3's 8-byte `occ` alignment candidate: 4 B of padding after the header, so `occ`
+    /// starts at payload + 8 and no `occ` word straddles a 32-byte sector. At LOD 0 this is
+    /// byte-for-byte the [`Layout::Summary`] layout with the summary unused.
+    OccAligned8,
+    /// c-gpu L3's node-mask interleaving: payloads as [`Layout::Base`]; `nonempty` word `w` at
+    /// blob + 16 + 16w and `full` word `w` at blob + 24 + 16w (the same 128 B).
+    MasksInterleaved,
 }
 
 #[inline]
@@ -362,8 +369,9 @@ pub fn payload_len(layout: Layout, p: &BrickPayload<'_>, e: u64) -> u64 {
     match layout {
         Layout::Base => len,
         Layout::CellMask => len + 8,
-        Layout::Summary => len + 4,
+        Layout::Summary | Layout::OccAligned8 => len + 4,
         Layout::Exposed => exposed_len(p, e).unwrap_or(len),
+        Layout::MasksInterleaved => len,
     }
 }
 
@@ -450,7 +458,7 @@ impl<'p, 'v, V: VoxelGridView + ?Sized> SectorRec<'p, 'v, V> {
 
     fn payload_addr(&mut self, ci: usize, rank: usize, br: u32) -> u64 {
         let base = self.pool.base[ci];
-        if self.pool.layout == Layout::Base {
+        if matches!(self.pool.layout, Layout::Base | Layout::MasksInterleaved) {
             return base + 16 * br as u64;
         }
         let (view, surf, layout) = (self.view, self.surf, self.pool.layout);
@@ -476,13 +484,18 @@ impl<V: VoxelGridView + ?Sized> Recorder for SectorRec<'_, '_, V> {
     fn read(&mut self, a: Access) {
         let occ_off = match self.pool.layout {
             Layout::CellMask => 12,
-            Layout::Summary => 8,
-            Layout::Base | Layout::Exposed => 4,
+            Layout::Summary | Layout::OccAligned8 => 8,
+            Layout::Base | Layout::Exposed | Layout::MasksInterleaved => 4,
         };
         match a {
             Access::Entry { ci } => self.touch(8 * ci as u64, 8),
             Access::NodeWord { ci, full, w } => {
-                self.touch(self.pool.base[ci] + 16 + if full { 64 } else { 0 } + 8 * w as u64, 8)
+                let off = if self.pool.layout == Layout::MasksInterleaved {
+                    16 + 16 * w as u64 + if full { 8 } else { 0 }
+                } else {
+                    16 + if full { 64 } else { 0 } + 8 * w as u64
+                };
+                self.touch(self.pool.base[ci] + off, 8)
             }
             Access::BrickRef { ci, rank } => self.touch(self.pool.base[ci] + 144 + 4 * rank as u64, 4),
             Access::Header { ci, rank, br } => {
@@ -513,14 +526,44 @@ pub struct Config {
 }
 
 /// The configurations measured (the coverage byte is the base configuration: 0 B in the header's
-/// reserved bits and not read at LOD 0).
-pub const CONFIGS: [Config; 5] = [
+/// reserved bits and not read at LOD 0). `brick_summary_n5` and `occ_aligned_8` have the same
+/// LOD 0 layout and walk: the summary's LOD 0 deltas are its 4 B and the `occ` alignment they
+/// cause, which `occ_aligned_8` gets without a summary.
+pub const CONFIGS: [Config; 7] = [
     Config { name: "off", layout: Layout::Base, inner: Inner::Blocks },
     Config { name: "cell_mask_in_blocks", layout: Layout::CellMask, inner: Inner::BlocksCells },
     Config { name: "cell_mask_replacing_blocks", layout: Layout::CellMask, inner: Inner::Cells },
     Config { name: "exposed_only_compaction", layout: Layout::Exposed, inner: Inner::Blocks },
     Config { name: "brick_summary_n5", layout: Layout::Summary, inner: Inner::Blocks },
+    Config { name: "occ_aligned_8", layout: Layout::OccAligned8, inner: Inner::Blocks },
+    Config { name: "node_masks_interleaved", layout: Layout::MasksInterleaved, inner: Inner::Blocks },
 ];
+
+/// What each configuration's LOD 0 measurement means (JSON `meaning`).
+fn meaning(name: &str) -> &'static str {
+    match name {
+        "off" => "ADR 0020 as shipped: mode B (brick -> 4^3 blocks by occ -> voxels); occ at payload + 4",
+        "cell_mask_in_blocks" => {
+            "ADR 0005 §5 aid: 8 B 4^3-cell mask after the header (occ at + 12), extra 2^3-cell level inside each non-empty 4^3 block"
+        }
+        "cell_mask_replacing_blocks" => {
+            "ADR 0005 §5 aid: 8 B 4^3-cell mask after the header (occ at + 12), 2^3 cells replace the 4^3-block level"
+        }
+        "exposed_only_compaction" => {
+            "ADR 0005 §5 aid (c-gpu F1): encoder variant, only where the index width is >= 4 bits and smaller; LOD 0 walk unchanged"
+        }
+        "brick_summary_n5" => {
+            "ADR 0005 §5 aid for 02 N5 (far LOD only): 4 B after the header, walk unchanged at LOD 0; its LOD 0 deltas are the 4 B and the 8-byte occ alignment they cause (identical to occ_aligned_8), not a summary effect"
+        }
+        "occ_aligned_8" => {
+            "ADR 0020 §3 candidate: 4 B pad after the header so occ starts at payload + 8 (no occ word straddles a 32-byte sector); same bytes as brick_summary_n5"
+        }
+        "node_masks_interleaved" => {
+            "c-gpu L3 candidate: nonempty word w and full word w adjacent (blob + 16 + 16w, + 8); payloads and bytes as off"
+        }
+        _ => "",
+    }
+}
 
 /// Storage deltas of the aids over the whole world.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -580,7 +623,7 @@ pub struct ConfigTotals {
     pub primary_loads: u64,
     /// Reads over sun rays.
     pub sun_loads: u64,
-    /// Rays whose hit differs from the base walk.
+    /// Rays (primary and sun) whose hit differs from the base walk.
     pub hit_mismatches: u64,
     /// Lane-step totals (primary, sun).
     pub waves: [WaveCost; 2],
@@ -594,8 +637,10 @@ pub struct FmtResult {
     pub primary_rays: u64,
     /// Sun rays cast.
     pub sun_rays: u64,
-    /// Rays on which the base walk differs from `Tracer` mode B (hit or steps).
+    /// Rays (primary and sun) on which the base walk differs from `Tracer` mode B (hit or steps).
     pub b_mismatches: u64,
+    /// Rays (primary and sun) compared with `Tracer` mode B.
+    pub b_checked: u64,
     /// Nodes whose modelled base layout differs from the real blob.
     pub layout_mismatches: u64,
 }
@@ -615,6 +660,7 @@ struct TileOut {
     per: Vec<PerConfig>,
     sun_cast: u64,
     b_mism: u64,
+    b_checked: u64,
 }
 
 /// Runs every configuration over one camera image and its sun rays and adds the results to
@@ -637,7 +683,8 @@ pub fn measure_view<V: VoxelGridView + Sync + ?Sized>(
     let rows = jobs.map_indices(th, Chunking::Len(1), |ty| {
         let mut recs: Vec<SectorRec<'_, '_, V>> =
             pools.iter().map(|p| SectorRec::new(view, p, surf)).collect();
-        let mut out = TileOut { per: vec![PerConfig::default(); CONFIGS.len()], sun_cast: 0, b_mism: 0 };
+        let mut out =
+            TileOut { per: vec![PerConfig::default(); CONFIGS.len()], sun_cast: 0, b_mism: 0, b_checked: 0 };
         for tx in 0..tw {
             let lanes: Vec<usize> = (ty * TILE_H..((ty + 1) * TILE_H).min(h))
                 .flat_map(|y| (tx * TILE_W..((tx + 1) * TILE_W).min(w)).map(move |x| y * w + x))
@@ -645,20 +692,33 @@ pub fn measure_view<V: VoxelGridView + Sync + ?Sized>(
             // Primary rays, base walk first (its hits give the sun rays).
             let mut sun_rays: Vec<Option<PreparedRay>> = Vec::with_capacity(lanes.len());
             let mut base_hits: Vec<Option<VoxelHit>> = Vec::with_capacity(lanes.len());
+            let mut sun_hits: Vec<Option<VoxelHit>> = Vec::with_capacity(lanes.len());
             for &i in &lanes {
                 let Ok(p) = tracer.prepare(&rays[i], f32::INFINITY) else {
                     sun_rays.push(None);
                     base_hits.push(None);
+                    sun_hits.push(None);
                     continue;
                 };
                 let t = walk_b(view, &grid, &p, &bounds, Inner::Blocks, &mut NoRecord);
                 let b = tracer.trace(Mode::B, &p);
                 out.b_mism += u64::from(b.hit != t.hit || b.steps != t.steps);
+                out.b_checked += 1;
                 base_hits.push(t.hit);
                 let s = t.hit.and_then(|hit| {
                     tracer.prepare(&Ray::from_point(sun_origin(&rays[i], hit.t), sun), f32::INFINITY).ok()
                 });
                 out.sun_cast += u64::from(s.is_some());
+                // The sun rays are checked like the primary rays: base walk = mode B (hit and
+                // steps), and every configuration's hit = the base walk's.
+                let sh = s.as_ref().and_then(|sp| {
+                    let t = walk_b(view, &grid, sp, &bounds, Inner::Blocks, &mut NoRecord);
+                    let b = tracer.trace(Mode::B, sp);
+                    out.b_mism += u64::from(b.hit != t.hit || b.steps != t.steps);
+                    out.b_checked += 1;
+                    t.hit
+                });
+                sun_hits.push(sh);
                 sun_rays.push(s);
             }
             for (k, cfg) in CONFIGS.iter().enumerate() {
@@ -678,10 +738,11 @@ pub fn measure_view<V: VoxelGridView + Sync + ?Sized>(
                 o.primary_sectors += rec.take_distinct();
                 o.primary_loads += rec.loads - l0;
                 let l1 = rec.loads;
-                for s in &sun_rays {
+                for (j, s) in sun_rays.iter().enumerate() {
                     match s {
                         Some(sp) => {
                             let t = walk_b(view, &grid, sp, &bounds, cfg.inner, rec);
+                            o.mism += u64::from(t.hit != sun_hits[j]);
                             o.sun.push(u32::try_from(t.steps.total()).unwrap_or(u32::MAX));
                         }
                         None => o.sun.push(0),
@@ -696,6 +757,7 @@ pub fn measure_view<V: VoxelGridView + Sync + ?Sized>(
     for r in rows {
         acc.sun_rays += r.sun_cast;
         acc.b_mismatches += r.b_mism;
+        acc.b_checked += r.b_checked;
         for (k, p) in r.per.into_iter().enumerate() {
             let c = &mut acc.configs[k];
             c.primary_steps.extend_from_slice(&p.primary);
@@ -768,6 +830,7 @@ impl FmtResult {
             primary_rays: 0,
             sun_rays: 0,
             b_mismatches: 0,
+            b_checked: 0,
             layout_mismatches: 0,
         }
     }
@@ -777,9 +840,9 @@ impl FmtResult {
         let base = &self.configs[0];
         let per_ray = |sectors: u64, rays: u64| ratio(32.0 * sectors as f64, rays as f64);
         let pool = |l: Layout| match l {
-            Layout::Base => st.pool_bytes[0],
+            Layout::Base | Layout::MasksInterleaved => st.pool_bytes[0],
             Layout::CellMask => st.pool_bytes[1],
-            Layout::Summary => st.pool_bytes[2],
+            Layout::Summary | Layout::OccAligned8 => st.pool_bytes[2],
             Layout::Exposed => st.pool_bytes[3],
         };
         let configs = CONFIGS
@@ -790,6 +853,7 @@ impl FmtResult {
                 let ss = StepStats::of(&c.sun_steps);
                 ObjBuilder::new()
                     .put("config", Json::str(cfg.name))
+                    .put("meaning", Json::str(meaning(cfg.name)))
                     .put("layout", Json::str(format!("{:?}", cfg.layout)))
                     .put("walk", Json::str(format!("{:?}", cfg.inner)))
                     .put("pool_bytes", Json::u64(pool(cfg.layout)))
@@ -809,14 +873,15 @@ impl FmtResult {
                     .put("sun_waves", c.waves[1].to_json())
                     .put("sun_bytes_per_cast_ray", per_ray(c.sun_sectors, self.sun_rays))
                     .put("sun_loads_per_cast_ray", ratio(c.sun_loads as f64, self.sun_rays as f64))
-                    .put("hit_mismatches_vs_off", Json::u64(c.hit_mismatches))
+                    .put("hit_mismatches_vs_off_primary_and_sun", Json::u64(c.hit_mismatches))
                     .build()
             })
             .collect();
         ObjBuilder::new()
             .put("primary_rays", Json::u64(self.primary_rays))
             .put("sun_rays_cast", Json::u64(self.sun_rays))
-            .put("base_walk_vs_tracer_mode_b_mismatches", Json::u64(self.b_mismatches))
+            .put("base_walk_vs_tracer_mode_b_rays_checked_primary_and_sun", Json::u64(self.b_checked))
+            .put("base_walk_vs_tracer_mode_b_mismatches_primary_and_sun", Json::u64(self.b_mismatches))
             .put("base_layout_vs_real_blob_mismatching_nodes", Json::u64(self.layout_mismatches))
             .put(
                 "storage",
@@ -953,6 +1018,86 @@ mod tests {
         assert!(p.is_full());
         assert_eq!(p.bytes().len(), 556);
         assert_eq!(exposed_len(&p, 100), Some(224));
+    }
+
+    /// Every payload brick's 8 `occ` words: 2 of them straddle a 32-byte sector at payload + 4
+    /// (payloads start on 16-byte boundaries), none at payload + 8. This is why the brick
+    /// summary's LOD 0 bytes per ray differ from the base layout's: `occ_aligned_8` has the
+    /// same layout without a summary.
+    #[test]
+    fn occ_alignment_not_the_summary_changes_the_sectors() {
+        let world = crate::worlds::tiny_world();
+        let jobs = JobSystem::new(1);
+        let surf = crate::surface::all_chunks(&world, &jobs);
+        let sectors = |layout: Layout| {
+            let pool = Pool::new(&world, &surf, layout);
+            let mut rec = SectorRec::new(&world, &pool, &surf);
+            let (mut bricks, mut total) = (0u64, 0u64);
+            for ci in 0..world.extent().chunk_count() {
+                let Some(r) = node_ref_of(&world, ci) else { continue };
+                for (rank, &br) in world.node(r).brick_ref.iter().enumerate() {
+                    if br & BRICK_REF_UNIFORM != 0 || world.payload(r, br).is_full() {
+                        continue;
+                    }
+                    bricks += 1;
+                    for k in 0..8 {
+                        rec.read(Access::Occ { ci, rank, br, k });
+                        total += rec.take_distinct();
+                    }
+                }
+            }
+            (bricks, total, pool.bytes)
+        };
+        let (n, base, base_bytes) = sectors(Layout::Base);
+        let (_, summary, summary_bytes) = sectors(Layout::Summary);
+        let (_, aligned, aligned_bytes) = sectors(Layout::OccAligned8);
+        assert!(n > 0);
+        assert_eq!(base, 10 * n, "2 of 8 occ words straddle at payload + 4");
+        assert_eq!(aligned, 8 * n);
+        assert_eq!(summary, aligned);
+        assert_eq!(summary_bytes, aligned_bytes);
+        assert!(aligned_bytes >= base_bytes);
+        let names: Vec<&str> = CONFIGS.iter().map(|c| c.name).collect();
+        assert!(names.contains(&"occ_aligned_8") && names.contains(&"node_masks_interleaved"));
+        assert!(CONFIGS.iter().all(|c| !meaning(c.name).is_empty()));
+    }
+
+    /// Interleaved node masks put `nonempty[w]` and `full[w]` in one 16-byte pair.
+    #[test]
+    fn interleaved_masks_share_a_sector() {
+        let world = crate::worlds::tiny_world();
+        let jobs = JobSystem::new(1);
+        let surf = crate::surface::all_chunks(&world, &jobs);
+        let ci = (0..world.extent().chunk_count()).find(|&ci| node_ref_of(&world, ci).is_some()).unwrap();
+        for (layout, want) in [(Layout::Base, 2), (Layout::MasksInterleaved, 1)] {
+            let pool = Pool::new(&world, &surf, layout);
+            let mut rec = SectorRec::new(&world, &pool, &surf);
+            for w in 0..8 {
+                rec.read(Access::NodeWord { ci, full: false, w });
+                rec.read(Access::NodeWord { ci, full: true, w });
+                assert_eq!(rec.take_distinct(), want, "{layout:?} word {w}");
+            }
+        }
+    }
+
+    /// The sun rays are checked against mode B too (not only the primary rays).
+    #[test]
+    fn measure_view_checks_primary_and_sun_rays() {
+        let world = crate::worlds::tiny_world();
+        let jobs = JobSystem::new(1);
+        let surf = crate::surface::all_chunks(&world, &jobs);
+        let tracer = Tracer::with_modes(&world, &[Mode::V, Mode::B]);
+        let pools: Vec<Pool> = CONFIGS.iter().map(|c| Pool::new(&world, &surf, c.layout)).collect();
+        let mut acc = FmtResult::empty();
+        for v in crate::views::box_views(&world, 59.0) {
+            let mut c = v.aadf_camera();
+            (c.width, c.height) = (24, 12);
+            measure_view(&tracer, &jobs, &pools, &surf, &c, &mut acc);
+        }
+        assert!(acc.sun_rays > 0);
+        assert_eq!(acc.b_checked, acc.primary_rays + acc.sun_rays);
+        assert_eq!(acc.b_mismatches, 0);
+        assert!(acc.configs.iter().all(|c| c.hit_mismatches == 0));
     }
 
     #[test]

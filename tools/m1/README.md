@@ -14,26 +14,37 @@ does not exist.
   W-CITY and W-TG-L in sequence (W-CITY and W-TG-L under `flock "$STAGE_C_LOCK"`), prints a
   verdict per gate, and skips a fixture whose `summary.json` says `"complete": true`.
   `--fixtures "W-TG"` selects fixtures; `--icount` adds Valgrind instruction counts per mode;
-  arguments after `--` go to the harness.
+  arguments after `--` go to the harness. **Set `STAGE_C_LOCK` to the big-fixture lock every
+  other job on the machine uses** (the default, `${TMPDIR:-/tmp}/vx-big-fixture.lock`, only
+  serialises this script's own runs); without `flock` the driver refuses to run W-CITY and
+  W-TG-L (exit 2).
 * **Small worlds:** `--world synthetic:tiny|hills` or a fixture sub-box
   `--world W-TG@x,y,z+sx,sy,sz` (chunks). These use four generic "box views" instead of the
   fixture views. `--only gate2,aadf,rep,fmt,id,ds5` runs a subset; a subset run never marks
   the world complete.
+* **Reduced parameters:** `--gate2-side` below 1024, `--adversarial` below 10,000,
+  `--no-view-oracle`, an `--aadf-size` other than 960x544 or `--ds5-blasts` below 600 make a
+  reduced run: every record lists them in `reduced_parameters`, `summary.json` is never
+  `"complete": true`, and every pass prints as "pass (reduced parameters: not a gate result)".
+  Seeds and `--workers` are not reductions.
 * **No benchmark records here:** results go to `OUT_DIR`. The Run stage files
   `docs/benchmarks/0007-*.md` (gate 2), `0008-*` (B-AADF-1) and `0009-*` (B-REP-1, B-FMT-1,
   B-ID-1) after review.
 
 ## Record fields (ADR 0004)
 
-Every record has `schema` (`vx-raycast/m1_stage_c/1`), `measurement`, `gate`, `world` (name,
-seed, extent, content hash, views), `git` (commit, dirty flag that ignores
-`docs/benchmarks/results`), `date_start`, `date_end`, `command`, `machine`, `toolchain`,
-`env` (1-minute load at start and end, steal, scheduling), `timing`, `params`, `counters`,
-`verdicts` and `exit_status`.
+Every record has `schema` (`vx-raycast/m1_stage_c/1`), `measurement`, `gate`,
+`evidence_class` (ADR 0004 §1: class (a), counters), `world` (name, seed, extent, content hash,
+views), `git` (commit, dirty flag that ignores `docs/benchmarks/results`), `date_start`,
+`date_end`, `command`, `machine`, `toolchain`, `env` (1-minute load at start and end, steal,
+scheduling), `timing`, `reduced_parameters`, `params`, `counters` and `verdicts`.
+`exit_status`, `stderr_tail` and `artifact_exists` (ADR 0004 §9) are `null`: the record is
+written before its process exits, and the Run stage fills them when it files the record.
 
-`timing` holds wall and process CPU milliseconds. It is a **result only if the 1-minute load is
-≤ 1.5 at both ends** (ADR 0004); otherwise its `status` says "not measured" and the numbers are
-context. All other counters are deterministic and do not depend on load or worker count.
+`timing` holds wall and process CPU milliseconds of **one sample of one invocation**, so it is
+never an ADR 0004 §5 wall-mode result (N ≥ 30 samples, P ≥ 5 invocations): its `status` says
+"context" when the 1-minute load is ≤ 1.5 at both ends and "not measured" otherwise. All other
+counters are deterministic and do not depend on load or worker count.
 
 Shared passes have their own records, so no record's timing hides work done for another:
 `world` (generation), `tracer_build` (C and A side structures) and `surface_pass` (surface
@@ -51,11 +62,17 @@ it). `gate2_modes` and `b_oracle_1` time the same interleaved pass.
 * **Adversarial rays:** `vx_raycast::adversarial_rays(extent, seed, N)` (default N = 10,000,
   seed 0x5EED0007), each with every value of `ADVERSARIAL_T_MAX` (10 values).
 * **Equality:** per ray, modes T1, B, C and A against mode V: same Miss, or same hit voxel, face
-  and bits of `t` (`VoxelHit`'s equality). Verdict: 0 mismatches over all rays.
+  and bits of `t` (`VoxelHit`'s equality). **Verdict** (`gate2::gate2_verdict`): pass only with
+  0 mismatches over all rays, at least one view, ≥ 2²⁰ rays per view, the adversarial set at
+  all 10 `t_max` values with ≥ 10 rays (one per class), every mode compared and **no ray
+  rejected by validation** (a rejected ray is compared in no mode). Views below 2²⁰ rays with
+  nothing else wrong give "not a gate result (reduced parameters)", never "pass".
 * **Oracle:** `compare_oracle_with` (guarded f64 oracle, tie ε = 2⁻²⁰·max(|t|, 1)) on the view
   rays and on the adversarial set at every `t_max`. Verdict: 0 untied mismatches.
-* The comparison loop is generic over a `Caster`; a unit test plants a wrong hit through a
-  test-only wrapper and checks that the report names its mode and ray index.
+* The comparison loop is generic over a `Caster`; unit tests plant faults through test-only
+  wrappers: a wrong hit (the report names its mode and ray index), and every one-field fault
+  (`t` one ulp off, `t`'s sign bit, face, voxel, hit → miss, miss → hit) in each of V, T1, B,
+  C and A at rays in the first, a middle and the last (partial) block; each fails the verdict.
 
 ### B-AADF-1 steps (`b_aadf_1_steps.json`)
 
@@ -107,24 +124,40 @@ Source: report 01 §4.1–4.2 (Table A), ACCEPTANCE ME-3, ADR 0005, ADR 0020 §3
 * **B/surf** = bytes / surface voxels; **B/col** = bytes / (extent x · z voxel columns);
   bytes per m² = B/col × 1600; **B per brick**: mean payload per payload brick, and T and R per
   non-empty brick. Raw-mode bricks; distinct materials per brick in Table A's buckets.
+* **Distinct materials per brick:** `distinct_materials_per_payload_brick` counts payload
+  (mixed) bricks only, as Table A's palette-size row (`proto-voxrep` `palette_hist`);
+  `distinct_materials_per_brick` adds inline uniform and Uniform-chunk bricks to bucket "1".
 * **Verdicts:** T bytes per surface voxel ≤ 1.5 × Table A's "B8P palette, rank-compacted
   indices" (W-TG, W-RUB-M1, W-TG-L: terrain_grass 2.94; W-CITY: buildings 1.11); ME-3 on R:
-  ≤ 3.0 B per surface voxel and ≤ 16 B per column.
-* **LOD 0 window:** R bytes of the chunks inside ADR 0020 §12's default `SimWindow` (square,
-  half-width 1,920 voxels = 96.025 m side, all heights; `chunk_intersects`) around the extent's
-  centre column and each view's eye column.
+  ≤ 3.0 B per surface voxel and ≤ 16 B per column. `table_a_context` gives T's ratios to all
+  four Table A scenes, per surface voxel and per column (context).
+* **LOD 0 window** (SYNTHESIS §3.2 "VRAM at the LOD0 window"): the render LOD 0 window is a
+  `LodPolicy` value (ADR 0007), so `lod0_window.render_lod0_ring` gives, per PROVISIONAL tier
+  preset (LOW, MID, HIGH: R = 24, 45, 88 chunks) and per view eye, the R bytes of ring 0 of
+  `ClipmapRings` (the cube [c0 − R, c0 + R]³ chunks around the eye's chunk) inside the extent,
+  with `ring_inside_extent` (false: a lower bound), bytes per column and report 05 §4.6's VRAM
+  LOD 0 estimate (56 / 225 / 901 MB, a different window geometry; compare bytes per column with
+  its 9.47). `lod0_window.simulation_window` is context: ADR 0020 §12's default `SimWindow`
+  (RAM residency; square, half-width 1,920 voxels = 96.025 m side, all heights;
+  `chunk_intersects`) around the extent's centre column and each view's eye column.
 
 ### B-FMT-1, M1 form (`b_fmt_1.json`)
 
 Source: ADR 0005 §5, c-gpu F1 and E5. Instructions per step are M3 (B-ISA).
 
 * **Walks:** mode B re-implemented with a memory-read recorder (checked equal to
-  `Tracer::trace(Mode::B)` in hits and steps on every ray); the cell-mask aid as an extra level
-  inside 4³ blocks, and as a replacement for the block level (mode A's in-brick loop).
+  `Tracer::trace(Mode::B)` in hits and steps on every primary and sun ray); the cell-mask aid
+  as an extra level inside 4³ blocks, and as a replacement for the block level (mode A's
+  in-brick loop). Every configuration's hit is checked against the base walk's, primary and sun.
 * **Layouts:** base (ADR 0020), + 8 B cell mask after the payload header, + 4 B brick summary
   after the header, exposed-only compaction (64 B exposed mask + 16 B rank prefixes + indices of
   exposed voxels, chosen per brick only at index widths ≥ 4 bits and when smaller). The coverage
   byte fits the header's reserved bits 13–31: 0 B and an unchanged walk at LOD 0.
+* **Format candidates** (ADR 0020 §3, c-gpu L3): `occ_aligned_8` (4 B pad after the header so
+  `occ` starts at payload + 8: at payload + 4, 2 of the 8 `occ` words straddle a 32-byte sector)
+  and `node_masks_interleaved` (`nonempty[w]`, `full[w]` adjacent). At LOD 0 `brick_summary_n5`
+  has exactly `occ_aligned_8`'s layout and walk, so its LOD 0 bytes-per-ray delta is the
+  alignment's, not the summary's (the summary acts only at far LOD, 02 N5).
 * **Bytes per ray** (E5): distinct 32-byte sectors per 8 × 4 wave over a flat pool (entry table,
   then blobs in chunk order on 16-byte boundaries), × 32 / rays; hit shading excluded. Reads:
   entry; `nonempty` word; lower `nonempty` words (rank); `full` word; `brick_ref`; payload
@@ -147,7 +180,22 @@ Source: ADR 0006 (B-ID-1), ADR 0020 Consequences, c-gpu F2.
   after, a brick within Chebyshev distance 1 of a changed brick; ids of unchanged bricks are
   stable. The whole-chunk scheme is context.
 * **Deferred (GPU, M3):** reprojection under camera motion, VSRC tiles reset, upload bytes and
-  allocator operations per frame.
+  allocator operations per frame. **Deferred (simulation, M4/M5):** c-gpu F2's sustained edit
+  traces (fire at 15 Hz on 2,000 bricks, granular write-back at 30 Hz, fragment bake-back).
+* **Check strength:** carves only remove voxels, so a pixel whose brick is unchanged sees the
+  same voxel afterwards; with carve-only edits a rejected pixel's before-brick is a changed
+  brick unless an id is unstable, and the allowed-area count holds by construction. The
+  discriminating check here is `unstable_ids`; insert traces are needed to test the area rule.
+
+## Independent review
+
+`review.rs` (tests only) recomputes, from the definitions and without the harness's code, the
+surface voxels (both variants), chunk and brick kinds, payload lengths, T, R, B/surf, B/col,
+both material histograms, unexposed bricks, ids, the aid pools and exposed-only deltas (on a
+synthetic world with every brick kind, tiny, hills and W-TG sub-boxes: one in debug, three in
+release), and the per-pixel primary and sun steps of every mode (its own f32 mode V stepper),
+mean, p99, max, util and eff for whole views (synthetic and a W-TG sub-box), and compares them
+with the harness.
 
 ### Instruction counts (`icount.json`, `--icount`)
 

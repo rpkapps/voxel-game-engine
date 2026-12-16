@@ -83,6 +83,109 @@ impl Comparison {
     pub fn total_mismatches(&self) -> u64 {
         self.modes.iter().map(|m| m.mismatches).sum()
     }
+
+    /// What gate 2's verdict needs of this comparison (without the per-ray steps).
+    pub fn tally(&self) -> Tally {
+        Tally {
+            rays: self.rays,
+            invalid: self.invalid,
+            mismatches: self.total_mismatches(),
+            modes: self.modes.iter().map(|m| m.mode).collect(),
+        }
+    }
+}
+
+/// One ray set's contribution to gate 2's verdict.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tally {
+    /// Rays given.
+    pub rays: u64,
+    /// Rays rejected by validation (compared in no mode).
+    pub invalid: u64,
+    /// Mismatches summed over the modes.
+    pub mismatches: u64,
+    /// The modes compared.
+    pub modes: Vec<Mode>,
+}
+
+/// Rays per view the gate requires (SYNTHESIS §5.4 M1 exit (2); ADR 0020 Verification).
+pub const GATE2_RAYS_PER_VIEW: u64 = 1 << 20;
+
+/// Gate 2's verdict over a run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gate2Verdict {
+    /// Mismatches over every view and the adversarial set.
+    pub mismatches: u64,
+    /// Why the run fails (mismatches, rejected rays, missing views, modes, `t_max` or classes).
+    pub defects: Vec<String>,
+    /// Why the run is not a gate run although nothing failed (views below 2²⁰ rays).
+    pub reduced: Vec<String>,
+}
+
+impl Gate2Verdict {
+    /// The gate passes: no defect and the gate's parameters.
+    pub fn pass(&self) -> bool {
+        self.defects.is_empty() && self.reduced.is_empty()
+    }
+
+    /// The printed verdict: "pass", "FAIL", or a pass under reduced parameters.
+    pub fn label(&self, reduced_pass: &str) -> String {
+        if !self.defects.is_empty() {
+            "FAIL".to_string()
+        } else if !self.reduced.is_empty() {
+            reduced_pass.to_string()
+        } else {
+            "pass".to_string()
+        }
+    }
+}
+
+/// Gate 2's verdict: pass only if every mode (T1, B, C, A, and V itself) was compared on every
+/// ray of at least one view and of the adversarial set at every `ADVERSARIAL_T_MAX`, each view
+/// had at least 2²⁰ rays, no ray was rejected by validation (a rejected ray is compared in no
+/// mode), the adversarial set covered every class, and no ray mismatched. Views below 2²⁰ rays
+/// with nothing else wrong make a reduced run (not a gate result), never a pass.
+pub fn gate2_verdict(views: &[Tally], adversarial: &[(f32, Tally)]) -> Gate2Verdict {
+    let mut why = Vec::new();
+    let mut reduced = Vec::new();
+    let mut total = 0u64;
+    if views.is_empty() {
+        why.push("no views compared".to_string());
+    }
+    let all_modes = |t: &Tally| MODES.iter().all(|m| t.modes.contains(m));
+    for (i, v) in views.iter().enumerate() {
+        total += v.mismatches;
+        if v.rays < GATE2_RAYS_PER_VIEW {
+            reduced.push(format!("view {i}: {} rays < 2^20 (reduced parameters)", v.rays));
+        }
+        if v.invalid > 0 {
+            why.push(format!("view {i}: {} rays rejected by validation", v.invalid));
+        }
+        if !all_modes(v) {
+            why.push(format!("view {i}: not every mode compared"));
+        }
+    }
+    for want in vx_raycast::ADVERSARIAL_T_MAX {
+        if !adversarial.iter().any(|(t, _)| t.to_bits() == want.to_bits()) {
+            why.push(format!("adversarial set not run at t_max = {want:e}"));
+        }
+    }
+    for (t, a) in adversarial {
+        total += a.mismatches;
+        if a.rays < vx_raycast::ADVERSARIAL_CLASSES {
+            why.push(format!("adversarial t_max = {t:e}: {} rays, fewer than the 10 classes", a.rays));
+        }
+        if a.invalid > 0 {
+            why.push(format!("adversarial t_max = {t:e}: {} rays rejected by validation", a.invalid));
+        }
+        if !all_modes(a) {
+            why.push(format!("adversarial t_max = {t:e}: not every mode compared"));
+        }
+    }
+    if total > 0 {
+        why.push(format!("{total} mismatches"));
+    }
+    Gate2Verdict { mismatches: total, defects: why, reduced }
 }
 
 struct Block {
@@ -273,6 +376,152 @@ mod tests {
             }
             t
         }
+    }
+
+    /// The smallest wrong answers: one field of the true result changed.
+    #[derive(Clone, Copy, Debug)]
+    enum Fault {
+        /// `t` one ulp larger.
+        TUlp,
+        /// `t` = +0.0 replaced by −0.0 (or the sign bit flipped).
+        TSign,
+        /// Another face, same voxel and `t`.
+        Face,
+        /// The voxel one step along x, same face and `t`.
+        Voxel,
+        /// A hit reported as a miss.
+        HitToMiss,
+        /// A miss reported as a hit.
+        MissToHit,
+    }
+
+    /// A test-only wrapper that applies `fault` to every ray index in `at` of `mode`, where the
+    /// true result allows it (a hit for the hit faults, a miss for `MissToHit`).
+    struct Faulty<'t, 'v> {
+        inner: &'t Tracer<'v, vx_voxel::VoxelWorld>,
+        mode: Mode,
+        at: Vec<usize>,
+        fault: Fault,
+    }
+
+    impl Caster for Faulty<'_, '_> {
+        fn prepare(&self, ray: &Ray, t_max: f32) -> Result<PreparedRay, CastError> {
+            self.inner.prepare(ray, t_max)
+        }
+        fn trace(&self, mode: Mode, r: &PreparedRay, index: usize) -> Traced {
+            let mut t = self.inner.trace(mode, r);
+            if mode != self.mode || !self.at.contains(&index) {
+                return t;
+            }
+            t.hit = match (self.fault, t.hit) {
+                (Fault::TUlp, Some(h)) => Some(VoxelHit { t: f32::from_bits(h.t.to_bits() + 1), ..h }),
+                (Fault::TSign, Some(h)) => {
+                    Some(VoxelHit { t: f32::from_bits(h.t.to_bits() ^ 0x8000_0000), ..h })
+                }
+                (Fault::Face, Some(h)) => Some(VoxelHit { face: h.face ^ 1, ..h }),
+                (Fault::Voxel, Some(h)) => Some(VoxelHit { voxel: h.voxel + vx_core::IVec3::X, ..h }),
+                (Fault::HitToMiss, Some(_)) => None,
+                (Fault::MissToHit, None) => {
+                    Some(VoxelHit { voxel: vx_core::IVec3::ZERO, face: vx_raycast::FACE_NONE, t: 0.0 })
+                }
+                (_, h) => h,
+            };
+            t
+        }
+    }
+
+    /// Every one-field fault, planted in each mode (V included: a wrong reference must not
+    /// pass either, since V is compared with itself only through the other modes), at a ray in
+    /// the first block, in a middle block and in the last, partial block, is counted once per
+    /// planted ray in that mode only, and fails the verdict; with no fault the verdict passes on
+    /// the same rays.
+    #[test]
+    fn every_planted_fault_in_every_mode_fails_the_verdict() {
+        let world = tiny_world();
+        let tracer = Tracer::new(&world);
+        let jobs = JobSystem::new(3);
+        let rays = rays(&world);
+        assert!(!rays.len().is_multiple_of(BLOCK), "the last block must be partial");
+        let truth = compare(&tracer, &jobs, &rays, f32::INFINITY);
+        assert_eq!(truth.total_mismatches(), 0);
+        // The true V result per ray (an unmodified caster), to pick rays a fault applies to.
+        let hits: Vec<bool> = rays
+            .iter()
+            .map(|r| {
+                tracer
+                    .prepare(r, f32::INFINITY)
+                    .map(|p| tracer.trace(Mode::V, &p).hit.is_some())
+                    .unwrap_or(false)
+            })
+            .collect();
+        let pick = |want_hit: bool| -> Vec<usize> {
+            let n = rays.len();
+            let in_range =
+                |lo: usize, hi: usize| (lo..hi).find(|&i| hits[i] == want_hit).expect("a ray of the kind");
+            vec![in_range(0, BLOCK), in_range(BLOCK, 2 * BLOCK), in_range(n - (n % BLOCK), n)]
+        };
+        let full = |t: Tally| vec![t];
+        let adv: Vec<(f32, Tally)> = vx_raycast::ADVERSARIAL_T_MAX
+            .iter()
+            .map(|&t| (t, Tally { rays: 10, invalid: 0, mismatches: 0, modes: MODES.to_vec() }))
+            .collect();
+        let as_gate = |t: &Tally| Tally { rays: GATE2_RAYS_PER_VIEW, ..t.clone() };
+        assert!(gate2_verdict(&full(as_gate(&truth.tally())), &adv).pass(), "the unfaulted run passes");
+        for fault in
+            [Fault::TUlp, Fault::TSign, Fault::Face, Fault::Voxel, Fault::HitToMiss, Fault::MissToHit]
+        {
+            let at = pick(!matches!(fault, Fault::MissToHit));
+            for mode in MODES {
+                let f = Faulty { inner: &tracer, mode, at: at.clone(), fault };
+                let rep = compare(&f, &jobs, &rays, f32::INFINITY);
+                let g = gate2_verdict(&full(as_gate(&rep.tally())), &adv);
+                let total = g.mismatches;
+                assert!(!g.pass() && g.label("r") == "FAIL", "{fault:?} in {mode:?} passed");
+                assert!(g.defects.iter().any(|w| w.contains("mismatches")), "{g:?}");
+                // A fault is a FAIL under reduced parameters too.
+                let small = gate2_verdict(&full(rep.tally()), &adv);
+                assert_eq!(small.label("r"), "FAIL", "{fault:?} in {mode:?}");
+                if mode == Mode::V {
+                    // A wrong V shows as a mismatch of every other mode.
+                    assert_eq!(total, 3 * (MODES.len() as u64 - 1), "{fault:?}");
+                } else {
+                    assert_eq!(total, 3, "{fault:?} in {mode:?}");
+                    let m = rep.modes.iter().find(|m| m.mode == mode).unwrap();
+                    assert_eq!(m.examples.iter().map(|e| e.index).collect::<Vec<_>>(), at);
+                }
+            }
+        }
+    }
+
+    /// Reduced or incomplete runs cannot pass: too few rays per view, rejected rays, no views,
+    /// a missing adversarial t_max, a missing mode.
+    #[test]
+    fn incomplete_runs_fail_the_verdict() {
+        let ok = Tally { rays: GATE2_RAYS_PER_VIEW, invalid: 0, mismatches: 0, modes: MODES.to_vec() };
+        let adv: Vec<(f32, Tally)> = vx_raycast::ADVERSARIAL_T_MAX.iter().map(|&t| (t, ok.clone())).collect();
+        let g = gate2_verdict(std::slice::from_ref(&ok), &adv);
+        assert!(g.pass() && g.mismatches == 0 && g.label("r") == "pass");
+        // Fewer rays than 2^20 per view: not a pass, and not a FAIL either (nothing went wrong).
+        let small = Tally { rays: 256 * 256, ..ok.clone() };
+        let g = gate2_verdict(&[ok.clone(), small], &adv);
+        assert!(!g.pass() && g.defects.is_empty() && g.reduced.len() == 1);
+        assert_eq!(g.label("reduced"), "reduced");
+        let rejected = Tally { invalid: 1, ..ok.clone() };
+        assert!(!gate2_verdict(std::slice::from_ref(&rejected), &adv).pass());
+        assert!(!gate2_verdict(&[], &adv).pass());
+        assert!(!gate2_verdict(std::slice::from_ref(&ok), &adv[1..]).pass(), "t_max = 0 missing");
+        let mut adv_bad = adv.clone();
+        adv_bad[3].1 = rejected;
+        assert!(!gate2_verdict(std::slice::from_ref(&ok), &adv_bad).pass());
+        let mut adv_few = adv.clone();
+        adv_few[0].1.rays = 5;
+        assert!(!gate2_verdict(std::slice::from_ref(&ok), &adv_few).pass());
+        let no_a = Tally { modes: vec![Mode::V, Mode::T1, Mode::B, Mode::C], ..ok.clone() };
+        assert!(!gate2_verdict(&[no_a], &adv).pass());
+        // −0.0 and +0.0 are different t_max entries of the set.
+        let mut adv_pos0 = adv.clone();
+        adv_pos0[1].0 = 0.0;
+        assert!(!gate2_verdict(&[ok], &adv_pos0).pass());
     }
 
     fn rays(world: &vx_voxel::VoxelWorld) -> Vec<Ray> {
