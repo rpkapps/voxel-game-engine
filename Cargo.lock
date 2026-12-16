@@ -32,6 +32,13 @@ name = "vx-json"
 version = "0.1.0"
 
 [[package]]
+name = "vx-lod"
+version = "0.1.0"
+dependencies = [
+ "vx-core",
+]
+
+[[package]]
 name = "vx-reflect"
 version = "0.1.0"
 dependencies = [
