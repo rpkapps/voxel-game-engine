@@ -1,0 +1,37 @@
+[package]
+name = "vx-epoch"
+description = "Presentation epochs (ADR 0021): the M1 epoch record, producer, merge, fold and normalization, reference consumer, canonical stream, digest and decoder (stage A); the log, publication, images and consumer helpers (stage B)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# ADR 0021 §10.3 and ARCHITECTURE §3: vx-epoch (layer L1) depends on vx-core and vx-voxel only,
+# and vx-voxel names no vx-epoch type (acyclic graph, ADR 0003 §2 rule 1, ADR 0019 L3).
+# `tests/access_scan.rs` checks this list.
+[dependencies]
+vx-core = { path = "../vx-core" }
+vx-voxel = { path = "../vx-voxel" }
+
+# Test, benchmark and example support only: fixture worlds (V1/V2 on the fixture sub-extents,
+# V15 on W-TG, B-EPOCH-1's fixture worlds), the job system the fixture builder takes, and the
+# vx-bench harness (B-EPOCH-1, ADR 0003 rule 7) with its counting allocator (V17). Workspace
+# crates, no third-party crate. vx-fixtures' README allows only [dev-dependencies] on it.
+# `tests/access_scan.rs` checks this list too.
+[dev-dependencies]
+vx-bench = { path = "../vx-bench" }
+vx-fixtures = { path = "../vx-fixtures" }
+vx-jobs = { path = "../vx-jobs" }
+
+# B-EPOCH-1's M1 stage (ADR 0021 V19, §12): vx-bench harness; deterministic counters as params.
+[[bench]]
+name = "b_epoch_1"
+harness = false
+
+# B-EPOCH-1's scenario runner: simulated producer, renderer, stream consumer and lock holds on a
+# synthetic or fixture world; prints §12's counters as JSON.
+[[example]]
+name = "b_epoch_1"

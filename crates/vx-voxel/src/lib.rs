@@ -8,7 +8,7 @@
 //! | §1 keys and Morton order | [`key`] | [`BrickKey`], [`ChunkKey`], [`RegionKey`], [`MaterialId`] |
 //! | §2 N2 order | [`n2`] | [`n2::n2`], [`n2::n2_inv`] |
 //! | §3 brick payload | [`brick`] | [`encode_brick`], [`BrickPayload`], [`BrickDecodeError`] |
-//! | §4 chunk entry | [`entry`] | [`ChunkEntry`], [`EntryValue`] |
+//! | §4 chunk entry | [`entry`] | [`ChunkEntry`], [`EntryValue`], [`LogicalEntry`] (ADR 0021 §5) |
 //! | §4 chunk blob | [`node`] | [`ChunkNode`], [`BlobError`] |
 //! | §4 world extent, store | [`extent`], [`world`] | [`Extent`], [`VoxelWorld`] |
 //! | §5 chunk AADF | [`aadf`] | [`aadf::grow`], [`aadf::Sat`] |
@@ -18,6 +18,7 @@
 //! | §9 LOD rule | [`lod`] | [`lod_parent`] |
 //! | §10 queries | [`query`] | [`VoxelQuery`], [`BrickView`], [`IAabb`], [`VoxelStats`] |
 //! | traversal view (§4, §11) | [`view`] | [`VoxelGridView`] |
+//! | ADR 0021 §5 epoch view | [`epoch_view`] | `epoch_view::PresentationView` (for `vx-epoch` only; not re-exported) |
 //!
 //! No floats are used in the edit, format or query paths, iteration that influences results is
 //! in Morton order or over sorted containers, and the crate contains no `unsafe` code.
@@ -32,6 +33,7 @@ pub mod aadf;
 pub mod brick;
 pub mod edit;
 pub mod entry;
+pub mod epoch_view;
 pub mod extent;
 pub mod id;
 pub mod key;
@@ -46,7 +48,7 @@ pub mod world;
 
 pub use brick::{BrickDecodeError, BrickMaterials, BrickPayload, EncodedBrick, encode_brick};
 pub use edit::{EditOp, EditOpError, MatFilter, MatSet, Shape, ShapeError, ceil_div, floor_div};
-pub use entry::{ChunkEntry, EntryError, EntryKind, EntryValue};
+pub use entry::{ChunkEntry, EntryError, EntryKind, EntryValue, LogicalEntry};
 pub use extent::{Extent, ExtentError, MAX_EXTENT_CHUNKS, MAX_EXTENT_VOXELS, VoxelBox};
 pub use id::BrickId;
 pub use key::{BrickKey, ChunkKey, EMPTY, MaterialId, RegionKey};

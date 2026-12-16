@@ -21,6 +21,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-epoch"
+version = "0.1.0"
+dependencies = [
+ "vx-bench",
+ "vx-core",
+ "vx-fixtures",
+ "vx-jobs",
+ "vx-voxel",
+]
+
+[[package]]
 name = "vx-fixtures"
 version = "0.1.0"
 dependencies = [
