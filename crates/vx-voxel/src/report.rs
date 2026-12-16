@@ -66,14 +66,28 @@ pub struct PresentationDeltaParts<'a> {
 }
 
 /// The presentation-only result of an apply (§8). Opaque: it has no public fields, and its parts
-/// are reachable only through [`PresentationDelta::for_vx_epoch_only`].
-#[derive(Clone, Debug, PartialEq, Eq, Default)]
+/// are reachable only through [`PresentationDelta::for_vx_epoch_only`]. Its `Debug` output shows
+/// only the list lengths (no keys, ids or generations), so formatting it cannot leak ids either.
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct PresentationDelta {
     pub(crate) changed: Vec<DeltaChangedBrick>,
     pub(crate) retired: Vec<(BrickKey, BrickId)>,
     pub(crate) allocated: Vec<(BrickKey, BrickId)>,
     pub(crate) exposure_changed: Vec<(BrickKey, BrickId)>,
     pub(crate) changed_entries: Vec<ChunkKey>,
+}
+
+impl core::fmt::Debug for PresentationDelta {
+    /// Lengths only: ids and generations stay behind the `vx-epoch` accessor (§8, ADR 0006 §1).
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("PresentationDelta")
+            .field("changed", &self.changed.len())
+            .field("retired", &self.retired.len())
+            .field("allocated", &self.allocated.len())
+            .field("exposure_changed", &self.exposure_changed.len())
+            .field("changed_entries", &self.changed_entries.len())
+            .finish()
+    }
 }
 
 impl PresentationDelta {

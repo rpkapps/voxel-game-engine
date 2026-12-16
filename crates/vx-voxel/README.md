@@ -29,7 +29,7 @@ ADRs 0002, 0003, 0005, 0006, 0007, 0008, 0010, 0019 and 0022 and ARCHITECTURE §
 | `id` | `BrickId` (the allocator is crate-internal) |
 | `edit` | `Shape::{sphere, capsule, voxel_box}` (validating), `EditOp::{carve, fill}`, `MatSet`, `MatFilter`, `ceil_div`, `floor_div`, `EditOp::{aabb, clipped_aabb, touched_chunks, work_estimate}` |
 | `scratch` | `ChunkScratch`, `apply_op_to_chunk` (the per-chunk primitive) |
-| `report` | `EditReport`, `ChangedBrick`, `PresentationDelta` (opaque; `for_vx_epoch_only()`), `WorkMeter`, `ApplyResult` |
+| `report` | `EditReport`, `ChangedBrick`, `PresentationDelta` (opaque; `for_vx_epoch_only()`; its `Debug` prints list lengths only), `WorkMeter`, `ApplyResult` |
 | `query` | `VoxelQuery {material, brick, overlap}`, `BrickView {Empty, Uniform, Mixed}`, `MixedBrick`, `IAabb`, `OverlapSummary`, `VoxelStats` |
 | `lod` | `lod_parent([MaterialId; 8])` |
 | `view` | `VoxelGridView` (read-only entries / nodes / payloads for `vx-raycast`), `NodeView`, `material_via_view` |
@@ -77,6 +77,9 @@ ADRs 0002, 0003, 0005, 0006, 0007, 0008, 0010, 0019 and 0022 and ARCHITECTURE §
   hash) are independent of `ApplyOptions` (chunk order and thread count).
 * `content_hash` depends only on the content (not on ids, generations, `edit_version`, node
   references, AADF data, or whether a chunk is Uniform or an equivalent Node).
+* `EditReport` carries no ids or generations, and `PresentationDelta` exposes them only through
+  `for_vx_epoch_only()`: its fields are private and its `Debug` output shows only the list
+  lengths. (Ids remain readable through the §4 GPU/disk forms; see the limitations.)
 * `VoxelWorld::apply` panics only if the `u32` brick-id space would be exhausted (checked before
   any state changes); `VoxelWorld::build` returns `BuildError::IdsExhausted` in that case.
 
@@ -171,6 +174,43 @@ files, and excludes the scanning file itself.
 
 `tests/gate1.rs`: M1 gate 1 (below), plus a 1,500-op run that is part of every `cargo test`.
 
+`tests/review.rs` (9; one `#[ignore]` in debug builds only), written by the independent
+reviewer (AGENTS.md rule 8):
+* `commit_pass_ids_generations_exposure_by_hand`: a 2 × 1 × 1-chunk world whose every expected
+  value was computed by hand from §4/§6/§8 (not from the dense reference): the removed/added
+  material counts, `changed` with block masks, the exposure keys with their ids, the delta's
+  `changed` (id, new generation, block mask), `retired` and `allocated` in Morton order,
+  lowest-free reuse of retired ids and then the high-water mark, `changed_entries`,
+  `edit_version`s, a Uniform chunk that becomes a Node (its emptied brick's id retired, the
+  other 511 bricks keeping `B + i`), a material-only change and an interior change (no
+  exposure), a change in one face layer (exposure of that face's neighbour only), and the tick
+  of an empty batch.
+* `generation_wraps_after_65536_net_changes` (release only): 65,536 net changes of one brick
+  wrap its generation through 0 back to 1 (never reset), `edit_version` counts every net change,
+  a net-zero apply bumps nothing, and retire then re-allocate continues from the old generation.
+* `extents_at_the_ends_of_i32_against_reference`: two 4-chunk extents that contain the voxels
+  at `i32::MAX` on every axis and at `i32::MIN` on x and y (chunk coordinates `−2²⁵` and
+  `2²⁵ − 1`); random batches (ops generated in `i64` and kept only if valid) against the dense
+  reference (report, delta, entries, content, hash).
+* `aadf_upkeep_on_large_sparse_grids_equals_rebuild`: grids of 41 × 3 × 37, 36 × 34 × 2 and
+  33 × 33 × 33 chunks at 1–2 % occupancy (the cap 15 and the ±15 upkeep window are reached,
+  which the 3 × 3 × 2 gate world cannot do): every Empty entry equals the port of `aadf_build`
+  after each random carve / fill, and `changed_entries` equals the logical entry diff.
+* `presentation_delta_debug_reveals_no_ids`: `format!("{delta:?}")` contains no id or
+  generation (failed before the review fix, when `Debug` was derived).
+* `decoders_never_panic_on_arbitrary_bytes`: 20,000 random and structure-biased byte strings
+  into `BrickPayload::decode`, `BrickPayload::parse_trusted` and `ChunkNode::decode` (no
+  panic); every payload `decode` accepts re-encodes to the same bytes.
+* `overlap_equals_brute_force_over_material_with_raw_and_full_bricks`: `overlap` against a
+  per-voxel brute force on a world with a Uniform chunk, a raw-mode brick (512 distinct
+  materials), a full mixed brick and partial bricks.
+* `key_order_is_total_and_consistent_with_eq`: `Ord`/`Eq` agree and sort like the literal
+  Morton key; region keys of negative chunks.
+* `independent_encoder_blob_and_stream_match_the_store`: a second §3 encoder (index words built
+  as an LSB-first bit stream), §4 blob writer and §8 stream writer, written in the test from the
+  ADR text, equal the store's blobs, logical stream and XXH64 byte for byte on random worlds with
+  raw-mode, full mixed, inline uniform and partial bricks.
+
 ### Dense reference (`tests/common/mod.rs`)
 
 Written from the ADR text, independent of the crate's algorithms: its own N2 table, the literal
@@ -182,6 +222,29 @@ store's logical stream against a from-scratch `VoxelWorld::build` of the referen
 (per chunk, recomputed for every chunk the batch changed; the whole world is rebuilt at the end
 of each segment). Mutating the reference's `edit_version`, generation, allocation or exposure
 rule makes the short gate fail (checked by hand during development).
+
+### Independent review record (2026-12-16)
+
+* Every source line was read against ADR 0020 rev 5 and the cited ADR sections; bit layouts and
+  orders were recomputed by hand. No behavioural deviation was found. One defect was fixed: the
+  derived `Debug` of `PresentationDelta` printed ids and generations (now lengths only; test
+  `presentation_delta_debug_reveals_no_ids`).
+* Independent cross-check in Python (a separate implementation of the B8P encoder, the §4 blob
+  builder, the §8 stream, Morton order and the §5 greedy growth, with `xxhash` 4.1.0) over
+  dumped worlds: four 3 × 2 × 3-chunk worlds after random batches (every Node blob and every
+  Uniform entry equal, logical streams of 298,743–335,313 bytes and their XXH64 equal) and one
+  37 × 3 × 18-chunk sparse world (all 1,928 Empty entries' AADF equal). The dump harness and
+  script were scratch files and are not in the repository; the in-repo equivalent is
+  `independent_encoder_blob_and_stream_match_the_store`.
+* Negative controls (each mutation applied to `src/`, the suites run, the mutation reverted):
+  exposure without the changed-set exclusion, reversed allocation order, `edit_version` 0 for
+  a created Node, exposure on every change, `changed_entries` without AADF changes, the upkeep
+  window shrunk to ±14, the AADF cap lowered to 14, and a corrupted Uniform mask in the stream.
+  Every mutation was caught (by `gate1_short`, the format hash tests, the AADF tests in
+  `src/aadf.rs` and `tests/world.rs`, or `tests/review.rs`). The comparison in
+  `independent_encoder_blob_and_stream_match_the_store` is not vacuous: reversing the bit order
+  of its index bytes, changing its stream tag for payload bricks, or changing its inline
+  `brick_ref` each make it fail.
 
 ### Gate 1 record
 
@@ -209,6 +272,11 @@ rule makes the short gate fail (checked by hand during development).
   `cargo test -p vx-voxel --release -- --include-ignored`, on the 4-core Xeon cloud VM (x86-64-v3
   build, Rust 1.97.0), on the tree committed together with this README. The test took about
   425 s per run (indicative, shared VM, not a benchmark).
+* Re-run by the independent reviewer on 2026-12-16 with
+  `cargo test -p vx-voxel --release -- --include-ignored` on the reviewed tree (same VM and
+  toolchain), after the review changes: passed, printing `gate1: 0 mismatches over 1000000 ops`
+  with coverage counters identical to those above (the run is seeded and deterministic). The
+  run without `--include-ignored` passed as well.
 
 ## Performance notes
 
@@ -241,11 +309,29 @@ whole-brick (rank) fast paths.
   a net change (no per-brick copy-on-write in M1).
 * `WorldSource::chunk_hint` is trusted by the builder.
 * No benchmark harness yet (see above); timings were not measured.
+* **Ids outside the delta.** §8 keeps ids out of `EditReport` and behind the delta's
+  `vx-epoch` accessor, but the §4 GPU/disk forms carry them by design: `ChunkEntry::value()`
+  (a Uniform chunk's base id, also returned by `VoxelGridView::entry`), `ChunkNode::brick_ids()`
+  (through `VoxelWorld::chunk_node()`) and the bytes of `VoxelWorld::chunk_blob()`. The
+  source-scan test covers only the accessor.
+* **No partial apply.** `apply` runs every op on every touched chunk and commits once; there is
+  no public API to apply a batch to a subset of chunks (a Morton slice) and commit it, which
+  M2's admission and slicing over ticks (`vx-world`) will need.
+* **Dense per-chunk arrays.** The store keeps, for every chunk of the extent, an 8-byte entry,
+  a 1-byte occupancy flag and a 4-byte summed-area cell (`(d+1)³` cells): about 13 bytes per
+  chunk before any content, about 1.75 GB for a maximal 512³-chunk extent (computed from the
+  types, not measured).
+* **Edit ops carry no sequence number or tick.** ADR 0010 §1 says "each op carries a sequence
+  number and the tick of the command"; `EditOp` has neither. The order of the slice passed to
+  `apply` is the sequence and the `tick` argument is the batch's tick. See "Deviations" below.
+* The gate world (3 × 3 × 2 chunks) cannot reach the AADF cap of 15, the ±15 upkeep window or
+  coordinates near `i32::MIN/MAX`; those are covered by `tests/review.rs` instead.
 
 ## Deviations from ADR 0020
 
-None in behaviour. Points where the ADR is silent or where its limits interact, with the
-behaviour chosen (also reported to the workflow as findings):
+None in behaviour against ADR 0020. Items 1–7 are points where the ADR is silent or where its
+limits interact, with the behaviour chosen (also reported to the workflow as findings); item 8
+is a gap against ADR 0010 that ADR 0020 does not resolve.
 
 1. **Id space vs. extent limit.** §4 allows 2¹⁵ voxels per axis (up to 2³⁶ bricks); §6 ids are
    `u32` with `u32::MAX` invalid. `VoxelWorld::build` returns `BuildError::IdsExhausted` and
@@ -262,3 +348,7 @@ behaviour chosen (also reported to the workflow as findings):
    `BlobError::InlineNotFull` is the "inline `brick_ref` for a brick that is not full
    single-material" rule (the masks say the brick is not full).
 7. **Zero-size extents** are rejected (`ExtentError::EmptyAxis`).
+8. **Per-op sequence number and tick (ADR 0010 §1).** ADR 0020 §7 defines `EditOp` without
+   them and does not amend ADR 0010 §1; the implementation follows ADR 0020 (sequence = slice
+   order, one tick per `apply`). Per-op ticks would be needed only if one batch mixed ops from
+   several ticks, which M1 does not do. (Found in review; to be settled by an ADR.)
