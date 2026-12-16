@@ -9,7 +9,8 @@ W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE), each written by `tools/m1/stage-c.sh` (e
 skipped in `env`.
 SECTION is one of: env, gate2, adversarial, oracle, aadf-primary, aadf-sun, aadf-pooled,
 aadf-adversarial, aadf-reference, ds5, icount, rep, rep-materials, window, fmt, fmt-delta, fmt-storage, id,
-lit (W-LIT provenance, voxelisation, hidden bricks, palette histogram, occupied columns).
+lit (W-LIT provenance, voxelisation, hidden bricks, the judged Table A ratio read both ways,
+palette histogram, occupied columns).
 
 Prints Markdown tables to stdout. Standard library only; reads the JSON and does arithmetic on
 the recorded counters (ratios, sums); every number it prints comes from the raw files.
@@ -482,6 +483,26 @@ def lit(root):
              f3(c["t_bytes_per_surface_voxel"]), f3(c["r_bytes_per_surface_voxel"]),
              " / ".join(i(x) for x in cols), " / ".join(f2(t / x) for x in cols),
              " / ".join(f2(r / x) for x in cols)])
+    print()
+    # The judged quantity (B-0009 and c-skep M2): T bytes per surface voxel against the scene's
+    # Table A row, read both ways ("differ by more than 1.5x"), with the shape counters that set it.
+    buildings = {load(root, fx, "b_rep_1")["counters"]["table_a_context"][1]["table_a_b_per_surf"]
+                 for fx in scenes}
+    assert len(buildings) == 1 and all(
+        load(root, fx, "b_rep_1")["counters"]["table_a_context"][1]["scene"] == "buildings" for fx in scenes)
+    (b_buildings,) = buildings
+    header(["scene", "Table A scene (B/surf)", "T B/surf", "ratio", "within 1.5x both ways",
+            f"ratio to buildings ({b_buildings})", "surface voxels / non-empty brick",
+            "surface voxels / occupied column", "mean payload B / payload brick"])
+    for fx in scenes:
+        d = load(root, fx, "b_rep_1")
+        c, v = d["counters"], d["verdicts"]["table_a_1_5x"]["detail"]
+        ratio = c["t_bytes_per_surface_voxel"] / v["table_a_b_per_surf"]
+        row([fx, f"{v['scene']} ({v['table_a_b_per_surf']})", f3(c["t_bytes_per_surface_voxel"]), f3(ratio),
+             str(1 / 1.5 <= ratio <= 1.5).lower(), f3(c["t_bytes_per_surface_voxel"] / b_buildings),
+             f2(c["surface_voxels"] / c["nonempty_bricks"]),
+             f2(c["surface_voxels"] / c["occupied_columns"]["columns_occupied"]),
+             f2(c["mean_payload_bytes_per_payload_brick"])])
     print()
     hist = sorted({int(k) for fx in scenes
                    for k in load(root, fx, "b_rep_1")["counters"]["palette_histogram_payload_bricks"]})

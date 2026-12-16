@@ -1,0 +1,15 @@
+   Compiling vx-fixtures v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-1/crates/vx-fixtures)
+    Finished `release` profile [optimized] target(s) in 12.31s
+     Running tests/w_lit.rs (target/release/deps/w_lit-f1a6cc724f0c6b93)
+
+running 3 tests
+test w_lit_cliff ... W-LIT-CLIFF: 10.0 s, VmHWM Some(465350656) bytes, domain [3475, 444, 974], shell 5813640, interior 30, hash 0xa2a5d495ac263976, node chunks 1304, bricks 88888, partial 88888
+ok
+test w_lit_facade ... W-LIT-FACADE: 2.3 s, VmHWM Some(465350656) bytes, domain [2066, 684, 271], shell 1902500, interior 88395, hash 0xea3906e6c4948265, node chunks 553, bricks 23478, partial 23450
+ok
+test w_lit_fort ... W-LIT-FORT: 9.8 s, VmHWM Some(742068224) bytes, domain [1710, 551, 2859], shell 10426480, interior 20515442, hash 0x4ba9fa20ae691c0a, node chunks 2200, bricks 183447, partial 153085
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 22.21s
+
+goldens exit 0

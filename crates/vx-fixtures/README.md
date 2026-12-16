@@ -299,7 +299,8 @@ provisional ids, what matters is the partition: one fixture material per glTF ma
 `materials::PLASTER` (21) is new for W-LIT; no generated fixture uses it, so their goldens are
 unchanged.
 
-**Counts** (`fixture_stats`, release, 2 workers; record 0011 has the run from a clean commit):
+**Counts** (`fixture_stats`, release, 2 workers; record 0011's run from the clean commit `c7afd52`,
+`docs/benchmarks/results/0011-b-rep-lit/fixture_stats-<scene>.json`; peak RSS varies between runs):
 
 | | W-LIT-FORT | W-LIT-CLIFF | W-LIT-FACADE |
 |---|---|---|---|
@@ -310,7 +311,7 @@ unchanged.
 | non-empty bricks (node uniform / full mixed / partial) | 183,447 (27,916 / 2,446 / 153,085) | 88,888 (0 / 0 / 88,888) | 23,478 (11 / 17 / 23,450) |
 | payload / node blob bytes | 12,097,484 / 15,086,896 | 6,399,936 / 8,014,944 | 1,780,984 / 2,231,968 |
 | `content_hash` | `4ba9fa20ae691c0a` | `a2a5d495ac263976` | `ea3906e6c4948265` |
-| peak RSS (VmHWM) | 722,542,592 B | 464,855,040 B | 115,638,272 B |
+| peak RSS (VmHWM) | 722,481,152 B | 465,199,104 B | 115,728,384 B |
 
 **What the scenes are, and their artefacts:**
 

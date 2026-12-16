@@ -243,8 +243,9 @@ filing work, so that it can be repeated:
   from the raw JSON (sections: `env`, `gate2`, `adversarial`, `oracle`, `aadf-primary`,
   `aadf-sun`, `aadf-pooled`, `aadf-adversarial`, `aadf-reference`, `ds5`, `icount`, `rep`,
   `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `id`, and `lit` for the W-LIT
-  scenes: provenance, material tables, voxelisation, hidden bricks, occupied columns, palette
-  histogram). `env` skips records a `--only` run did not write. Every number it prints
+  scenes: provenance, material tables, voxelisation, hidden bricks, occupied columns, the judged
+  Table A ratio read both ways (c-skep M2's "differ by more than 1.5×"), palette histogram). `env`
+  skips records a `--only` run did not write. Every number it prints
   is a recorded counter or arithmetic on recorded counters (ratios, differences, sums), and the
   two prototype reference tables it prints beside them (SYNTHESIS §2.1's O1 table and report
   02 §4.2's T1 column) are copied from those documents.
