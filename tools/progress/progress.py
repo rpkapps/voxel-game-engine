@@ -109,6 +109,18 @@ def collect(args):
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "milestones.json"), encoding="utf-8") as fh:
         ms = json.load(fh)
 
+    # Crate names the repository knows: crates on the branch, rows of docs/STATUS.md and of
+    # ARCHITECTURE.md's crate table (planned crates). Agent labels such as impl:goldens name
+    # tasks, not crates, so a running implementer is shown as a crate only if its name is known.
+    known_crates = set(os.path.basename(d) for d in
+                       git(repo, "ls-tree", "--name-only", "HEAD", "crates/").split("\n") if d)
+    for doc in ("docs/STATUS.md", "docs/ARCHITECTURE.md"):
+        try:
+            text = git(repo, "show", f"HEAD:{doc}")
+        except subprocess.CalledProcessError:
+            text = ""
+        known_crates.update(re.findall(r"^\|[^|\n]*?\|?\s*(vx-[a-z0-9-]+)\s*\|", text, re.M))
+
     workflows = []
     crate_state = {}  # crate -> dict(state, commit, branch)
     for spec in args.journal:
@@ -133,8 +145,9 @@ def collect(args):
             res = (rev or {}).get("result") if rev and rev["done"] else (impl or {}).get("result")
             if impl and not impl["done"]:
                 # Implementation still running: its crate list is not known until it reports, so
-                # assume the conventional crate name vx-<key> when such a crate exists.
-                crate_state.setdefault(f"vx-{key}", {"state": "implementing", "commit": None})
+                # assume the conventional crate name vx-<key> when such a crate is known.
+                if f"vx-{key}" in known_crates:
+                    crate_state.setdefault(f"vx-{key}", {"state": "implementing", "commit": None})
                 continue
             if not impl or not isinstance(impl.get("result"), dict):
                 continue
