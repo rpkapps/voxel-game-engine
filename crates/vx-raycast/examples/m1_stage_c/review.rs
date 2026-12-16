@@ -271,7 +271,7 @@ fn harness(w: &VoxelWorld) -> (Indep, Json, Json) {
         let keys = ["1", "2", "3-4", "5-8", "9-16", "17-255", "256+"];
         keys.map(|k| j.get(k).and_then(Json::as_u64).expect("bucket"))
     };
-    let (counters, _) = rep::rep_json(&c, &t, None, Json::Null);
+    let (counters, _) = rep::rep_json(&c, &t, None, Json::Null, None);
     let out = Indep {
         surface: t.surface,
         surface_solid: t.surface_outside_solid,

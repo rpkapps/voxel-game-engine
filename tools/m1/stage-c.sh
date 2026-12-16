@@ -6,6 +6,9 @@
 #
 # Usage: tools/m1/stage-c.sh OUT_DIR [--fixtures "W-TG W-CITY"] [--icount] [-- extra harness args]
 #
+# * The W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE; B-REP-LIT, record 0011) are run
+#   only when named in --fixtures; they need VX_W_LIT_DIR (tools/m1/fetch-w-lit.sh DIR), else
+#   the script exits 2. Their peak RSS stays below 2 GB (record 0011): no lock.
 # * W-CITY and W-TG-L (peak RSS 1.7 and 8.0 GB) run under `flock "$STAGE_C_LOCK"` so that only
 #   one big fixture is built at a time on a shared machine: set STAGE_C_LOCK to the lock every
 #   other job on the machine uses (default ${TMPDIR:-/tmp}/vx-big-fixture.lock; its directory is
@@ -20,7 +23,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 || "$1" == -* ]]; then
-  sed -n '2,20p' "$0" >&2
+  sed -n '2,22p' "$0" >&2
   exit 2
 fi
 OUT=$1
@@ -48,6 +51,12 @@ for f in $FIXTURES; do
     W-CITY|W-TG-L)
       if ! command -v flock >/dev/null; then
         echo "stage-c.sh: flock not found: $f must run under the big-fixture lock ($LOCK)" >&2
+        exit 2
+      fi
+      ;;
+    W-LIT-*)
+      if [[ -z "${VX_W_LIT_DIR:-}" ]]; then
+        echo "stage-c.sh: $f needs VX_W_LIT_DIR (tools/m1/fetch-w-lit.sh DIR)" >&2
         exit 2
       fi
       ;;

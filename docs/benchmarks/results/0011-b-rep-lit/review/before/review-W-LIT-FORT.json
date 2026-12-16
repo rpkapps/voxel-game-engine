@@ -1,0 +1,28 @@
+{
+  "fixture": "W-LIT-FORT",
+  "triangles": 28218,
+  "triangle_vertices_sha256": "8548ddd228473dc87213b628faba32260ffa62e0b95295a24d331566e8390c3e",
+  "domain_voxels": [
+    1710,
+    551,
+    2859
+  ],
+  "shell_voxels": 10426480,
+  "fixture_shell_voxels": 10426480,
+  "fixture_interior_voxels": 20515442,
+  "face_planes": {
+    "both": 91,
+    "below_only": 3,
+    "above_only": 5,
+    "neither": 1,
+    "centroid_on_cell_boundary_skipped": 0,
+    "shell_grid_voxels_missing": 8,
+    "first_example": {
+      "both": "triangle 12364, axis 2, plane 802, below voxel [38, 24, 801]",
+      "below_only": "triangle 12343, axis 2, plane 802, below voxel [82, 268, 801]",
+      "above_only": "triangle 12342, axis 2, plane 802, below voxel [58, 246, 801]",
+      "neither": "triangle 18675, axis 1, plane 9, below voxel [1065, 8, 1378]"
+    }
+  },
+  "boxes_written": 9
+}

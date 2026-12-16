@@ -354,8 +354,37 @@ pub const ME3_B_PER_COL: f64 = 16.0;
 /// B-REP-1's tolerance against Table A (ADR 0005, ACCEPTANCE ME-3).
 pub const TABLE_A_FACTOR: f64 = 1.5;
 
-/// B-REP-1 counters and verdicts.
-pub fn rep_json(c: &Counts, s: &SurfaceTotals, scene: Option<(&str, f64)>, windows: Json) -> (Json, Json) {
+/// Every distinct-material count of payload bricks (a full histogram, not bucketed).
+pub fn palette_histogram(m: &BTreeMap<u32, u64>) -> Json {
+    let mut o = ObjBuilder::new();
+    for (k, n) in m {
+        o.push(&k.to_string(), Json::u64(*n));
+    }
+    o.build()
+}
+
+/// Bytes per occupied column (columns holding a non-empty voxel), for worlds that do not cover
+/// their extent (W-LIT); `None` for the fixtures.
+fn occupied_json(t: f64, r: f64, occupied: Option<u64>) -> Json {
+    match occupied {
+        None => Json::str("not computed"),
+        Some(n) => ObjBuilder::new()
+            .put("columns_occupied", Json::u64(n))
+            .put("t_bytes_per_occupied_column", ratio(t, n as f64))
+            .put("r_bytes_per_occupied_column", ratio(r, n as f64))
+            .build(),
+    }
+}
+
+/// B-REP-1 counters and verdicts. `occupied`: occupied columns, if counted
+/// (`surface::occupied_columns`).
+pub fn rep_json(
+    c: &Counts,
+    s: &SurfaceTotals,
+    scene: Option<(&str, f64)>,
+    windows: Json,
+    occupied: Option<u64>,
+) -> (Json, Json) {
     let (t, r) = (c.bytes_t() as f64, c.bytes_r() as f64);
     let surf = s.surface as f64;
     let cols = c.columns as f64;
@@ -377,6 +406,13 @@ pub fn rep_json(c: &Counts, s: &SurfaceTotals, scene: Option<(&str, f64)>, windo
         .put("payload_bricks_full_mixed", Json::u64(c.full_mixed_bricks))
         .put("payload_bricks_partial", Json::u64(c.partial_bricks))
         .put("raw_mode_bricks", Json::u64(c.raw_mode_bricks))
+        .put("hidden_bricks", Json::u64(s.unexposed_bricks))
+        .put("hidden_brick_share", ratio(s.unexposed_bricks as f64, c.nonempty_bricks() as f64))
+        .put(
+            "hidden_brick_definition",
+            Json::str("non-empty bricks (inline uniform and Uniform-chunk bricks included) without a Table A surface voxel, as B-0009's hidden-brick share"),
+        )
+        .put("palette_histogram_payload_bricks", palette_histogram(&c.distinct_payload))
         .put("distinct_materials_per_brick", c.distinct_buckets())
         .put("distinct_materials_per_payload_brick", c.distinct_payload_buckets())
         .put(
@@ -397,6 +433,7 @@ pub fn rep_json(c: &Counts, s: &SurfaceTotals, scene: Option<(&str, f64)>, windo
         .put("mean_payload_bytes_per_payload_brick", ratio(c.payload_bytes as f64, c.payload_bricks() as f64))
         .put("t_bytes_per_nonempty_brick", ratio(t, c.nonempty_bricks() as f64))
         .put("r_bytes_per_nonempty_brick", ratio(r, c.nonempty_bricks() as f64))
+        .put("occupied_columns", occupied_json(t, r, occupied))
         .put("table_a_context", table_a_context(t, surf, cols))
         .put("lod0_window", windows)
         .build();
@@ -507,8 +544,16 @@ mod tests {
         assert_eq!(c.bytes_r(), 248);
         assert_eq!(c.columns, 4096);
         let s = SurfaceTotals { surface: 1, surface_outside_solid: 1, ..Default::default() };
-        let (counters, _) = rep_json(&c, &s, None, Json::Null);
+        let (counters, _) = rep_json(&c, &s, None, Json::Null, Some(3));
         assert_eq!(counters.get("t_bytes_per_surface_voxel").and_then(Json::as_f64), Some(216.0));
+        assert_eq!(counters.get("hidden_bricks").and_then(Json::as_u64), Some(0));
+        assert_eq!(counters.get("hidden_brick_share").and_then(Json::as_f64), Some(0.0));
+        let h = counters.get("palette_histogram_payload_bricks").expect("histogram");
+        assert_eq!(h.get("1").and_then(Json::as_u64), Some(1));
+        let occ = counters.get("occupied_columns").expect("occupied");
+        assert_eq!(occ.get("t_bytes_per_occupied_column").and_then(Json::as_f64), Some(72.0));
+        let (counters, _) = rep_json(&c, &s, None, Json::Null, None);
+        assert_eq!(counters.get("occupied_columns").and_then(Json::as_str), Some("not computed"));
         // Table A context against every scene: 216 B per surface voxel / 2.94 etc.
         let ctx = match counters.get("table_a_context") {
             Some(Json::Arr(a)) => a.clone(),

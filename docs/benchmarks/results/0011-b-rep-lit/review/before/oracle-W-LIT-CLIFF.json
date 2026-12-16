@@ -1,0 +1,156 @@
+{
+ "fixture": "W-LIT-CLIFF",
+ "triangle_vertices_sha256": "37e75fbe246fa9acdc06e5574056fdd4a5febfc552b70631213b6e94b4f96953",
+ "triangle_vertices_sha256_rust": "37e75fbe246fa9acdc06e5574056fdd4a5febfc552b70631213b6e94b4f96953",
+ "hash_equal": true,
+ "boxes": [
+  {
+   "box": [
+    3214,
+    92,
+    365,
+    24,
+    24,
+    24
+   ],
+   "candidate_triangles": 572,
+   "exact_tests": 5981,
+   "multi_material_voxels": 0,
+   "shell_voxels_reference": 1114,
+   "shell_voxels_rust": 1114,
+   "interior_voxels_in_box": 0,
+   "mismatches": 0,
+   "first_mismatches": [],
+   "solid_inconsistent": 0,
+   "closure_violations": 0
+  },
+  {
+   "box": [
+    2819,
+    319,
+    420,
+    24,
+    24,
+    24
+   ],
+   "candidate_triangles": 663,
+   "exact_tests": 6506,
+   "multi_material_voxels": 0,
+   "shell_voxels_reference": 1090,
+   "shell_voxels_rust": 1090,
+   "interior_voxels_in_box": 0,
+   "mismatches": 0,
+   "first_mismatches": [],
+   "solid_inconsistent": 0,
+   "closure_violations": 0
+  },
+  {
+   "box": [
+    83,
+    273,
+    92,
+    24,
+    24,
+    24
+   ],
+   "candidate_triangles": 363,
+   "exact_tests": 5331,
+   "multi_material_voxels": 0,
+   "shell_voxels_reference": 1213,
+   "shell_voxels_rust": 1213,
+   "interior_voxels_in_box": 0,
+   "mismatches": 0,
+   "first_mismatches": [],
+   "solid_inconsistent": 0,
+   "closure_violations": 0
+  },
+  {
+   "box": [
+    119,
+    36,
+    392,
+    24,
+    24,
+    24
+   ],
+   "candidate_triangles": 258,
+   "exact_tests": 4890,
+   "multi_material_voxels": 0,
+   "shell_voxels_reference": 1112,
+   "shell_voxels_rust": 1112,
+   "interior_voxels_in_box": 0,
+   "mismatches": 0,
+   "first_mismatches": [],
+   "solid_inconsistent": 0,
+   "closure_violations": 0
+  },
+  {
+   "box": [
+    1496,
+    70,
+    529,
+    24,
+    24,
+    24
+   ],
+   "candidate_triangles": 462,
+   "exact_tests": 5718,
+   "multi_material_voxels": 0,
+   "shell_voxels_reference": 1157,
+   "shell_voxels_rust": 1157,
+   "interior_voxels_in_box": 0,
+   "mismatches": 0,
+   "first_mismatches": [],
+   "solid_inconsistent": 0,
+   "closure_violations": 0
+  },
+  {
+   "box": [
+    644,
+    259,
+    250,
+    24,
+    24,
+    24
+   ],
+   "candidate_triangles": 687,
+   "exact_tests": 7498,
+   "multi_material_voxels": 0,
+   "shell_voxels_reference": 1470,
+   "shell_voxels_rust": 1470,
+   "interior_voxels_in_box": 0,
+   "mismatches": 0,
+   "first_mismatches": [],
+   "solid_inconsistent": 0,
+   "closure_violations": 0
+  },
+  {
+   "box": [
+    3069,
+    341,
+    225,
+    24,
+    24,
+    24
+   ],
+   "candidate_triangles": 308,
+   "exact_tests": 4549,
+   "multi_material_voxels": 0,
+   "shell_voxels_reference": 721,
+   "shell_voxels_rust": 721,
+   "interior_voxels_in_box": 0,
+   "mismatches": 0,
+   "first_mismatches": [],
+   "solid_inconsistent": 0,
+   "closure_violations": 0
+  }
+ ],
+ "totals": {
+  "exact_tests": 40473,
+  "shell_voxels_reference": 7877,
+  "multi_material_voxels": 0,
+  "mismatches": 0,
+  "solid_inconsistent": 0,
+  "closure_violations": 0
+ }
+}

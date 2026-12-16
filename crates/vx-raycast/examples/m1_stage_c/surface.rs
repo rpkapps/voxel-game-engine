@@ -246,6 +246,26 @@ pub fn chunk_surface<V: VoxelGridView + ?Sized>(view: &V, key: ChunkKey) -> Opti
     Some(out)
 }
 
+/// Voxel columns `(x, z)` of the extent holding at least one non-empty voxel (per chunk column:
+/// the union over its chunks of each row set `z·64 + y`'s bits, projected over `y`).
+pub fn occupied_columns<V: VoxelGridView + Sync + ?Sized>(view: &V, jobs: &JobSystem) -> u64 {
+    let e = view.extent();
+    let (lo, s) = (e.min_chunk(), e.size_chunks());
+    let per = jobs.map_indices(s[0] as usize * s[2] as usize, Chunking::Len(4), |i| {
+        let (cx, cz) = (lo.x + (i % s[0] as usize) as i32, lo.z + (i / s[0] as usize) as i32);
+        let mut cols = [0u64; 64];
+        for cy in lo.y..lo.y + s[1] as i32 {
+            if let Some(rows) = chunk_rows(view, ChunkKey::lod0(cx, cy, cz)) {
+                for (z, c) in cols.iter_mut().enumerate() {
+                    *c |= rows[z * 64..z * 64 + 64].iter().fold(0, |a, &r| a | r);
+                }
+            }
+        }
+        cols.iter().map(|c| c.count_ones() as u64).sum::<u64>()
+    });
+    per.iter().sum()
+}
+
 /// Surface data of every chunk, in extent chunk-index order (`None` for Empty chunks).
 pub fn all_chunks<V: VoxelGridView + Sync + ?Sized>(view: &V, jobs: &JobSystem) -> Vec<Option<ChunkSurface>> {
     let e = view.extent();
@@ -336,5 +356,28 @@ mod tests {
         }
         let uni = all.iter().flatten().filter(|c| c.uniform_chunk).count();
         assert_eq!(uni, 1);
+    }
+
+    #[test]
+    fn occupied_columns_match_brute_force() {
+        for w in [crate::worlds::tiny_world(), {
+            // A sparse world: two voxels in one column and one in another, across chunks.
+            let extent = Extent::from_chunks(IVec3::new(-1, -1, 0), [2, 2, 2]).unwrap();
+            let pts = [IVec3::new(-3, -5, 70), IVec3::new(-3, 40, 70), IVec3::new(9, 0, 1)];
+            let src = move |p: IVec3| -> MaterialId { u16::from(pts.contains(&p)) as MaterialId };
+            VoxelWorld::build(extent, &src).unwrap()
+        }] {
+            let e = w.extent();
+            let (lo, hi) = (e.min_voxel(), e.max_voxel());
+            let mut n = 0;
+            for z in lo.z..=hi.z {
+                for x in lo.x..=hi.x {
+                    n += u64::from(
+                        (lo.y..=hi.y).any(|y| vx_voxel::material_via_view(&w, IVec3::new(x, y, z)) != 0),
+                    );
+                }
+            }
+            assert_eq!(occupied_columns(&w, &JobSystem::new(2)), n);
+        }
     }
 }

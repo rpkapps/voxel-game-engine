@@ -1,8 +1,8 @@
 # tools/m1: M1 stage C harness
 
 Stage C produces the remaining M1 exit-gate evidence: gate 2, B-ORACLE-1, B-AADF-1 (CPU),
-B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). B-REP-LIT is out of scope: its fixture W-LIT
-does not exist.
+B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). B-REP-LIT runs B-REP-1 on the W-LIT scenes
+(published models voxelised at 2.5 cm, `vx_fixtures::lit`; record 0011).
 
 * **Program:** `crates/vx-raycast/examples/m1_stage_c/` (example `m1_stage_c`). It is an
   example of vx-raycast because ADR 0003 allows vx-fixtures only as a dev-dependency, examples,
@@ -18,6 +18,13 @@ does not exist.
   other job on the machine uses** (the default, `${TMPDIR:-/tmp}/vx-big-fixture.lock`, only
   serialises this script's own runs); without `flock` the driver refuses to run W-CITY and
   W-TG-L (exit 2).
+* **W-LIT worlds:** `--world W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE` loads the scene from
+  `$VX_W_LIT_DIR` (filled by `tools/m1/fetch-w-lit.sh DIR`, which downloads the six asset
+  files and checks their pinned SHA-256; the harness checks size and SHA-256 again before it
+  parses them) and uses the generic box views. `world.json` gains `w_lit` (files and SHA-256,
+  material table, placement, shell and interior voxels). The driver runs them only when named
+  in `--fixtures`, and exits 2 if `VX_W_LIT_DIR` is unset; their peak RSS is below 1 GB
+  (record 0011), so they take no lock. No sub-boxes.
 * **Small worlds:** `--world synthetic:tiny|hills` or a fixture sub-box
   `--world W-TG@x,y,z+sx,sy,sz` (chunks). These use four generic "box views" instead of the
   fixture views. `--only gate2,aadf,rep,fmt,id,ds5` runs a subset; a subset run never marks
@@ -129,8 +136,16 @@ Source: report 01 §4.1–4.2 (Table A), ACCEPTANCE ME-3, ADR 0005, ADR 0020 §3
 * **Distinct materials per brick:** `distinct_materials_per_payload_brick` counts payload
   (mixed) bricks only, as Table A's palette-size row (`proto-voxrep` `palette_hist`);
   `distinct_materials_per_brick` adds inline uniform and Uniform-chunk bricks to bucket "1".
+* **Hidden bricks** (`hidden_bricks`, `hidden_brick_share`): non-empty bricks (inline uniform
+  and Uniform-chunk bricks included) without a surface voxel, over non-empty bricks (B-0009's
+  hidden-brick share). **`palette_histogram_payload_bricks`**: payload bricks by their exact
+  number of distinct materials (not bucketed).
+* **Occupied columns** (W-LIT worlds only; `"not computed"` otherwise): `occupied_columns`
+  gives the extent's voxel columns holding a non-empty voxel and T and R bytes per occupied
+  column. The W-LIT scenes have no ground and do not cover their extent.
 * **Verdicts:** T bytes per surface voxel ≤ 1.5 × Table A's "B8P palette, rank-compacted
-  indices" (W-TG, W-RUB-M1, W-TG-L: terrain_grass 2.94; W-CITY: buildings 1.11); ME-3 on R:
+  indices" (W-TG, W-RUB-M1, W-TG-L: terrain_grass 2.94; W-CITY: buildings 1.11; W-LIT-FORT and
+  W-LIT-FACADE: buildings 1.11; W-LIT-CLIFF: terrain_grass 2.94, record 0011 says why); ME-3 on R:
   ≤ 3.0 B per surface voxel and ≤ 16 B per column. `table_a_context` gives T's ratios to all
   four Table A scenes, per surface voxel and per column (context). Table A prints KiB per m² in
   parentheses (its heading says "KB per m²"; terrain 2.94 B × 5.33 surface voxels per column ×
@@ -227,7 +242,10 @@ filing work, so that it can be repeated:
 * **`tools/m1/stage-c-tables.py RESULTS_DIR SECTION`** prints the records' Markdown tables
   from the raw JSON (sections: `env`, `gate2`, `adversarial`, `oracle`, `aadf-primary`,
   `aadf-sun`, `aadf-pooled`, `aadf-adversarial`, `aadf-reference`, `ds5`, `icount`, `rep`,
-  `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `id`). Every number it prints
+  `rep-materials`, `window`, `fmt`, `fmt-delta`, `fmt-storage`, `id`, and `lit` for the W-LIT
+  scenes: provenance, material tables, voxelisation, hidden bricks, occupied columns, the judged
+  Table A ratio read both ways (c-skep M2's "differ by more than 1.5×"), palette histogram). `env`
+  skips records a `--only` run did not write. Every number it prints
   is a recorded counter or arithmetic on recorded counters (ratios, differences, sums), and the
   two prototype reference tables it prints beside them (SYNTHESIS §2.1's O1 table and report
   02 §4.2's T1 column) are copied from those documents.
@@ -235,3 +253,25 @@ filing work, so that it can be repeated:
   by leaf (`world`, `params`, `counters`, `verdicts`, `reduced_parameters`; provenance, timing
   and environment fields are skipped) and prints every leaf that differs: the reproducibility
   check between runs.
+
+## W-LIT (B-REP-LIT, record 0011)
+
+* **`tools/m1/fetch-w-lit.sh DIR`** downloads the W-LIT assets (three Poly Haven glTF 1k files
+  and their `.bin` buffers; geometry only, no textures) into `DIR/<asset>/` with
+  `curl -A 'vx-research-client'` (HTTPS only) and checks each file's pinned size and SHA-256
+  (the same pins as `crates/vx-fixtures/src/lit.rs`; a unit test there compares the two lists).
+  Fail closed: a download that does not match is deleted and the script exits 1; a present file
+  that does not match is reported and left alone. The assets are not in the repository.
+* **`python3 -I tools/m1/w-lit-planes.py DIR`** (diagnostic for record 0011): per scene, the
+  triangle area in an axis-aligned plane exactly on a voxel face after placement, where the
+  closed-box voxel rule makes a zero-thickness plane 2 voxels thick.
+* **`python3 -I tools/m1/w-lit-oracle.py DIR SCENE MODE ...`** (review of record 0011; standard
+  library only): `reader` is a second glTF reader (counts, bounds, placement and the SHA-256 of
+  the voxel-space triangles, which `vx-fixtures`'s example `w_lit_review` prints for the Rust
+  reader); `closed` counts closed pieces and boundary edges; `boxes FILE` picks 24-voxel
+  sub-boxes; `check FILE DUMPDIR SUMMARY` decides the voxel rule exactly (rational clipping of
+  each triangle against each closed cube) and compares it with the dumps
+  `w_lit_review SCENE --boxes FILE --out DUMPDIR` wrote (SUMMARY is that run's JSON).
+* Run: `VX_W_LIT_DIR=DIR tools/m1/stage-c.sh OUT --fixtures "W-LIT-FORT W-LIT-CLIFF
+  W-LIT-FACADE" -- --only rep,fmt`, then `tools/m1/stage-c-tables.py OUT lit` (and `rep`,
+  `rep-materials`, `fmt`, `env`).

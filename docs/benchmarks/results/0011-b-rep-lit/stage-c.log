@@ -1,0 +1,40 @@
+stage-c: building the harness (release)
+   Compiling vx-bench v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/crates/vx-bench)
+   Compiling vx-raycast v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/crates/vx-raycast)
+   Compiling vx-lod v0.1.0 (/home/user/voxel-game-engine/.claude/worktrees/wf_37ef8110-309-2/crates/vx-lod)
+    Finished `release` profile [optimized] target(s) in 52.48s
+m1_stage_c: W-LIT-FORT: world built
+m1_stage_c: W-LIT-FORT: B-REP-1 done
+m1_stage_c: W-LIT-FORT: B-FMT-1 done
+W-LIT-FORT	B-REP-1 table_a_1_5x	pass
+W-LIT-FORT	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-FORT	B-REP-1 me3_bytes_per_column	pass
+W-LIT-FORT	B-FMT-1 consistency	pass
+m1_stage_c: W-LIT-CLIFF: world built
+m1_stage_c: W-LIT-CLIFF: B-REP-1 done
+m1_stage_c: W-LIT-CLIFF: B-FMT-1 done
+W-LIT-CLIFF	B-REP-1 table_a_1_5x	pass
+W-LIT-CLIFF	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-CLIFF	B-REP-1 me3_bytes_per_column	pass
+W-LIT-CLIFF	B-FMT-1 consistency	pass
+m1_stage_c: W-LIT-FACADE: world built
+m1_stage_c: W-LIT-FACADE: B-REP-1 done
+m1_stage_c: W-LIT-FACADE: B-FMT-1 done
+W-LIT-FACADE	B-REP-1 table_a_1_5x	pass
+W-LIT-FACADE	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-FACADE	B-REP-1 me3_bytes_per_column	pass
+W-LIT-FACADE	B-FMT-1 consistency	pass
+stage-c: verdicts (world, gate, verdict):
+W-LIT-FORT	B-REP-1 table_a_1_5x	pass
+W-LIT-FORT	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-FORT	B-REP-1 me3_bytes_per_column	pass
+W-LIT-FORT	B-FMT-1 consistency	pass
+W-LIT-CLIFF	B-REP-1 table_a_1_5x	pass
+W-LIT-CLIFF	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-CLIFF	B-REP-1 me3_bytes_per_column	pass
+W-LIT-CLIFF	B-FMT-1 consistency	pass
+W-LIT-FACADE	B-REP-1 table_a_1_5x	pass
+W-LIT-FACADE	B-REP-1 me3_bytes_per_surface_voxel	pass
+W-LIT-FACADE	B-REP-1 me3_bytes_per_column	pass
+W-LIT-FACADE	B-FMT-1 consistency	pass
+stage-c exit 0

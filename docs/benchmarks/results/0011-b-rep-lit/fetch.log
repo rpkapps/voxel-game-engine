@@ -1,0 +1,13 @@
+fetch-w-lit: modular_fort_01/modular_fort_01_1k.gltf <- https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_fort_01/modular_fort_01_1k.gltf
+fetch-w-lit: modular_fort_01/modular_fort_01_1k.gltf ok (71433 bytes, SHA-256 829ac97d4c5c5672d3055d772e0ef4b545ad93cb4b639296f34e3ddf04cf9faf)
+fetch-w-lit: modular_fort_01/modular_fort_01.bin <- https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_fort_01/modular_fort_01.bin
+fetch-w-lit: modular_fort_01/modular_fort_01.bin ok (1288144 bytes, SHA-256 de86e71af4cd5b37006914a8e7ae7de59b245b73364317f1886285a6aa797f57)
+fetch-w-lit: coastal_cliff_04/coastal_cliff_04_1k.gltf <- https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/coastal_cliff_04/coastal_cliff_04_1k.gltf
+fetch-w-lit: coastal_cliff_04/coastal_cliff_04_1k.gltf ok (2828 bytes, SHA-256 645cadf494f60e247434451af6a88291d3be3019aa0973d635596810b0fe2d11)
+fetch-w-lit: coastal_cliff_04/coastal_cliff_04.bin <- https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/coastal_cliff_04/coastal_cliff_04.bin
+fetch-w-lit: coastal_cliff_04/coastal_cliff_04.bin ok (43704136 bytes, SHA-256 f7c3a18acc848552b91b0de931ba8439d5f2a8849bd0d4ac718878aa4a90abcf)
+fetch-w-lit: modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf <- https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf
+fetch-w-lit: modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf ok (270799 bytes, SHA-256 1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb)
+fetch-w-lit: modular_urban_apartments_facade/modular_urban_apartments_facade.bin <- https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_urban_apartments_facade/modular_urban_apartments_facade.bin
+fetch-w-lit: modular_urban_apartments_facade/modular_urban_apartments_facade.bin ok (8168772 bytes, SHA-256 f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2)
+fetch exit 0

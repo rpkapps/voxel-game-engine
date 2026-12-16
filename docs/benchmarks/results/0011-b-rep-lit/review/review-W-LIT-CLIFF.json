@@ -1,0 +1,36 @@
+{
+  "fixture": "W-LIT-CLIFF",
+  "triangles": 1537926,
+  "triangle_vertices_sha256": "37e75fbe246fa9acdc06e5574056fdd4a5febfc552b70631213b6e94b4f96953",
+  "domain_voxels": [
+    3475,
+    444,
+    974
+  ],
+  "shell_voxels": 5813640,
+  "fixture_shell_voxels": 5813640,
+  "fixture_interior_voxels": 30,
+  "face_planes": {
+    "both": 0,
+    "below_only": 0,
+    "above_only": 0,
+    "neither": 0,
+    "centroid_on_cell_boundary_skipped": 0,
+    "shell_grid_voxels_missing": 0,
+    "first_example": {
+      "both": null,
+      "below_only": null,
+      "above_only": null,
+      "neither": null
+    }
+  },
+  "boxes_written": 7,
+  "bfs": {
+    "outside_voxels": 1496970930,
+    "shell_voxels": 5813640,
+    "interior_voxels": 30,
+    "mismatched_voxels": 0,
+    "first_mismatch": null,
+    "max_queue": 10700448
+  }
+}

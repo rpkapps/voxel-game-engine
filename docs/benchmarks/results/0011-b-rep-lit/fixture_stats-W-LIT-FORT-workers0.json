@@ -1,0 +1,166 @@
+{
+  "fixture": "W-LIT-FORT",
+  "extent": {
+    "min_voxel": [
+      0,
+      0,
+      0
+    ],
+    "size_voxels": [
+      1728,
+      576,
+      2880
+    ],
+    "size_chunks": [
+      27,
+      9,
+      45
+    ],
+    "chunks": 10935
+  },
+  "chunks": {
+    "empty": 8735,
+    "uniform": 0,
+    "node": 2200
+  },
+  "bricks": {
+    "nonempty": 191851,
+    "in_uniform_chunks": 0,
+    "node_uniform": 36317,
+    "node_full_mixed": 2799,
+    "node_partial": 152735
+  },
+  "payload_bytes": 12328428,
+  "node_blob_bytes": 15357856,
+  "raw_mode_bricks": 0,
+  "distinct_materials_per_brick": [
+    [
+      1,
+      156280
+    ],
+    [
+      2,
+      35413
+    ],
+    [
+      3,
+      158
+    ]
+  ],
+  "distinct_materials_buckets": {
+    "1": 156280,
+    "2": 35413,
+    "3-4": 158,
+    "5-8": 0,
+    "9-16": 0,
+    "17-255": 0,
+    "256+": 0
+  },
+  "nonempty_voxels": 38293128,
+  "voxels_per_material": {
+    "1:stone_a": 35144076,
+    "2:stone_b": 2732246,
+    "21:plaster": 416806
+  },
+  "content_hash": "24c9c5697c1cab3f",
+  "timing": {
+    "load_and_voxelise_s": 10.439,
+    "generation_s": 16.12,
+    "counts_s": 0.801,
+    "content_hash_s": 0.014,
+    "workers": 0,
+    "threads": 1
+  },
+  "memory": {
+    "peak_rss_bytes_vmhwm": 722419712,
+    "rss_after_voxelise_bytes": 550563840,
+    "rss_after_build_bytes": 582246400
+  },
+  "w_lit": {
+    "asset": "modular_fort_01",
+    "authors": "Rico Cilliers",
+    "source": "Poly Haven (polyhaven.com), glTF 1k, geometry only",
+    "files": [
+      {
+        "name": "modular_fort_01_1k.gltf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_fort_01/modular_fort_01_1k.gltf",
+        "bytes": 71433,
+        "sha256": "829ac97d4c5c5672d3055d772e0ef4b545ad93cb4b639296f34e3ddf04cf9faf"
+      },
+      {
+        "name": "modular_fort_01.bin",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_fort_01/modular_fort_01.bin",
+        "bytes": 1288144,
+        "sha256": "de86e71af4cd5b37006914a8e7ae7de59b245b73364317f1886285a6aa797f57"
+      }
+    ],
+    "triangles": 28218,
+    "materials": [
+      {
+        "gltf_index": 0,
+        "gltf_name": "modular_fort_01_wall_1",
+        "material": 1,
+        "material_name": "stone_a"
+      },
+      {
+        "gltf_index": 1,
+        "gltf_name": "modular_fort_01_trim_1",
+        "material": 2,
+        "material_name": "stone_b"
+      },
+      {
+        "gltf_index": 2,
+        "gltf_name": "modular_fort_01_plaster_1",
+        "material": 21,
+        "material_name": "plaster"
+      }
+    ],
+    "interior_material": 1,
+    "shift_voxels": [
+      398.0,
+      -9.0,
+      -1362.0
+    ],
+    "domain_voxels": [
+      1710,
+      551,
+      2859
+    ],
+    "bounds_min_m": [
+      10.000000476837158,
+      -0.16934627294540405,
+      -34.0
+    ],
+    "bounds_max_m": [
+      52.669880390167236,
+      13.50274658203125,
+      37.375298738479614
+    ],
+    "shell_voxels": 10442238,
+    "interior_voxels": 27850890,
+    "occupied_voxels": 38293128,
+    "shell_bricks_domain_grid": 155597
+  },
+  "build": {
+    "profile": "release",
+    "target_arch": "x86_64",
+    "target_os": "linux",
+    "target_features": [
+      "sse4.2",
+      "popcnt",
+      "avx",
+      "avx2",
+      "bmi2",
+      "fma"
+    ],
+    "target_cpu": "x86-64-v3"
+  },
+  "git_commit": "584cfa3fa013f39a78e3e331c5240cfc39179c05",
+  "date_utc": "2026-12-16T12:44:44Z",
+  "machine": {
+    "os": "linux",
+    "logical_cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "loadavg_at_end": "15.99 13.70 11.04"
+  }
+}
