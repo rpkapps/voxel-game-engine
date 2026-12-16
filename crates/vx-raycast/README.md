@@ -7,8 +7,9 @@ reference for every accelerated traversal mode, and the harness that compares th
 * Layer L1 (ADR 0003 as amended by ADR 0026 L50). Dependencies: `vx-core` (L0), `vx-voxel` (the
   read-only `VoxelGridView`) and `vx-jobs` (parallel comparisons), intra-layer edges that ADR
   0019 L3 allows when acyclic and listed in `docs/ARCHITECTURE.md`. Dev-dependencies, for the
-  benchmark and the stage C harness only: `vx-bench` and `vx-fixtures` (L3 test support) and
-  `vx-lod`. No third-party crate of its own; no dependency on GPU crates.
+  benchmark, the stage C harness and the debug preview only: `vx-bench` and `vx-fixtures` (L3
+  test support), `vx-lod`, and `vx-image` (L0, the preview's PNG output). No third-party crate of
+  its own; no dependency on GPU crates.
 * Class F kernel (ADR 0002 §5): normative f32 arithmetic, no `mul_add`, no reassociation, no
   epsilons, no step caps. Everything else is integer.
 * `#![forbid(unsafe_code)]`; every public item has a doc comment. Deterministic: results never
@@ -239,8 +240,80 @@ Instruction counts are not CPU times.
 writes one JSON record per measurement: gate 2 and B-ORACLE-1, B-AADF-1 (steps, eff lane-steps,
 DS5 repair counts), B-REP-1, B-FMT-1 (M1 form) and B-ID-1 (M1 form). `tools/m1/stage-c.sh`
 drives it over the four fixtures; `tools/m1/README.md` defines every metric. vx-fixtures and
-vx-lod are dev-dependencies for it only (ADR 0003). Its tests (`test = true`) pin the metric
-definitions on hand-made worlds, check that every planted one-field fault (`t` ulp, `t` sign,
-face, voxel, hit/miss) in every mode fails gate 2's verdict and that reduced runs never pass,
-and include an independent review (`review.rs`) that recomputes the B-REP-1, B-FMT-1 storage and
-B-AADF-1 step and eff numbers from their definitions and compares them with the harness.
+vx-lod are dev-dependencies for it (vx-fixtures also for the debug preview; ADR 0003). Its tests
+(`test = true`) pin the metric definitions on hand-made worlds, check that every planted
+one-field fault (`t` ulp, `t` sign, face, voxel, hit/miss) in every mode fails gate 2's verdict
+and that reduced runs never pass, and include an independent review (`review.rs`) that
+recomputes the B-REP-1, B-FMT-1 storage and B-AADF-1 step and eff numbers from their definitions
+and compares them with the harness.
+
+## Debug CPU preview (example `preview`)
+
+**Not the renderer.** `examples/preview/` draws the fixture worlds on the CPU through this crate,
+so that the owner can see the engine's own worlds before the GPU renderer exists (M3). It uses a
+deliberately simple **debug look**: one flat colour per provisional material id (`// STUB:` the
+ids are `vx_fixtures::materials`' until the vx-material schema, ADR 0025), the outward normal of
+the hit's entry face, Lambert sun light times a hard shadow from one shadow ray, a hemispherical
+ambient term (sky above, ground bounce below), a sky gradient for misses, mild distance haze, 2 × 2
+supersampling averaged in linear RGB and 8-bit sRGB output. There is no ambient occlusion, no
+global illumination, no smooth (non-blocky) surface, no texture or per-voxel colour variation and
+no art direction: those are the GPU renderer's and lighting's (M3 to M5, ADR 0023). The images
+show geometry, materials and visibility; they say nothing about the engine's final look or speed.
+
+```text
+cargo build --release -p vx-raycast --example preview
+target/release/examples/preview --world W-TG --out DIR                  # every view of W-TG
+target/release/examples/preview --world W-CITY --out DIR --views street_1.7m,aerial_23m
+VX_W_LIT_DIR=<assets> target/release/examples/preview --world W-LIT-FORT --out DIR
+target/release/examples/preview --world synthetic:floor-box --out DIR   # no fixture needed
+```
+
+Options: `--views all | NAME,NAME,...`, `--size WxH` (1280x720), `--ss 1..4` (n × n samples per
+pixel; 2), `--check-every N` (4), `--workers N` (vx-jobs workers besides the calling thread),
+`--sun AZIMUTH,ELEVATION` in degrees (240,35; azimuth 0 = +z, 90 = +x). Worlds: W-TG, W-RUB-M1,
+W-CITY (`Fixture::views`), W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE (assets from `VX_W_LIT_DIR`,
+`tools/m1/fetch-w-lit.sh`; their views are the stage C harness's four box views plus two
+preview-only overviews from outside the extent, `overview_yaw45` and `overview_yaw225`) and
+`synthetic:floor-box`. W-TG-L is refused (6.6 GB peak, 34 min to build: `fixture_stats`). Building a
+fixture takes up to about 2 GB (B-0007's peak RSS for W-CITY with every mode's side structures).
+
+* **Camera.** `PinholeCamera` from each view's eye, yaw, pitch and vertical field of view:
+  right-handed, y up, yaw 0 looks along +z, so **+x is on the image's left** at yaw 0 (the image
+  right is `fwd × up`). The fixture views were written for the prototypes, whose images are
+  mirrored (vx-fixtures `views.rs`); the preview shows the right-handed view.
+* **Rays.** Primary and shadow rays are cast in mode A with `t_max = +∞`. The shadow ray starts on
+  the hit's entry face inside the empty neighbour voxel the primary ray came through (`frac` 0 or
+  `1 − 2⁻²⁴` on the face axis) and is cast only when the sun is on the face's outward side, so it
+  cannot hit its own voxel; no scene-dependent epsilon.
+* **Cross-check (AGENTS.md rule 3).** Every sample of the pixels with `(px + py) % 4 == 0`
+  (`--check-every 1`: all) is also cast in mode V, primary and shadow rays, and compared with
+  `VoxelHit` equality (voxel, face, bits of `t`). Mismatches, shadow self-hits and rejected rays
+  are counted in the sidecar; any of them makes the exit status 1 (the image is still written).
+* **Output.** `DIR/<world>__<view>.png` and `DIR/<world>__<view>.json`: command, git commit and
+  dirty flag, world, seed, view (eye, yaw, pitch, fields of view, source), sun, resolution, samples
+  per pixel, hit, miss and shadow counts, the cross-check counts with up to 8 mismatch examples,
+  the CPU from `/proc/cpuinfo`, the PNG's SHA-256, and wall times labelled "context only, not a
+  result". The rendered images are engine output for review; they are not committed.
+* **Determinism.** Each row is a pure function of the view, the world and the settings, rows are
+  joined in order, and shading uses `vx_core::dmath`, so the PNG is byte-identical for every
+  worker count and schedule (tested).
+
+Tests (`test = true`, run by `cargo test -p vx-raycast`; `examples/preview/tests.rs`): the palette
+covers every fixture material once; the sRGB encoding (endpoints, 0.18 → 118, round trip of all
+256 values); entry faces map to normals that face the ray on real casts; the shadow ray's origin
+cell, `frac` and clamping; a render of the floor-and-box world, every ray cross-checked (0
+mismatches), with sky pixels in the top row, misses only above the horizon or past the extent's
+side, every hit's material equal to the world's, every floor sample's shadow equal to an f64
+slab test against the box (rays within 10⁻³ voxel of its edges skipped), the box in the centre,
+and a floor point behind the box opposite the sun shadowed and darker than a lit one at the same
+distance on the sun side; the camera convention on a marker world (yaw 0: the +z marker in the
+centre, the +x marker left, the +y marker above, as an independent f64 projection predicts; yaw
+90 sees the +x marker; pitch −30 moves the scene up; the PNG decodes to the same rows); byte-
+identical PNGs for 0 and 3 workers and with schedule fuzzing; an eye inside a solid voxel is
+reported (`FACE_NONE`) and shaded without a normal; a mode A side structure built for another
+world (a box added after the tracer was built) shows up as counted primary and shadow mismatches
+with examples, so the cross-check is live; argument parsing refuses W-TG-L; the box and overview
+views stay in, respectively outside, the extent and look at the world.
+
+Not measured: the preview's speed (its wall times are context only; it is not optimised: rows
+in parallel, one `PinholeCamera::ray` per sample).

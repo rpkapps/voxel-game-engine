@@ -73,6 +73,7 @@ dependencies = [
  "vx-bench",
  "vx-core",
  "vx-fixtures",
+ "vx-image",
  "vx-jobs",
  "vx-lod",
  "vx-voxel",

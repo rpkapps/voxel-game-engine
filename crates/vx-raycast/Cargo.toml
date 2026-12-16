@@ -20,6 +20,8 @@ vx-bench = { path = "../vx-bench" }
 # ADR 0003 allows vx-fixtures only as a dev-dependency.
 vx-fixtures = { path = "../vx-fixtures" }
 vx-lod = { path = "../vx-lod" }
+# The debug CPU preview (example `preview`) writes its images as PNG (our own L0 crate).
+vx-image = { path = "../vx-image" }
 
 # Mode V vs mode B on a synthetic world (vx-bench harness; steps per ray recorded as params).
 [[bench]]
@@ -32,4 +34,12 @@ harness = false
 [[example]]
 name = "m1_stage_c"
 path = "examples/m1_stage_c/main.rs"
+test = true
+
+# Debug CPU preview: renders the fixture worlds through mode A with a deliberately simple debug
+# shading, cross-checked against mode V (not the renderer, which is M3). `test = true`: its
+# tests run with `cargo test -p vx-raycast`.
+[[example]]
+name = "preview"
+path = "examples/preview/main.rs"
 test = true
