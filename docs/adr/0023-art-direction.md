@@ -1,14 +1,16 @@
 # ADR 0023: Art direction and world reference: a Tiny Glade-style look for an Elden Ring-scale world
 
-- **Status:** revision 4. **Owner scope: Accepted as owner instruction** (AGENTS.md §1): the Tiny
-  Glade-style look, the Elden Ring world reference, human scale, and the owner's feature list of
-  2026-12-16T02:28:08Z as it bears on the look (Context). **Engineering decisions: Proposed**
+- **Status:** revision 5 (in progress). **Owner scope: Accepted as owner instruction** (AGENTS.md
+  §1): the Tiny Glade-style look, the Elden Ring world reference, human scale, the owner's feature
+  list of 2026-12-16T02:28:08Z as it bears on the look, and the owner's eye-level depth-of-field
+  ruling of 2026-12-16T07:52:48Z, "eye-level blur is fine, keep it subtle" (Context; §5).
+  **Engineering decisions: Proposed**
   (2026-12-16), each until the gate that checks it (§3.3, §21, Verification). Accepting them needs
   the independent verification of AGENTS.md rule 8 and the owner's confirmation of §17 (the
   owner-review bar, proposed AGENTS.md rule 10) and of G-G8's wording. Answers to the owner's
   questions Q1, Q2 and Q5 that this ADR uses are marked "default; owner-revisable (asked
   2026-12-16)" (Open items 2).
-- **Date:** 2026-12-16
+- **Date:** 2026-12-16 (revision 5 in progress)
 - **Decides:** how the owner's art-direction and world instructions of 2026-12-16 become
   engineering: a style specification of transferable principles (§2); objective checks and an
   owner review (§3, §17); element sizes in voxels (§4); camera and depth-of-field rules (§5);
@@ -344,8 +346,10 @@ Terms used below:
 - **HP-1 to HP-10:** ADR 0024 §17.1's hero paths (`HeroPath` records). **OP-1:** the MID preset at
   2560 × 1440 output and 60 Hz on the owner's RTX 4080, the preset HM-7 measures (ADR 0024 §17);
   it is not a tier.
-- **M4b+** is ADR 0024's non-gating feature track (its §18): it has no exit gate and blocks only
-  M9. **RV-1** is an owner review point after M4b and M5, not a milestone.
+- **M4b+** is ADR 0024's non-gating feature track (its §18): it has no exit gate of its own, and
+  no milestone before M9 waits for it; each of its items' checks gate at M9 (gate 6). The
+  engine-side first cuts of 1f, 3b, 3c and 15a are M5 scope, not track items (ADR 0024 §22).
+  **RV-1** is an owner review point after M4b and M5, not a milestone.
 
 #### 1.1 State classes and the presentation time base
 
@@ -473,9 +477,9 @@ Pixel comparison against any reference-game image is never done.
 | AD-5 | G-G8, G-P5 | ME-3 on the masonry wall and castle fixtures with the default presets, finish, opening and snow cases included (B-REP-MASONRY, §7) | ME-3 unchanged: ≤ 3.0 B per surface voxel; ≤ 16 B per column | same | same | a | c | Y | B-REP-MASONRY (M3b; finish, opening, plank and snow cases when realised, by the M5 exit) | not yet measured |
 | AD-6 | G-G8 | Advisory style report on every SC-ART capture: §3.4 bands (screenshot, timelapse phase and canopy-silhouette bands) and §3.4's owner-reference values (printed beside each statistic, never flagged); P3 sign flags: clear day, mean OKLab b of sun-visible minus sun-occluded pixels of the same `MaterialId` (AOVs), averaged over materials with ≥ 1,000 pixels in both sets, flagged if ≤ 0; night, best 90° hue-window share of chromatic pixels (C ≥ 0.03), flagged if < 0.80; drift against the owner-approved baseline. Flagged or drifted captures go to AD-8; nothing fails | 100% of captures reported; flag limits [ALLOC ADR 0023]; drift tolerance **TODO** (set at the first full AD-8 review (M5 exit)) | same | same | a | l | Y (report); the verdict is AD-8's | `art_stats` (nightly; M5) | not yet measured |
 | AD-7 | G-G8 | Originality: (i) every image under `docs/art/` has provenance JSON and none is derived from reference material; (ii) a denylist lint for reference proper nouns over material, preset, building-rule, generator and player-facing text data; (iii) owner originality review of every SC-ART render at each AD-8 review, and per release of a region preset, the world castle rules and the building kit (vx-build's masonry, roof, timber and window rules): "Would a player who knows either game recognise a specific place, asset, building, kit piece or screen?"; (iv) palette provenance: every albedo, emission and grade colour of the default presets records its source (a cited measured real-material albedo, or an OKLCh rule); `material_lint` flags, without failing, any default-preset colour within ΔE_OK 0.02 of a reference `dominant_colours` entry (R-VA's store shots and R-OI's four owner reference frames) | (i) 100%, 0 derived; (ii) 0 hits; (iii) "no", recorded; (iv) 100% sourced, flags reviewed in (iii) [ALLOC ADR 0023: ΔE_OK 0.02] | same | same | a; c | c; h | P: (i), (ii), (iv) Y; (iii) N | provenance, denylist and palette lints (M3b); owner review (M5, M9) | not yet measured |
-| AD-8 | G-G8 | Owner look review of SC-ART-1 to SC-ART-13 and the hero paths of §17 item 1: committed PNG renders and a live run on the owner's RTX 4080, the final judge (owner item 20); the iGPU run is optional and informative (§17); verdict per scene or path: accept, or revise with notes | all scenes and paths accepted by M9 | same | same | c | h | N | a review, not an exit gate before M9: M3b (form only); the first full review at the M5 exit (static SC-ART scenes, HP-1, HP-6); RV-1 (HP-2, HP-8, HP-9, SC-ART-11 to -13); M9 (final, within SB-19); a "revise" verdict creates work items closed before M9 | not yet measured |
+| AD-8 | G-G8 | Owner look review of SC-ART-1 to SC-ART-13 and the hero paths of §17 item 1: committed PNG renders and a live run on the owner's RTX 4080, the final judge (owner item 20); the iGPU run is optional and informative (§17); verdict per scene or path: accept, or revise with notes | all scenes and paths accepted by M9 | same | same | c | h | N | a review, not an exit gate before M9: M3b (form only); the first full review at the M5 exit (static SC-ART scenes, HP-1's builder-view part, HP-6); RV-1 (HP-1's swoop leg, HP-2, HP-8, HP-9, SC-ART-11 to -13); M9 (final, within SB-19); a "revise" verdict creates work items closed before M9 | not yet measured |
 | AD-9 | G-G8, G-G1 | (i) Aerial perspective layering (§12 item 12): ridge-to-sky contrast of identical generated ridges at 0.5, 1, 2, 5 and 10 km (up to the tier's view distance), at the noon and golden-hour keyframes; (ii) view distance (§12 item 8): on W-VISTA's static horizon views, the farthest ring resident and drawn, per tier | all: (i) monotone decrease, 0 inversions; (ii) equal to the tier's ring count recorded by the vista and residency ADR (**TODO(threshold)**: B-RES and B-FAR, M2 exit; the M8 tier-preset ADR sets the final counts), 0 rings short | all | all | a | l | Y | lavapipe runs: (i) M5; (ii) M5 with the M2 counts, M8 with the final counts | not yet measured |
-| AD-10 | G-G8, G-D5 | Weathering fixtures (§7.1): soot (SC-ART-12): soot > 0 only on cells whose air cell exceeded T_soot, 0 elsewhere, char count equal to the ledger's combustion booking; greening (SC-ART-13): freshness 1 at age 0, moss weight ≥ 0.9 × the material's moss at ≥ 5 τ_green on up-facing mossable rubble, weights monotone in age; wetness (SC-ART-11; one specification with ADR 0024's PL-22): 0 wet sheltered cells inside the simulation window after the stated refresh latency, and beyond it the GPU value equals the CPU D function within Class F tolerance; planes round-trip a checkpoint exactly, including the age sweep past the wrap | all: every assertion passes [ALLOC ADR 0023: 0.9] | all | all | a | l, c | Y | planes at M4 (exit 9); freshness and moss M5; soot, rubble and wetness RV-1 | not yet measured |
+| AD-10 | G-G8, G-D5 | Weathering fixtures (§7.1): soot (SC-ART-12): soot > 0 only on cells whose air cell exceeded T_soot, 0 elsewhere, char count equal to the ledger's combustion booking; greening (SC-ART-13): freshness 1 at age 0, moss weight ≥ 0.9 × the material's moss at ≥ 5 τ_green on up-facing mossable rubble, weights monotone in age; wetness (SC-ART-11; one specification with ADR 0024's PL-22): 0 wet sheltered cells inside the simulation window after the stated refresh latency, and beyond it the GPU value equals the CPU D function within Class F tolerance; planes round-trip a checkpoint exactly, including the age sweep past the wrap | all: every assertion passes [ALLOC ADR 0023: 0.9] | all | all | a | l, c | Y | planes at M4 (exit 9); freshness and moss M5 (exit 7); soot, rubble and wetness RV-1 | not yet measured |
 | AD-11 | G-G8, G-E2 | Living-world bounds (§9, §10): sway ≤ A_max and 0 beyond the fade ring k_sway, only on `foliage` voxels; every cosmetic work meter ≤ its cap; ambient life absent from hash lanes (DT-6); 0 cosmetic pieces inside solid voxels; every cosmetic effect a function of t and stable ids (§1.1: two runs with one presentation schedule are hash-equal) | all: every bound holds; A_max 1 voxel (grass), 2 voxels (canopy) [ALLOC ADR 0023] | all | all | a | l, c | Y | M5 | not yet measured |
 | AD-12 | G-G8 | Per-camera DoF (§5): CoC on AD-1 (iii-a)'s subjects in third person (the character), first person (the depth under the screen centre), vista (depths ≥ 2 m) and the default photo poses below θ_min (the subjects of the view each is entered from), and on the active tool target in eye-level views; the free camera (DoF off: every depth); eye-level presets (third and first person, and photo poses entered from them): AD-1 (iii-b)'s CoC radius ÷ screen height over the frame and far asymptote a; builder CoC radius ÷ screen height inside the preset's band | all: subjects and the free camera ≤ 0.5 px (AD-1 (iii-a)); eye-level frame ≤ `dof.eye.coc_max_over_h` (default 0.003, never above 0.003) and a ≤ `dof.eye.coc_far_over_h` (default 0.001) (AD-1 (iii-b)) [ALLOC ADR 0023; the cap from MEAS R-OI §3.2]; builder band set at the first full AD-8 review (M5 exit) | all | all | a | l | Y | M5 | not yet measured |
 | AD-13 | G-G8 | Living-world and material presence (§6, §7, §8, §9, §10): (i) p50 foliage displacement with wind on in HP-1 and HP-6; (ii) lit motes in view in SC-ART-10; (iii) in-scattered luminance inside the shaft ÷ beside it in SC-ART-10; (iv) frames with a bird flock on screen in HP-1 and HP-3; (v) frames with pollen, in every region preset with a flowering material; (vi) per-voxel colour variation on SC-ART-1, in the base-albedo debug view at LOD0 (render record plus `albedo_var`; no light, no weathering): the standard deviation of OKLab L over the pixels of each tint variant (`MaterialId`), and that of the variants' mean L within one `phys_class` (classes with ≥ 2 variants); (vii) soft worn edges on SC-ART-1, in the edge-wear debug view (P4's wear weight): its mean over convex-edge pixels (quoin arrises and plaster peel reveals included) minus its mean over flat-face pixels of the same `MaterialId`; (viii) frames with chimney or fire smoke in view in HP-1 and on SC-ART-12's capture path | all: (i) ≥ 0.5 voxel; (ii) ≥ 100; (iii) ≥ 1.5×; (iv), (v), (viii) ≥ 50 % [ALLOC ADR 0023; confirmed or replaced at the first full AD-8 review]; (vi) within-variant > 0 and below between-variant; (vii) > 0 [ALLOC ADR 0023]; magnitudes of (vi) and (vii) **TODO(threshold)**: the first full AD-8 review (M5 exit), with R-OI's roof tiles as an input to (vi) (between-tile L sd 0.025, an upper bound on albedo variation, 14.24× the within-tile 0.0017, a lower bound) [MEAS R-OI §3.1] | all | all | a | l | Y | M5 ((i)–(iii), (v)–(vii)); RV-1 ((iv) on HP-3; (viii)) | not yet measured |
@@ -921,10 +925,13 @@ command (§14), never a preset.
     fraction (grade, fog, exposure), never the time itself (§14). The builder control is a gesture
     (ADR 0024 §13.1). It rides the epoch as a later-wins environment part, which ADR 0021 §3's
     weather rule requires because the simulation reads it (`gameplay_light_level`, fire, wetness);
-    request AR-02 asks for that part (freeze item F4). GX-12 checks the response; the
-    reference sweeps golden hour to night as play (§2.1 LP-4). The planned weather, time of day
-    and wetness ADR fixes `SunState` by the M4b entry (ADR 0024 §24). First cut on the M4b+ track
-    (Commands), full at M5.
+    request AR-02 asks for that part (freeze item F4; its layout by M4b or before the M5 exit,
+    whichever comes first). GX-12 checks the response; the reference sweeps golden hour to night
+    as play (§2.1 LP-4). The planned weather, time of day and wetness ADR fixes `SunState` by the
+    M4b entry or the start of M5's `SunState` work, whichever comes first (ADR 0024 §24). First
+    cut at M5 for the engine (`SunState` and its Commands, test Commands included, which GX-12
+    drives), full at M5; the sandbox's time-of-day gesture and UI are on the M4b+ track (ADR 0024
+    §13.1).
 15. **Light shafts and dust motes** (1c; motes 1d in §10). Shafts are froxel in-scattering of the
     sun and lanterns through dust density: smoke and dust from the simulation are S, ambient dust
     is a style density. Motes are cosmetic particles lit by the same froxel lighting, seeded by t
@@ -1179,7 +1186,9 @@ allocated only when one of its eight 4³ cells (10 cm) is not at its default:
   written and persisted from M4; the look is full at M5 and reviewed at RV-1.
 - **Moss** (3c) is `weathering.moss` (04 §6.2) plus the age-driven term. Moss mottling on roofs
   and a darker plinth band at wall bases are weathering style data, as in the timelapse's village
-  [READ R-TB D11]. First cut on the M4b+ track, full at M5.
+  [READ R-TB D11]. First cut at M5 for the engine (the moss term and AD-10's freshness and moss
+  assertions on the attribute planes M4 delivers), full at M5; moss in the sandbox is on the
+  M4b+ track.
 - **Soot** (3e): fire in `vx-fields` writes soot on cells whose air cell exceeded T_soot (rule
   data); P4 darkens them. Burnt combustibles convert to char variants: `MaterialId`s with their
   own, weaker `phys_class` rows; the conversion table is simulation rule data, confirmed against
@@ -1293,8 +1302,9 @@ Home of 3b (item 7; §21).
    switch as a transition, with τ_pop **TODO(threshold)** from B-LOD-POP (M5). Its P4 cost is in
    PF-5's P4 allocation, not measured. AD-13 (vii) checks that the wear is present, on quoin arrises
    and plaster peel reveals as well as on stone edges (R-OI's prototype wall shows every such edge
-   as a sharp right angle [OBS R-OI §3.4, our own render]). First cut on the M4b+ track, full look
-   at M5 (first full AD-8 review).
+   as a sharp right angle [OBS R-OI §3.4, our own render]). First cut at M5 for the engine (the
+   P4 edge-wear term, AD-13 (vii)), full look at M5 (first full AD-8 review); worn edges in the
+   sandbox are on the M4b+ track.
 
 ### 9. Vegetation: open question O14
 
@@ -1744,19 +1754,19 @@ draft) already plans it; "new" = this ADR adds it.
 | 35 | §13 human scale | character data and clearance rules | `vx-build`, `vx-character` (ADR 0024) | M3b, M4b | CONTENT | planned (ADR 0024) |
 | 36 | §3 checks | `art_stats` and SC-ART captures | `vx-test` | M3 (tool), M5 (scenes) | ENGINE (tool) | new |
 | 37 | P9 night invitation | emitter bricks (04 N7) | `vx-light` | M5 | ENGINE | planned |
-| 38 | 1f time of day | `SunState`, Commands, gesture | `vx-sim::weather`; ADR 0024's sandbox crate | M4b+; M5 | ENGINE | new |
+| 38 | 1f time of day | `SunState`, Commands, gesture | `vx-sim::weather`; ADR 0024's sandbox crate | M5 (engine); M4b+ (gesture) | ENGINE | new |
 | 39 | 1c, 1d shafts and motes | froxel dust; cosmetic motes | `vx-light`; cosmetic effects | M5 | ENGINE | new |
 | 40 | 1e cloud shadows | one transmittance map for every consumer | `vx-light` | M5 | ENGINE | planned; GX-14 new |
 | 41 | 2c castles on cliffs | siting rule; AD-14 | `vx-gen` | M2 (fixture); M9 | CONTENT | new |
 | 42 | 2e no visible pop-in | unflagged pop detector; hysteretic coarsening | `vx-test`; `vx-lod` | M3 (log); M5; M8 | ENGINE | new |
-| 43 | 3b–3f weathering | packed planes (§7.1); P4 terms | `vx-fields`, `vx-world`, `vx-render` | M4; M4b+; M5 | ENGINE | new |
+| 43 | 3b–3f weathering | packed planes (§7.1); P4 terms | `vx-fields`, `vx-world`, `vx-render` | M4 (planes); M5 (3b, 3c and freshness); M4b+ (sandbox); RV-1 (3e, 3f reviewed) | ENGINE | new |
 | 44 | 3d, 16a wetness | S plane inside the window, D beyond | `vx-fields`; `vx-render` | M4b+; M5 | ENGINE | new |
 | 45 | 4a, 4b sway | displacement ≤ A_max; method at B-VEG | `vx-render` | M5; M9 | ENGINE | new |
 | 46 | 4e, 4f, 1d ambient life | cosmetic effects | cosmetic effects (`vx-fx` if adopted) | M5; M9 | ENGINE + CONTENT | new |
 | 47 | 5a, 5b regions | palettes, grading, LUT blend | `vx-gen`; `vx-render` | M2; M5 | CONTENT + ENGINE | new |
 | 48 | 5c per-camera DoF | AD-12; photo pitch rule | `vx-render` | M5 | ENGINE | new |
 | 49 | 6, 7 build look | debris classes, closed-form effects | cosmetic effects | M4b+; M9 | ENGINE + CONTENT | new |
-| 50 | 15 photo mode | frozen t; path tracer | ADR 0024's sandbox crate; `vx-light` | M4b+; M5; M8 | ENGINE | new |
+| 50 | 15 photo mode | frozen t; path tracer | `vxe` and `vx-render` (the photo session); ADR 0024's sandbox crate (UI); `vx-light` | M5 (photo session); M4b+ (UI); M8 | ENGINE | new |
 | 51 | 17c degradation order | presentation caps and meters (§6.1) | `vx-render`, cosmetic effects | M4b+; M5 | ENGINE | new |
 | 52 | 20 hero paths | `HeroPath` records; HM checks (ADR 0024 §17.1) | `vx-test`, `vxe` | M3; M5; M9 | ENGINE + CONTENT | new |
 
@@ -1820,10 +1830,10 @@ ARCHITECTURE §8.1 [ALLOC SYN §5.2]):
 ### 17. Owner review (the visual quality bar) and originality review
 
 1. **When:** M3b (form and building rules only, during ADR 0024's M3b owner run); the first full
-   review at the M5 exit (the static SC-ART scenes and hero paths HP-1 and HP-6); RV-1 after M4b
-   and M5 (HP-2, HP-8, HP-9, SC-ART-11 to -13 and AD-10's fixtures); M9 (final, every hero path,
-   within SB-19); and whenever the owner asks. AD-8 is a review, not an exit gate before M9; a
-   "revise" verdict creates work items.
+   review at the M5 exit (the static SC-ART scenes, HP-1's builder-view part and HP-6); RV-1 after
+   M4b and M5 (HP-1's swoop leg, HP-2, HP-8, HP-9, SC-ART-11 to -13 and AD-10's fixtures); M9
+   (final, every hero path, within SB-19); and whenever the owner asks. AD-8 is a review, not an
+   exit gate before M9; a "revise" verdict creates work items.
 2. **What is committed:** PNG renders of the SC-ART scenes that exist (up to SC-ART-13) under
    `docs/art/reviews/<date>/`, each with its provenance JSON (§3.2), the `art_stats` report
    (AD-6 flags highlighted) and the capture commands. Never any reference-game image.
@@ -1900,8 +1910,9 @@ M5. The M3b prototype shows vx-build v0's masonry on the lattice, element sizes,
 the order in which things are built, but not the look. No look item gates M3b. This ADR's M3b
 items (§20.1 item 3) are the vx-build rule lint (AD-4), the tint-rule tests, B-REP-MASONRY's M3b
 run (AD-5), the AD-7 (i), (ii) and (iv) lints and the AD-8 form review; ADR 0024's SB-16 is a
-review of form, building rules and feel, not of light (C24). Soft worn edges, moss, time of day
-and the cold-start pipeline are first cuts on the M4b+ track (§21).
+review of form, building rules and feel, not of light (C24). Soft worn edges, moss and time of
+day are first cut at M5 for the engine, with their sandbox parts on the M4b+ track; the
+cold-start pipeline is a first cut on the M4b+ track (§21).
 
 ### 20. Amendments (applied at integration with revision 3, before ADR 0024's)
 
@@ -1960,7 +1971,8 @@ scratch directories. They are not runnable from the repository as committed.
 
 #### 20.1 Cross-ADR list: what ADR 0024 and other ADRs take from this ADR
 
-Revision 2's points (1) to (11), still owed by ADR 0024's revision 3:
+Revision 2's points (1) to (11), applied by ADR 0024's revision 3 (point 4 and replacement (e)
+superseded by it):
 
 1. vx-build's row carries §7's tint rule and ≤ 4 materials per brick, §8's `MaterialId` bands and
    order, and §12's castle typology, ruins and stand test.
@@ -1968,8 +1980,8 @@ Revision 2's points (1) to (11), still owed by ADR 0024's revision 3:
 3. The M3b entry and SB-16 add this ADR's M3b items (rule lint, tint-rule tests, B-REP-MASONRY,
    the AD-7 (i), (ii) and (iv) lints, the AD-8 form review); SB-16 reads "form and building
    rules".
-4. ADR 0024 §22's M5 gate (6) reads "AD-1 to AD-3 and AD-6 on the scenes that exist, and the first
-   full AD-8 review".
+4. ADR 0024 §22's M5 gate (6) names ADR 0023's M5 items; the first full AD-8 review is at M5's
+   exit and is a review, not a gate (§17 item 1).
 5. The name is the owner's to give; the UI and font are a planned ADR's (ADR 0024 §2, the
    game-sandbox row, Follow-up 8).
 6. ADR 0024 §21 drops "ADR 0023's proposed flagship scope (its amendment A22)".
@@ -1987,8 +1999,8 @@ Exact replacements in ADR 0024's revision-2 text, found by the revision-2 check:
 - (b) "ADR 0023's A18" → "ADR 0023's A19".
 - (c) "ADR 0023's A21 notes" → "ADR 0023's A22 notes".
 - (d) "form and generators" → "form and building rules".
-- (e) "(in its draft: AD-1 to AD-3, AD-6, AD-7 (i) and (ii), and the first AD-8 review)" → "(AD-1
-  to AD-3 and AD-6 on the scenes that exist, and the first full AD-8 review)".
+- (e) Superseded by ADR 0024's revision 3, whose M5 gate (6) lists ADR 0023's M5 items and makes
+  the first full AD-8 review a review, not a gate (point 4).
 - (f) Delete "ADR 0023's proposed flagship scope (its amendment A22) is an input to it."
 - (g) "working name until ADR 0023 names it" → "working name until the owner names it".
 
@@ -2012,7 +2024,8 @@ Points added by revision 3:
 19. ADR 0021 is not edited here. Requested with deadlines in `docs/adr/README.md` (section
     "Amendment requests to ADRs in preparation", requests AR-01 to AR-12): freeze item F2, the
     BuildFx `EventKind` id (M1 gate 5; payload by M3b); freeze item F4, the environment part for
-    `SunState` and `WeatherState` (id before the M1 freeze; layout by M4b); freeze item F5, the
+    `SunState` and `WeatherState` (id before the M1 freeze; layout by M4b or before the M5 exit,
+    whichever comes first, since ADR 0024's revision 4); freeze item F5, the
     attribute-plane delta part (id before the M1 freeze; layout by M4); a statement that ADR 0021
     §7.3's α is the presentation clock of t (before the M1 freeze); the reset and line path for
     player replay (before M4b+ item 14). What lands after the M1 freeze comes by a superseding ADR
@@ -2082,15 +2095,15 @@ overshoot; §2.1).
 | 1c | 1: light shafts | **§6** | M5 | M8 | AD-13 (iii); GX-15; PF-12 |
 | 1d | 1: dust motes | **§10** (ADR 0024 §4) | M5 | M9 | AD-13 (ii); AD-11; GX-15 |
 | 1e | 1: cloud shadows | **§6** (ADR 0024 §24) | M5 | M8 | GX-14; PF-12 |
-| 1f | 1: time-of-day control | **§6** (ADR 0024 §13.1) | M4b+ (SunState Commands) | M5 | GX-12 (i); GX-12 (ii); HM-1 |
+| 1f | 1: time-of-day control | **§6** (ADR 0024 §13.1) | M5 (engine); M4b+ (sandbox gesture and UI) | M5 (engine); M9 (sandbox gesture and UI) | GX-12 (i); GX-12 (ii); HM-1 |
 | 2a | 2: aerial perspective | **§12** | M5 | M8 | AD-9; PF-12 |
 | 2b | 2: haze and valley fog | **§6** | M5 | M8 | AD-9; GX-15; PF-12 |
 | 2c | 2: castle silhouettes on cliffs | **§12** (ADR 0024 §21) | M2 (W-VISTA fixture castle; AD-14 first run) | M9 (vx-gen drives vx-build castles) | AD-14; AD-4; AD-7 (iii) |
 | 2d | 2: long view distance | **§12** (ADR 0024 §24) | M2 (rings; per-tier distance, Q1's default (a)) | M8 (PF-11 on W-VISTA) | AD-9 (ii) TODO(threshold): B-RES, B-FAR (M2); ME-1; PF-11; ST-1 |
 | 2e | 2: no visible LOD pop-in | **§12** (ADR 0024 §17.1) | M3 (transition event log) | M9 | GX-13 TODO(threshold): B-LOD-POP, M5; HM-3 |
 | 3a | 3: per-voxel colour variation | **§7** | M1 (schema: phys_class, freeze item F1) | M5 | AD-13 (vi); AD-5; AD-4 |
-| 3b | 3: soft worn edges | **§8** | M4b+ | M5 | AD-13 (vii); GX-13 TODO(threshold): B-LOD-POP; PF-12; AD-8 |
-| 3c | 3: moss | **§7.1** | M4b+ | M5 | AD-10 |
+| 3b | 3: soft worn edges | **§8** | M5 (engine); M4b+ (sandbox) | M5 (engine); M9 (sandbox) | AD-13 (vii); GX-13 TODO(threshold): B-LOD-POP; PF-12; AD-8 |
+| 3c | 3: moss | **§7.1** | M5 (engine); M4b+ (sandbox) | M5 (engine); M9 (sandbox) | AD-10 |
 | 3d | 3: wetness | **§7.1** (ADR 0024 §10.2) (own design) | M4b+ (S plane in the window, D beyond) | M9 (gloss at M5) | AD-10; ME-6; PL-22 |
 | 3e | 3: soot after fire | **§7.1** (ADR 0024 §10.2) (own design) | M4 (soot plane written; char conversion) | M9 (reviewed at RV-1) | AD-10; ME-6 |
 | 3f | 3: rubble that greens over time | **§7.1** (own design) | M4 (age plane written and persisted) | M5 (reviewed at RV-1) | AD-10; ME-6 |
@@ -2113,17 +2126,17 @@ overshoot; §2.1).
 | 9c | 9: ivy | ADR 0024 §7 (here: §9) (own design) | M4b+ (static ivy) | M9 (growth) | PL-13 |
 | 9d | 9: lanterns | ADR 0024 §7 (here: §6) | M4b+ (geometry) | M9 (lit at M5) | PL-14; GX-4; GX-8 |
 | 9e | 9: paths that wear in where the character walks | ADR 0024 §7 (here: §7.1) (own design) | M4b+ | M9 (regrowth) | PL-15 TODO(threshold): B-WEAR-1 sets dE and k; ME-6 |
-| 10a | 10: subtle camera nudges | ADR 0024 §13.3 (here: §14) | M4b+ | M9 | PL-16 (i) |
-| 10b | 10: small particle puffs | ADR 0024 §13.3 (here: §11) | M4b+ | M9 | PL-16 (ii); AD-11 |
-| 11 | 11: camera swoop from the builder view into third person | ADR 0024 §13.2 (here: §5) | M3b (to the free camera, non-gating) | M9 (DoF fade at M5) | PL-17 |
+| 10a | 10: subtle camera nudges | ADR 0024 §13.3 (here: §14) (own design) | M4b+ | M9 | PL-16 (i) |
+| 10b | 10: small particle puffs | ADR 0024 §13.3 (here: §11) (own design) | M4b+ | M9 | PL-16 (ii); AD-11 |
+| 11 | 11: camera swoop from the builder view into third person | ADR 0024 §13.2 (here: §5) (own design) | M3b (to the free camera, non-gating) | M9 (DoF presets at M5, AD-12) | PL-17 |
 | 13d | 13: collapse driven by structural integrity | ADR 0024 §10.1 (here: §11) (own design) | M4 | M9 | PL-20 TODO(threshold): B-TOY-1 sets X; DE-1; PH-1 |
-| 15a | 15: photo mode | ADR 0024 §13.5 (here: §5) | M4b+ | M8 | GX-16; AD-12 |
+| 15a | 15: photo mode | ADR 0024 §13.5 (here: §5) | M5 (engine); M4b+ (sandbox gesture and UI) | M8 (GX-7); M9 (sandbox gesture and UI) | GX-16; AD-12 |
 | 15b | 15: optional path tracer in photo mode | **§6** (ADR 0024 §13.5) | M5 (lavapipe correctness) | M8 (GX-7) | GX-16; GX-7 |
 | 16a | 16: rain that wets surfaces | ADR 0024 §10.2 (here: §7.1) (own design) | M4b+ | M9 (gloss at M5) | PL-22; AD-10; GX-2 |
 | 16b | 16: fire that spreads | ADR 0024 §10.2 (here: §7.1) (own design) | M4 (fire field, B-FIRE-1) | M9 (soot and smoke) | PL-23; DE-1; HM-7 |
 | 17c | 17: presentation pacing and degradation order | **§6.1** (ADR 0024 §16) | M4b+ | M8 | PF-12; AD-11; PH-4 |
 | 20a | 20: 5–10 scripted camera paths (HeroPath records) | ADR 0024 §17.1 (here: §17) | M3 (gate 6: traversal-lite on W-TG-L) | M9 (HP-1 to HP-10) | HM-1 |
-| 20c | 20: objective checks (frame times, pop-in, flicker, clipping) | ADR 0024 §17.1 (here: §12) | M3 (HM-2 runner) | M9 | HM-3 TODO(threshold): B-LOD-POP sets τ_pop; HM-2; HM-4; HM-7 |
+| 20c | 20: objective checks (frame times, pop-in, flicker, clipping) | ADR 0024 §17.1 (here: §12) | M3 (HM-2 runner) | M9 | HM-3 TODO(threshold): B-LOD-POP sets τ_pop, M5 sets τ_f; HM-2; HM-4; HM-7 |
 | 20d | 20: the owner's review on the RTX 4080 as the final judge | ADR 0024 §17 (here: §17) | M3b (SB-16) | M9 (SB-19) | HM-6; HM-1; SB-19 |
 
 ## Consequences
@@ -2240,11 +2253,12 @@ finish case) and adds SC-ART-1 and -2 from M3b and SC-ART-4 when W-VISTA exists.
    froxels; `Masonry` fracture with PH-1 = 0 and the stone-cluster requirement (the masonry ADR;
    vx-struct at M4, built structures at M4b); the stand test on vx-build designs (M4b).
 6. **M5:** SC-ART-1 to -10 captures in the nightly lavapipe job on the scenes that exist; AD-1 to
-   AD-3, AD-6, AD-9, AD-11 to AD-13 and GX-12 to GX-16; the GX-13 detector calibrated by B-LOD-POP;
+   AD-3, AD-6, AD-9, AD-10 (freshness and moss, on the planes M4 delivers), AD-11, AD-12, AD-13
+   (i)–(iii) and (v)–(vii), and GX-12 to GX-16; the GX-13 detector calibrated by B-LOD-POP;
    AD-2 neutral-record runs in B-L-correctness; B-SMOOTH style scenes; B-VEG; B-L8 golden-hour and
    vista cases (counts); B-REP-MASONRY complete; B-DOF-EYE's sweep captures; B-VEG's memory leg.
-7. **RV-1:** SC-ART-11 to -13 and AD-10 (soot, greening, wetness) on the M4 and M4b content;
-   AD-13 (iv) on HP-3 and (viii).
+7. **RV-1:** SC-ART-11 to -13 and AD-10 (soot, rubble greening, wetness) on the M4 and M4b
+   content; AD-13 (iv) on HP-3 and (viii).
 8. **M7:** AD-3's VXP round trip (with `vx-ctl`).
 9. **M8:** PF-11 and PF-12 per §6.1 at every time-of-day keyframe including golden hour and on
    W-VISTA, on reference GPUs; GX-13 at display resolution; the tier-preset ADR sets ring counts,
@@ -2340,7 +2354,8 @@ others stay in scratch and their outputs are quoted in the text.
 5. **Character data values** beyond the default height: ADR 0024 (B-WALK-1) and the planned
    character ADR (M4b entry; stage-0 values before M3b gate 4), including the riser cap (§13).
 6. **Planned ADRs this ADR depends on**, with deadlines: weather, time of day and wetness (M4b
-   entry; cloud coverage before the M5 exit); cosmetic effects and ambient life (M4b+ track start);
+   entry or the start of M5's `SunState` work, whichever comes first; cloud coverage before the
+   M5 exit); cosmetic effects and ambient life (M4b+ track start);
    vista and residency (M2 exit); character (M4b entry); world plan (M9 entry; castle and vista part
    by M5); masonry (before M4's fracture work); water render (after O12 at M4; before M9 if water is
    in scope); vegetation, O14 (M5); M5 render and lighting (M5); tier preset (M8); UI and font
@@ -2535,3 +2550,17 @@ page's short clips (R-VB, R-VS, R-VX) are on TG-STORE.
   no quote changed. R-VA's row now says that its two SHA-256 values are those of the files that
   produced its numbers and points to the trimmed files' record in
   `docs/research/prototypes/art-stats/README.md`. No rule or number changed.
+- **Revision 5 (2026-12-16; in progress, started with ADR 0024's revision 4).** Applies the
+  lead's decisions on the post-merge verification of revision 4. Done so far, with ADR 0024's
+  revision 4: the owner's eye-level depth-of-field ruling of 2026-12-16T07:52:48Z joins the owner
+  scope in the Status line; the engine-side first cuts of 1f, 3b and 3c move to M5 (`SunState`
+  and its Commands, the P4 edge-wear term, AD-10's freshness and moss), with their sandbox
+  gestures and UI on the M4b+ track (§1's M4b+ entry, §6 item 14, §7.1, §8 item 7, §15 rows 38,
+  43 and 50, §19, §21 rows 1f, 3b, 3c and 15a); AD-10's freshness and moss gate at M5 exit (7)
+  (§3.3; Verification items 6 and 7, with AD-13 split as its gate column says); HP-1's swoop leg
+  at RV-1 (§17 item 1, AD-8); the weather ADR's deadline (§6 item 14, Open items 6) and freeze
+  item F4's layout deadline (§20.1 item 19); §20.1's revision-2 points marked applied, point 4
+  and replacement (e) superseded (ADR 0024's A24O-05); "(own design)" on rows 10a, 10b and 11;
+  τ_f in row 20c. The findings on this ADR's numbers and owner wording (a23-numbers, a23-owner)
+  and the eye-level DoF ceiling are the next step of this revision. Not yet independently
+  verified.

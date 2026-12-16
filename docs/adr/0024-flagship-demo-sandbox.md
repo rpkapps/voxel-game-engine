@@ -3,7 +3,7 @@
 - **Status:** Accepted for the owner's scope (§1) and the owner's feature list (§23.1), which are
   owner instructions (the owner's messages of 2026-12-16T01:10:56Z and 02:28:08Z, quoted under
   Context and in §23.1). The lead decisions (§2–§24, the milestone plan and Appendix A included)
-  are **Proposed at revision 3**. They become Accepted at the revision that passes the independent
+  are **Proposed at revision 4**. They become Accepted at the revision that passes the independent
   verification of AGENTS.md rule 8. That revision's header then reads "Accepted at revision N", as
   ADR 0022's reads "Accepted at revision 2"; ADR 0022's status records that labelling an
   unverified revision "Accepted" was premature. Inside the lead decisions, these engineering
@@ -33,7 +33,7 @@
   - the decisions handed to planned ADRs (§24): until each of those ADRs is accepted.
 - **Owner questions Q1–Q5** (Open items) each take a default, marked "default; owner-revisable
   (asked 2026-12-16)". An answer from the owner replaces the default and is recorded there.
-- **Date:** 2026-12-16 (revision 3)
+- **Date:** 2026-12-16 (revision 4)
 - **Decides:** the owner's flagship scope, with the art-direction instructions it depends on
   (§1–§3); the demo's pillars and systems at contract level (§2–§17); milestones **M3b "Playable
   building prototype"** and **M4b "Explorable destructible sandbox"**, the non-gating **M4b+
@@ -59,7 +59,9 @@
 ## Context
 
 **Owner messages** are quoted verbatim from the session transcript, with their UTC timestamps.
-AGENTS.md is the agents' record of them and is cited separately. The flagship demo is step 9 of
+AGENTS.md records them as standing instructions and is cited separately; its §1 has the feature
+list's 20 items verbatim but not the list's closing video link and sound-effects request, which
+§23.1 quotes. The flagship demo is step 9 of
 the project brief of 2026-12-15T18:52:59Z: "Build a flagship demonstration exercising the engine’s
 capabilities." Its scope came on 2026-12-16:
 
@@ -82,25 +84,30 @@ capabilities." Its scope came on 2026-12-16:
 >    explore the city in 3rd person
 > 4. 01:25:34Z: Actually, I take it back. We still want Elden Ring reference as the world. With
 >    castles and amazing landscapes
+> 5. 07:16:42Z (with four attached images): here are reference images for art direction for
+>    flagship demo. Shaders and colors. And if possible the fidelity of trees and models
+> 6. 07:52:48Z: eye-level blur is fine, keep it subtle
 
 The unmatched quotation mark in the second message is in the original. The fourth message
 reverses the second for the world only; the third (scale) stands. AGENTS.md §1 ("Art direction
 and world") records the result: the look is Tiny Glade-style; Elden Ring is the reference for the
 world ("a vast open world with castles and amazing landscapes (grand vistas, ruins, dramatic
 terrain)"); the lighting and atmosphere technology is unchanged; the world is built at human
-scale; originality applies to both references. ADR 0023 holds the details (ADR 0023
-Context.1).
+scale; originality applies to both references. The fifth message's images are studied as ADR
+0023's R-OI and never committed; the sixth is the eye-level depth-of-field ruling that §3 and
+AGENTS.md §1 apply. ADR 0023 holds the details (ADR 0023 Context.1).
 
 **The owner's feature list.** At 02:28:08Z the owner sent a list of 20 features, introduced with
 "include all of these in the flagship demo (ADR 0024) and art direction (ADR 0023), phased into
 the milestone plan:" and ending with "The builder should feel like tiny glade. If you need to,
 watch and parse the video on steam page or youtube. https://www.youtube.com/watch?v=YH6xfesGurc.
 Get ideas for sfx from the video". At 02:35:18Z the owner added
-"https://www.youtube.com/watch?v=JYEiXxkCae0 here's a smaller video for the flagship demo".
-AGENTS.md §1 records the list as a standing instruction. §23.1 quotes it; §23.2 traces all 75
-sub-features (74 from the items and one for the builder-feel sentence) to one home section each,
-44 in this ADR, 3 in its Appendix A and 28 in ADR 0023, with a first cut, a full milestone and
-checks.
+"https://www.youtube.com/watch?v=JYEiXxkCae0 here's a smaller video for the flagship demo", and
+at 02:43:28Z uploaded a copy of that video, which R-TB and R-TA studied (frames and audio never
+committed). AGENTS.md §1 records the list as a standing instruction. §23.1 quotes it; §23.2
+traces all 75 sub-features (74 from the items and one for the builder-feel sentence) to one home
+section each, 44 in this ADR, 3 in its Appendix A and 28 in ADR 0023, with a first cut, a full
+milestone and checks.
 
 **Lead architect's framing.** This is our own game with similar building mechanics, not a
 recreation of Tiny Glade: its own name, visual identity (ADR 0023), UI and procedural rules; no
@@ -142,7 +149,8 @@ no CI minutes are used; runs on it are owner runs (§17).
 - A 10 × 3 × 0.6 m wall touches 2,250–3,255 engine bricks, a 5 m-diameter, 10 m tower with a
   conical roof 15,986, and a castle of four such towers and four walls 76,964, more than DE-3's
   64 k-brick envelope [DERIVED DR §3e]. Generation cost is **not measured**.
-- Renumbering M4–M9 would touch 247 milestone references in 22 files (Options A).
+- Renumbering M4–M9 would have touched 247 milestone references in 22 files at `2f48f7d`
+  (Options A).
 
 **What the feature studies found.** Five studies serve the feature list. Each is a committed
 research note under `docs/research/art/` with its scripts under
@@ -157,7 +165,8 @@ never targets: our values come from our own models and data (§2.1).
 - **R-VS** (`video-audio.md`): the trailers' sound at 48 kHz.
 - **R-TA** (`timelapse-audio.md`): the timelapse's sound, with its independent check (R-TA §15).
 
-The owner's longer video (YH6xfesGurc) was not fetched (Open items).
+The owner's longer video (YH6xfesGurc) was not fetched: YouTube's bot check refused this container
+(Open items).
 
 **The reviews.** Two independent reviews of revision 1 found 31 issues, all applied in revision
 2; an independent check of revision 2 found 26 defects, and a critique tested the feature list's
@@ -278,8 +287,11 @@ pillars:
   "Elden Ring", raw text, 2026-12-16]).
 - Never copied: assets, buildings, locations, landmarks, characters, UI, audio, levels, rule
   tables, curves, timings or visual identity. No reference screenshots, frames, crops or sounds
-  enter the repository (AGENTS.md §1; XC-10, §8.1). Measured values from the studies are principle
-  ranges; no default in this ADR equals a measured sample.
+  enter the repository (AGENTS.md §1; XC-10, §8.1). Measured values from the studies are
+  principle ranges. Our defaults are our own choices; where one coincides with a measured value,
+  it is a round value chosen for its own stated reason, never a copied timing (BF-3's 400 ms is
+  the end of R-VX §9 M8's 0.40–0.45 s and M9's 0.3–0.4 s and of R-VB §6 P3's 21–24 frames; BF-1's
+  2 of 3 frames is R-VB §6 P1's 40 Hz refresh).
 - Not adopted: the reference's radial colour menu [MEAS R-VB §3.8] (ADR 0023 §18; §13.1).
 - Our differences are deliberate and visible: supports carry load (§9); removing a support with a
   destruction tool can collapse what it held; built matter fractures along its joints (§10); first
@@ -297,7 +309,8 @@ SB-17 (§19, §20). ADR 0023 §2.1 holds the look-in-motion principles.
 
 - **BF-1 Preview latency** [MEAS R-VB §6 P1; MEAS R-VX §9]. The ghost updates in the frame that
   shows the input; the generated end never trails the pointer; geometry refreshes on at least 2 of
-  every 3 frames. Check: PL-6.
+  every 3 frames, a floor that lets the one ghost job in flight (§6) miss a frame under load
+  without ever being more than 1 frame late. Check: PL-6.
 - **BF-2 Readable at once; built over time.** Measured: wall bodies commit at full height
   [MEAS R-VB §6 P2]; a building completes in 8–9 frames (0.40–0.45 s) [MEAS R-VX §9]. Rule (our
   own design for owner item 6): the committed element's ghost stays drawn over every unit not yet
@@ -312,7 +325,9 @@ SB-17 (§19, §20). ADR 0023 §2.1 holds the look-in-motion principles.
 - **BF-3 Ordered cascades** [MEAS R-VB §6 P3; MEAS R-VX §9]. Tiles and other repeated surface
   units are placed by slices in the real build order (eave to ridge, bottom to top); the roof's
   height eases out. Default: a roof completes in 400 ms from 50 ms (3 ticks) after the last course
-  below it [ALLOC ADR 0024], whatever its size up to the per-tick cap. Check: PL-1.
+  below it [ALLOC ADR 0024], whatever its size up to the per-tick cap; 400 ms is 24 ticks, so each
+  of a cottage roof's 12–14 tile courses (§7 rule 5) gets 1.7–2 ticks and the eave-to-ridge order
+  stays visible [DERIVED ADR 0024: 24 ÷ 14, 24 ÷ 12]. Check: PL-1.
 - **BF-4 Easing and overshoot by class** [MEAS R-VB §6 P4; MEAS R-VX §9: structures 0 px; UI pops
   scale about their anchor (M11)]. A damped spring x(t) with damping ratio ζ and peak time t_p per
   class; masonry and timber never cross their final extent; pops scale about the unit's support
@@ -389,8 +404,8 @@ never locked (PL-6 (iii)), and structures never overshoot (PL-3).
   grammar. The style must hold at eye level, from the builder view and across long vistas.
   Tilt-shift depth of field is used in the overhead builder view only (owner item 5; ADR 0023 §5),
   never in the free, third-person or first-person cameras; those two eye-level cameras may use a
-  subtle depth of field with an untilted focal plane (the owner's ruling of 2026-12-16, "eye-level
-  blur is fine, keep it subtle"; ADR 0023 §5).
+  subtle depth of field with an untilted focal plane (the owner's ruling of
+  2026-12-16T07:52:48Z, "eye-level blur is fine, keep it subtle"; ADR 0023 §5).
 
 > Sub-features of items 1–5 have their home in ADR 0023 (§23.2); this ADR cross-references them
 > where the sandbox touches them: time of day (§13.1), wetness and soot (§10.2), smoke (§7), birds
@@ -423,11 +438,11 @@ Existing crates that gain duties:
 | vx-voxel | `EditOp::Place` (§8), specified by ADR 0020's revision or a follow-up ADR | M3b |
 | vx-material | a `Masonry` value of `PhysMaterial.pattern` (freeze item F3) and `phys_class` per `MaterialId` (freeze item F1), requested of ADR 0025 (§22); mortar and stone materials as data; the extension fields of freeze items F7 and F8 | M1 (schema values); M4 (semantics, implemented in vx-struct per the masonry ADR; ADR 0023 §11 item 1 (a)–(c)); M4b (tested on built structures, B-BUILD-7); M4b+, M5, M6 (extensions) |
 | vx-entity | design-element, build-anchor, focus and character tables (ADR 0018 §4) | M3b |
-| vx-sim | stage 0 (§19): T1 Design and Edit commands, T2 stub, T3 apply on `VoxelWorld`, T8, T9; the full pipeline at M4; the character, its T7 depenetration and verify-then-place at M4b; the module `vx-sim::weather` (`SunState`, `WeatherState`, changed only by journaled Commands; §10.2) and the slow world processes (§7 rules 13, 15) on the M4b+ track. New edges: vx-voxel, vx-build, vx-character | M3b, M4, M4b, M4b+ |
+| vx-sim | stage 0 (§19): T1 Design and Edit commands, T2 stub, T3 apply on `VoxelWorld`, T8, T9; the full pipeline at M4; the character, its T7 depenetration and verify-then-place at M4b; the module `vx-sim::weather` (`SunState`, `WeatherState`, changed only by journaled Commands; §10.2): `SunState` with its Commands (test Commands included) and `WeatherState`'s cloud coverage at M5 (ADR 0023 §6 items 14 and 16), rain and the slow world processes (§7 rules 13, 15) on the M4b+ track. New edges: vx-voxel, vx-build, vx-character | M3b, M4, M4b, M5, M4b+ |
 | vx-platform | window and input: winit 0.30 behind the platform trait (ADR 0003) | M3b |
 | vx-gpu | surface and swapchain presentation: format, present mode, resize, lost or outdated surface | M3b |
-| vx-render | P7 UI pass and a minimal display transform; a ghost overlay through P2's proxy path (M3b); P6 (M4b), holding build debris and puffs until vx-fx exists; P5 TAAU and P7 post: AgX, ADR 0023's look transform, depth of field (tilt-shift in the builder view only; a subtle untilted DoF in the eye-level views), bloom (M5); photo mode's path-tracer accumulation (§13.5) | M3b, M4b, M5 |
-| vxe | the interactive runner loop (platform thread, fixed 60 Hz ticks, interpolation, ≤ 4 ms main thread) as a library target that game crates use; the binary stays the headless and VXP runner | M3b |
+| vx-render | P7 UI pass and a minimal display transform; a ghost overlay through P2's proxy path (M3b); P6 (M4b), holding build debris and puffs until vx-fx exists; P5 TAAU and P7 post: AgX, ADR 0023's look transform, depth of field (tilt-shift in the builder view only; a subtle untilted DoF in the eye-level views), bloom (M5); the photo session's path-tracer accumulation (§13.5; M5) | M3b, M4b, M5 |
+| vxe | the interactive runner loop (platform thread, fixed 60 Hz ticks, interpolation, ≤ 4 ms main thread) as a library target that game crates use; the binary stays the headless and VXP runner (M3b); the photo session: pause, frozen t, presentation-only overrides (§13.5; M5) | M3b, M5 |
 | vx-test | FLIP port and goldens (M3); BS1 session files replayed through vxe and replay verification (M3b); scenario runner and VXP sessions (M7) | M3, M3b, M7 |
 | vx-anim | rigid-parts character baseline (M4b); foot planting and leaning (M4b+), hands brushing walls (M9), presentation only (§13.4); bone fragments with a joint seam splat, r06's default (M9) | M4b, M4b+, M9 |
 | vx-epoch | `BuildFx` records (§8.1), the environment part and attribute-plane deltas, as requested of ADR 0021 (freeze items F2, F4, F5; §22) | M1 (ids), M3b, M4, M4b |
@@ -529,9 +544,11 @@ Existing crates that gain duties:
   every realisation the job computes: R and R′ for a merge, R and R″ for an undo (§11, §12).
   Jobs run in queue order as fixed-latency jobs (`launch_fixed(due, …)`, ADR 0018 §1) within Q_b
   per tick. The work due by any tick is therefore at most Q_b per tick since the queue was last
-  empty: a burst of strokes takes more ticks, never frame time (R1-4). If a job's real cost
-  exceeds its estimate, the tick blocks at the due tick and counts a hitch (ADR 0018 §1);
-  B-BUILD-2 sizes the unit costs so that this does not happen. Queue depth and Σw are work meters.
+  empty: a burst of strokes takes more ticks, not frame time, while real costs stay within their
+  estimates (R1-4). If a job's real cost exceeds its estimate, the tick blocks at the due tick and
+  counts a hitch (ADR 0018 §1); B-BUILD-2 sizes the unit costs so that this does not happen, and
+  its pass rule allows 0 build-queue or verification-queue jobs late at their due tick on BS1 and
+  BS2 (Verification). Queue depth and Σw are work meters.
   At the due tick the result becomes `Place` ops, admitted in T2 (§8); from M4b it first passes
   verification (§9).
 - **The work estimate** is deterministic: the bricks met by each element's bounds, like ADR 0020
@@ -792,17 +809,24 @@ reverse (7b) are presented by these rules; the behaviours are our own design (§
   it is closed-form in (seed, unit, t), never inside solid voxels and never read by the
   simulation. PL-4 and B-DEBRIS-1 check it; its look is ADR 0023 §11's.
 - **XC-4 Material fields** follow freeze items F1–F8 (§22).
-- **XC-5 Destruction first.** Priority inside a tick, highest first:
+- **XC-5 Destruction first.** The order follows ADR 0018 §1: tick work first, then a background
+  queue below tick priority. Tick work, highest first:
   1. destruction slices, fracture and their certificates;
   2. slices of verified construction and undo;
-  3. streaming and generation;
-  4. verification of construction (G3);
-  5. the wetness plane;
-  6. slow world processes (wear, ivy growth, regrowth);
-  7. ghost jobs.
+  3. verification of construction (G3);
+  4. the wetness plane;
+  5. slow world processes (wear, ivy growth, regrowth).
 
-  Each item has a work meter. Under contention construction takes more ticks; destruction and
-  frame time do not change. Every new LOW tick item depends on SYN's open item O3 closing (B-STR-2;
+  Below tick priority, on the background queue:
+
+  6. streaming and generation;
+  7. ghost jobs (§6).
+
+  Each item has a work meter. Under contention construction takes more ticks and destruction does
+  not change. Frame time does not change while each fixed-latency job's real cost stays within its
+  deterministic estimate: a build or verification job that is late at its due tick blocks that
+  tick and counts a hitch (§6; ADR 0018 §1), and B-BUILD-2's pass rule allows 0 such jobs on BS1
+  and BS2. Every new LOW tick item depends on SYN's open item O3 closing (B-STR-2;
   ARCHITECTURE §8.2) and runs in B-TICK and PF-9.
 - **XC-6 Persistent world processes** (wear, wetness, ivy growth, regrowth) are simulation state:
   checkpointed, hashed, updated from simulation inputs only. Greening is not a process: it is a
@@ -958,7 +982,10 @@ Weather is our own design as a toy; its look is ADR 0023's (ADR 0023 §7.1 and �
 `WeatherState` live in `vx-sim::weather`, change only through journaled Commands (`SetWeather`,
 the time-of-day control of §13.1) and ride the epoch in the environment part requested of ADR
 0021 (freeze item F4; §22). The planned ADR: Weather, time of day and wetness decides the details
-(§24).
+(§24). `SunState` and its Commands, test Commands included, are M5 scope with GX-12 (ADR 0023 §6
+item 14), as is `WeatherState`'s cloud coverage (ADR 0023 §6 item 16); if M4b has not come first,
+F4's environment part is laid out before the M5 exit (§22). The sandbox's weather and time-of-day
+gestures and UI are on the M4b+ track.
 
 - **Rain that wets surfaces (16a).** There is one wetness model (ADR 0023 §7.1). Inside the
   simulation window, wetness is a simulation plane of 4 bits per 4³-voxel cell, written by vx-fields
@@ -1123,7 +1150,7 @@ Input and gestures, the swoop, juice, grounding and photo mode are §13.1 to §1
   (8c) are §7 rule 1.
 - **Direct manipulation (BF-9):** one handle per parameter (height, roof pitch, width, path
   width), shown on hover; during a value drag the pointer is locked and the dragged geometry
-  follows it rigidly, as in the store clips [MEAS R-VX §9].
+  follows it rigidly, as in the store clips [MEAS R-VX §3 clip 3, §6 item 4; §9 M14].
 - **Gestures instead of menus (8d)**, our own design:
   - scroll, or a two-finger drag, over a hovered element cycles its style variant (`Restyle`,
     §6);
@@ -1138,7 +1165,8 @@ Input and gestures, the swoop, juice, grounding and photo mode are §13.1 to §1
   - There is no radial menu (ADR 0023 §18). PL-8: 0 modal dialogs, 0 menus needed to reach any
     design parameter, 0 radial menus.
 - **M3b** uses keys and a one-level tool strip, a `// STUB:` (§19 stub 10); the gesture set, the
-  time-of-day drag and `Restyle` are on the M4b+ track.
+  time-of-day drag and `Restyle` are on the M4b+ track. The `SunState` Commands the drag sends,
+  with test Commands, are M5 scope (§10.2).
 - **Unlimited undo (8e)** and **no failure states (8f)** are §12 and §9.
 - **Devices:** keyboard and mouse first; gamepad later.
 
@@ -1153,7 +1181,8 @@ Input and gestures, the swoop, juice, grounding and photo mode are §13.1 to §1
 - **Listener:** the listener crossfades over the swoop from the builder view's ground focus point
   to the camera, with no added "whoosh" (§15).
 - First cut: the swoop to the free camera, a non-gating M3b item; into third person on the M4b+
-  track (it needs the character); the DoF fade at M5; full at M9.
+  track (it needs the character); at M5, AD-12 gates the DoF presets the swoop interpolates (ADR
+  0023 §5); HP-1's swoop leg is recorded at RV-1 (§17.1); full at M9.
 
 ### 13.3 Restrained juice (item 10)
 
@@ -1198,7 +1227,9 @@ Input and gestures, the swoop, juice, grounding and photo mode are §13.1 to §1
   only when entered from the builder view and only while the pitch is at least θ_min (ADR 0023 §5;
   AD-1 (iv), AD-12). Entered from third or first person, its default lens is that view's subtle
   eye-level preset; the user-tunable thin lens starts from it.
-- First cut on the M4b+ track; lavapipe correctness at M5; full at M8 (GX-7).
+- First cut: the photo session (pause, frozen t, the presentation-only override, path-tracer
+  accumulation) in `vxe` and vx-render at M5, where GX-16 checks it on lavapipe; the sandbox's
+  photo-mode UI on the M4b+ track; full at M8 (GX-7).
 
 ### 14. Save, load and replay
 
@@ -1312,7 +1343,7 @@ the existing criteria:
 | Budget | LOW | MID | HIGH | Source |
 |---|---|---|---|---|
 | Frame time p50 / p99 / p99.9 / max (PF-1) | ≤ 0.75T / T / 1.25T / 2T at 1080p60 | same at 1440p60 and on the 120 Hz preset | same at 4K60 and HIGH-120 | ACCEPTANCE PF-1 |
-| Main thread per frame, p99 (PF-3): input, UI, tick orchestration, interpolation, submission | ≤ 4 ms | ≤ 4 ms (≤ 3 ms at 120 Hz) | ≤ 3 ms | PF-3 |
+| Main thread per frame, p99 (PF-3): input, tick orchestration, interpolation, `EpochProducer::flush` and the render consumer's pulls, freezes and switches, submission only | ≤ 4 ms | ≤ 4 ms (≤ 3 ms at 120 Hz) | ≤ 3 ms | PF-3 |
 | Worker core-ms per tick for navigation, animation, gameplay, inspection (the character controller and design commands included) | 3.0 | 5.5 | 10.5 | PF-4 |
 | Worker core-ms per tick at the streaming target, whose jobs run below tick priority: streaming and generation, and background jobs such as the ghost (at most one in flight, ≤ 1.0 LOW core-ms per frame [ALLOC ADR 0024], PL-6) | 8 | 16 | 32 | PF-4; §6 |
 | Headroom left in PF-4 at the streaming target (core-ms per tick), where the edit budget (building placement included), the build quota and the verification quota go | 14.5; DE-3 needs 2.1–3.8 of it | 40.4 (capacity) | 77.2 (capacity) | ADR 0022 L39; ARCHITECTURE §8.2; MID and HIGH [DERIVED ADR 0024: 87.5 − 47.1 and 187.5 − 110.3] |
@@ -1334,9 +1365,12 @@ the existing criteria:
   time from streaming, which then runs below tick priority (ARCHITECTURE §8.2's rule); ST-1 on BS2
   and BS3 is measured while building.
 - **Priority** (AGENTS.md §1: Performance > Destruction > everything else). Construction over
-  quota takes more ticks, never frame time, and never delays destruction (R1-7): verification has
-  its own quota Q_v (§9), destruction edits take the edit budget first (§8), generation runs in
-  the build queue and the ghost below tick priority (§6).
+  quota takes more ticks, not frame time, while real costs stay within their estimates, and never
+  delays destruction (R1-7): verification has its own quota Q_v (§9), destruction edits take the
+  edit budget first (§8), generation runs in the build queue and the ghost below tick priority
+  (§6). A build or verification job whose real cost exceeds its deterministic estimate blocks its
+  due tick and counts a hitch (§6; ADR 0018 §1), which B-BUILD-2 bounds: its pass rule allows 0
+  build-queue or verification-queue jobs late at their due tick on BS1 and BS2 (Verification).
 - **Memory:** mortar makes every full engine brick mixed. A tower's B8P payload grows from 0.76 MB
   (one material) to 1.53–2.09 MB (two to four materials); a castle holds 7.4–10.2 MB [DERIVED DR
   §3e from ADR 0020 §3's byte rule]. The design-op history (unbounded, §12) counts inside ME-2;
@@ -1344,11 +1378,12 @@ the existing criteria:
 - **Overview aliasing:** at 1080p and a 60° vertical field of view, a 2.5 cm voxel is sub-pixel
   beyond about 23 m [EST r06 §4.3]. M3b's top-down view at LOD 0 will alias until LOD > 0
   (M2) and TAAU (P5, M5). FLIP on lavapipe measures it as quality, not time.
-- **New tick work** from the feature list (the ghost at most 1.0 LOW core-ms per frame, path wear
-  at most 0.05 and the wetness plane at most 0.2 LOW core-ms per tick [ALLOC ADR 0024]; slow world
-  processes; verification; replay re-simulation while paused) fits only if O3 closes the deficit
-  above. Each item has a work meter, sits below generation in XC-5's order (§8.1), and runs in
-  B-TICK and PF-9.
+- **New tick work** from the feature list (path wear at most 0.05 and the wetness plane at most
+  0.2 LOW core-ms per tick [ALLOC ADR 0024]; slow world processes; verification; replay
+  re-simulation while paused) fits only if O3 closes the deficit above. Each item has a work
+  meter, sits below destruction and construction in XC-5's order (§8.1), and runs in B-TICK and
+  PF-9. The ghost (at most 1.0 LOW core-ms per frame [ALLOC ADR 0024]) is not tick work: it runs
+  on the background queue below tick priority, after streaming and generation (§6; XC-5).
 - **Steady frame pacing during big collapses (item 17):**
   - 17a tick pacing: PF-9 (span at most 12 ms, stall 0), DE-7's meters, PH-4's overload order;
     first at M4, full at M8;
@@ -1425,7 +1460,8 @@ with provenance.
 least 5 replays per path; PF-1 p50 ≤ 12.50 ms, p99 ≤ 16.67, p99.9 ≤ 20.83, max ≤ 33.33; PF-2 p99
 ≤ 2 ms; DE-1 on the collapse paths HP-4 and HP-5: p99 ≤ 16.67 ms, max ≤ 25.00, 0 frames above
 33.33 [DERIVED ADR 0024: 0.75T, T, 1.25T, 2T and 1.5T at T = 16.67 ms]. It is recorded at M4b
-(HP-4) and M5 (HP-1, HP-6) and gates at M9; it is never a tier result.
+(HP-4), at M5 (HP-6 and HP-1's builder-view part) and at RV-1 (HP-1's swoop leg, which needs the
+swoop into third person of the M4b+ track, §13.2), and gates at M9; it is never a tier result.
 
 The objective checks are necessary gates; the owner's verdict is the final gate and may reject
 any item whose metrics pass. In this container agents keep the Windows build green with
@@ -1443,7 +1479,7 @@ included (AGENTS.md §3).
 
 | Path | Moment | Items | Earliest run | Owner review |
 |---|---|---|---|---|
-| HP-1 | Builder pass at golden hour: paths and bridges first, then plastered, tile-roofed houses with climbing roses over the hamlet, ending in the swoop; tilt-shift, then the eye-level DoF | 1a, 5c, 6, 11 | M5 | M5 |
+| HP-1 | Builder pass at golden hour: paths and bridges first, then plastered, tile-roofed houses with climbing roses over the hamlet, ending in the swoop; tilt-shift, then the eye-level DoF | 1a, 5c, 6, 11 | M5 (builder-view part); RV-1 (swoop leg) | M5; RV-1 (swoop leg) |
 | HP-2 | Eye-level walk through a city street from day to night, crossing a glade with large trees and rounded rocks (a pond only if O12 and Q2 allow water); the subtle eye-level DoF | 1f, 2b, 9d, 12 | RV-1 | RV-1 |
 | HP-3 | Vista from a castle wall walk to the tier's view distance | 2a–2e | M2 + M3 | RV-1 |
 | HP-4 | Castle wall collapse with dust; slow-motion replay from 2 angles | 1c, 13, 14, 17 | M4b | SB-17 |
@@ -1475,7 +1511,8 @@ included (AGENTS.md §3).
   with depth, VB ids, CoC, motion and transition rectangles; nightly, not in `cargo test`; preset
   1920 × 1080 internal at TAAU 1:1 with the MID `LodPolicy`. Only owner-review sets are committed.
 - **Objective checks (20c):** HM-1 (replay equality), HM-2 (image invariants), HM-3 (pop-in,
-  flicker, clipping; the pop threshold is a TODO(threshold) that B-LOD-POP sets), HM-4 (tier
+  flicker, clipping; the pop threshold τ_pop is a TODO(threshold) that B-LOD-POP sets, and GX-6's
+  flicker threshold τ_f a TODO(threshold) that M5 sets), HM-4 (tier
   frame times, M8), HM-5 (audio, rule 9), HM-6 (owner verdict), HM-7 (frame times on the owner's
   machine at OP-1). Definitions: ACCEPTANCE §4.13. No visible LOD pop-in (2e; ADR 0023 §12) is
   checked here by GX-13 inside HM-3.
@@ -1486,15 +1523,20 @@ included (AGENTS.md §3).
 
 - **M3b "Playable building prototype"** and **M4b "Explorable destructible sandbox"** are
   inserted. M0–M9 keep their numbers and meaning, except that M9 is redefined (§21). Option A gives
-  the reasons: the 247 existing references stay valid, nothing collides, and `\bM3\b` and `\bM4\b`
-  searches do not match the new labels.
-- **The M4b+ feature track** is not a milestone: it has no exit gate of its own and blocks nothing.
-  Each of its items has its own PL gate, which passes by M9 (M9 gate 6, §21). Making it a milestone
-  would put about 25 items on the critical path M0 → M1 → M2 → M4 → M4b → M9.
+  the reasons: the existing references (247 at `2f48f7d`) stay valid, nothing collides, and
+  `\bM3\b` and `\bM4\b` searches do not match the new labels.
+- **The M4b+ feature track** is not a milestone: it has no exit gate of its own and blocks nothing
+  before M9. Each of its items has its own checks (a PL gate or the criteria §23.2 names), which
+  pass by M9 (M9 gates 5 and 6, §21). Making it a milestone would put about 25 items on the
+  critical path M0 → M1 → M2 → M4 → M4b → M9. The engine-side first cuts of items 1f, 3b, 3c and
+  15a (`SunState` and its Commands, the edge-wear term, AD-10's freshness and moss, the photo
+  session) are M5 scope, not track items (§22); only their sandbox gestures and UI are on the
+  track.
 - **RV-1** is an owner review point after M4b and M5, not a milestone: it blocks nothing, and its
   "revise" verdicts become tasks that close before M9.
-- Each milestone has one name, the one in §22; the progress board uses the same names, and shows
-  the M4b+ track item by item.
+- Each milestone has one name, the one in §22; the progress board uses the same names;
+  `tools/progress/features.json` records the M4b+ track's state item by item (the board does not
+  yet render it).
 
 ### 19. M3b: playable building prototype
 
@@ -1516,9 +1558,10 @@ M9 (gate 6, §21).
 
 **Non-gating first cuts, only if free** (they never block M3b's exit): fences as a wall style
 (6d); the swoop to the free camera (11); the `construction` event emitted silently (10c). Moved
-to the M4b+ track: the time-of-day control (1f), soft worn edges and moss
-(3b, 3c), the cold start (19a, 19b), the gesture set and `Restyle` (8d; M3b uses keys and a
-one-level tool strip, stub 10), PL-8, PL-17 and PL-9's 10⁵-op runs.
+out of M3b: the time-of-day control (1f) and soft worn edges and moss (3b, 3c), whose engine parts
+are M5 scope and whose sandbox gestures and UI are on the M4b+ track (§22); to the M4b+ track: the
+cold start (19a, 19b), the gesture set and `Restyle` (8d; M3b uses keys and a one-level tool
+strip, stub 10), PL-8, PL-17 and PL-9's 10⁵-op runs.
 
 | Part | Content |
 |---|---|
@@ -1572,14 +1615,16 @@ headless, testable here); surface presentation and the UI pass once vx-gpu exist
    bed joints, access and clearances from the recorded character values (B-WALK-1, static part).
 5. SB-5: render goldens of BS1 views on lavapipe under GX-2's rule (B-GOLD-SB).
 6. SB-6: input replay with recorded frame and tick stamps (B-INPUT-1) and a windowed smoke test
-   under Xvfb at interpolation factor 1 (B-WIN-1). lavapipe presents to Xvfb surfaces in this
-   container [MEAS PM §2.4]; the Khronos validation layer is not installed here, so the error
-   source is wgpu's error scopes (Verification).
+   under Xvfb at interpolation factor 1 (B-WIN-1). lavapipe exposes presentable Xvfb surfaces and
+   present modes in this container (vulkaninfo) [MEAS PM §2.4]; B-WIN-1 checks actual
+   presentation. The Khronos validation layer is not installed here, so the error source is wgpu's
+   error scopes (Verification).
 7. SB-7: camera independence for the builder and free cameras (B-CAM-1).
 8. SB-9 and SB-10: undo round trip (B-BUILD-6) and merge after carve damage (B-BUILD-5), with
    their supersession, captured-input and `SetConfig` cases.
 9. SB-8: construction cost records for a wall, a tower and a roof, and the ghost job (B-BUILD-2);
-   no threshold yet.
+   no throughput threshold yet; 0 build-queue jobs late at their due tick on BS1 (B-BUILD-2's
+   pass rule).
 10. Layering: EN-5 and DT-8 with the new crates (simulation crates build without wgpu and winit,
     and contain no camera types); the Windows `cargo check` passes.
 11. STATUS.md lists every stub above.
@@ -1608,7 +1653,8 @@ repository.
 
 Gates 1–11 and 13–16 are agent gates. When they pass, the board shows M3b as "in progress: awaiting
 the owner playtest"; M3b is done when SB-16 is recorded. M3b is off the critical path, so waiting
-for the owner blocks nothing except M4b's exit.
+for the owner blocks nothing except M4b's exit; M5's exit waits for M3b's agent gates, not for
+SB-16 (§22).
 
 ### 20. M4b: explorable destructible sandbox
 
@@ -1636,43 +1682,48 @@ and character ADRs before M4b work (Follow-ups 4 and 5); the weather ADR at M4b'
 
 **Exit gates:**
 
-1. SB-11: no failure in build mode under physics (B-BUILD-3).
+1. SB-11: no failure in build mode under physics (B-BUILD-3), with PL-10 under physics.
 2. SB-12: construction order, 0 detachments and 0 L1, L1.5 or reference failures during placement
-   (B-BUILD-4).
+   (B-BUILD-4), with PL-1 under G3.
 3. SB-13: joint-following fracture (B-BUILD-7); the masonry ADR sets its threshold X before the
    run.
 4. SB-14: character traversal and controller oracle (B-CHAR-1, B-WALK-1).
 5. SB-15: sandbox persistence (B-PERSIST-1 on BS2).
-6. SB-1 on BS2 (destruction and the character included), SB-7 with all four cameras and `SetFocus`
-   switches, and SB-9 and SB-10 with physics damage.
+6. SB-1 on BS2 (destruction and the character included), PL-19's hammer part on BS2, SB-7 with
+   all four cameras and `SetFocus` switches, and SB-9 and SB-10 with physics damage.
 7. PH-1 = 0 over BS2; DE-5 (i)–(iii) on BS2 with construction running (R1-7); DE-3 and DE-7 meters
    on BS2 with M4's K, construction and destruction ops reported separately. DE-3's bound applies
    to construction from its first slice; waits before the first slice are reported in a separate
    meter, and W_wait is set by SB-10 (§11).
 8. SB-5 extended to third-person and first-person views and rubble; B-ANIM-1's correctness part
    on lavapipe for the character.
-9. SB-8 against the construction throughput threshold set in M4 (ADR 0019 L26).
+9. SB-8 against the construction throughput threshold set in M4 (ADR 0019 L26), with 0
+   build-queue or verification-queue jobs late at their due tick on BS2 (B-BUILD-2's pass rule).
 10. Layering and the Windows check as in M3b; STATUS.md lists every remaining stub.
 11. SB-17: the owner playtest: builder sessions, a third-person walk on BS2 and hero path
     HP-4. HM-7 is run with it and recorded, pass or fail; a fail is a STATUS.md risk with a
     performance task, and HM-7 gates at M9.
 
 **Gating at M4b** (inside the scope and gates above): verify-then-place under physics with the
-topological order (SB-11, SB-12; PL-1 under G3); the hammer and demolition (13a; PL-19's hammer
-part); collapse from structural integrity (13d, through M4); no failure states under physics (8f;
-PL-10 with SB-11 and SB-12); doors (9a) and stairs traversed by the controller (9b; SB-14,
-B-WALK-1's dynamic part); P6 dust and smoke; the character's rigid-parts baseline.
+topological order (gates 1 and 2: SB-11, SB-12; PL-1 under G3); the hammer and demolition (13a;
+gate 6: PL-19's hammer part); collapse from structural integrity (13d, through M4); no failure
+states under physics (8f; gate 1: PL-10 with SB-11); doors (9a) and stairs traversed by the
+controller (9b; gate 4: SB-14, B-WALK-1's dynamic part); P6 dust and smoke; the character's
+rigid-parts baseline (gates 4 and 8).
 
 **The M4b+ feature track (non-gating).** It starts when M3b and the needed M4 gates are done, runs
-alongside M4b and RV-1, and ends at M9. Each item has its own PL gate, which passes by M9 (gate 6,
-§21). Items: settle motion (6a, 6b, 6d; after B-ANIM-PLACE), trees (6c), build debris and reversed
-debris (7a, 7b), gestures and `Restyle` (8d; PL-8, PL-24), PL-9's 10⁵ runs, ivy (9c), lanterns (9d),
-path wear (9e), nudges and puffs (10a, 10b), the swoop into third person (11), foot planting and
-leaning (12a, 12b), catapult and barrels (13b, 13c; after their ADR), slow-motion replay (14a–14c),
-photo mode (15a), rain and wetness (16a), the fire toy (16b), soot and greening rendering (3e, 3f),
-soft worn edges and moss (3b, 3c), the time-of-day control (1f), chimney smoke (4c), the degradation
-order (17c) and the cold start (19a, 19b). Each item starts after its planned ADR where §24 names
-one. The milestone table and STATUS.md show the track's state item by item.
+alongside M4b and RV-1, and ends at M9. Each item has its own checks (a PL gate or the criteria
+§23.2 names), which pass by M9 (gates 5 and 6, §21). Items: settle motion (6a, 6b, 6d; after
+B-ANIM-PLACE), trees (6c), build debris and reversed debris (7a, 7b), gestures and `Restyle` (8d;
+PL-8, PL-24), PL-9's 10⁵ runs, ivy (9c), lanterns (9d), path wear (9e), nudges and puffs (10a,
+10b), the swoop into third person (11), foot planting and leaning (12a, 12b), catapult and barrels
+(13b, 13c; after their ADR), slow-motion replay (14a–14c), the sandbox's photo-mode UI (15a; the
+photo session is M5's), rain and wetness (16a), the fire toy (16b), soot rendering (3e) and rubble
+greening in the sandbox (3f), worn edges and moss in the sandbox (3b, 3c; their engine parts are
+M5's), the time-of-day gesture and UI (1f; `SunState` and its Commands are M5's), chimney smoke
+(4c), the degradation order (17c) and the cold start (19a, 19b). Each item starts after its
+planned ADR where §24 names one. `tools/progress/features.json` records the track's state item by
+item; the milestone table shows its aggregate state.
 
 ### 21. M9: flagship demo (redefined)
 
@@ -1706,7 +1757,7 @@ demo world" becomes:
 4. SB-20: planned structures stand when they enter the simulation window on BS3 (§3; R1-10).
 5. SYN §6's gates, unchanged: every criterion in ACCEPTANCE.md is met on all three tiers, with
    records; STATUS.md is complete; the 2AFC listening gate passes (AU-10).
-6. Every M4b+ item's PL gate passes; every hero path HP-1 to HP-10 passes HM-1, HM-2, HM-3 and
+6. Every M4b+ item's §23.2 checks pass; every hero path HP-1 to HP-10 passes HM-1, HM-2, HM-3 and
    HM-5; HM-7 passes on the owner's machine at OP-1; HM-6 records the owner's acceptance of every
    path; AD-14 holds on the demo world plan; the RV-1 tasks are closed.
 
@@ -1718,30 +1769,32 @@ This table replaces SYN §6's table as the plan in force; SYN §6's body is not 
 texts for unchanged milestones are abridged; SYN §6 (as amended by ADRs 0019, 0020 and 0022) has
 them in full. "Added" marks the gates this ADR and the feature list add; ADR 0023's items are
 named where they land. The M4b+ track and RV-1 are rows of the table but not milestones (§18).
-Every sub-feature's first cut and full milestone are in §23.2.
+Every sub-feature's first cut and full milestone are in §23.2. The State column is a snapshot;
+`docs/STATUS.md` and `tools/progress/milestones.json` carry the current state.
 
-| Id | Name | Scope | Exit gates (all must hold) | Depends on | Unblocks | State (2026-12-16, at `e02129e`) |
+| Id | Name | Scope | Exit gates (all must hold) | Depends on | Unblocks | State (2026-12-16, at `300424a`) |
 |---|---|---|---|---|---|---|
 | M0 | Foundations | vx-core, vx-json, vx-reflect, vx-trace, vx-image, vx-wav, vx-jobs, vx-bench | unchanged: (1) workspace test and clippy pass; (2) `dmath`, RNG and hash goldens exact across the x86-64-v3 and AVX-512 builds; (3) vx-jobs ordered combine: 1 bit pattern over 1,000 runs, 1–7 workers, schedule fuzzing; (4) icount mode with pinned LL recorded; (5) CAL-1 VM half recorded; (6) ADRs 0002–0004; B-COMP-2's first run (ADR 0019 L4) | — | M1 | done on Linux: gates 1–6 met, each independently reviewed (B-0003 to B-0006); open: B-COMP-2 (idle VM) and the owner's Windows runs |
-| M1 | Voxel contract and CPU twin | vx-voxel, vx-lod, vx-epoch, vx-raycast; the vx-material schema, now with the `Masonry` pattern value (§10) and `phys_class`; W-TG, W-CITY and W-RUB fixtures; the freeze items F1–F8 (below) | as amended by ADR 0020: (1) 0 mismatches against the dense reference over 10⁶ `EditOp`s; (2) every traversal mode matches the reference mode with 0 hit mismatches on 2²⁰ rays per view; (3) B-REP-1, B-REP-LIT, B-FMT-1 records; (4) B-AADF-1 and ADR 0008; (5) contracts frozen (ADRs 0005–0007, 0020, 0021), with the freeze items frozen or listed as versioned extensions with their owners, and schema tests for `phys_class` and the `Masonry` value; B-ID-1's first run (ADR 0019 L4) | M0 | M2, M3, M4, M6; M3b's headless parts may start | in progress: stages A and B done (vx-voxel, vx-lod, vx-raycast, fixtures reviewed and merged; gate 1 passes); stage C running; ADR 0021 verified and in force; vx-epoch being implemented, not merged |
+| M1 | Voxel contract and CPU twin | vx-voxel, vx-lod, vx-epoch, vx-raycast; the vx-material schema, now with the `Masonry` pattern value (§10) and `phys_class`; W-TG, W-CITY and W-RUB fixtures; the freeze items F1–F8 (below) | as amended by ADR 0020: (1) 0 mismatches against the dense reference over 10⁶ `EditOp`s; (2) every traversal mode matches the reference mode with 0 hit mismatches on 2²⁰ rays per view; (3) B-REP-1, B-REP-LIT, B-FMT-1 records; (4) B-AADF-1 and ADR 0008; (5) contracts frozen (ADRs 0005–0007, 0020, 0021), with the freeze items frozen or listed as versioned extensions with their owners, and schema tests for `phys_class` and the `Masonry` value; B-ID-1's first run (ADR 0019 L4) | M0 | M2, M3, M4, M6; M3b's headless parts may start | in progress: stages A and B done (vx-voxel, vx-lod, vx-raycast, fixtures reviewed and merged; gate 1 passes); stage C recorded (B-0007 to B-0009; gate 2 passes, gate 4 met); vx-epoch merged (321686a) and at ADR 0021 revision 7; open: gate 3's B-REP-LIT, not met as specified (ADR 0028 L53), ADR 0027, gate 5's freeze (ADR 0025) |
 | M2 | World, persistence, generation | vx-io, vx-gen, vx-world; region tint sets (ADR 0023 §14) | (1) generator determinism, serial vs parallel and across the two build targets; (2) B-STR-2, B-GEN-X and ADR 0009 (O3); (3) B-PERSIST-1, 100 of 100; (4) B-COW-1 and B-RES; (5) ADR 0010 and DE-2 meters under DS1–DS6; B-FAR-DET-1's first run (ADR 0019 L4); added: (6) B-RES ring counts and pool use per tier on W-VISTA, the vista and residency ADR's per-tier view distance, and AD-14's first run on W-VISTA's fixture castle | M1 | M4, M7 | not started |
 | M3 | GPU path on lavapipe | vx-gpu, vx-render (P0–P4, direct sun, debug views), `vxe --headless`; vx-test's FLIP port; the `HeroPath` record and the HM-2 runner (§17.1) | (1) B-ORACLE-1; (2) B-ISA in CI; (3) B-GOLD-1+ goldens for SC1–SC5; (4) B-ARCH-3; (5) ADR 0011; B-ATOM-1's first run (ADR 0019 L4); added: (6) the `HeroPath` record round-trips through vx-reflect, and the HM-2 runner passes (all zero) on a traversal-lite path over W-TG-L on lavapipe | M1 | **M3b** (gates 1, 3–6 and B-ATOM-1), M5, M8 | not started |
-| **M3b** | **Playable building prototype** | §19: window, input, interactive loop, sketch building with masonry, doors, roofs and supports, the stair rule; the M3b core of the feature list; builder and free cameras; carve; undo; sessions | §19 gates 1–16 (SB-1 to SB-10; SB-16, a silent feel review unless M6's A1 has delivered, with ADR 0023's M3b review inside it; PL-1's order part, PL-7, PL-10, PL-11; layering; stubs listed) and ADR 0023's M3b items | M1; M3 gates 1, 3–6 and B-ATOM-1 | M4b, the M4b+ track | not started; vx-platform may start now |
-| M4 | Destruction and physics | vx-struct, vx-rigid, vx-fields, vx-sim (full pipeline); the G-D4 and G-D8 thresholds (ADR 0019 L26); `Masonry` semantics in vx-struct (the masonry ADR); N4 impulses as transient loads; the soot and age planes written; the fire field | (1) B-CONN-1; (2) B-ST-1, B-ST-5, B-ST-6 and ADR 0012; (3) B-RB-1..3 and B-CCD-1; (4) B-DET-2 over DS1–DS10 at 1, 2, 3 and 7 workers; (5) PH-1 = 0 over 10⁵ ticks; (6) B-TICK; (7) B-BAKE+ (O10); (8) B-MM-1, B-FL-1 (O12) and ADR 0013; added: (9) the attribute planes (freeze item F5) persist exactly across a checkpoint round trip, including the age saturation sweep at a tick beyond the wrap; (10) L2 publishes per-bond damage rates before commit on the reference slow-failure scene | M2 | **M4b**, M7, the M4b+ track | not started |
+| **M3b** | **Playable building prototype** | §19: window, input, interactive loop, sketch building with masonry, doors, roofs and supports, the stair rule; the M3b core of the feature list; builder and free cameras; carve; undo; sessions | §19 gates 1–16 (SB-1 to SB-10; SB-16, a silent feel review unless M6's A1 has delivered, with ADR 0023's M3b review inside it; PL-1's order part, PL-7, PL-10, PL-11; layering; stubs listed) and ADR 0023's M3b items | M1; M3 gates 1, 3–6 and B-ATOM-1 | M4b, the M4b+ track; M5 (its agent gates, for M5 gates (6) and (10)) | not started; vx-platform may start now |
+| M4 | Destruction and physics | vx-struct, vx-rigid, vx-fields, vx-sim (full pipeline); the G-D4 and G-D8 thresholds (ADR 0019 L26); `Masonry` semantics in vx-struct (the masonry ADR); N4 impulses as transient loads; the soot and age planes written; the fire field | (1) B-CONN-1; (2) B-ST-1, B-ST-5, B-ST-6 and ADR 0012; (3) B-RB-1..3 and B-CCD-1; (4) B-DET-2 over DS1–DS10 at 1, 2, 3 and 7 workers; (5) PH-1 = 0 over 10⁵ ticks; (6) B-TICK; (7) B-BAKE+ (O10); (8) B-MM-1, B-FL-1 (O12) and ADR 0013; added: (9) the attribute planes (freeze item F5) persist exactly across a checkpoint round trip, including the age saturation sweep at a tick beyond the wrap; (10) L2 publishes per-bond damage rates before commit on the reference slow-failure scene | M2 | **M4b**, M7, the M4b+ track; M5 (gate (9), for AD-10's M5 part) | not started |
 | **M4b** | **Explorable destructible sandbox** | §20: the sandbox on vx-world and vx-io under physics; verify-then-place; joint fracture on built structures; the hammer and demolition; rubble; the character; third-person and first-person cameras; P6 | §20 gates 1–11 (SB-11 to SB-15, SB-17 with HM-7 recorded on HP-4; determinism, ledger, DE-5 and meters on BS2) | M3b, M4 | M9, RV-1 | not started |
-| M4b+ | Feature track (non-gating) | §20's list of items | none of its own: each item's PL gate passes by M9 gate 6 | M3b and the needed M4 gates; each item's planned ADR (§24) | M9 gate 6 | not started |
-| M5 | Lighting and atmosphere | vx-light; P5 TAAU; P7 post (AgX, ADR 0023's look transform, depth of field with tilt-shift in the builder view only and a subtle untilted DoF at eye level, bloom); the look of items 1–5 (ADR 0023) | SYN §6: (1) furnace and energy within ≤ 5% of the path-traced reference; (2) GX-5 frame counts on lavapipe; (3) B-L5, B-L8, B-L14 (O8, O9); B-L4+ (ADR 0019 L4) and B-L7 (ADR 0022 L38); (4) B-HIST-1, B-SMOOTH (O6, O7); added: (5) GX-2 goldens of P5 and P7 post on SC1–SC5; (6) ADR 0023's M5 items as its milestone table lists them (AD-1, AD-2, AD-3's schema, reload and replay, AD-6, B-SMOOTH with style scenes, B-VEG with its memory leg, B-DOF-EYE's sweep captures, B-L8 vista counts); the first full AD-8 and AD-7 (iii) are reviews at M5's exit, not gates (ADR 0023 §17); (7) GX-12 to GX-16, AD-9 and AD-11 to AD-13 on lavapipe; (8) ADR 0023 §6.1's PF-12 allocation with lavapipe ray and step counts at noon and golden hour (B-L8 counts) and the degradation order implemented; (9) GX-13's detector calibrated by B-LOD-POP; (10) HM-7 recorded on HP-1 and HP-6 | M3; the weather ADR before cloud coverage | M8, M9, RV-1 | not started |
-| RV-1 | Owner review point (not a milestone) | HP-2, HP-8, HP-9 (and HP-3, HP-5, HP-7 once runnable); SC-ART-11 to SC-ART-13; AD-10's rubble, fire and wetness fixtures; HM-7 on these paths | the owner's verdicts recorded; every "revise" becomes a task that closes before M9 | M4b, M5 | tasks before M9 | not started |
+| M4b+ | Feature track (non-gating) | §20's list of items | none of its own: each item's §23.2 checks pass by M9 gate 6 | M3b and the needed M4 gates; each item's planned ADR (§24) | M9 gate 6 | not started |
+| M5 | Lighting and atmosphere | vx-light; P5 TAAU; P7 post (AgX, ADR 0023's look transform, depth of field with tilt-shift in the builder view only and a subtle untilted DoF at eye level, bloom); the look of items 1–5 (ADR 0023); the engine-side first cuts of 1f, 3b, 3c and 15a: `SunState` and its Commands (test Commands included) in `vx-sim::weather`, the P4 edge-wear term, AD-10's freshness and moss, the photo session in `vxe` and vx-render (§10.2, §13.5) | SYN §6: (1) furnace and energy within ≤ 5% of the path-traced reference; (2) GX-5 frame counts on lavapipe; (3) B-L5, B-L8, B-L14 (O8, O9); B-L4+ (ADR 0019 L4) and B-L7 (ADR 0022 L38); (4) B-HIST-1, B-SMOOTH (O6, O7); added: (5) GX-2 goldens of P5 and P7 post on SC1–SC5; (6) ADR 0023's M5 items as its milestone table lists them (AD-1, AD-2, AD-3's schema, reload and replay, AD-6, B-SMOOTH with style scenes, B-VEG with its memory leg, B-DOF-EYE's sweep captures, B-L8 vista counts, B-REP-MASONRY complete with AD-5); the first full AD-8 and AD-7 (iii) are reviews at M5's exit, not gates (ADR 0023 §17); (7) GX-12 to GX-16, AD-9, AD-10's freshness and moss assertions (on the attribute planes M4 delivers; rubble greening, soot and wetness at RV-1), AD-11, AD-12 and AD-13 (i)–(iii) and (v)–(vii) on lavapipe (AD-13 (iv) on HP-3 and (viii) at RV-1); (8) ADR 0023 §6.1's PF-12 allocation with lavapipe ray and step counts at noon and golden hour (B-L8 counts) and the degradation order implemented; (9) GX-13's detector calibrated by B-LOD-POP; (10) HM-7 recorded on HP-6 and on HP-1's builder-view part (HP-1's swoop leg at RV-1) | M3; M3b's agent gates (§19 gates 1–11 and 13–16) for gates (6) and (10); M4 exit gate (9) (attribute planes) for AD-10's M5 part; the weather ADR's `SunState` part before M5's time-of-day work and its cloud part before cloud coverage | M8, M9, RV-1 | not started |
+| RV-1 | Owner review point (not a milestone) | HP-2, HP-8, HP-9 (and HP-3, HP-5, HP-7 once runnable); HP-1's swoop leg; SC-ART-11 to SC-ART-13; AD-10's rubble, fire and wetness fixtures; AD-13 (iv) on HP-3 and (viii); HM-7 on these paths | the owner's verdicts recorded; every "revise" becomes a task that closes before M9 | M4b, M5 | tasks before M9 | not started |
 | M6 | Physically based audio | vx-audio-synth, vx-audio-prop, vx-audio-out, vx-audio, vx-audio-qa; vx-space (air graph); Appendix A's classes; phase A1 (contact and impact synthesis and the `construction` event) before SB-16 where the track allows | (1) B-AUD-OBJ; (2) B-AUD-CPU; (3) WAVs and objective reports under `docs/audio/`; (4) patent review; (5) recording programme started; B-2AFC deferred; added: (6) the AU-3 additions pass on B-AUD-OBJ's scenes and on a construction scene, with WAVs of construction, debris and the three named sounds under `docs/audio/` for the owner's listening pass | M1 (parallel) | M9 | not started; owner recordings needed |
 | M7 | AI-native tooling | vx-ctl, vxctl, vx-mcp, the vx-test scenario runner (its FLIP port and replay verification come in M3 and M3b); VXP `replay.seek` (PL-21) | (1) a VXP JSONL session replays DS4 with identical hashes; (2) hash-lane bisection; (3) every criterion with Where = c in CI with work meters (AI-8); added: (4) the hero suite runs from vx-test with the same results as M3's runner | M2, M4 | M9 | not started |
 | M8 | Real-GPU campaign | one PC per tier (the owner's machine is not a tier reference); on the hero paths HM-4, PF-12 per ADR 0023 §6.1 at golden hour, PF-11 on W-VISTA, ST-4 and DE-2's fade rule per tier | unchanged: (1) CAL-1 hardware half; (2) B1, B2-INS, B-ROOF, B-L6, B-BODY-1, B-BIND, B6, B-L15+; (3) PF-1..5 and ME-1/2 per tier; (4) tier-preset ADR | M3, M5 | M9 | blocked: needs one PC per tier (owner) |
-| M9 | Flagship demo: cozy building-and-destruction sandbox | §21: the demo world (vx-gen with vx-build castles, ruins and a city, certified offline), the look (ADR 0023), audio, characters, navigation; the full feature list (§23.2) | §21 gates 1–6 (every SB criterion; SB-18; SB-19 with ADR 0023's final AD-8 and AD-7 (iii); SB-20; SYN §6's M9 gates; every M4b+ PL gate, the hero suite, HM-7, HM-6 and AD-14) | M4b, M5, M6, M7, M8; the RV-1 tasks closed | — | not started |
+| M9 | Flagship demo: cozy building-and-destruction sandbox | §21: the demo world (vx-gen with vx-build castles, ruins and a city, certified offline), the look (ADR 0023), audio, characters, navigation; the full feature list (§23.2) | §21 gates 1–6 (every SB criterion; SB-18; SB-19 with ADR 0023's final AD-8 and AD-7 (iii); SB-20; SYN §6's M9 gates; every M4b+ item's §23.2 checks, the hero suite, HM-7, HM-6 and AD-14) | M4b, M5, M6, M7, M8; the RV-1 tasks closed | — | not started |
 
 ```text
 M0 → M1 → M2 → M4 → M4b → M9
           M1 → M3 → M3b → M4b
                M3 → M5 → M8 → M9
           M1 → M6 (parallel) → M9;  M2, M4 → M7 → M9
+M3b agent gates + M4 gate 9 → M5 exit (gates 6, 7, 10)
 M3b + M4 gates → M4b+ track → M9 gate 6;  M4b + M5 → RV-1 (review point) → tasks before M9
 ```
 
@@ -1749,9 +1802,14 @@ M3b + M4 gates → M4b+ track → M9 gate 6;  M4b + M5 → RV-1 (review point) �
 alongside; M6 (parallel from M1) and M7 (after M2 and M4) join at M9. O3 (B-STR-2, early in M2)
 stays the item most likely to move the schedule (SYN §6). M3b is off the critical path, but its
 work is agent time taken from M2 and M4. M4b lengthens the critical path by sandbox work that SYN's
-M9 held implicitly. The M4b+ track and RV-1 are off it: no milestone waits for them, and M9's gate
-6 collects their results. No new milestone is needed: the added work either fits an existing
-milestone's gates (M1, M2, M3, M3b, M4, M5, M6, M7) or must not block the critical path.
+M9 held implicitly. M5's exit also waits for M3b's agent gates (gates (6) and (10) use vx-build
+v0's output and HP-1's builder pass) and for M4's gate 9 (AD-10's M5 part reads the attribute
+planes); these are joins into the M5 → M8 → M9 line, and this ADR makes no claim about their
+relative durations. The M4b+ track and RV-1 are off the critical path: no milestone before M9
+waits for them, and M9's gate 6 collects their results; the engine-side first cuts of 1f, 3b, 3c
+and 15a are M5 scope, not track items (§18). No new milestone is needed: the added work either
+fits an existing milestone's gates (M1, M2, M3, M3b, M4, M5, M6, M7) or must not block the
+critical path.
 
 **Coordination with ADR 0023** (R2-0). ADR 0023 and this ADR touch the same code and documents.
 Until both are accepted:
@@ -1773,7 +1831,7 @@ Until both are accepted:
    creates work items.
 4. **Tilt-shift** is used in the overhead builder view only (owner item 5; §3, §13), as ADR 0023 §5
    says. The third-person and first-person views may use a subtle untilted depth of field (the
-   owner's ruling of 2026-12-16; ADR 0023 §5).
+   owner's ruling of 2026-12-16T07:52:48Z; ADR 0023 §5).
 5. **Human-scale constants** (doors, stairs, streets, wall walks, railings) come from this ADR's
    character record and style data (§7, §13), with ADR 0023 §13's door-height grammar; the stair
    riser is the character record's (§7 rule 12).
@@ -1795,10 +1853,10 @@ deadline. Freeze items are always written "freeze item Fn".
 | Item | Field | Frozen at M1, or extension | Owning ADR |
 |---|---|---|---|
 | F1 | `phys_class: u16` per `MaterialId` (CPU table) | frozen | ADR 0025 |
-| F2 | `EventKind` id for `BuildFx` records (§8.1); payload versioned | id frozen; payload by M3b | ADR 0021 |
+| F2 | `EventKind` id for `BuildFx` records (§8.1); payload versioned | id frozen: 0x0100 in the event part 0x41 (ADR 0021 revision 7); payload by M3b | ADR 0021 |
 | F3 | `Masonry` fracture pattern value | frozen (reserved) | ADR 0025 |
-| F4 | epoch part for environment state (`SunState`, `WeatherState`), later-wins | id frozen; layout by M4b (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021 |
-| F5 | epoch part for attribute-plane deltas (soot, age, wetness, wear, reserved growth); plane block layout | id frozen; layout by M4 (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021, ADR 0025 |
+| F4 | epoch part for environment state (`SunState`, `WeatherState`), later-wins | id frozen: part tag 0x45 (ADR 0021 revision 7); layout by M4b or before the M5 exit, whichever comes first (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021 |
+| F5 | epoch part for attribute-plane deltas (soot, age, wetness, wear, reserved growth); plane block layout | id frozen: part tag 0x50 (ADR 0021 revision 7); layout by M4 (after the M1 freeze through a superseding ADR, ADR 0021 §3 rule 2) | ADR 0021, ADR 0025 |
 | F6 | versioned extension-table mechanism for material data (id, version, a hash folded into `build_rules_hash` or the material hash) | frozen | ADR 0025 |
 | F7 | simulation extension fields: porosity, wetting and drying rates, `ivy_host`, fuel moisture response, char conversion table | extension by the M4b+ track | ADR 0025, ADR 0015 |
 | F8 | presentation and audio extension fields: `debris_class`, sway, wetness and soot response, flowering, acoustic roughness and friction | extensions on the M4b+ track, at M5 and at M6 | ADR 0025, ADR 0016 |
@@ -1809,8 +1867,8 @@ C and 1–5; this ADR adds **track 6, flagship demo**, for the crates the demo n
 | Crate or pass | Track | Milestone |
 |---|---|---|
 | vx-platform, vx-entity, vx-build, game-sandbox | 6 | M3b |
-| vx-sim | 2 and 6 | M3b (stage 0), M4 (full pipeline), M4b (character, verify-then-place), M4b+ (`vx-sim::weather`, slow processes) |
-| vxe | 3 and 6 | M3 (`--headless`), M3b (interactive loop as a library) |
+| vx-sim | 2 and 6 | M3b (stage 0), M4 (full pipeline), M4b (character, verify-then-place), M5 (`vx-sim::weather`'s `SunState` and cloud coverage), M4b+ (rain, slow processes) |
+| vxe | 3 and 6 | M3 (`--headless`), M3b (interactive loop as a library), M5 (the photo session) |
 | vx-test | 5 | M3 (FLIP port, goldens, `HeroPath` and the HM-2 runner), M3b (session replay verification), M7 (scenario runner, VXP, the hero suite) |
 | vx-character; vx-anim | 6 | M4b (vx-anim's rigid parts; IK on the M4b+ track; bone fragments by M9) |
 | vx-fx (planned, §4) | 6 | M4b+ (after the planned ADR: Cosmetic effects and ambient life) |
@@ -1825,8 +1883,8 @@ C and 1–5; this ADR adds **track 6, flagship demo**, for the crates the demo n
 
 ### 23.1 Verbatim owner list (2026-12-16T02:28:08Z)
 
-The owner's message of 2026-12-16T02:28:08Z, verbatim (line breaks inside items added for
-width):
+The owner's message of 2026-12-16T02:28:08Z, verbatim (items wrapped for width; the two blank
+lines before the closing sentence shown as one):
 
 > include all of these in the flagship demo (ADR 0024) and art direction (ADR 0023), phased into
 > the milestone plan:
@@ -1890,15 +1948,15 @@ the table and the JSON differ.
 | 1c | 1 | Light shafts | ADR 0023 §6 | — | M5 | M8 | AD-13 (iii); GX-15; PF-12 |  |
 | 1d | 1 | Dust motes | ADR 0023 §10 | ADR 0024 §4 | M5 | M9 | AD-13 (ii); AD-11; GX-15 |  |
 | 1e | 1 | Cloud shadows | ADR 0023 §6 | ADR 0024 §24 | M5 | M8 | GX-14; PF-12 |  |
-| 1f | 1 | Time-of-day control | ADR 0023 §6 | ADR 0024 §13.1 | M4b+ (SunState Commands) | M5 | GX-12 (i); GX-12 (ii); HM-1 |  |
+| 1f | 1 | Time-of-day control | ADR 0023 §6 | ADR 0024 §13.1 | M5 (engine); M4b+ (sandbox gesture and UI) | M5 (engine); M9 (sandbox gesture and UI) | GX-12 (i); GX-12 (ii); HM-1 |  |
 | 2a | 2 | Aerial perspective | ADR 0023 §12 | — | M5 | M8 | AD-9; PF-12 |  |
 | 2b | 2 | Haze and valley fog | ADR 0023 §6 | — | M5 | M8 | AD-9; GX-15; PF-12 |  |
 | 2c | 2 | Castle silhouettes on cliffs | ADR 0023 §12 | ADR 0024 §21 | M2 (W-VISTA fixture castle; AD-14 first run) | M9 (vx-gen drives vx-build castles) | AD-14; AD-4; AD-7 (iii) |  |
 | 2d | 2 | Long view distance | ADR 0023 §12 | ADR 0024 §24 | M2 (rings; per-tier distance, Q1 default a) | M8 (PF-11 on W-VISTA) | AD-9 (ii) TODO(threshold): B-RES, B-FAR (M2); ME-1; PF-11; ST-1 |  |
 | 2e | 2 | No visible LOD pop-in | ADR 0023 §12 | ADR 0024 §17.1 | M3 (transition event log) | M9 | GX-13 TODO(threshold): B-LOD-POP, M5; HM-3 |  |
 | 3a | 3 | Per-voxel colour variation | ADR 0023 §7 | — | M1 (schema: phys_class, freeze item F1) | M5 | AD-13 (vi); AD-5; AD-4 |  |
-| 3b | 3 | Soft worn edges | ADR 0023 §8 | — | M4b+ | M5 | AD-13 (vii); GX-13 TODO(threshold): B-LOD-POP; PF-12; AD-8 |  |
-| 3c | 3 | Moss | ADR 0023 §7.1 | — | M4b+ | M5 | AD-10 |  |
+| 3b | 3 | Soft worn edges | ADR 0023 §8 | — | M5 (engine); M4b+ (sandbox) | M5 (engine); M9 (sandbox) | AD-13 (vii); GX-13 TODO(threshold): B-LOD-POP; PF-12; AD-8 |  |
+| 3c | 3 | Moss | ADR 0023 §7.1 | — | M5 (engine); M4b+ (sandbox) | M5 (engine); M9 (sandbox) | AD-10 |  |
 | 3d | 3 | Wetness | ADR 0023 §7.1 | ADR 0024 §10.2 | M4b+ (S plane in the window, D beyond) | M9 (gloss at M5) | AD-10; ME-6; PL-22 | yes |
 | 3e | 3 | Soot after fire | ADR 0023 §7.1 | ADR 0024 §10.2 | M4 (soot plane written; char conversion) | M9 (reviewed at RV-1) | AD-10; ME-6 | yes |
 | 3f | 3 | Rubble that greens over time | ADR 0023 §7.1 | — | M4 (age plane written and persisted) | M5 (reviewed at RV-1) | AD-10; ME-6 | yes |
@@ -1921,20 +1979,20 @@ the table and the JSON differ.
 | 8b | 8 | Soft snapping | ADR 0024 §13.1 | — | M3b | M9 | PL-7 |  |
 | 8c | 8 | Smart corners | ADR 0024 §7 | — | M3b | M9 | PL-7; SB-4 |  |
 | 8d | 8 | Gestures instead of menus | ADR 0024 §13.1 | ADR 0023 §18 | M3b (keys and a one-level tool strip, a STUB) | M9 | PL-8; AD-7 (iii) |  |
-| 8e | 8 | Unlimited undo | ADR 0024 §12 | — | M3b (SB-9; entry size; depth 1e3) | M9 (1e5 runs on the M4b+ track) | PL-9; SB-9 |  |
+| 8e | 8 | Unlimited undo | ADR 0024 §12 | — | M3b (SB-9; entry size; depth 1e3) | M9 (1e5 runs on the M4b+ track) | PL-9; SB-9 | yes |
 | 8f | 8 | No failure states | ADR 0024 §9 | — | M3b (G1, G2) | M9 | PL-10; SB-11; SB-12 |  |
 | 9a | 9 | Doors where paths meet walls | ADR 0024 §7 | ADR 0023 §13 | M3b | M4b (SB-14) | PL-11; SB-4; SB-14 |  |
 | 9b | 9 | Stairs on slopes | ADR 0024 §7 | ADR 0023 §13 | M3b (rule tests, SB-4; B-WALK-1 static part) | M9 (controller traversal SB-14 at M4b; PL-12 at M9 gate 6) | PL-12; SB-14 | yes |
 | 9c | 9 | Ivy | ADR 0024 §7 | ADR 0023 §9 | M4b+ (static ivy) | M9 (growth) | PL-13 | yes |
 | 9d | 9 | Lanterns | ADR 0024 §7 | ADR 0023 §6 | M4b+ (geometry) | M9 (lit at M5) | PL-14; GX-4; GX-8 |  |
 | 9e | 9 | Paths that wear in where the character walks | ADR 0024 §7 | ADR 0023 §7.1 | M4b+ | M9 (regrowth) | PL-15 TODO(threshold): B-WEAR-1 sets dE and k; ME-6 | yes |
-| 10a | 10 | Subtle camera nudges | ADR 0024 §13.3 | ADR 0023 §14 | M4b+ | M9 | PL-16 (i) |  |
-| 10b | 10 | Small particle puffs | ADR 0024 §13.3 | ADR 0023 §11 | M4b+ | M9 | PL-16 (ii); AD-11 |  |
+| 10a | 10 | Subtle camera nudges | ADR 0024 §13.3 | ADR 0023 §14 | M4b+ | M9 | PL-16 (i) | yes |
+| 10b | 10 | Small particle puffs | ADR 0024 §13.3 | ADR 0023 §11 | M4b+ | M9 | PL-16 (ii); AD-11 | yes |
 | 10c | 10 | Synced sound | ADR 0024 §15 | — | M3b (silent event, non-gating) | M9 | G-AVSYNC; G-CONSTRUCT; HM-5 |  |
-| 11 | 11 | Signature camera swoop from the builder view into third person | ADR 0024 §13.2 | ADR 0023 §5 | M3b (to the free camera, non-gating) | M9 (DoF fade at M5) | PL-17 |  |
-| 12a | 12 | Foot planting on rubble and slopes | ADR 0024 §13.4 | — | M4b+ | M9 | PL-18 (i) |  |
-| 12b | 12 | Leaning | ADR 0024 §13.4 | — | M4b+ | M9 | PL-18 (ii) |  |
-| 12c | 12 | Hands brushing walls | ADR 0024 §13.4 | — | M9 | M9 | PL-18 (iii) |  |
+| 11 | 11 | Signature camera swoop from the builder view into third person | ADR 0024 §13.2 | ADR 0023 §5 | M3b (to the free camera, non-gating) | M9 (DoF presets at M5, AD-12) | PL-17 | yes |
+| 12a | 12 | Foot planting on rubble and slopes | ADR 0024 §13.4 | — | M4b+ | M9 | PL-18 (i) | yes |
+| 12b | 12 | Leaning | ADR 0024 §13.4 | — | M4b+ | M9 | PL-18 (ii) | yes |
+| 12c | 12 | Hands brushing walls | ADR 0024 §13.4 | — | M9 | M9 | PL-18 (iii) | yes |
 | 13a | 13 | Hammer | ADR 0024 §10.1 | — | M4b | M9 | PL-19; DE-1; HM-7 | yes |
 | 13b | 13 | Catapult | ADR 0024 §10.1 | — | M4b+ (after the toys ADR; Q3 a) | M9 | PL-19; DE-1 | yes |
 | 13c | 13 | Explosive barrels | ADR 0024 §10.1 | — | M4b+ (after the toys ADR; Q3 a) | M9 | PL-19; DE-1 | yes |
@@ -1942,7 +2000,7 @@ the table and the JSON differ.
 | 14a | 14 | Slow motion of any collapse | ADR 0024 §14.1 | — | M4b+ | M9 (with audio) | PL-21 TODO(threshold): B-REPLAY-1 sets memory; AU-7 | yes |
 | 14b | 14 | From any angle | ADR 0024 §14.1 | — | M4b+ | M9 | PL-21 | yes |
 | 14c | 14 | Using deterministic replay | ADR 0024 §14.1 | — | M4b+ | M9 (seek via M7 VXP) | PL-21 | yes |
-| 15a | 15 | Photo mode | ADR 0024 §13.5 | ADR 0023 §5 | M4b+ | M8 | GX-16; AD-12 |  |
+| 15a | 15 | Photo mode | ADR 0024 §13.5 | ADR 0023 §5 | M5 (engine); M4b+ (sandbox gesture and UI) | M8 (GX-7); M9 (sandbox gesture and UI) | GX-16; AD-12 |  |
 | 15b | 15 | Optional path tracer in photo mode | ADR 0023 §6 | ADR 0024 §13.5 | M5 (lavapipe correctness) | M8 (GX-7) | GX-16; GX-7 |  |
 | 16a | 16 | Rain that wets surfaces | ADR 0024 §10.2 | ADR 0023 §7.1 | M4b+ | M9 (gloss at M5) | PL-22; AD-10; GX-2 | yes |
 | 16b | 16 | Fire that spreads | ADR 0024 §10.2 | ADR 0023 §7.1 | M4 (fire field, B-FIRE-1) | M9 (soot and smoke) | PL-23; DE-1; HM-7 | yes |
@@ -1950,14 +2008,14 @@ the table and the JSON differ.
 | 17b | 17 | Upload and epoch pacing | ADR 0024 §16 | — | M2 (DE-2, DE-3 under DS1-DS6) | M8 | DE-2; DE-3 |  |
 | 17c | 17 | Presentation pacing and degradation order | ADR 0023 §6.1 | ADR 0024 §16 | M4b+ | M8 | PF-12; AD-11; PH-4 |  |
 | 17d | 17 | Measuring collapse pacing (owner machine and M8) | ADR 0024 §17 | — | M4b (HM-7 recorded on HP-4) | M9 | HM-7; HM-4; HM-1 |  |
-| 18a | 18 | Stone grinding | ADR 0024 Appendix A | — | M6 (with M4 contact events) | M9 | G-SPEED; G-SCRAPE; G-PERIOD; HM-5 |  |
-| 18b | 18 | Timber creaking | ADR 0024 Appendix A | — | M6 (with M4 damage rates) | M9 | G-CREAK; S2′ TODO(threshold): the ADR 0016 M6 revision's creak recordings on B-AUD-OBJ scenes; HM-5 |  |
-| 18c | 18 | Rubble settling | ADR 0024 Appendix A | — | M6 (A3 with M4) | M9 | G-ENS; G-BOUNCE; P1; G-REPEAT; HM-5 |  |
+| 18a | 18 | Stone grinding | ADR 0024 Appendix A | — | M6 (with M4 contact events) | M9 | G-SPEED; G-SCRAPE; G-PERIOD; HM-5 | yes |
+| 18b | 18 | Timber creaking | ADR 0024 Appendix A | — | M6 (with M4 damage rates) | M9 | G-CREAK; S2′ TODO(threshold): the ADR 0016 M6 revision's creak recordings on B-AUD-OBJ scenes; HM-5 | yes |
+| 18c | 18 | Rubble settling | ADR 0024 Appendix A | — | M6 (A3 with M4) | M9 | G-ENS; G-BOUNCE; P1; G-REPEAT; HM-5 | yes |
 | 19a | 19 | Near-instant start (cold boot) | ADR 0024 §14.2 | — | M4b+ | M9 (ST-4 at M8) | ST-4; ST-7 (i) |  |
 | 19b | 19 | No loading screen | ADR 0024 §14.2 | — | M4b+ | M9 | ST-7; ST-3; DE-2 |  |
 | 20a | 20 | 5-10 scripted camera paths (HeroPath records) | ADR 0024 §17.1 | ADR 0023 §17 | M3 (gate 6: traversal-lite on W-TG-L) | M9 (HP-1..HP-10) | HM-1 |  |
 | 20b | 20 | Automated screenshots | ADR 0024 §17.1 | — | M3 | M9 | HM-2 |  |
-| 20c | 20 | Objective checks (frame times, pop-in, flicker, clipping) | ADR 0024 §17.1 | ADR 0023 §12 | M3 (HM-2 runner) | M9 | HM-3 TODO(threshold): B-LOD-POP sets tau_pop; HM-2; HM-4; HM-7 |  |
+| 20c | 20 | Objective checks (frame times, pop-in, flicker, clipping) | ADR 0024 §17.1 | ADR 0023 §12 | M3 (HM-2 runner) | M9 | HM-3 TODO(threshold): B-LOD-POP sets tau_pop, M5 sets tau_f; HM-2; HM-4; HM-7 |  |
 | 20d | 20 | The owner's review on the RTX 4080 as the final judge | ADR 0024 §17 | ADR 0023 §17 | M3b (SB-16) | M9 (SB-19) | HM-6; HM-1; SB-19 |  |
 
 ### 24. Decisions for planned ADRs, with deadlines
@@ -1970,7 +2028,7 @@ ADR is accepted; STATUS.md lists the open ones.
 
 | Planned ADR | What it decides | Deadline | Blocks if late |
 |---|---|---|---|
-| Weather, time of day and wetness | `SunState` and `WeatherState` as journaled simulation state in `vx-sim::weather`; the one wetness model (simulation plane inside the window, deterministic function beyond, GPU rain map display only; ADR 0023 §7.1); refresh rates; gameplay light level; clouds (first cut: ignored); puddles before O12 are shading only | M4b entry; cloud coverage before the M5 exit | 1f, 3d, 16a, AD-10's wetness fixture, PL-22 |
+| Weather, time of day and wetness | `SunState` and `WeatherState` as journaled simulation state in `vx-sim::weather`; the one wetness model (simulation plane inside the window, deterministic function beyond, GPU rain map display only; ADR 0023 §7.1); refresh rates; gameplay light level; clouds (first cut: ignored); puddles before O12 are shading only | M4b entry or the start of M5's `SunState` work, whichever comes first; cloud coverage before the M5 exit | 1f, 3d, 16a, AD-10's wetness fixture, PL-22, GX-12 |
 | Cosmetic effects and ambient life | the `vx-fx` crate (§4) as owner of settles, debris, puffs, motes, pollen, birds, falling leaves, smoke emitters and nudge curves; its share of the GPU cosmetic work inside ADR 0023 §6.1's allocation; the presentation-time seed rule (§8.1); the meters and caps of 17c | start of the M4b+ track | 7a, 10b, 4c's chimney smoke |
 | Start-up and cold boot (with an ADR 0011 revision) | hidden window until the first world frame; pipeline cache; coarse or start-region bake; checkpoint cadence against the replay tail and ST-4; DE-2 during fades (§16) | before M4b+ item 19 | 19a, 19b, ST-7 |
 | Vista and residency | ring count per tier for ADR 0023 §12's vista distances; far-page costing; hysteretic pool coarsening; the owner's answer to Q1 | M2 exit (B-RES) | 2d, Q1 |
@@ -2018,8 +2076,8 @@ swoop data as style data (ADR 0023 §14); the identifiers of ACCEPTANCE §4.13 a
 - The construction-order hazard in ADR 0010 is handled before vx-world implements slicing.
 - "No failure states" has a definition that can be tested under physics (§9, SB-11, SB-12).
 - Every item and sub-feature of the owner's feature list has one home, a first cut, a full
-  milestone and an automated check (§23.2), and the progress board can show each one
-  (`tools/progress/features.json`).
+  milestone and an automated check (§23.2), and `tools/progress/features.json` records each
+  one.
 - The builder's feel is specified as measured principles and our own defaults that the owner
   tunes by playing (§2.1), without copying the reference.
 
@@ -2038,7 +2096,8 @@ swoop data as style data (ADR 0023 §14); the identifiers of ACCEPTANCE §4.13 a
   - a collapse along joints can exceed the body cap, about 3.8× (§10);
   - LOD-0 overview views alias in M3b (§16);
   - the owner gates depend on the owner's availability;
-  - the M4b+ track holds about 25 items that gate only at M9, so M9 carries their risk (§18);
+  - the M4b+ track holds about 25 items whose checks gate only at M9 (gate 6), so M9 carries
+    their risk; the engine-side first cuts of 1f, 3b, 3c and 15a are M5 scope (§18, §22);
   - the new tick work of the feature list fits LOW only if O3 closes (§16);
   - our wave of slices builds more slowly than the reference's buildings complete (§2.1); the
     owner tunes `v_front` at SB-16 and SB-17;
@@ -2081,8 +2140,13 @@ swoop data as style data (ADR 0023 §14); the identifiers of ACCEPTANCE §4.13 a
 11. AGENTS.md §4: add vx-build, vx-character, game-sandbox and `tools/owner/` when they exist.
 12. Closed in revision 3: the owner's feature list is mapped (§23.2); the longer video was not
     fetched (Open items).
-13. Write the planned ADRs of §24 by their deadlines, and file the amendment requests to ADR 0021
-    and ADR 0025 (`docs/adr/README.md`, AR-01 to AR-12) before the M1 freeze.
+13. Write the planned ADRs of §24 by their deadlines. The amendment requests to ADR 0021 and ADR
+    0025 are filed (`docs/adr/README.md`, AR-01 to AR-12; ADR 0023 filed AR-13 to AR-16). Done
+    for AR-01 to AR-05: ADR 0021 revision 7 answered them (`BuildFx` is 0x0100 in the event part
+    0x41; the environment part's tag is 0x45 and the attribute-plane part's 0x50; §22's freeze
+    table), and revision 4 of this ADR moves AR-02's layout deadline to M4b or the M5 exit,
+    whichever comes first (README carries the change). Open: ADR 0025's answers before the M1
+    freeze.
 
 ## Verification
 
@@ -2094,8 +2158,10 @@ before §2–§24 become Accepted. Checks run for revision 2 [MEAS ADR 0024], on
   every id and name revision 2 introduced (M3b, M4b, SB-n, BSn, W-SB, G-M8, the B- experiment
   ids, the crate names, `tools/owner`, W_wait, Q_v, Q_b, `SetFocus`, γ_cert, `proto-sandbox`);
   `Rewind` gave 3, none a command. `grep -P '\bM3\b'` does not match `M3b`.
-- Milestone references: PM's classifier `count_m.py` counts 247 M4–M9 tokens in 22 files, 114 of
-  them in ADRs 0001–0019 and 0022 (89) and SYN (25), as PM §1.9 found.
+- Milestone references: PM's classifier `count_m.py` counts 248 M4–M9 milestone tokens in 23
+  files; removing ADR 0010's Apple-chip "M4" by hand, as PM §1.9 did, leaves 247 in 22 files, 114
+  of them in ADRs 0001–0019 and 0022 (89) and SYN (25), the split PM §1.9 found (its total was 245
+  at its earlier commit).
 - Environment: no Khronos validation layer is installed (`apt-cache policy
   vulkan-validationlayers`: "Installed: (none)"); `Xvfb` and `xvfb-run` are in `/usr/bin`.
 - Arithmetic, re-done here with `python3 -I`:
@@ -2116,7 +2182,8 @@ before §2–§24 become Accepted. Checks run for revision 2 [MEAS ADR 0024], on
 
 - Label collisions: the same `git grep` sums give 0 for `\bPL-[0-9]+`, `\bHM-[0-9]+`, `\bBF-[0-9]+`,
   `\bHP-[0-9]+`, `\bXC-[0-9]+`, `\bBS-TOY\b`, `\bST-7\b`, the nine new AU-3 gate names, the twelve
-  new experiment ids, `ReplaceLoose`, `Restyle`, `\bR_max\b`, `BuildFx`, `HeroPath`, `\bRV-1\b`,
+  new experiment ids, `ReplaceLoose`, `Restyle`, `\bR_max\b`, `BuildFx`, `HeroPath`, `\bRV-1\b`
+  (see the note after this list),
   `M4b\+`, `p_lantern`, `v_front`, `features\.json`, `features\.py`, `vx-fx`, the five note tags
   `R-VB`, `R-VS`, `R-VX`, `R-TB` and `R-TA`, and the fixes' `K2-D[0-9]`, "wait meter", "top band"
   and "paced-construction". `\bOP-1\b` gives 1, the experiment id B-OP-1 in the destruction-physics
@@ -2135,6 +2202,10 @@ before §2–§24 become Accepted. Checks run for revision 2 [MEAS ADR 0024], on
   600 ticks × 12 ms = 0.12 and 7.2 s; 48 ÷ 48,000 = 1.00 ms; 10⁵ × 256 B = 25.6 MB; RGBA32F
   buffers 1920 × 1080 × 16 B = 31.6 MiB, 2560 × 1440 × 16 B = 56.2 MiB, 3840 × 2160 × 16 B =
   126.6 MiB.
+- Note added in revision 4: at `300424a`, `\bRV-1\b` also matches the R-F12 review finding RV-1
+  in `docs/research/prototypes/art-video/README.md` (added after `e02129e`); RV-1 in this ADR
+  always means the owner review point. The finding ids are not renamed, because the same README
+  records the committed SHA-256 of R-TB's note, which cites RV-8.
 
 **Of the decisions.** The gates of §19–§21 and the criteria of ACCEPTANCE §4.12 to §4.14.
 Experiments defined here (pre-registered; none run):
@@ -2142,7 +2213,7 @@ Experiments defined here (pre-registered; none run):
 | Id | Question | Pass rule | Milestone |
 |---|---|---|---|
 | B-BUILD-1 | generator determinism | BS1 (M3b) and BS2 (M4b) hash lanes equal per tick at 1, 2, 3 and 7 workers with schedule fuzzing, debug and release | M3b, M4b |
-| B-BUILD-2 | generation and placement cost | records instructions (Ev a) and relative time (Ev b) per engine brick for a wall, a tower and a roof, and the ghost job's cost and its latency from input to ghost; sizes the build quota and the unit costs | M3b (record), M4 (threshold) |
+| B-BUILD-2 | generation and placement cost | records instructions (Ev a) and relative time (Ev b) per engine brick for a wall, a tower and a roof, and the ghost job's cost and its latency from input to ghost; sizes the build quota and the unit costs; on BS1 (M3b) and BS2 (M4b): 0 build-queue or verification-queue jobs late at their due tick (`sim_stall_ms` attributable to them = 0) | M3b (record; BS1), M4 (threshold), M4b (BS2) |
 | B-BUILD-3 | no failure under physics | over a sweep of the clamped design domain and of the context cases (two elements glued to one structure in the same tick; a stroke onto a structure with a pending damage event; a merge into a wall whose damage grows during verification; footings on loose rubble; the character standing on the element; a stroke onto a structure that is burning or receiving granular write-back every tick, which places within R_max + 1 verifications after the counters settle without delaying other structures' ops), verify-then-place, then the full RBSM f64 reference at the load case on every slice prefix and on the result: 0 failing bonds; reports the share needing ≥ 1 ladder round and the number of re-verifications; sizes the verification quota | M4b |
 | B-BUILD-4 | construction order | every slice prefix of every generated op, in the topological wave order, is connected to an anchor and has 0 L1 and 0 L1.5 failures under G3's load case; the full RBSM f64 reference finds 0 failing bonds on every prefix of B-BUILD-3's sweep; fallback uses counted; an O2 op is cancelled by each route (supersession, a construction counter change, W_wait, a destruction edit) and only the destruction edit cancels it | M4b |
 | B-BUILD-5 | merge after damage | three-way merge against a plain-array reference over random damage, with the cases: loose rubble where a pristine voxel was; terrain under a footing carved after placement, then the element edited; a ladder-reinforced element edited and undone (M4b); an element edited after a `SetConfig`; an `Edit` issued during generation and during slicing: 0 mismatches; booked ledger exact | M3b (carve), M4b (physics) |
@@ -2157,13 +2228,13 @@ Experiments defined here (pre-registered; none run):
 | B-ANIM-PLACE | settle motion and masking | in-flight units within XC-1's bounds and P2 and DE-2's caps on BS1 and BS2 captures (PL-1 to PL-3) | M4b+, M8 (ms) |
 | B-GHOST-1 | ghost latency and fitting determinism | input replay at 60 and 120 Hz meets PL-6; fitting meets PL-7 | M3b |
 | B-UNDO-1 | undo depth, size, cost and reversal | PL-5 and PL-9 on 10³ (M3b) and 10⁵ (M4b+) ops | M3b, M4b+ |
-| B-DEBRIS-1 | debris budgets and reversibility | PL-4's counts, life, occlusion and clip distance; reversed debris ends on its unit (PL-5 (iii)) | M4b+ |
-| B-WEAR-1 | wear and slow-process determinism and cost | PL-13 and PL-15; sets PL-15's ΔE and k before the run | M4b+ |
-| B-SWOOP-1 | collision-free swoops | 100 random start poses: 0 frames inside solid voxels; timing and skip per PL-17 | M4b+ |
+| B-DEBRIS-1 | debris budgets and reversibility | PL-4's counts, life, occlusion and clip distance; reversed debris ends on its unit (PL-5 (iii)) | M4b+ (run), M9 gate 6 (gate) |
+| B-WEAR-1 | wear and slow-process determinism and cost | PL-13 and PL-15; sets PL-15's ΔE and k before the run | M4b+ (run), M9 gate 6 (gate) |
+| B-SWOOP-1 | collision-free swoops | 100 random start poses: 0 frames inside solid voxels; timing and skip per PL-17 | M4b+ (run), M9 gate 6 (gate) |
 | B-FOOT-1 | grounding on rubble and slopes | PL-18 (i)–(iii) | M4b+, M9 |
 | B-TOY-1 | toy determinism, ledger, blast law, caps | PL-19 and PL-20; sets PL-20's X before the run | M4b, M4b+ |
-| B-REPLAY-1 | ring and bookmark memory, equality, seek | PL-21; sets its memory bound before the run | M4b+ |
-| B-WX-1 | wetness, shelter test cost, fire coupling | PL-22 and PL-23; sets the per-tick column budget from the measured per-column cost | M4b+ |
+| B-REPLAY-1 | ring and bookmark memory, equality, seek | PL-21; sets its memory bound before the run | M4b+ (run), M9 gate 6 (gate) |
+| B-WX-1 | wetness, shelter test cost, fire coupling | PL-22 and PL-23; sets the per-tick column budget from the measured per-column cost | M4b+ (run), M9 gate 6 (gate) |
 | B-AV-1 | audio-visual seat alignment | G-AVSYNC and PL-16 (iii) | M6, M9 |
 | B-LOD-POP | pop detector calibrated to visibility | 0 false positives on transition-free paths and at least 95 % detection of injected switches at the visibility threshold; sets τ_pop (GX-13) | M5 |
 
@@ -2182,20 +2253,25 @@ and in STATUS.md.
 | Q5 Sounds with no physical source in the simulation (birds, interface) | (a) silence for both; (b) recorded non-AI samples for birds and a defined physical interface object for interface feedback; (c) a mix chosen per sound | (a), until ADR 0016's M6 revision: default; owner-revisable (asked 2026-12-16) |
 
 **Thresholds still TODO(threshold)**, each with the pre-registered experiment or decision that
-sets it before its run: τ_pop for GX-13 and HM-3 (B-LOD-POP, M5); PL-15's ΔE and k (B-WEAR-1);
+sets it before its run: τ_pop for GX-13 and HM-3 (B-LOD-POP, M5); GX-6's τ_f for HM-3 (M5);
+PL-15's ΔE and k (B-WEAR-1);
 PL-20's collapse share X (B-TOY-1); PL-21's memory bound (B-REPLAY-1); S2′'s creak bound (the
 recordings of ADR 0016's M6 revision); the water criteria (B-MM-1 and the planned ADR: Water
 render); B-BUILD-7's X (the masonry ADR); the build and verification quotas (B-BUILD-2,
 B-BUILD-3); W_wait (SB-10); R_max (SB-11); the checkpoint interval that bounds uncached seeks (the
-planned ADR: Player replay); the stair riser cap's cited source (the planned ADR: Character).
+planned ADR: Player replay); the stair riser cap's cited source (the planned ADR: Character);
+SB-8's construction throughput threshold (M4, ADR 0019 L26); SB-20's N (the planned ADR: World
+plan).
 ADR 0023 sets θ_min, AD-13's counts and magnitudes and AD-9 (ii)'s ring counts (ADR 0023 Open
 items).
 
 **The owner's longer video** (https://www.youtube.com/watch?v=YH6xfesGurc) was not fetched. It
 would add uncut timing distributions for every interaction, undo, the eraser on houses, idle
 stretches for wind, water, clouds and birds, and the sound timing of each event against its
-visual commit. Fetching it needs the owner's approval; frames and audio would stay in scratch and
-never be committed. The shorter video (JYEiXxkCae0) was studied (R-TB, R-TA).
+visual commit. The owner invited the fetch (02:28:08Z) and approved the attempt; YouTube's bot
+check refused this container (2026-12-16, about 02:34Z). An owner-supplied copy, as for the shorter
+video (uploaded at 02:43:28Z), would unblock it; frames and audio would stay in scratch and never
+be committed (ADR 0023 Open items 9). The shorter video (JYEiXxkCae0) was studied (R-TB, R-TA).
 
 **Music** is the owner's decision. The reference's music adapts to time of day ("The tracks adapt
 to time of day, and how built-up your glade is" [READ R-VS §11]), and its effects are mostly
@@ -2312,6 +2388,44 @@ kept; its §12 is now `docs/adr/README.md`, "Amendment requests to ADRs in prepa
   sweep on the owner checklist (§17); the owner's reference situations in HP-1, HP-2 and HP-6 and a
   winter variant HP-1w (§17.1); form targets at M3b (§19) and visual targets at M9 (§21). §23.2 and
   `tools/progress/features.json` are unchanged. Not yet independently verified.
+- **Revision 4 (2026-12-16).** Applies the post-merge verification of revision 3 (its claims
+  review, A24C-01 to A24C-13, and its owner-scope review, A24O-01 to A24O-14, with the items each
+  verifier added) under the lead's decisions on them:
+  1. **The critical path is kept; engine first cuts move to M5** (A24O-01, A24O-02). `SunState`
+     and its Commands with test Commands, `WeatherState`'s cloud coverage, the P4 edge-wear term,
+     AD-10's freshness and moss and the photo session are M5 scope; the sandbox's gestures and UI
+     stay on the M4b+ track (§4, §10.2, §13.1, §13.2, §13.5, §18, §19, §20, §22; rows 1f, 3b, 3c,
+     11 and 15a). M5's gate (7) names AD-10's freshness and moss and splits AD-13 as ACCEPTANCE
+     does; gate (10) records HM-7 on HP-6 and HP-1's builder-view part, the swoop leg at RV-1
+     (§17, §17.1); M5 depends on M3b's agent gates and M4's gate 9; F4's layout is due by M4b or
+     before the M5 exit, whichever comes first (§22, §24); the critical-path text says which joins
+     M5 waits for, without claiming durations. PL-14, PL-17 and PL-22 no longer list M5 as a
+     gate; each names what M5 supplies it (ACCEPTANCE).
+  2. **Track checks** (A24O-03): each M4b+ item has its own checks (a PL gate or §23.2's
+     criteria), and M9 gate 6 collects every item's §23.2 checks (§18, §20, §21, §22).
+  3. **XC-5 follows ADR 0018 §1** (the claims verifier's added finding): tick work first, then
+     streaming, generation and the ghost on the background queue; "never frame time" is qualified,
+     and B-BUILD-2 gains a pass rule of 0 late build-queue or verification-queue jobs on BS1 and
+     BS2, gated by M3b gate 9 and M4b gate 9 (A24C-02; §6, §8.1, §16, §19, §20, Verification).
+  4. **Originality** (A24C-01): §2 says that a default coinciding with a measured value is our own
+     round value with its own reason; BF-3's and BF-1's reasons are stated (§2.1).
+  5. **The longer video** (A24O-04): the owner invited the fetch; YouTube's bot check refused it;
+     an owner-supplied copy would unblock it (Open items). Context adds the owner's upload of the
+     shorter video (02:43:28Z) and the art-direction messages of 07:16:42Z and 07:52:48Z (A24O-09),
+     and says what AGENTS.md §1 omits (A24O-08).
+  6. Smaller fixes: the r08 tag of the mode spread (A24C-03); RV-1's collision noted (A24C-04);
+     PF-3's scope (A24C-05); Own on rows 8e, 10a, 10b, 11, 12a–12c and 18a–18c (A24C-06); τ_f in the
+     open thresholds and row 20c (A24C-07), with SB-8's throughput threshold and SB-20's N; the
+     count_m line (A24C-08); A.3's citations and η grade (A24C-09); BF-9's citation (A24C-10);
+     G-REPEAT's tag (A24C-11); the §22 State column at `300424a` (A24C-12, A24O-13); the dated 247
+     figure (A24C-13); M4b gates 1, 2 and 6 name PL-10, PL-1 and PL-19's hammer part (A24O-06); the
+     board wording (A24O-07); B-REP-MASONRY in M5 gate (6) (A24O-11); vx-anim and vx-sim in §22's
+     crate table (A24O-12); §23.1's verbatim note (A24O-14); AU-3's full table for every class
+     (Appendix A); §19 gate 6's Xvfb wording; the M4b+ experiment rows' gate; Follow-up 13 and the
+     freeze table's answered ids.
+
+  `tools/progress/features.json` is regenerated for rows 1f, 3b, 3c, 11, 15a and 20c. Not yet
+  independently verified.
 
 ## Appendix A. Sound classes: principles, synthesis and gates
 
@@ -2335,9 +2449,12 @@ videos show, with every n and command, stays in R-VS and R-TA: values measured o
   unit along a contact.
 - Each class has a minimum re-trigger interval, set with its synthesis data by ADR 0016's M6
   revision. G-REPEAT: no pair of events of one class within 60 s has a normalised
-  cross-correlation of 0.9 or more over 120 ms [ALLOC ADR 0024].
+  cross-correlation of 0.9 or more over 120 ms [ALLOC ADR 0024, adopting R-TA P3].
 - Undo and reversed removal are synthesised forward in time from the reversed motion's own
   arrival and seating contacts; time-reversed buffers are forbidden (G-REV ≤ 0.2).
+- Every class is rendered in at least one of B-AUD-OBJ's reference scenes and passes AU-3's full
+  gate table there (P1–P3, D1/D2, C1–C3, A1–A3, T1–T3 and L1′–L3 among them); a row's Gates
+  column lists the gates specific to its class and those it stresses most, never the whole table.
 - An agent cannot hear: every row is verified by its objective checks and by WAVs under
   `docs/audio/` for the owner's listening pass; no row claims how anything sounds.
 
@@ -2352,7 +2469,7 @@ The measured ranges per class are in R-VS §7 to §9.
 
 | Class | Model, signals and variation | Gates | First |
 |---|---|---|---|
-| Wall stroke (no unit-by-unit rise in the videos) | one `construction` event per seated unit: elastic-plastic seat contact into the unit's proxy modal bank and the wall's static-surface bank (G-INSITU), driven by `BuildFx` (unit, material, mass, slice tick, seed), seat speed and wall thickness; varies by contact point, unit size, thickness, seat speed and a seeded mode spread of ±0.5–1 % [ALLOC ADR 0024] | G-CONSTRUCT, G-AVSYNC, G-ENS, G-REPEAT, T1–T3, A1–A3, C1–C3, D1, R1, R2, X1, G-SCHED, L1′ | M6 A1; at SB-16 only if A1 has landed (§15) |
+| Wall stroke (no unit-by-unit rise in the videos) | one `construction` event per seated unit: elastic-plastic seat contact into the unit's proxy modal bank and the wall's static-surface bank (G-INSITU), driven by `BuildFx` (unit, material, mass, slice tick, seed), seat speed and wall thickness; varies by contact point, unit size, thickness, seat speed and a seeded mode spread of ±0.5–1 % [READ r08 §4.9, an assumption to tune there] | G-CONSTRUCT, G-AVSYNC, G-ENS, G-REPEAT, T1–T3, A1–A3, C1–C3, D1, R1, R2, X1, G-SCHED, L1′ | M6 A1; at SB-16 only if A1 has landed (§15) |
 | Fence, post by post | soft or plastic contact into the ground (damped by the soil modulus table) plus the post's orthotropic bank; post mass and length, ground material, seat speed; post rate v_front ÷ spacing | as walls; R1 on consecutive posts | M6 A1 |
 | Roof cascade | thin-panel tiles seated on the roof's static bank; ensemble above the cap; tile material and size, pitch, schedule | as walls; G-ENS | M6 A1, A2 |
 | Window or door set into a facade | thin-panel bank (frame and pane) plus frame-rattle micro-impacts | as walls | M6 A2 |
@@ -2371,10 +2488,12 @@ The measured ranges per class are in R-VS §7 to §9.
 
 ### A.3 The owner's three named sounds (item 18)
 
-The studied videos contain none of these [MEAS R-VS §10]; the models come from report 08,
-report 10 and the audio cross-critique. Loss factors and decays: granite η 0.005, T60 at 1 kHz
-0.44 s; clay brick η 0.01–0.02, 0.11–0.22 s; oak and hardwoods η 0.010–0.022, 0.10–0.22 s
-[DERIVED ADR 0024 from T60 = 2.2 ÷ (η·f)].
+The trailers contain none of these [MEAS R-VS §10]; the timelapse has no destruction, and its
+low slow-attack sounds are at most a weak cue for grinding [MEAS R-TA §0 item 8]; the models come
+from report 08, report 10 and the audio cross-critique. Loss factors and decays: granite η 0.005,
+T60 at 1 kHz 0.44 s; clay brick η 0.01–0.02, 0.11–0.22 s; oak and hardwoods η 0.010–0.022,
+0.10–0.22 s [DERIVED ADR 0024 from T60 = 2.2 ÷ (η·f)]; η inputs [SNIPPET r08 §4.3, unverified;
+oak 0.010 from r08's prototype and 0.022 from r10's preset, DERIVED r10 §3.10].
 
 | Sub-feature | Model | Signals and variation | Gates | First → full |
 |---|---|---|---|---|

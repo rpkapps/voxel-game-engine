@@ -184,13 +184,13 @@ Legend:
 | L2 sim | vx-rigid | TGS-Soft, point shells, CCD, sleeping | vx-core, vx-voxel, vx-jobs, vx-trace | — | 2 | M4 | not started |
 | L2 sim | vx-fields | Granular CA, virtual-pipe water, fire grid, ledger | vx-voxel, vx-material, vx-jobs, vx-trace | — | 2 | M4 | not started |
 | L2 sim | vx-nav | Column walk masks, HPA*, flow fields, steering, blast repair | vx-space, vx-jobs | — | 6 | M9 (GM-1) | not started |
-| L2 sim | vx-anim | Skeletons, clips, IK, bone-fragment poses; a rigid-parts character baseline first (ADR 0024 §13) | vx-core, vx-reflect | — | 6 | M4b (rigid parts); M9 (bone fragments) | not started |
+| L2 sim | vx-anim | Skeletons, clips, IK, bone-fragment poses; a rigid-parts character baseline first (ADR 0024 §13) | vx-core, vx-reflect | — | 6 | M4b (rigid parts); IK on the M4b+ track; M9 (bone fragments) | not started |
 | L2 sim | vx-entity | Typed entity tables; the demo's design-element, build-anchor, focus and character tables (ADR 0024 §4) | vx-core, vx-reflect | — | 6 | M3b | not started |
 | L2 sim | vx-character | Kinematic character controller: fixed-point capsule against voxel occupancy, step-up, ground probe, depenetration after every voxel writer (T7); footstep events; reads vx-build's character record (ADR 0024 §11, §13) | vx-core, vx-voxel, vx-build, vx-reflect | — | 6 | M4b | not started |
-| L2 sim | vx-sim | Tick function, commands (`Design` included), `SimProfile`, replay, snapshots, hash lanes, epoch publication; the `weather` module (`SunState`, `WeatherState` and their journaled Commands; ADR 0023 §6); the build and verification queues (ADR 0024 §6, §9). Stage 0 (M3b, ADR 0024 §19) runs T1, a stub T2, T3 on M1's `VoxelWorld`, T8 and T9, with only the edges whose crates exist by then | vx-world, vx-struct, vx-rigid, vx-fields, vx-nav, vx-anim, vx-entity, vx-character, vx-build, vx-voxel, vx-epoch, vx-raycast, vx-jobs | — | 2 / 6 | M3b (stage 0); M4 (full pipeline); M4b (character, verify-then-place) | not started |
+| L2 sim | vx-sim | Tick function, commands (`Design` included), `SimProfile`, replay, snapshots, hash lanes, epoch publication; the `weather` module (`SunState`, `WeatherState` and their journaled Commands; ADR 0023 §6); the build and verification queues (ADR 0024 §6, §9). Stage 0 (M3b, ADR 0024 §19) runs T1, a stub T2, T3 on M1's `VoxelWorld`, T8 and T9, with only the edges whose crates exist by then | vx-world, vx-struct, vx-rigid, vx-fields, vx-nav, vx-anim, vx-entity, vx-character, vx-build, vx-voxel, vx-epoch, vx-raycast, vx-jobs | — | 2 / 6 | M3b (stage 0); M4 (full pipeline); M4b (character, verify-then-place); M5 (`vx-sim::weather`'s `SunState` and cloud coverage, ADR 0024 §10.2); the M4b+ track (rain, slow processes) | not started |
 | L2 pres | vx-gpu | wgpu device, WGSL preprocessor and hot reload, staging ring (µs budget), segmented buffers (the adapter's `max_storage_buffer_binding_size`; 128 MiB on default-limits adapters, ADR 0022 L33), timestamps; surface and swapchain presentation: format, present mode, resize, lost or outdated surface (ADR 0024 §4) | vx-core, vx-trace | wgpu 31 (`ash` only via `as_hal`) | 3 | M3; M3b (surface) | not started |
 | L2 pres | vx-light | VSRC, sun map + near shadow rays, sky, clouds, froxels (with local lights in fog, light shafts and one cloud transmittance map for every consumer, ADR 0023) | vx-gpu, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material | — | 3 | M5 | not started |
-| L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies (the demo's ghost overlay included), resolve, TAAU, post (AgX, look transform with region LUT blending, depth of field, bloom, dithering; ADR 0023), debug views (with the sculpture view); photo mode's path-tracer accumulation (ADR 0024 §13.5); GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021) | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 (P0–P4); M3b (P7 UI, minimal display transform); M4b (P6); M5 (P5 TAAU, P7 post) | not started |
+| L2 pres | vx-render | Frame graph P0–P7, visibility buffer, OBB proxies (the demo's ghost overlay included), resolve, TAAU, post (AgX, look transform with region LUT blending, depth of field, bloom, dithering; ADR 0023), debug views (with the sculpture view); the photo session's path-tracer accumulation (ADR 0024 §13.5, M5); GPU pool: the TLSF allocator in `vx-gpu`'s segments (ADR 0006 §4, D14), copy-on-write into the pool, deferred frees and repack (ADR 0006 §2 as amended by ADR 0021) | vx-gpu, vx-light, vx-raycast, vx-voxel, vx-epoch, vx-lod, vx-material, vx-image | — | 3 | M3 (P0–P4); M3b (P7 UI, minimal display transform); M4b (P6); M5 (P5 TAAU, P7 post) | not started |
 | L2 pres | vx-fx | Planned (the planned ADR: Cosmetic effects and ambient life): build and removal debris, puffs, motes, pollen, birds, chimney smoke and settle motion; reads the epoch's `BuildFx` and event records; never read by the simulation; until it exists these effects live in vx-render P6 (ADR 0024 §4, §8.1) | vx-gpu, vx-epoch, vx-material, vx-core | — | 6 | the M4b+ track | not started |
 | L2 pres | vx-audio-synth | Modal/FEM/BEM tables, contact, statistical surfaces, ensemble | vx-core, vx-material, vx-epoch, vx-wav | — | 4 | M6 | not started |
 | L2 pres | vx-audio-prop | Air graph, Eyring, FDN, HRTF | vx-core, vx-space, vx-epoch, vx-material | — | 4 | M6 | not started |
@@ -202,7 +202,7 @@ Legend:
 | L3 | vx-audio-qa | AR(32) click detector, loudness, mode fit (std only) | vx-core, vx-wav | — | 4 | M6 | not started |
 | L3 | vx-bench | Records to `docs/benchmarks`, icount mode, CAL-1 suite | — (SYN §4.2: vx-core, vx-json, vx-trace) | — | F / 5 | M0 | done |
 | L3 | vx-fixtures | M1 fixture worlds (W-TG, W-RUB-M1, W-CITY, W-TG-L) and their views; the W-LIT scenes (W-LIT-FORT, W-LIT-CLIFF, W-LIT-FACADE: CC0 glTF models voxelised at 2.5 cm; assets fetched by `tools/m1/fetch-w-lit.sh`, not committed; B-0011); test support: only dev-dependencies, examples, benches and tools may use it (ADR 0026 L50) | vx-core, vx-voxel, vx-jobs, vx-json | — | C | M1 | partial |
-| L4 | vxe | Engine runner: headless, VXP, replay; the interactive loop (platform thread, fixed 60 Hz ticks, interpolation, main thread ≤ 4 ms per PF-3) as a library target for game crates (ADR 0024 §4) | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | 3 / 6 | M3 (`--headless`); M3b (interactive loop) | not started |
+| L4 | vxe | Engine runner: headless, VXP, replay; the interactive loop (platform thread, fixed 60 Hz ticks, interpolation, main thread ≤ 4 ms per PF-3) as a library target for game crates; the photo session (pause, frozen t, presentation-only overrides; ADR 0024 §4, §13.5) | vx-sim, vx-render, vx-audio, vx-ctl, vx-platform, vx-test, vx-bench | — | 3 / 6 | M3 (`--headless`); M3b (interactive loop); M5 (photo session) | not started |
 | L4 | vxctl | VXP CLI client | vx-json, vx-ctl | — | 5 | M7 | not started |
 | L4 | vx-mcp | Optional MCP shim | vx-json, vx-ctl | — | 5 | M7 | not started |
 | L4 | game-sandbox | The flagship demo game (working name until the owner names it): sketch UI, cameras, input mapping, style and world-plan data, owner-run entry points; no simulation code (ADR 0024 §4) | vxe, vx-sim, vx-build, vx-platform, vx-render, vx-raycast, vx-reflect, vx-json, vx-core | — | 6 | M3b; M4b; M9 | not started |
@@ -262,7 +262,7 @@ External dependency evidence:
   P5 TAAU   P6 particles / water surface / smoke   P7 post (AgX, look transform; DoF here or before P5), UI
      milestones: P5 and P7 post from M5, P6 from M4b, the UI pass from M3b (ADR 0024 §22)
 [background, below tick priority]  residency (O(delta)), generation (O3), decompression, pack I/O
-                                   ghost previews run ahead of all of these (ADR 0024 §6)
+                                   ghost previews after streaming and generation (ADR 0024 XC-5)
 ```
 
 - The journal records input `Command`s, not derived `EditOp`s (c-dest F7;
@@ -465,7 +465,7 @@ to the state at `to`: the tick epoch E(N), published once per tick (N − 1 → 
 | voxel (tag `0x56`) | `retired` (key, id); `changed` (key, id, generation, 4³-block change mask, `born`, content: a material or the canonical B8P payload); `kept` (key, id, generation, `EXPOSURE` and/or `REPRESENTATION`, with the brick's material for `REPRESENTATION`); `entries` (chunk key, logical entry). Each list is Morton-sorted. An image lists every chunk's entry and every non-empty brick of every Node chunk; a Uniform chunk's bricks are implied by its entry | M1 |
 | events (tag `0x41`) | audio events (the typed records of §6.4) and `BuildFx` records (`EventKind` 0x0100, ADR 0024 §8.1): a stream in tick order that a merge concatenates; images carry none | `BuildFx` M3b; audio events: M4 produces, M6 consumes |
 | bodies (tag `0x42`) | keyed by `BodyId`: per body alive at `to`, its pose at `to` − 1 and at `to`; the geometry of bodies born in the transition; the ids of bodies that died | M4 |
-| environment (tag `0x45`) | `SunState` and `WeatherState` (ADR 0023 §1.1, §6), later-wins; an image carries the state at `to`. Weather rides it only if the simulation computes it from simulation state or reads it; otherwise presentation computes it from `to` | layout by M4b |
+| environment (tag `0x45`) | `SunState` and `WeatherState` (ADR 0023 §1.1, §6), later-wins; an image carries the state at `to`. Weather rides it only if the simulation computes it from simulation state or reads it; otherwise presentation computes it from `to` | layout by M4b or before the M5 exit, whichever comes first (ADR 0024 freeze item F4, revision 4) |
 | field slices (tag `0x46`) | keyed per (field, tile), later-wins, dirty ranges ORed | M4, layout with O12 |
 | attribute planes (tag `0x50`) | deltas of soot, age, wetness, wear and the reserved growth plane (ADR 0023 §7.1), keyed per (plane, brick key), later-wins | layout by M4 |
 | light-change regions | never stored: `vx-light` derives them from the transition `vx-render` switches to | M5 |
@@ -849,9 +849,11 @@ B-VEG; the M5 ADR may allocate it from the reserve, and HIGH-120 has none.
   DE-3 needs 2.1–3.8 (ADR 0022 L39); MID's 40.4 and HIGH's 77.2 [DERIVED ADR 0024] are capacity.
   At the measured streaming demand there is no headroom (the rows above), so building's tick work
   takes worker time from streaming, which runs below tick priority (the rule below). Q_b and Q_v
-  are TODO (B-BUILD-2, B-BUILD-3). Construction over quota takes more ticks, never frame time;
-  destruction edits take the edit budget first, and verification never uses the L2 quota of
-  damage events.
+  are TODO (B-BUILD-2, B-BUILD-3). Construction over quota takes more ticks, not frame time,
+  while real costs stay within their deterministic estimates; a late build or verification job
+  blocks its due tick and counts a hitch (ADR 0018 §1), which B-BUILD-2 bounds (0 late jobs on
+  BS1 and BS2). Destruction edits take the edit budget first, and verification never uses the L2
+  quota of damage events.
 - **Rule:** if O3 cannot bring generation to its target, generation runs below tick priority and
   render quality drops. c-gpu E4 found the VSRC new-tile cap saturated at 20 m/s on LOW. SYN's
   LOW-only traversal speed cap is excluded by R1 (ADR 0019 L8): ST-1 holds on every tier, LOW may
@@ -1026,10 +1028,12 @@ so; the others are still open.
 14. **Crates without a track or milestone in SYN:** vx-space, vx-nav, vx-anim, vx-entity,
     vx-platform. vx-sim and vxe appear only through M4 and M3 scope.
     *Settled: ADR 0024 §22* (§3). Track 6 (flagship demo) is added. vx-platform and vx-entity:
-    track 6, M3b. vx-anim: track 6, M4b (rigid parts) and M9 (bone fragments). vx-nav: track 6,
-    M9. vx-space: track 4, M6 (audio air graph). vx-sim: tracks 2 and 6, M3b (stage 0), M4 and
-    M4b. vxe: tracks 3 and 6, M3 (`--headless`) and M3b (interactive loop). vx-test: track 5, M3,
-    M3b and M7. Frame passes: P7 UI in M3b, P6 in M4b, P5 and P7 post in M5.
+    track 6, M3b. vx-anim: track 6, M4b (rigid parts), IK on the M4b+ track and M9 (bone
+    fragments). vx-nav: track 6, M9. vx-space: track 4, M6 (audio air graph). vx-sim: tracks 2
+    and 6, M3b (stage 0), M4, M4b, M5 (`vx-sim::weather`'s `SunState` and cloud coverage) and the
+    M4b+ track (rain, slow processes). vxe: tracks 3 and 6, M3 (`--headless`), M3b (interactive
+    loop) and M5 (the photo session). vx-test: track 5, M3, M3b and M7. Frame passes: P7 UI in
+    M3b, P6 in M4b, P5 and P7 post in M5.
 15. **Dependencies not yet approved in `docs/DEPENDENCIES.md`:** wgpu, winit, zstd and c-aud
     §8.7's `windows-sys` are absent; `cpal` (feature-gated in c-aud §8.7) is listed only under
     Rejected, "kept only as a possible optional backend".

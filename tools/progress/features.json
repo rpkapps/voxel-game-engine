@@ -97,8 +97,8 @@
       "title": "Time-of-day control",
       "adr": "ADR 0023",
       "section": "§6",
-      "first_milestone": "M4b+ (SunState Commands)",
-      "full_milestone": "M5",
+      "first_milestone": "M5 (engine); M4b+ (sandbox gesture and UI)",
+      "full_milestone": "M5 (engine); M9 (sandbox gesture and UI)",
       "checks": [
         "GX-12 (i)",
         "GX-12 (ii)",
@@ -201,8 +201,8 @@
       "title": "Soft worn edges",
       "adr": "ADR 0023",
       "section": "§8",
-      "first_milestone": "M4b+",
-      "full_milestone": "M5",
+      "first_milestone": "M5 (engine); M4b+ (sandbox)",
+      "full_milestone": "M5 (engine); M9 (sandbox)",
       "checks": [
         "AD-13 (vii)",
         "GX-13 TODO(threshold): B-LOD-POP",
@@ -217,8 +217,8 @@
       "title": "Moss",
       "adr": "ADR 0023",
       "section": "§7.1",
-      "first_milestone": "M4b+",
-      "full_milestone": "M5",
+      "first_milestone": "M5 (engine); M4b+ (sandbox)",
+      "full_milestone": "M5 (engine); M9 (sandbox)",
       "checks": [
         "AD-10"
       ],
@@ -694,7 +694,7 @@
       "adr": "ADR 0024",
       "section": "§13.2",
       "first_milestone": "M3b (to the free camera, non-gating)",
-      "full_milestone": "M9 (DoF fade at M5)",
+      "full_milestone": "M9 (DoF presets at M5, AD-12)",
       "checks": [
         "PL-17"
       ],
@@ -843,8 +843,8 @@
       "title": "Photo mode",
       "adr": "ADR 0024",
       "section": "§13.5",
-      "first_milestone": "M4b+",
-      "full_milestone": "M8",
+      "first_milestone": "M5 (engine); M4b+ (sandbox gesture and UI)",
+      "full_milestone": "M8 (GX-7); M9 (sandbox gesture and UI)",
       "checks": [
         "GX-16",
         "AD-12"
@@ -1066,7 +1066,7 @@
       "first_milestone": "M3 (HM-2 runner)",
       "full_milestone": "M9",
       "checks": [
-        "HM-3 TODO(threshold): B-LOD-POP sets tau_pop",
+        "HM-3 TODO(threshold): B-LOD-POP sets tau_pop, M5 sets tau_f",
         "HM-2",
         "HM-4",
         "HM-7"

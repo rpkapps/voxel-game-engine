@@ -41,13 +41,13 @@
       "id": "M4b",
       "name": "Explorable destructible sandbox",
       "state": "not_started",
-      "note": "ADR 0024 §20; after M3b and M4; owner playtest gate SB-17 with HM-7 on HP-4; then the non-gating M4b+ feature track and the owner review point RV-1 (ADR 0024 §18)"
+      "note": "ADR 0024 §20; after M3b and M4; owner playtest gate SB-17 with HM-7 on HP-4; the non-gating M4b+ feature track runs alongside M4b from M3b and the needed M4 gates; the owner review point RV-1 follows M4b and M5 (ADR 0024 §18)"
     },
     {
       "id": "M5",
       "name": "Lighting and atmosphere",
       "state": "not_started",
-      "note": "adds ADR 0023's look transform with region LUT blending, depth of field (tilt-shift in the builder view only; subtle untilted blur allowed at eye level, owner 2026-12-16), dithering, time of day, shafts, motes, cloud shadows, SC-ART captures (AD-1 to AD-3, AD-6, AD-9 to AD-13, GX-12 to GX-16) and B-VEG; first full owner look review (AD-8) at exit; P5 TAAU and P7 post; gates (5)-(10) (ADR 0024 §22)"
+      "note": "adds ADR 0023's look transform with region LUT blending, depth of field (tilt-shift in the builder view only; subtle untilted blur allowed at eye level, owner 2026-12-16), dithering, time of day (engine: SunState and its Commands in vx-sim::weather), the edge-wear term, AD-10's freshness and moss, the photo session, shafts, motes, cloud shadows, SC-ART captures (AD-1 to AD-3, AD-6, AD-9 to AD-13, with AD-10 limited to freshness and moss and AD-13 to (i)-(iii) and (v)-(vii); GX-12 to GX-16) and B-VEG; first full owner look review (AD-8) at exit; P5 TAAU and P7 post; gates (5)-(10) (ADR 0024 §22); needs M3b's agent gates and M4 gate 9 besides M3"
     },
     {
       "id": "M6",
@@ -71,7 +71,7 @@
       "id": "M9",
       "name": "Flagship demo: cozy building-and-destruction sandbox",
       "state": "not_started",
-      "note": "ADR 0024 §21; needs M4b, M5, M6, M7, M8; gate 6 collects the M4b+ track and the hero suite; final owner look review (ADR 0023, AD-8)"
+      "note": "ADR 0024 §21; needs M4b, M5, M6, M7, M8; gate 6 collects every M4b+ item's §23.2 checks and the hero suite; final owner look review (ADR 0023, AD-8)"
     }
   ],
   "docs": [
@@ -81,7 +81,7 @@
     },
     {
       "label": "ADRs",
-      "value": "0001-0019 and 0022 verified; 0020 rev 7 (W-LIT status after B-0011, no rule change; rev 6's stage C errata added only the implemented validation order) and 0021 rev 7 (revisions 1-6 verified, revision 7 independently reviewed) in force for M1; 0026 and 0028 accepted (lead rulings, rounds 3 and 4); 0025 and 0027 reserved; 0023 rev 4 (owner scope accepted; engineering decisions Proposed, awaiting independent verification; owner reference images, R-OI; eye-level depth of field; owner questions pending) and 0024 rev 3 (owner scope accepted; engineering decisions Proposed, awaiting verification)"
+      "value": "0001-0019 and 0022 verified; 0020 rev 7 (W-LIT status after B-0011, no rule change; rev 6's stage C errata added only the implemented validation order) and 0021 rev 7 (revisions 1-6 verified, revision 7 independently reviewed) in force for M1; 0026 and 0028 accepted (lead rulings, rounds 3 and 4); 0025 and 0027 reserved; 0023 rev 4 with rev 5 in progress (owner scope accepted, the eye-level depth-of-field ruling included; engineering decisions Proposed; owner reference images, R-OI; owner questions pending) and 0024 rev 4 (owner scope accepted; engineering decisions Proposed, awaiting independent verification)"
     },
     {
       "label": "Acceptance criteria",
