@@ -273,6 +273,12 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
   cost grows about 20× slower with solid depth (E9). **Rule:** if ME-3a (ii) fails on `vx-gen`
   content with deep terrain (cliffs, castle mounds: ADR 0023's world reference) under marker A,
   marker B is adopted at M3 ahead of Decision 14's order, provided B-ISA does not reject it.
+  **Gap (revision 2):** marker B also removes deferred inline bricks from `brick_ref`, and F10
+  (Decision 5) carries content only for payload bricks, so the renderer has no material for an
+  exposed deferred inline brick. Adopting marker B therefore also needs either F10 extended to
+  `Uniform(m)` content for full bricks of Node chunks (an amendment of ADR 0021, after the freeze
+  through a superseding ADR) or a renderer-side copy of those bricks' `brick_ref` entries (4 B
+  each); the M3 decision names which.
 - **No chunk-entry flag at M1.** A chunk-level deferred form (a Uniform-kind GPU entry for a chunk
   whose bricks are all full and deferred, 8 B) is an M3 option for deep content; it uses ADR 0020
   §4's existing path for reserved entry bits (a revision before the freeze or a superseding ADR).
@@ -287,6 +293,13 @@ are rejected as the definition (Options); any subset of N1a may be deferred (Dec
   stream-in, re-upload) and only shrinks under epoch transitions: a deferred brick leaves it when
   it appears in `changed` (its new content arrives by copy-on-write), in `retired`, or in `kept`
   with EXPOSURE (its content arrives with the epoch, Decision 5).
+  **Gap (revision 2):** (a) counts a face layer the uploader cannot see as empty, but (b) shrinks
+  the set only under epoch transitions. When a face-neighbour chunk leaves LOD 0 residency (ring
+  motion, pool-pressure coarsening), a deferred brick on that face is no longer covered by (a)'s
+  rule, and a ray reaching it from the coarser level reads PENDING. `vx-gpu` (M3) either
+  un-defers such bricks on the eviction or evaluates (a) on world content rather than on resident
+  data, with a test that moves the ring. E4's 0 PENDING reads cover whole-world LOD 0 walks only,
+  with no ring boundary and no LOD transition.
 - (c) **PENDING reads.** A ray that reads a PENDING brick shades it as uniform solid of the marker's
   material (ADR 0007 §1; c-gpu L4) and increments `pending_reads`. Expected 0 on every view (E4); a
   non-zero count on a fixture view is a defect explained ray by ray.
@@ -614,6 +627,7 @@ rule, L55 W-LIT lower bounds), B-0009, B-0010, B-0011.
   100.6–133.5 on terrain and 42.8–46.1 on W-CITY; revision 1 gave the marker B count only);
   Decision 8 compared on the ring rows (`occ_aligned_8` also exceeds b0 on LOW, by 0.0002 B);
   Decision 12 states which passes hold by construction, the whole fixture's threshold and that
-  no fixture holds vegetation (AR-16, Decision 15); E3's per-column values tagged as derived. The
-  script prints the new figures (sections `rings`, `pf7`, `levers`) and the review's own figures
-  (section `review`). No decision changes.
+  no fixture holds vegetation (AR-16, Decision 15); Decision 3 states marker B's gap for exposed
+  deferred inline bricks and Decision 4 the gap at a neighbour's eviction; E3's per-column values
+  tagged as derived. The script prints the new figures (sections `rings`, `pf7`, `levers`) and
+  the review's own figures (section `review`). No decision changes.
