@@ -15,6 +15,12 @@
 //! layers 0 and `D_k − 1` of every axis touch no triangle: the domain is the scene's bounding box
 //! padded by at least one empty voxel on every side.
 //!
+//! [`place_offset`] moves the scene by a placement offset `o_k` of 0 or ½ voxel per axis
+//! before rounding, `q_k = 40 · p_k − (F_k − 2 − o_k)` (`F_k − 2 − o_k` is still exact): with
+//! ½, a plane that lies on a voxel face at offset 0 lies in a voxel's middle instead. It exists
+//! to measure how the results depend on the placement (record 0011, "Review"); the fixtures use
+//! offset 0.
+//!
 //! # The voxel rule (conservative)
 //!
 //! Voxel `(i, j, k)` is a **shell voxel** of a triangle iff [`tri_box_overlap`] says the closed
@@ -63,6 +69,23 @@
 //! padded box). Every other empty voxel (an enclosed cavity) becomes solid with the scene's one
 //! **interior material**. An open shell (a mesh with holes) is not filled: its inside is
 //! reachable from outside.
+//!
+//! # Memory
+//!
+//! [`place`] caps the domain at [`MAX_DOMAIN_EDGE`] voxels per axis (the extent limit), which
+//! still admits domains of 2⁴⁵ voxels, whose bit grids alone would be terabytes. So
+//! [`VoxelScene::build`] also keeps a memory budget, [`MAX_BUILD_BYTES`] (4 GiB): before it
+//! allocates anything that depends on the domain it refuses, with [`VoxError::OverBudget`], a
+//! scene whose domain-dependent bytes ([`build_bytes`]: bit grids, brick slots, column tops,
+//! the fill's row bookkeeping and the placed triangles) exceed the budget, and it stops
+//! voxelising with the same error as soon as the touched bricks
+//! ([`BYTES_PER_TOUCHED_BRICK`] each) would take the total over it. The bound sums every
+//! allocation whether or not they are alive at the same time, with vector growth counted at its
+//! worst (a capacity at most twice the length, at least 4), so the process's peak stays below
+//! it; it counts requested bytes, not the allocator's overhead, and not the input mesh or the
+//! world built from the scene afterwards. By this bound the three W-LIT scenes need at most
+//! 22% of the budget (W-LIT-FORT 915,840,077 B; `tests::the_w_lit_scenes_fit_the_budget`).
+//! [`VoxelScene::build_with`] takes another budget (tests).
 
 use vx_voxel::MaterialId;
 
@@ -80,6 +103,19 @@ pub const PRUNE_MARGIN: f64 = 1.0 / 64.0;
 /// Largest domain edge in voxels (an extent has at most 2¹⁵ voxels per axis, ADR 0020).
 pub const MAX_DOMAIN_EDGE: i64 = 1 << 15;
 
+/// The memory budget of [`VoxelScene::build`] in bytes, 4 GiB (module documentation, "Memory").
+pub const MAX_BUILD_BYTES: u64 = 1 << 32;
+
+/// The bytes [`VoxelScene::build`] requests per touched 8³ brick at most: the brick (512
+/// materials, 1 KiB), its pointer in the brick vector with growth (16 B) and its origin in
+/// [`SurfaceGrid::for_each`] (24 B).
+pub const BYTES_PER_TOUCHED_BRICK: u64 = (core::mem::size_of::<[MaterialId; 512]>() + 16 + 24) as u64;
+
+/// The bisection stack of [`voxelize`]: at most `3 · 64 + 1` boxes of 48 B on any domain (each
+/// split halves an axis; a depth-first stack holds one pending box per level plus two), 256
+/// with growth.
+const STACK_BYTES: u64 = 256 * 48;
+
 /// Why voxelising a scene failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VoxError {
@@ -89,6 +125,16 @@ pub enum VoxError {
     TooLarge([i64; 3]),
     /// A triangle's glTF material index has no entry in the material table.
     UnmappedMaterial(Option<u32>),
+    /// Building the scene would request more bytes than the memory budget allows (module
+    /// documentation, "Memory"): the domain, a lower bound of the bytes it needs, the budget.
+    OverBudget {
+        /// The domain size in voxels.
+        domain: [usize; 3],
+        /// The build needs at least this many bytes ([`build_bytes`] plus the touched bricks).
+        needs_at_least: u64,
+        /// The budget ([`MAX_BUILD_BYTES`] for [`VoxelScene::build`]).
+        budget: u64,
+    },
 }
 
 impl core::fmt::Display for VoxError {
@@ -97,6 +143,11 @@ impl core::fmt::Display for VoxError {
             VoxError::NoTriangles => f.write_str("the scene has no triangle"),
             VoxError::TooLarge(d) => write!(f, "domain {d:?} exceeds {MAX_DOMAIN_EDGE} voxels on an axis"),
             VoxError::UnmappedMaterial(m) => write!(f, "glTF material {m:?} has no fixture material"),
+            VoxError::OverBudget { domain, needs_at_least, budget } => write!(
+                f,
+                "a domain of {domain:?} voxels needs at least {needs_at_least} bytes, over the budget of \
+                 {budget} bytes"
+            ),
         }
     }
 }
@@ -225,7 +276,7 @@ pub fn voxel_overlaps(t: &[[f64; 3]; 3], p: [usize; 3]) -> bool {
 /// The placement of a scene in voxel space (module documentation).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placement {
-    /// `F_k − 2`: subtracted from `40 · p_k`.
+    /// `F_k − 2 − o_k` (`o_k` the placement offset, 0 for [`place`]): subtracted from `40 · p_k`.
     pub shift: [f64; 3],
     /// Domain size `D_k` in voxels.
     pub domain: [usize; 3],
@@ -239,6 +290,17 @@ pub fn place(
     mesh: &TriangleMesh,
     material_of: impl Fn(Option<u32>) -> Option<MaterialId>,
 ) -> Result<(Placement, Vec<VoxTri>), VoxError> {
+    place_offset(mesh, material_of, [0.0; 3])
+}
+
+/// [`place`] with the placement offset `offset` voxels per axis (module documentation); each
+/// must be 0 or 0.5.
+pub fn place_offset(
+    mesh: &TriangleMesh,
+    material_of: impl Fn(Option<u32>) -> Option<MaterialId>,
+    offset: [f64; 3],
+) -> Result<(Placement, Vec<VoxTri>), VoxError> {
+    assert!(offset.iter().all(|&o| o == 0.0 || o == 0.5), "placement offset {offset:?}: 0 or 0.5 per axis");
     if mesh.triangles.is_empty() {
         return Err(VoxError::NoTriangles);
     }
@@ -262,8 +324,8 @@ pub fn place(
     if (0..3).any(|k| !(lo[k].abs() < COORD_LIMIT && hi[k].abs() < COORD_LIMIT)) {
         return Err(VoxError::TooLarge([0, 1, 2].map(|k| (hi[k] - lo[k]) as i64)));
     }
-    // Exact: |lo| < 2^50, so ⌊lo⌋ − 2 is an integer-valued f64.
-    let shift = lo.map(|l| (floor_i64(l) - PLACEMENT_OFFSET) as f64);
+    // Exact: |lo| < 2^50, so ⌊lo⌋ − 2 is an integer-valued f64 and ⌊lo⌋ − 2 − ½ is exact.
+    let shift = [0, 1, 2].map(|k| (floor_i64(lo[k]) - PLACEMENT_OFFSET) as f64 - offset[k]);
     let q = |p: &[f64; 3]| [0, 1, 2].map(|k| p[k] * VOXELS_PER_METRE - shift[k]);
     let qmax = [0, 1, 2].map(|k| hi[k] - shift[k]);
     let d = qmax.map(|m| floor_i64(m) + 2);
@@ -318,9 +380,21 @@ impl SurfaceGrid {
 
     /// Marks `p` with `m` (keeps the smaller material if already marked).
     pub fn mark(&mut self, p: [usize; 3], m: MaterialId) {
+        let marked = self.try_mark(p, m, usize::MAX);
+        debug_assert!(marked);
+    }
+
+    /// [`SurfaceGrid::mark`], unless that needs a new brick and `max_bricks` bricks exist
+    /// already: then nothing changes and the result is `false`.
+    fn try_mark(&mut self, p: [usize; 3], m: MaterialId, max_bricks: usize) -> bool {
         debug_assert!(m != 0 && (0..3).all(|k| p[k] < self.dims[k]));
         let b = self.brick_of(p);
         if self.slot[b] == NONE {
+            if self.bricks.len() >= max_bricks {
+                return false;
+            }
+            // Slot values are u32 and NONE is u32::MAX (2³² KiB of bricks never fit memory).
+            assert!(self.bricks.len() < NONE as usize, "too many bricks for u32 slots");
             self.slot[b] = self.bricks.len() as u32;
             self.bricks.push(Box::new([0; 512]));
         }
@@ -328,6 +402,7 @@ impl SurfaceGrid {
         if *v == 0 || m < *v {
             *v = m;
         }
+        true
     }
 
     /// The shell material of `p` (0: not a shell voxel; `p` must lie in the domain).
@@ -373,6 +448,12 @@ impl SurfaceGrid {
 /// Marks the shell voxels of every triangle (module documentation). Voxels outside `dims` are
 /// never marked.
 pub fn voxelize(tris: &[VoxTri], dims: [usize; 3]) -> SurfaceGrid {
+    voxelize_within(tris, dims, usize::MAX).expect("no brick limit")
+}
+
+/// [`voxelize`], or `None` as soon as the shell voxels would touch more than `max_bricks` 8³
+/// bricks of the domain grid (the memory budget, module documentation).
+pub fn voxelize_within(tris: &[VoxTri], dims: [usize; 3], max_bricks: usize) -> Option<SurfaceGrid> {
     let mut g = SurfaceGrid::new(dims);
     let mut stack: Vec<([usize; 3], [usize; 3])> = Vec::new();
     for t in tris {
@@ -400,8 +481,8 @@ pub fn voxelize(tris: &[VoxTri], dims: [usize; 3]) -> SurfaceGrid {
         stack.push((lo, hi));
         while let Some((lo, hi)) = stack.pop() {
             if lo == hi {
-                if sat.overlaps_voxel(lo) {
-                    g.mark(lo, t.material);
+                if sat.overlaps_voxel(lo) && !g.try_mark(lo, t.material, max_bricks) {
+                    return None;
                 }
                 continue;
             }
@@ -427,7 +508,31 @@ pub fn voxelize(tris: &[VoxTri], dims: [usize; 3]) -> SurfaceGrid {
             stack.push((lo, hi1));
         }
     }
-    g
+    Some(g)
+}
+
+/// An upper bound of the bytes [`VoxelScene::build`] requests for a domain of `dims` voxels
+/// and `triangles` placed triangles, apart from the touched bricks
+/// ([`BYTES_PER_TOUCHED_BRICK`] each): the placed triangles, the brick slots of
+/// [`SurfaceGrid`], the two bit grids of [`RowBits`] (the shell and the outside), the row
+/// buffers, flags and stack of [`fill_outside`], the column tops, and fixed small amounts
+/// (module documentation, "Memory"). Saturates at `u64::MAX`.
+pub fn build_bytes(dims: [usize; 3], triangles: usize) -> u64 {
+    let [nx, ny, nz] = dims.map(|d| d as u64);
+    let words = nx.div_ceil(64);
+    let rows = ny.saturating_mul(nz);
+    let bricks =
+        nx.div_ceil(B as u64).saturating_mul(ny.div_ceil(B as u64)).saturating_mul(nz.div_ceil(B as u64));
+    let terms = [
+        (triangles as u64).saturating_mul(core::mem::size_of::<VoxTri>() as u64), // `place`'s copy
+        bricks.saturating_mul(4),                                                 // brick slots
+        words.saturating_mul(rows).saturating_mul(16),                            // two bit grids
+        words.saturating_mul(32), // fill_outside's f, s and reach; the column tops' `done`
+        rows.saturating_mul(17),  // fill_outside: a flag per row, at most one stack entry per row
+        nx.saturating_mul(nz).saturating_mul(4), // column tops
+        32 + 32 + STACK_BYTES,    // minimum capacities of the row stack and the brick vector
+    ];
+    terms.iter().fold(0, |a: u64, &t| a.saturating_add(t))
 }
 
 /// The reference: every voxel of `dims` against every triangle with [`voxel_overlaps`],
@@ -638,6 +743,22 @@ pub fn fill_outside_brute_force(dims: [usize; 3], solid: impl Fn([usize; 3]) -> 
     out
 }
 
+/// Options of [`VoxelScene::build_with`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BuildOptions {
+    /// The placement offset in voxels per axis, 0 or 0.5 ([`place_offset`]); default 0.
+    pub offset: [f64; 3],
+    /// The memory budget in bytes (module documentation, "Memory"); default
+    /// [`MAX_BUILD_BYTES`].
+    pub budget: u64,
+}
+
+impl Default for BuildOptions {
+    fn default() -> Self {
+        BuildOptions { offset: [0.0; 3], budget: MAX_BUILD_BYTES }
+    }
+}
+
 /// A voxelised and solidified scene over its domain.
 #[derive(Debug)]
 pub struct VoxelScene {
@@ -653,16 +774,41 @@ pub struct VoxelScene {
 
 impl VoxelScene {
     /// Places, voxelises and solidifies `mesh` (module documentation), mapping glTF material
-    /// indices with `material_of` and filling enclosed cavities with `interior`.
+    /// indices with `material_of` and filling enclosed cavities with `interior`, within the
+    /// memory budget [`MAX_BUILD_BYTES`].
     pub fn build(
         mesh: &TriangleMesh,
         material_of: impl Fn(Option<u32>) -> Option<MaterialId>,
         interior: MaterialId,
     ) -> Result<VoxelScene, VoxError> {
+        VoxelScene::build_with(mesh, material_of, interior, BuildOptions::default())
+    }
+
+    /// [`VoxelScene::build`] with other [`BuildOptions`]: the placement offset
+    /// ([`place_offset`]) and the memory budget `budget` bytes (module documentation, "Memory":
+    /// [`VoxError::OverBudget`] if [`build_bytes`] exceeds it, before anything that depends on
+    /// the domain is allocated, or if [`build_bytes`] and the touched bricks would).
+    pub fn build_with(
+        mesh: &TriangleMesh,
+        material_of: impl Fn(Option<u32>) -> Option<MaterialId>,
+        interior: MaterialId,
+        options: BuildOptions,
+    ) -> Result<VoxelScene, VoxError> {
         assert!(interior != 0, "the interior material must be non-empty");
-        let (placement, tris) = place(mesh, material_of)?;
+        let budget = options.budget;
+        let (placement, tris) = place_offset(mesh, material_of, options.offset)?;
         let dims = placement.domain;
-        let surface = voxelize(&tris, dims);
+        let fixed = build_bytes(dims, tris.len());
+        if fixed > budget {
+            return Err(VoxError::OverBudget { domain: dims, needs_at_least: fixed, budget });
+        }
+        let max_bricks = (budget - fixed) / BYTES_PER_TOUCHED_BRICK;
+        let Some(surface) = voxelize_within(&tris, dims, usize::try_from(max_bricks).unwrap_or(usize::MAX))
+        else {
+            let bricks = (max_bricks + 1).saturating_mul(BYTES_PER_TOUCHED_BRICK);
+            let needs_at_least = fixed.saturating_add(bricks);
+            return Err(VoxError::OverBudget { domain: dims, needs_at_least, budget });
+        };
         drop(tris);
         let mut solid = RowBits::new(dims);
         surface.for_each(|p, _| solid.set(p));
@@ -760,6 +906,7 @@ impl VoxelScene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lit::LitFixture;
     use vx_core::Rng;
 
     #[test]
@@ -1187,5 +1334,178 @@ mod tests {
         let e = VoxelScene::build(&cube(false), |m| (m == Some(0)).then_some(1), 12).unwrap_err();
         assert_eq!(e, VoxError::UnmappedMaterial(Some(1)));
         assert_eq!(VoxelScene::build(&TriangleMesh::default(), map, 12).unwrap_err(), VoxError::NoTriangles);
+    }
+
+    fn mesh(positions: Vec<[f64; 3]>, faces: &[[u32; 3]]) -> TriangleMesh {
+        let triangles = faces.iter().map(|&v| crate::gltf::Triangle { v, material: Some(0) }).collect();
+        TriangleMesh { positions, triangles }
+    }
+
+    /// Review of record 0011, R4: a domain within [`MAX_DOMAIN_EDGE`] per axis whose bit grids
+    /// or column tops do not fit the budget is refused with a typed error before anything that
+    /// depends on the domain is allocated (before the budget, the 4 TB bit-grid allocation
+    /// aborted the process).
+    #[test]
+    fn build_refuses_domains_over_the_budget_before_allocating() {
+        let one = |_: Option<u32>| Some(1);
+        // 800 m on every axis: 32,004 voxels per axis; two bit grids of 4.1 TB.
+        let cube = mesh(vec![[0.0; 3], [800.0, 0.0, 0.0], [0.0, 800.0, 800.0]], &[[0, 1, 2]]);
+        assert_eq!(place(&cube, one).unwrap().0.domain, [32004; 3]);
+        let need = build_bytes([32004; 3], 1);
+        assert!(need > 8_000_000_000_000, "{need}");
+        let e = VoxelScene::build(&cube, one, 1).unwrap_err();
+        assert_eq!(
+            e,
+            VoxError::OverBudget { domain: [32004; 3], needs_at_least: need, budget: MAX_BUILD_BYTES }
+        );
+        // A flat 800 m square: 32,004 × 4 × 32,004 voxels; column tops of 4.1 GB and bit grids of
+        // 1.0 GB.
+        let flat = mesh(vec![[0.0; 3], [800.0, 0.0, 0.0], [0.0, 0.0, 800.0]], &[[0, 1, 2]]);
+        let need = build_bytes([32004, 4, 32004], 1);
+        assert!(need > 5_000_000_000, "{need}");
+        assert!(matches!(
+            LitFixture::from_mesh(&flat, &[("m", 1)], 1),
+            Err(crate::lit::LitError::Vox(VoxError::OverBudget { domain: [32004, 4, 32004], .. }))
+        ));
+        // Monotone in every input; saturates instead of overflowing.
+        assert_eq!(build_bytes([usize::MAX; 3], usize::MAX), u64::MAX);
+        let base = build_bytes([100, 50, 70], 1000);
+        for d in [[101, 50, 70], [100, 51, 70], [100, 50, 71]] {
+            assert!(build_bytes(d, 1000) >= base);
+        }
+        assert_eq!(build_bytes([100, 50, 70], 1001), base + core::mem::size_of::<VoxTri>() as u64);
+    }
+
+    /// The touched bricks count against the budget: a budget of exactly [`build_bytes`] plus the
+    /// scene's touched bricks builds the same scene as [`VoxelScene::build`]; one byte less
+    /// stops voxelising with the typed error; less than [`build_bytes`] is refused at once.
+    #[test]
+    fn the_brick_budget_is_exact() {
+        let budget = |budget: u64| BuildOptions { budget, ..BuildOptions::default() };
+        let mut rng = Rng::new(0x6275_6467, 0, 0);
+        let one = |_: Option<u32>| Some(3);
+        for case in 0..20 {
+            let positions: Vec<[f64; 3]> =
+                (0..12).map(|_| [0, 1, 2].map(|_| rng.range_f64(-0.5, 1.5 + case as f64 * 0.05))).collect();
+            let faces: Vec<[u32; 3]> = (0..4).map(|t| [3 * t, 3 * t + 1, 3 * t + 2]).collect();
+            let m = mesh(positions, &faces);
+            let full = VoxelScene::build(&m, one, 7).unwrap();
+            let dims = full.dims();
+            let fixed = build_bytes(dims, 4);
+            let touched = full.shell_bricks() as u64;
+            assert!(touched > 1, "case {case}");
+            let exact = fixed + touched * BYTES_PER_TOUCHED_BRICK;
+            let ok = VoxelScene::build_with(&m, one, 7, budget(exact)).unwrap();
+            assert_eq!(
+                (ok.shell_voxels(), ok.occupied_voxels()),
+                (full.shell_voxels(), full.occupied_voxels())
+            );
+            for z in 0..dims[2] as i64 {
+                for y in 0..dims[1] as i64 {
+                    for x in 0..dims[0] as i64 {
+                        assert_eq!(ok.material(x, y, z), full.material(x, y, z));
+                    }
+                }
+            }
+            let e = VoxelScene::build_with(&m, one, 7, budget(exact - 1)).unwrap_err();
+            assert_eq!(e, VoxError::OverBudget { domain: dims, needs_at_least: exact, budget: exact - 1 });
+            let e = VoxelScene::build_with(&m, one, 7, budget(fixed - 1)).unwrap_err();
+            assert_eq!(e, VoxError::OverBudget { domain: dims, needs_at_least: fixed, budget: fixed - 1 });
+            // With room for no brick at all, the first shell voxel stops it.
+            let e = VoxelScene::build_with(&m, one, 7, budget(fixed)).unwrap_err();
+            let needs_at_least = fixed + BYTES_PER_TOUCHED_BRICK;
+            assert_eq!(e, VoxError::OverBudget { domain: dims, needs_at_least, budget: fixed });
+            assert!(voxelize_within(&place(&m, one).unwrap().1, dims, touched as usize - 1).is_none());
+        }
+    }
+
+    /// [`build_bytes`] and [`BYTES_PER_TOUCHED_BRICK`] cover the allocations that outlive the
+    /// build, at their actual capacities (the formulas match the structures).
+    #[test]
+    fn build_bytes_covers_the_retained_allocations() {
+        let mut rng = Rng::new(0x6279_7465, 0, 0);
+        for _ in 0..20 {
+            let positions: Vec<[f64; 3]> =
+                (0..30).map(|_| [0, 1, 2].map(|_| rng.range_f64(-1.0, 3.0))).collect();
+            let faces: Vec<[u32; 3]> = (0..10).map(|t| [3 * t, 3 * t + 1, 3 * t + 2]).collect();
+            let s = VoxelScene::build(&mesh(positions, &faces), |_| Some(2), 5).unwrap();
+            let [nx, ny, nz] = s.dims();
+            let (w, rows) = (nx.div_ceil(64), ny * nz);
+            let nb = nx.div_ceil(8) * ny.div_ceil(8) * nz.div_ceil(8);
+            assert_eq!(s.outside.words.capacity(), w * rows, "a bit grid (the shell's is the same size)");
+            assert_eq!(s.top.capacity(), nx * nz);
+            assert_eq!(s.surface.slot.capacity(), nb);
+            let bricks = s.surface.bricks.len();
+            assert!(8 * s.surface.bricks.capacity() <= 16 * bricks + 32);
+            let retained = 2 * 8 * s.outside.words.capacity()
+                + 4 * s.top.capacity()
+                + 4 * s.surface.slot.capacity()
+                + 8 * s.surface.bricks.capacity()
+                + core::mem::size_of::<[MaterialId; 512]>() * bricks;
+            let bound = build_bytes(s.dims(), 10) + bricks as u64 * BYTES_PER_TOUCHED_BRICK;
+            assert!(retained as u64 <= bound, "{retained} > {bound}");
+        }
+    }
+
+    /// The placement offset: ½ voxel moves a cube whose faces lie on voxel faces (2 layers each
+    /// at offset 0) into voxel middles (1 layer each), shifts its domain by nothing or one voxel,
+    /// and keeps the interior closed; 0 is [`place`]; other offsets are refused.
+    #[test]
+    fn half_voxel_offset_moves_face_planes_into_voxels() {
+        let s = 0.25; // 10 voxels; dyadic, so the placement is exact
+        let positions: Vec<[f64; 3]> = (0..8)
+            .map(|i| [s * (i & 1) as f64, s * ((i >> 1) & 1) as f64, 1.0 + s * ((i >> 2) & 1) as f64])
+            .collect();
+        let quad = |a, b, c, d| [[a, b, c], [a, c, d]];
+        let faces: Vec<[u32; 3]> = [
+            quad(0, 4, 6, 2),
+            quad(1, 3, 7, 5),
+            quad(0, 2, 3, 1),
+            quad(4, 5, 7, 6),
+            quad(0, 1, 5, 4),
+            quad(2, 6, 7, 3),
+        ]
+        .concat();
+        let cube = mesh(positions, &faces);
+        let one = |_: Option<u32>| Some(2);
+        assert_eq!(place(&cube, one).unwrap(), place_offset(&cube, one, [0.0; 3]).unwrap());
+        let at0 = VoxelScene::build(&cube, one, 9).unwrap();
+        // Faces at q = 2 and 12: layers 1, 2 and 11, 12 are shell; domain 14.
+        assert_eq!(at0.dims(), [14; 3]);
+        assert_eq!(at0.shell_voxels(), 12 * 12 * 12 - 8 * 8 * 8);
+        assert_eq!(at0.interior_voxels(), 8 * 8 * 8);
+        let half = BuildOptions { offset: [0.5; 3], ..BuildOptions::default() };
+        let at5 = VoxelScene::build_with(&cube, one, 9, half).unwrap();
+        // Faces at q = 2.5 and 12.5: layers 2 and 12 only; domain ⌊12.5⌋ + 2 = 14.
+        assert_eq!(at5.placement().shift, at0.placement().shift.map(|x| x - 0.5));
+        assert_eq!(at5.dims(), [14; 3]);
+        assert_eq!(at5.shell_voxels(), 11 * 11 * 11 - 9 * 9 * 9);
+        assert_eq!(at5.interior_voxels(), 9 * 9 * 9);
+        assert_eq!(at5.material(2, 7, 7), 2);
+        assert_eq!(at5.material(1, 7, 7), 0);
+        assert_eq!(at5.material(7, 7, 7), 9);
+        // Per axis: only x moves.
+        let x_only = BuildOptions { offset: [0.5, 0.0, 0.0], ..BuildOptions::default() };
+        let atx = VoxelScene::build_with(&cube, one, 9, x_only).unwrap();
+        assert_eq!(atx.shell_voxels(), 11 * 12 * 12 - 9 * 8 * 8);
+        for bad in [0.25, 1.0, -0.5, f64::NAN] {
+            let r = std::panic::catch_unwind(|| place_offset(&cube, one, [0.0, bad, 0.0]));
+            assert!(r.is_err(), "{bad}");
+        }
+    }
+
+    /// The pinned W-LIT scenes (record 0011, Table 1 and `fixture_stats`' shell bricks) build
+    /// within a quarter of the budget.
+    #[test]
+    fn the_w_lit_scenes_fit_the_budget() {
+        for (dims, triangles, bricks, want) in [
+            ([1710, 551, 2859], 28_218, 155_597, 915_840_077),
+            ([3475, 444, 974], 1_537_926, 88_888, 630_964_336),
+            ([2066, 684, 271], 270_045, 23_467, 152_878_084),
+        ] {
+            let total = build_bytes(dims, triangles) + bricks * BYTES_PER_TOUCHED_BRICK;
+            assert_eq!(total, want, "{dims:?}");
+            assert!(total < MAX_BUILD_BYTES / 4);
+        }
     }
 }

@@ -7,6 +7,7 @@ Usage (run with python3 -I: the asset files are data, nothing in them is execute
     w-lit-oracle.py ASSET_DIR SCENE closed
     w-lit-oracle.py ASSET_DIR SCENE boxes BOXFILE
     w-lit-oracle.py ASSET_DIR SCENE check BOXFILE DUMPDIR SUMMARY_JSON
+    w-lit-oracle.py file GLTF
 
 ASSET_DIR is the directory tools/m1/fetch-w-lit.sh filled; SCENE is W-LIT-FORT, W-LIT-CLIFF or
 W-LIT-FACADE. Standard library only. Written from the glTF 2.0 specification and the documented
@@ -31,6 +32,12 @@ voxel rule, not from the Rust code paths.
   rounding. Material: the smallest fixture material among the triangles that mark the voxel.
   Also checks the solidified dump: a shell voxel keeps its material, an empty voxel is 0 or the
   interior material, and 6-adjacent empty voxels inside the box agree (closure).
+* file: reads any one-buffer glTF file GLTF (its buffer next to it) with the reader above and
+  prints every triangle's three world-space vertices in metres as the hex bits of each f64
+  coordinate, and its glTF material index (null for none), in traversal order.
+  crates/vx-fixtures/tests/gltf_crosscheck.rs compares them with the Rust reader bit for bit on
+  the hand-made test files (rotation, scale, matrix, stride and every index width; the W-LIT
+  files use translations only).
 """
 import hashlib
 import json
@@ -58,7 +65,19 @@ def identity():
 
 
 def mat_mul(a, b):
-    return [[sum(a[k][row] * b[col][k] for k in range(4)) for row in range(4)] for col in range(4)]
+    # Summed left to right, k = 0, 1, 2, 3, in f64 (the order crates/vx-fixtures/src/gltf.rs
+    # documents). Not sum(): since Python 3.12 it sums floats with compensation (Neumaier), which
+    # rounds differently once three or more terms are non-zero (rotations, scales).
+    out = []
+    for col in range(4):
+        c = []
+        for row in range(4):
+            v = a[0][row] * b[col][0]
+            for k in (1, 2, 3):
+                v = v + a[k][row] * b[col][k]
+            c.append(v)
+        out.append(c)
+    return out
 
 
 def local_matrix(n):
@@ -105,14 +124,19 @@ def read_accessor(doc, data, ai):
 
 def load(asset_dir, asset):
     """World-space positions (f64), triangles (i0, i1, i2, glTF material), primitives."""
-    with open(os.path.join(asset_dir, asset, asset + "_1k.gltf"), "rb") as f:
+    return load_path(os.path.join(asset_dir, asset, asset + "_1k.gltf"))
+
+
+def load_path(gltf_path):
+    """As load, for the glTF file gltf_path (its buffer in the same directory)."""
+    with open(gltf_path, "rb") as f:
         doc = json.loads(f.read().decode("utf-8"))
     if doc["asset"]["version"] != "2.0" or len(doc["buffers"]) != 1:
         raise ValueError("not a one-buffer glTF 2.0 file")
     uri = doc["buffers"][0]["uri"]
     if "/" in uri or "\\" in uri or ".." in uri:
         raise ValueError("buffer uri is not a plain file name")
-    with open(os.path.join(asset_dir, asset, uri), "rb") as f:
+    with open(os.path.join(os.path.dirname(gltf_path), uri), "rb") as f:
         data = f.read()
     if len(data) < doc["buffers"][0]["byteLength"]:
         raise ValueError("buffer too short")
@@ -367,8 +391,21 @@ def check(tris, info, scene, boxfile, dumpdir, summary):
     return res
 
 
+def file_triangles(gltf_path):
+    positions, tris, _ = load_path(gltf_path)
+
+    def bits(x):
+        return format(struct.unpack("<Q", struct.pack("<d", x))[0], "016x")
+
+    out = [[[[bits(c) for c in positions[i]] for i in t[:3]], t[3]] for t in tris]
+    return {"file": os.path.basename(gltf_path), "triangles": out}
+
+
 def main():
     a = sys.argv[1:]
+    if len(a) == 2 and a[0] == "file":
+        print(json.dumps(file_triangles(a[1]), indent=1))
+        return
     if len(a) < 3 or a[1] not in SCENES or (a[2], len(a)) not in (
             ("reader", 3), ("closed", 3), ("boxes", 4), ("check", 6)):
         print("\n\n".join(__doc__.split("\n\n")[1:3]), file=sys.stderr)

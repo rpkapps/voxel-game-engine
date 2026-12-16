@@ -42,7 +42,7 @@ use crate::generate::{self, ColumnGen};
 use crate::gltf::{Document, GltfError, TriangleMesh};
 use crate::materials::{CONCRETE, GLASS, PLASTER, STEEL, STONE_A, STONE_B, STONE_C};
 use crate::sha256::{hex, sha256};
-use crate::voxelize::{VoxError, VoxelScene};
+use crate::voxelize::{BuildOptions, VoxError, VoxelScene};
 
 /// The environment variable naming the W-LIT asset directory.
 pub const ENV_DIR: &str = "VX_W_LIT_DIR";
@@ -316,12 +316,19 @@ pub struct LitFixture {
     voxels: VoxelScene,
     triangles: usize,
     extent: Extent,
+    offset: [f64; 3],
 }
 
 impl LitFixture {
     /// Loads `scene` from `dir/<asset>/`: reads both files, checks their pinned sizes and
     /// SHA-256, then parses and voxelises those same bytes.
     pub fn load(scene: LitScene, dir: &Path) -> Result<LitFixture, LitError> {
+        LitFixture::load_with(scene, dir, BuildOptions::default())
+    }
+
+    /// [`LitFixture::load`] with other voxelisation options (a placement offset of ½ voxel, to
+    /// measure the placement's effect; record 0011). The W-LIT fixtures are offset 0.
+    pub fn load_with(scene: LitScene, dir: &Path, options: BuildOptions) -> Result<LitFixture, LitError> {
         let s = scene.spec();
         let d = dir.join(s.asset);
         let gltf = read(&d.join(s.gltf.name))?;
@@ -333,7 +340,7 @@ impl LitFixture {
         if mesh.triangles.len() != s.triangles {
             return Err(LitError::Triangles(s.triangles, mesh.triangles.len()));
         }
-        let mut f = LitFixture::from_mesh(&mesh, s.materials, s.interior)?;
+        let mut f = LitFixture::from_mesh_with(&mesh, s.materials, s.interior, options)?;
         f.scene = Some(scene);
         Ok(f)
     }
@@ -344,18 +351,35 @@ impl LitFixture {
     }
 
     /// Voxelises `mesh` with the material table `materials` (glTF material `i` → `materials[i].1`;
-    /// a triangle without a material is refused) and `interior` for enclosed cavities.
+    /// a triangle without a material is refused) and `interior` for enclosed cavities, within
+    /// `voxelize::MAX_BUILD_BYTES` (else `LitError::Vox(VoxError::OverBudget { .. })`).
     pub fn from_mesh(
         mesh: &TriangleMesh,
         materials: &[(&str, MaterialId)],
         interior: MaterialId,
     ) -> Result<LitFixture, LitError> {
+        LitFixture::from_mesh_with(mesh, materials, interior, BuildOptions::default())
+    }
+
+    /// [`LitFixture::from_mesh`] with other voxelisation options (`VoxelScene::build_with`).
+    pub fn from_mesh_with(
+        mesh: &TriangleMesh,
+        materials: &[(&str, MaterialId)],
+        interior: MaterialId,
+        options: BuildOptions,
+    ) -> Result<LitFixture, LitError> {
         let map =
             |m: Option<u32>| m.and_then(|i| materials.get(i as usize)).map(|e| e.1).filter(|&id| id != 0);
-        let voxels = VoxelScene::build(mesh, map, interior)?;
+        let voxels = VoxelScene::build_with(mesh, map, interior, options)?;
         let size = voxels.dims().map(|d| d.div_ceil(64) as u32);
         let extent = Extent::from_chunks(IVec3::ZERO, size).map_err(|_| LitError::Extent)?;
-        Ok(LitFixture { scene: None, voxels, triangles: mesh.triangles.len(), extent })
+        let offset = options.offset;
+        Ok(LitFixture { scene: None, voxels, triangles: mesh.triangles.len(), extent, offset })
+    }
+
+    /// The placement offset in voxels per axis (0 unless built with other options).
+    pub fn placement_offset(&self) -> [f64; 3] {
+        self.offset
     }
 
     /// The scene, if loaded with [`LitFixture::load`].
@@ -518,5 +542,27 @@ mod tests {
             LitFixture::from_mesh(&mesh, &[], 1).unwrap_err(),
             LitError::Vox(VoxError::UnmappedMaterial(None))
         );
+    }
+
+    #[test]
+    fn build_options_reach_the_voxeliser() {
+        let text = std::fs::read(data("cube.gltf")).unwrap();
+        let bin = std::fs::read(data("cube.bin")).unwrap();
+        let mats: &[(&str, MaterialId)] = &[("side", 1), ("cap", 2)];
+        let mesh = read_mesh(&text, &bin, "cube.bin", mats).unwrap();
+        let a = LitFixture::from_mesh(&mesh, mats, 3).unwrap();
+        let b = LitFixture::from_mesh_with(&mesh, mats, 3, BuildOptions::default()).unwrap();
+        assert_eq!((a.placement_offset(), b.placement_offset()), ([0.0; 3], [0.0; 3]));
+        assert_eq!(a.voxels().placement(), b.voxels().placement());
+        assert_eq!(a.voxels().occupied_voxels(), b.voxels().occupied_voxels());
+        let half = BuildOptions { offset: [0.5; 3], ..BuildOptions::default() };
+        let c = LitFixture::from_mesh_with(&mesh, mats, 3, half).unwrap();
+        assert_eq!(c.placement_offset(), [0.5; 3]);
+        assert_eq!(c.voxels().placement().shift, a.voxels().placement().shift.map(|x| x - 0.5));
+        let tight = BuildOptions { budget: 1000, ..BuildOptions::default() };
+        assert!(matches!(
+            LitFixture::from_mesh_with(&mesh, mats, 3, tight),
+            Err(LitError::Vox(VoxError::OverBudget { budget: 1000, .. }))
+        ));
     }
 }

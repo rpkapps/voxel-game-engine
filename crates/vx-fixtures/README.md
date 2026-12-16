@@ -272,7 +272,10 @@ positions refused. Each primitive's `material` index is kept. Every failure is a
 scene's minimum corner lies in voxel 2 of every axis. The domain is `D_k = ⌊max q_k⌋ + 2`
 voxels; voxel layers 0 and `D_k − 1` touch no triangle (the scene's bounding box padded by at
 least one empty voxel). The extent is chunks `0 .. ⌈D_k / 64⌉`; voxels outside the domain are
-empty.
+empty. `place_offset` (`BuildOptions::offset`, `LitFixture::load_with`) moves the scene by 0 or
+½ voxel per axis before rounding (`q_k = 40 · p_k − (F_k − 2 − o_k)`), so that planes on voxel
+faces at offset 0 lie in voxel middles instead; it exists to measure the placement's effect
+(record 0011, "Review"), and the fixtures use offset 0.
 
 **Voxel rule (conservative):** a voxel is a shell voxel of a triangle iff the closed triangle
 and the closed voxel cube intersect: the separating-axis test with the three box axes, the
@@ -295,6 +298,19 @@ fill leaked through the gaps (interior 20,515,442 voxels then, 27,850,890 now). 
 layers are empty, so this is "reachable from outside the padded box"); every other empty voxel
 is an enclosed cavity and gets the scene's interior material. Open shells (holes) are not
 filled. Row-wise bit-parallel flood fill (`fill_outside`), tested against a breadth-first fill.
+
+**Memory budget:** `place` caps the domain at 2¹⁵ voxels per axis (the extent limit), which
+still admits domains of 2⁴⁵ voxels whose bit grids would be terabytes. `VoxelScene::build` keeps
+a budget, `MAX_BUILD_BYTES` = 4 GiB: `build_bytes(domain, triangles)` bounds the bytes that
+depend on the domain and the triangle count (the placed triangles, the brick slots, the two bit
+grids, the fill's row flags and stack, the column tops; summed, with vector growth at its
+worst), and each touched 8³ brick costs at most `BYTES_PER_TOUCHED_BRICK` = 1,064 B. A scene over
+the budget gets `VoxError::OverBudget`: before anything that depends on the domain is allocated,
+or as soon as the touched bricks would take the total over it (review of record 0011, R4; before
+the budget such a domain aborted the process). The bound counts requested bytes, not the
+allocator's overhead, the input mesh or the world built afterwards. By this bound the pinned
+scenes need 915,840,077 B (fort, 21.3% of the budget), 630,964,336 B (cliff) and 152,878,084 B
+(facade) (unit test `the_w_lit_scenes_fit_the_budget`).
 
 **Material tables** (glTF material index → fixture material; names are stand-ins for the
 provisional ids, what matters is the partition: one fixture material per glTF material):
@@ -355,7 +371,11 @@ typed `GltfError` and no panic.
 **Independent review checks** (record 0011, "Review"): `tools/m1/w-lit-oracle.py` (a second
 glTF reader in Python, and an exact rational voxel rule on sub-boxes against
 `w_lit_review --boxes` dumps) and `w_lit_review --bfs` (every domain voxel against a plain
-breadth-first fill).
+breadth-first fill). `tests/gltf_crosscheck.rs` runs the second reader on the hand-made test
+files, which use the rotation, scale, matrix and stride paths that the W-LIT files do not, and
+requires the same world-space vertices bit for bit (it passes with a notice without `python3`);
+`transforms_gltf_matches_its_transforms_written_out` checks `transforms.gltf` against its
+transforms written out by hand (within 10⁻¹²).
 
 ## Goldens
 
@@ -400,7 +420,15 @@ the RSS unit test's read order).
 ```text
 cargo run --release -p vx-fixtures --example fixture_stats -- <W-TG|W-RUB-M1|W-CITY|W-TG-L> \
     [--seed N] [--workers N] [--surface] [--compact]
+cargo run --release -p vx-fixtures --example fixture_stats -- \
+    <W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE> [--assets DIR] [--offset X,Y,Z] [--workers N] \
+    [--surface] [--compact]
 ```
+
+For the W-LIT scenes, `--assets DIR` defaults to `$VX_W_LIT_DIR`, the output adds a `w_lit`
+object (provenance, placement, voxel counts), and `--offset X,Y,Z` (each 0 or 0.5) voxelises
+with a placement offset (`voxelize::place_offset`; the fixtures use 0) to measure the
+placement's effect (record 0011, "Review").
 
 Prints JSON: `extent`; `chunks` by kind (empty, uniform, node); `bricks` by kind (in uniform
 chunks, node uniform, node full mixed, node partial); `payload_bytes` (B8P, ADR 0020 §3, without
@@ -408,10 +436,12 @@ granule padding) and `node_blob_bytes`; `raw_mode_bricks`; `distinct_materials_p
 histogram `[k, bricks]`, and report 01's buckets 1, 2, 3–4, 5–8 plus 9–16, 17–255, 256+);
 `nonempty_voxels` and `voxels_per_material`; `content_hash`; `timing` (generation, counting and
 hashing seconds, threads); `memory` (VmHWM peak RSS of the process, and RSS after the build);
-the four `views`; `build` (profile, target features and the x86-64 level they imply, ADR 0004's `target_cpu`; added in review); `git_commit` (`-dirty` with uncommitted changes); `date_utc`; `machine` (CPU,
-logical CPUs, load average at the end). `--surface` adds `VoxelWorld::stats()`'s surface-voxel
-count (slow). These are inputs to B-REP-1 and B-ID-1 (counts of the representation), **not
-benchmark results**; the timings are context for the run, measured on a shared machine.
+the four `views`; `build` (profile, target features and the x86-64 level they imply, ADR 0004's
+`target_cpu`; added in review); `git_commit` (`-dirty` with uncommitted changes); `date_utc`;
+`machine` (CPU, logical CPUs, load average at the end). `--surface` adds `VoxelWorld::stats()`'s
+surface-voxel count (slow). These are inputs to B-REP-1 and B-ID-1 (counts of the
+representation), **not benchmark results**; the timings are context for the run, measured on a
+shared machine.
 
 Recorded outputs (one process per fixture, `--workers` default 3, i.e. 4 threads; full JSON in
 `records/fixture_stats-<fixture>.json`; command
@@ -463,9 +493,14 @@ gap that explains is not measured.
   corner contact; 300 random triangles, degenerate and on-face ones included, against brute
   force; 3,000 random face-plane triangles mark both layers; 200 cubes with faces in face
   planes are watertight; the bit-parallel fill against a breadth-first fill on random grids and
-  on closed and open shells; a closed cube's interior), `lit` (names, pins, the fetch script's
-  pin list, size-then-hash check, material-name and buffer checks).
+  on closed and open shells; a closed cube's interior; the memory budget: domains over it are
+  refused before allocating, the brick budget is exact to the byte, the bound covers the
+  retained allocations, the pinned scenes fit), `lit` (names, pins, the fetch script's pin list,
+  size-then-hash check, material-name and buffer checks).
 * `tests/w_lit.rs`: see [W-LIT](#w-lit-w-lit-fort-w-lit-cliff-w-lit-facade).
+* `tests/gltf_crosscheck.rs`: the glTF reader against `tools/m1/w-lit-oracle.py file` on the four
+  hand-made files, bit for bit (needs `python3`, else passes with a notice), and
+  `transforms.gltf` against its transforms written out.
 * integration tests (`tests/fixtures.rs`): `sub_box_goldens`, `determinism_and_seed`,
   `worker_count_independence`, `chunk_locality`, `w_tg_l_extends_w_tg`, `extents_of_built_worlds`,
   `city_buildings_have_report_03s_counts`, `view_goldens`.

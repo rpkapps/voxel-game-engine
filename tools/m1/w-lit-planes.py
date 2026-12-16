@@ -2,7 +2,7 @@
 """Diagnostic for record 0011 (B-REP-LIT): how much of a W-LIT scene's triangle area lies in an
 axis-aligned plane exactly on a voxel face after placement.
 
-Usage: python3 -I tools/m1/w-lit-planes.py ASSET_DIR
+Usage: python3 -I tools/m1/w-lit-planes.py ASSET_DIR [OFFSET]
 
 ASSET_DIR is the directory `tools/m1/fetch-w-lit.sh` filled. The files are read as data (run
 with -I; nothing in them is executed). For each scene the script recomputes the placement of
@@ -12,6 +12,11 @@ the area of triangles whose three vertices share one q_k (axis-aligned), and the
 whose shared q_k is an integer (the plane is a voxel face: the closed-box voxel rule marks the
 voxel layers on both sides of it, so a zero-thickness plane becomes 2 voxels thick). Standard
 library only. The scenes' nodes must have translations only (checked).
+
+OFFSET (0 or 0.5) is a placement offset in voxels on every axis, as `place_offset` in
+voxelize.rs (q_k = 40 p_k - (floor(min 40 p_k) - 2 - OFFSET); `fixture_stats --offset`); with
+it, each scene's output also names the offset. Without it the output is that of the first
+version of this script (record 0011's w-lit-planes.json).
 """
 
 import json
@@ -71,14 +76,15 @@ def area(a, b, c):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("0", "0.5")):
         sys.stderr.write(__doc__)
         sys.exit(2)
+    offset = float(sys.argv[2]) if len(sys.argv) == 3 else 0.0
     result = {}
     for name, asset, gltf in SCENES:
         tris = triangles(os.path.join(sys.argv[1], asset, gltf))
         lo = [min(p[k] * 40.0 for t in tris for p in t) for k in range(3)]
-        shift = [math.floor(x) - 2.0 for x in lo]
+        shift = [math.floor(x) - 2.0 - offset for x in lo]
         total = aligned = on_face = 0.0
         for t in tris:
             a = area(*t)
@@ -89,7 +95,8 @@ def main():
                 aligned += a
                 if any(s == math.floor(s) for s in shared):
                     on_face += a
-        result[name] = {
+        result[name] = {} if len(sys.argv) == 2 else {"placement_offset_voxels": [offset] * 3}
+        result[name] |= {
             "triangles": len(tris),
             "shift_voxels": shift,
             "area_m2": round(total, 3),

@@ -10,6 +10,10 @@ hand; this script only packs their buffers (little-endian, as glTF requires).
   (the four sides x = 0, x = 1, z = 0, z = 1 as two triangles each), then 12 u32 indices (the
   bottom y = 0 and top y = 1).
 * quad_u8.bin (54 B): 4 positions (0,0,0), (1,0,0), (1,2,0), (0,2,0), then 6 u8 indices.
+* transforms.bin (128 B): 5 records of 16 B (a FLOAT 99 that no accessor reads, then a POSITION
+  read with byteStride 16 and accessor byteOffset 4), then 6 u16 indices (two triangles), then 3
+  tightly packed positions (a primitive without indices). Coordinates are not dyadic, so the
+  f32 values are rounded and the transforms' products are inexact.
 """
 
 import os
@@ -39,3 +43,10 @@ assert len(cube) == 288
 write("cube.bin", cube)
 
 write("quad_u8.bin", struct.pack("<12f", 0, 0, 0, 1, 0, 0, 1, 2, 0, 0, 2, 0) + bytes([0, 1, 2, 0, 2, 3]))
+
+strided = [(0.1, 0.2, 0.3), (1.7, -0.4, 0.9), (0.25, 1.1, -0.6), (-0.8, 0.45, 1.35), (0.6, 0.6, 0.6)]
+transforms = b"".join(struct.pack("<4f", 99, *p) for p in strided)
+transforms += struct.pack("<6H", 0, 1, 2, 2, 3, 4)
+transforms += struct.pack("<9f", 0, 0, 0, 1.5, 0, 0.5, 0.2, 2.2, -0.1)
+assert len(transforms) == 128
+write("transforms.bin", transforms)

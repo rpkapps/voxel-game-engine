@@ -5,12 +5,15 @@
 //! cargo run --release -p vx-fixtures --example fixture_stats -- <W-TG|W-RUB-M1|W-CITY|W-TG-L>
 //!     [--seed N] [--workers N] [--surface] [--compact]
 //! cargo run --release -p vx-fixtures --example fixture_stats -- <W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE>
-//!     [--assets DIR] [--workers N] [--surface] [--compact]
+//!     [--assets DIR] [--offset X,Y,Z] [--workers N] [--surface] [--compact]
 //! ```
 //!
 //! * `--assets DIR`: the W-LIT asset directory (`tools/m1/fetch-w-lit.sh DIR`); default
 //!   `$VX_W_LIT_DIR`. The W-LIT scenes have no seed; their output adds a `w_lit` object (files,
 //!   SHA-256, material table, placement, shell and interior voxel counts).
+//! * `--offset X,Y,Z` (W-LIT only): the placement offset in voxels per axis, each 0 or 0.5
+//!   (`vx_fixtures::voxelize::place_offset`; default 0, the fixtures' placement), to measure the
+//!   placement's effect (record 0011). Printed as `w_lit.placement_offset_voxels`.
 //! * `--workers N`: job-system worker threads besides the calling thread (default: available
 //!   parallelism − 1). The content never depends on it.
 //! * `--surface`: also run `VoxelWorld::stats()` for the surface-voxel count (slow: visits every
@@ -32,7 +35,8 @@ use vx_json::{Map, Value};
 fn usage() -> ExitCode {
     eprintln!(
         "usage: fixture_stats <W-TG|W-RUB-M1|W-CITY|W-TG-L> [--seed N] [--workers N] [--surface] [--compact]\n       \
-         fixture_stats <W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE> [--assets DIR] [--workers N] [--surface] [--compact]"
+         fixture_stats <W-LIT-FORT|W-LIT-CLIFF|W-LIT-FACADE> [--assets DIR] [--offset X,Y,Z] [--workers N] \
+         [--surface] [--compact]"
     );
     ExitCode::from(2)
 }
@@ -44,6 +48,7 @@ fn main() -> ExitCode {
     let mut workers = std::thread::available_parallelism().map(|n| n.get().saturating_sub(1)).unwrap_or(0);
     let (mut surface, mut compact) = (false, false);
     let mut assets: Option<std::path::PathBuf> = None;
+    let mut offset = [0.0f64; 3];
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -63,6 +68,15 @@ fn main() -> ExitCode {
                 assets = Some(v.into());
                 i += 1;
             }
+            "--offset" => {
+                let parsed: Option<Vec<f64>> =
+                    args.get(i + 1).and_then(|v| v.split(',').map(|x| x.parse::<f64>().ok()).collect());
+                match parsed.as_deref() {
+                    Some(&[x, y, z]) if [x, y, z].iter().all(|&o| o == 0.0 || o == 0.5) => offset = [x, y, z],
+                    _ => return usage(),
+                }
+                i += 1;
+            }
             "--surface" => surface = true,
             "--compact" => compact = true,
             s if name.is_none() && !s.starts_with("--") => name = Some(s.to_string()),
@@ -73,6 +87,7 @@ fn main() -> ExitCode {
     let Some(name) = name else { return usage() };
     let jobs = JobSystem::new(workers);
     let (fixture, lit) = match (FixtureId::from_name(&name), LitScene::from_name(&name)) {
+        (Some(_), _) if offset != [0.0; 3] => return usage(),
         (Some(id), _) => (Some(Fixture::new(id, seed)), None),
         (None, Some(scene)) => {
             let dir = match assets.map(Ok).unwrap_or_else(vx_fixtures::lit::asset_dir_from_env) {
@@ -83,7 +98,8 @@ fn main() -> ExitCode {
                 }
             };
             let t = Instant::now();
-            match LitFixture::load(scene, &dir) {
+            let options = vx_fixtures::voxelize::BuildOptions { offset, ..Default::default() };
+            match LitFixture::load_with(scene, &dir, options) {
                 Ok(f) => (None, Some((f, t.elapsed().as_secs_f64(), current_rss_bytes()))),
                 Err(e) => {
                     eprintln!("fixture_stats: {scene}: {e}");
@@ -225,6 +241,7 @@ fn lit_json(f: &LitFixture) -> Value {
     m.insert("interior_material", Value::from(v.interior() as u64));
     let p = v.placement();
     let arr = |a: [f64; 3]| Value::Array(a.iter().map(|&x| Value::from(x)).collect());
+    m.insert("placement_offset_voxels", arr(f.placement_offset()));
     m.insert("shift_voxels", arr(p.shift));
     m.insert("domain_voxels", Value::Array(p.domain.iter().map(|&d| Value::from(d as u64)).collect()));
     m.insert("bounds_min_m", arr(p.bounds_m[0]));

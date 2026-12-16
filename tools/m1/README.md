@@ -236,9 +236,10 @@ filing work, so that it can be repeated:
   observed), `stderr_tail` (the process's `m1_stage_c: <world>:` lines from the driver's log;
   apart from a usage error or a panic, which stop the driver, the harness writes nothing else
   to stderr) and `artifact_exists` (`true`), and replaces `provenance_note`. It changes only
-  those four lines of each record and checks that the result still parses. The driver runs under `set -euo pipefail`, so a non-zero exit of a fixture's
-  `| tee` pipeline stops it: a fixture after which the driver went on (to the next fixture,
-  the instruction counts or its final "stage-c: verdicts" summary) exited with status 0.
+  those four lines of each record and checks that the result still parses. The driver runs
+  under `set -euo pipefail`, so a non-zero exit of a fixture's `| tee` pipeline stops it: a
+  fixture after which the driver went on (to the next fixture, the instruction counts or its
+  final "stage-c: verdicts" summary) exited with status 0.
 * **`tools/m1/stage-c-tables.py RESULTS_DIR SECTION`** prints the records' Markdown tables
   from the raw JSON (sections: `env`, `gate2`, `adversarial`, `oracle`, `aadf-primary`,
   `aadf-sun`, `aadf-pooled`, `aadf-adversarial`, `aadf-reference`, `ds5`, `icount`, `rep`,
@@ -272,6 +273,18 @@ filing work, so that it can be repeated:
   sub-boxes; `check FILE DUMPDIR SUMMARY` decides the voxel rule exactly (rational clipping of
   each triangle against each closed cube) and compares it with the dumps
   `w_lit_review SCENE --boxes FILE --out DUMPDIR` wrote (SUMMARY is that run's JSON).
+  `w-lit-oracle.py file GLTF` prints any one-buffer glTF file's world-space triangles (f64 bits)
+  for `crates/vx-fixtures/tests/gltf_crosscheck.rs`, which compares them bit for bit with the
+  Rust reader on the hand-made test files (rotation, scale, matrix and stride paths, which the
+  W-LIT files do not use). Its matrix product sums left to right as the Rust reader documents;
+  an earlier version used Python's `sum()`, which since Python 3.12 compensates (Neumaier) and
+  rounds differently once three or more terms are non-zero (not the case in the W-LIT files,
+  whose `reader` outputs are unchanged).
+* **`python3 -I tools/m1/w-lit-offset.py DIR`** (review of record 0011, finding F5; standard
+  library only) prints the placement-offset table from `fixture_stats <scene> --offset O,O,O
+  --surface` outputs named `fixture_stats-<scene>-offset<O>.json` (O = 0 and 0.5): counts,
+  surface voxels, and accountings T and R per surface voxel as the Stage C harness computes
+  them. `tools/m1/w-lit-planes.py DIR 0.5` gives the face-plane area at offset ½.
 * Run: `VX_W_LIT_DIR=DIR tools/m1/stage-c.sh OUT --fixtures "W-LIT-FORT W-LIT-CLIFF
   W-LIT-FACADE" -- --only rep,fmt`, then `tools/m1/stage-c-tables.py OUT lit` (and `rep`,
   `rep-materials`, `fmt`, `env`).
