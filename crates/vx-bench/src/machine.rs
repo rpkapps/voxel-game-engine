@@ -7,6 +7,7 @@
 //! functions on strings so they are unit-tested without the files.
 
 use crate::json::{Json, ObjBuilder};
+use std::ffi::OsString;
 use std::path::Path;
 use std::process::Command;
 
@@ -347,6 +348,51 @@ pub struct EnvInfo {
     pub sched: String,
     /// `LP_NUM_THREADS` if set and numeric.
     pub lp_num_threads: Option<u32>,
+    /// Environment variables that change what icount and alloc measure (see [`MeasurementVars`]).
+    pub vars: MeasurementVars,
+}
+
+/// Environment variables that change the measured code paths without changing the binary, as
+/// recorded in a record's `env` (B-0005: glibc's allocator settings change the instruction
+/// counts of allocating kernels, and valgrind reads extra options from `VALGRIND_OPTS`). Values
+/// are kept as set (`Some("")` for a variable that is set but empty); non-UTF-8 values are
+/// converted lossily. A name that occurs more than once in the environment block (possible when
+/// a parent passes a hand-built `envp` to `execve`) is recorded once, with its first value, which
+/// is the one glibc's `getenv` returns; so `malloc_vars` never repeats a member name, which the
+/// record readers would refuse.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MeasurementVars {
+    /// `VALGRIND_OPTS`: extra valgrind options (icount mode runs valgrind with this environment).
+    pub valgrind_opts: Option<String>,
+    /// `GLIBC_TUNABLES`: glibc tunables, for example the malloc tcache and fastbin settings.
+    pub glibc_tunables: Option<String>,
+    /// Every `MALLOC_*` variable (glibc's older allocator settings), sorted by name.
+    pub malloc: Vec<(String, String)>,
+}
+
+impl MeasurementVars {
+    /// Picks the recorded variables out of `(name, value)` pairs in environment order, e.g.
+    /// `std::env::vars_os()`; the first value of a repeated name is kept.
+    pub fn from_vars(vars: impl IntoIterator<Item = (OsString, OsString)>) -> MeasurementVars {
+        let mut m = MeasurementVars::default();
+        for (k, v) in vars {
+            let (k, v) = (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned());
+            match k.as_str() {
+                "VALGRIND_OPTS" => {
+                    m.valgrind_opts.get_or_insert(v);
+                }
+                "GLIBC_TUNABLES" => {
+                    m.glibc_tunables.get_or_insert(v);
+                }
+                _ if k.starts_with("MALLOC_") && !m.malloc.iter().any(|(n, _)| *n == k) => {
+                    m.malloc.push((k, v))
+                }
+                _ => {}
+            }
+        }
+        m.malloc.sort();
+        m
+    }
 }
 
 /// Collects [`EnvInfo`] from two snapshots taken around a measurement.
@@ -372,6 +418,7 @@ pub fn env_info(start: &LoadSnapshot, end: &LoadSnapshot) -> EnvInfo {
         cpus_allowed,
         sched,
         lp_num_threads: std::env::var("LP_NUM_THREADS").ok().and_then(|v| v.parse().ok()),
+        vars: MeasurementVars::from_vars(std::env::vars_os()),
     }
 }
 
@@ -390,6 +437,12 @@ impl EnvInfo {
             .put("cpus_allowed", Json::opt_str(self.cpus_allowed.as_deref()))
             .put("sched", Json::str(&self.sched))
             .put("lp_num_threads", self.lp_num_threads.map_or(Json::Null, |c| Json::u64(u64::from(c))))
+            .put("valgrind_opts", Json::opt_str(self.vars.valgrind_opts.as_deref()))
+            .put("glibc_tunables", Json::opt_str(self.vars.glibc_tunables.as_deref()))
+            .put(
+                "malloc_vars",
+                Json::Obj(self.vars.malloc.iter().map(|(k, v)| (k.clone(), Json::str(v))).collect()),
+            )
             .build()
     }
 }
@@ -559,5 +612,71 @@ model\t\t: 173\nmodel name\t: Intel(R) Xeon(R) Processor @ 2.30GHz\nflags\t\t: f
         let e = env_info(&s, &s);
         assert_eq!(e.steal_ticks.unwrap_or(0), 0);
         assert!(crate::json::parse(&e.to_json().to_compact()).is_ok());
+        // The live record carries this process's values (null when unset).
+        let j = e.to_json();
+        for (key, var) in [("valgrind_opts", "VALGRIND_OPTS"), ("glibc_tunables", "GLIBC_TUNABLES")] {
+            let want = std::env::var_os(var).map(|v| v.to_string_lossy().into_owned());
+            assert_eq!(j.get(key).and_then(Json::as_str).map(str::to_string), want, "{key}");
+            assert!(j.get(key).is_some(), "{key} missing");
+        }
+        assert!(j.get("malloc_vars").and_then(Json::as_object).is_some());
+    }
+
+    #[test]
+    fn measurement_vars_are_recorded() {
+        // Erratum 14(b): VALGRIND_OPTS and GLIBC_TUNABLES change icount results without changing
+        // the binary, but records did not carry them (B-0005: only the gate-4 script did).
+        let os = |k: &str, v: &str| (OsString::from(k), OsString::from(v));
+        let m = MeasurementVars::from_vars([
+            os("PATH", "/usr/bin"),
+            os("MALLOC_TOP_PAD_", "1"),
+            os("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0:glibc.malloc.mxfast=0"),
+            os("VALGRIND_OPTS", ""),
+            os("MALLOC_ARENA_MAX", "2"),
+            os("MALLOCX", "not recorded"),
+            os("LD_PRELOAD", "not recorded"),
+        ]);
+        assert_eq!(m.valgrind_opts.as_deref(), Some(""), "set but empty is recorded as set");
+        assert_eq!(m.glibc_tunables.as_deref(), Some("glibc.malloc.tcache_count=0:glibc.malloc.mxfast=0"));
+        assert_eq!(
+            m.malloc,
+            [
+                ("MALLOC_ARENA_MAX".to_string(), "2".to_string()),
+                ("MALLOC_TOP_PAD_".to_string(), "1".to_string())
+            ]
+        );
+        let s = LoadSnapshot { load: None, steal_ticks: None };
+        let mut e = env_info(&s, &s);
+        e.vars = m;
+        let j = e.to_json();
+        assert_eq!(j.get("valgrind_opts").and_then(Json::as_str), Some(""));
+        assert_eq!(
+            j.get("glibc_tunables").and_then(Json::as_str),
+            Some("glibc.malloc.tcache_count=0:glibc.malloc.mxfast=0")
+        );
+        assert_eq!(j.path(&["malloc_vars", "MALLOC_ARENA_MAX"]).and_then(Json::as_str), Some("2"));
+        assert_eq!(j.path(&["malloc_vars", "MALLOC_TOP_PAD_"]).and_then(Json::as_str), Some("1"));
+        // Review finding F9: a name repeated in the environment block keeps its first value (as
+        // getenv), and malloc_vars does not repeat a member name, so the record stays readable.
+        let m = MeasurementVars::from_vars([
+            os("VALGRIND_OPTS", "--vgdb=no"),
+            os("MALLOC_ARENA_MAX", "2"),
+            os("GLIBC_TUNABLES", "first"),
+            os("VALGRIND_OPTS", "--vgdb=yes"),
+            os("MALLOC_ARENA_MAX", "8"),
+            os("GLIBC_TUNABLES", "second"),
+        ]);
+        assert_eq!(m.valgrind_opts.as_deref(), Some("--vgdb=no"));
+        assert_eq!(m.glibc_tunables.as_deref(), Some("first"));
+        assert_eq!(m.malloc, [("MALLOC_ARENA_MAX".to_string(), "2".to_string())]);
+        e.vars = m;
+        let line = format!(r#"{{"schema":"vx-bench/1","env":{}}}"#, e.to_json().to_compact());
+        assert!(crate::gate::parse_records(&line).is_ok(), "{line}");
+        // Unset variables are null, and no MALLOC_* variable gives an empty object.
+        e.vars = MeasurementVars::from_vars([os("HOME", "/root")]);
+        let j = e.to_json();
+        assert!(j.get("valgrind_opts").is_some_and(|v| *v == Json::Null));
+        assert!(j.get("glibc_tunables").is_some_and(|v| *v == Json::Null));
+        assert_eq!(j.get("malloc_vars"), Some(&Json::Obj(Vec::new())));
     }
 }

@@ -42,19 +42,42 @@
 #   GATE2_OUT        output directory (default target/gate2): <v>/ cargo target dirs, run/ logs
 #   GATE2_EXHAUSTIVE variants that also run the exhaustive sweep (default "a c"; "" for none)
 #   GATE2_VARIANTS   variants to run (default "a b c d e x"); a subset gives verdict "incomplete"
+# Exit status: 0 verdict "pass", 1 "fail", 3 "incomplete" (the summary is on stdout); 2 usage or
+# environment error, before anything is built; 4 the run stopped before its verdict (a command
+# that failed under set -e, such as a build, objdump or jq, or a missing unit-test binary). An EXIT
+# trap maps every early stop other than a usage error to 4, so 1 and 3 always mean a verdict,
+# although they are also the statuses of failing commands (jq exits 3 on a filter error). Until
+# 2026-12-16 the script exited 0 whatever the verdict (B-0003 review finding R9), and an early
+# stop exited with the failing command's status; the summary itself did not change.
+# tools/m0/gate2-goldens-selftest.sh checks the exit status on stubbed runs (no build, seconds).
 set -euo pipefail
 
-if [ ! -f Cargo.toml ] || [ ! -f crates/vx-core/examples/golden_dump.rs ]; then
-    echo "gate2: run from the repository root" >&2
+# finished: "verdict" once the exit status follows the verdict, "usage" for a usage or
+# environment error (exit 2); otherwise any non-zero exit becomes 4.
+finished=no
+trap 'status=$?; if [ "$finished" = no ] && [ "$status" -ne 0 ]; then exit 4; fi' EXIT
+usage_error() {
+    echo "gate2: $*" >&2
+    finished=usage
     exit 2
+}
+
+if [ ! -f Cargo.toml ] || [ ! -f crates/vx-core/examples/golden_dump.rs ]; then
+    usage_error "run from the repository root"
 fi
 for tool in cargo rustc objdump jq awk sha256sum cmp git; do
-    command -v "$tool" > /dev/null || { echo "gate2: $tool not found" >&2; exit 2; }
+    command -v "$tool" > /dev/null || usage_error "$tool not found"
 done
 
 OUT=${GATE2_OUT:-target/gate2}
 EXHAUSTIVE=${GATE2_EXHAUSTIVE-a c}
 VARIANTS=${GATE2_VARIANTS:-a b c d e x}
+for v in $VARIANTS; do
+    case $v in
+        a | b | c | d | e | x) ;;
+        *) usage_error "unknown variant $v in GATE2_VARIANTS (a b c d e x)" ;;
+    esac
+done
 RUN=$OUT/run
 rm -rf "$RUN" # outputs of an earlier run must not enter this summary
 mkdir -p "$RUN"
@@ -64,10 +87,7 @@ unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CARGO_BUILD_RUSTFLAGS CARGO_TARGET_X86_6
 unset CARGO_BUILD_TARGET # the binaries are looked up under <target-dir>/<profile>/
 for name in $(compgen -e); do
     case $name in
-        CARGO_PROFILE_*)
-            echo "gate2: unset $name: it would change the profiles of the variants" >&2
-            exit 2
-            ;;
+        CARGO_PROFILE_*) usage_error "unset $name: it would change the profiles of the variants" ;;
     esac
 done
 LLD="-C link-arg=-fuse-ld=lld" # as in .cargo/config.toml, so only the target CPU differs
@@ -260,7 +280,7 @@ for v in $VARIANTS; do
     log "variant $v: objdump"
     testbin=$(vcargo "$flags" test --locked -p vx-core $prof --lib --no-run --target-dir "$td" --message-format=json 2> /dev/null \
         | jq -r 'select(.reason == "compiler-artifact" and .profile.test and (.target.kind | index("lib"))) | .executable' | tail -n 1)
-    [ -n "$testbin" ] && [ -x "$testbin" ] || { echo "gate2: vx-core unit-test binary not found ($testbin)" >&2; exit 1; }
+    [ -n "$testbin" ] && [ -x "$testbin" ] || { echo "gate2: vx-core unit-test binary not found ($testbin)" >&2; exit 4; }
     dump_insns=$(insn_counts "$bin")
     test_insns=$(insn_counts "$testbin")
     needed=$(objdump -p "$bin" | awk '$1 == "NEEDED" { print $2 }' | json_lines)
@@ -412,3 +432,15 @@ jq -s \
         comparisons_with_a: $comparisons,
         variants: $vs
       }' "$RUN"/[a-z].json | tee "$RUN/summary.json"
+
+# The exit status follows the verdict (review finding R9: it used to be 0 whatever the verdict).
+verdict=$(jq -r '.verdict' "$RUN/summary.json")
+log "verdict: $verdict"
+case $verdict in
+    pass) status=0 ;;
+    fail) status=1 ;;
+    incomplete) status=3 ;;
+    *) log "unexpected verdict in the summary"; exit 4 ;;
+esac
+finished=verdict
+exit "$status"

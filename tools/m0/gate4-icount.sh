@@ -15,10 +15,12 @@
 #                                      and finally runs `analyze`.
 #   tools/m0/gate4-icount.sh analyze   Checks and tables from the JSONL files only (builds the
 #                                      gate binary if needed; runs no benchmark).
-#   tools/m0/gate4-icount.sh pid-check Shows why `run` passes --vgdb=no to valgrind: the same
-#                                      icount measurement at client PIDs of 3, 4 and 5 digits, in
-#                                      fresh PID namespaces (`unshare -p -f`, needs root or user
-#                                      namespaces), with valgrind's default and with --vgdb=no.
+#   tools/m0/gate4-icount.sh pid-check Shows why valgrind gets --vgdb=no: the instruction count of
+#                                      the core bench executable's --help under cachegrind, with
+#                                      --vgdb=yes (valgrind's default) and --vgdb=no, at client PIDs
+#                                      of 3, 4 and 5 digits, in fresh PID namespaces (`unshare -p
+#                                      -f`, needs root or user namespaces). Runs valgrind directly:
+#                                      see pid_check below for why and for the record's version.
 #
 # Added by the independent review (docs/benchmarks/0005-m0-icount-ll-pins.md, "Independent review"):
 #   tools/m0/gate4-icount.sh compare DIR   Compares a complete re-run in DIR (made with GATE4_OUT=DIR
@@ -49,9 +51,12 @@
 # `run` sets VALGRIND_OPTS=--vgdb=no (valgrind reads extra options from it): with vgdb enabled,
 # the client's /proc/self/maps lists /tmp/vgdb-pipe-shared-mem-vgdb-<pid>-..., which glibc's
 # pthread_getattr_np parses at start-up, so the start-up instruction count can change with the
-# number of digits of the PID (`pid-check`). `run` also clears GLIBC_TUNABLES and the MALLOC_*
-# variables, which change glibc's allocator, except for the diagnostic step that sets
-# GLIBC_TUNABLES itself.
+# number of digits of the PID (`pid-check`). Since 2026-12-16 vx-bench also passes --vgdb=no on
+# valgrind's command line (erratum 14(a)), which takes precedence over VALGRIND_OPTS; the export
+# is then redundant and stays so that `run` is the command of the record. `run` also clears
+# GLIBC_TUNABLES and the MALLOC_* variables, which change glibc's allocator, except for the
+# diagnostic step that sets GLIBC_TUNABLES itself. Records made since 2026-12-16 carry the values
+# of VALGRIND_OPTS, GLIBC_TUNABLES and MALLOC_* in env (erratum 14(b)).
 # `run` refuses to append to existing result files. Needs cargo, valgrind and jq. Linux only
 # (valgrind); this script is not part of any crate's build.
 set -euo pipefail
@@ -295,22 +300,31 @@ analyze() {
     echo "== all checks passed"
 }
 
-# The same icount measurement (core/dmath/f32/exp, N = 1, LL 32m) at client PIDs of 3, 4 and 5
-# digits: each in a fresh PID namespace, after starting 120, 1100 or 10100 short processes there.
+# Valgrind's instruction count of one fixed start-up path (the core bench executable's --help:
+# the Rust runtime's start-up, which calls glibc's pthread_getattr_np, then argument parsing) at
+# client PIDs of 3, 4 and 5 digits: each in a fresh PID namespace, after starting 120, 1100 or
+# 10100 short processes there, with --vgdb=yes (valgrind's default) and --vgdb=no. The version
+# whose output B-0005 quotes measured core/dmath/f32/exp through vx-bench with VALGRIND_OPTS set
+# to "" or --vgdb=no. vx-bench now passes --vgdb=no itself (erratum 14(a)), which takes
+# precedence over VALGRIND_OPTS, so that version would show --vgdb=no twice; this one runs
+# valgrind directly, and its totals are whole-program counts, not comparable with B-0005's N.Ir.
 pid_check() {
+    command -v valgrind > /dev/null || die "valgrind is required"
     command -v unshare > /dev/null || die "unshare is required"
     unshare -p -f true 2> /dev/null || die "cannot create a PID namespace (needs root or user namespaces)"
     measurement_env
+    unset VALGRIND_OPTS
     build_benches > /dev/null
-    echo "binary: $CORE"
-    local opts n
-    for opts in "" "--vgdb=no"; do
+    echo "binary: $CORE --help"
+    local vgdb n
+    for vgdb in yes no; do
         for n in 120 1100 10100; do
-            VALGRIND_OPTS=$opts unshare -p -f sh -c '
+            # stderr (valgrind's summary) into the pipe, the usage text on stdout discarded.
+            unshare -p -f sh -c '
                 i=0; while [ "$i" -lt "$1" ]; do /bin/true; i=$((i + 1)); done
-                "$2" --mode icount --icount-iters 1 --ll 32m --quiet --out - core/dmath/f32/exp' sh "$n" "$CORE" |
-                jq -r --arg o "${opts:-default}" --arg n "$n" \
-                    '"vgdb \($o), \($n) processes started first: N.Ir \(.counters["N.Ir"]), 2N.Ir \(.counters["2N.Ir"]), 3N.Ir \(.counters["3N.Ir"]), Ir/iter \(.per_iter.Ir)"'
+                valgrind --vgdb="$3" --tool=cachegrind --cache-sim=no --cachegrind-out-file=/dev/null \
+                    "$2" --help 2>&1 > /dev/null' sh "$n" "$CORE" "$vgdb" |
+                sed -n "s/^==[0-9]*== I *refs: *\(.*\)\$/--vgdb=$vgdb, $n processes started first: I refs \1/p"
         done
     done
 }

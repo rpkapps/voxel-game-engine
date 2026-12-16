@@ -96,8 +96,19 @@ impl CacheGeometry {
 }
 
 /// The valgrind arguments (before the client command) for one run.
+///
+/// `--vgdb=no` comes first: with valgrind's default (`--vgdb=yes`) the client's
+/// `/proc/self/maps` lists a vgdb file whose name contains the PID, glibc's
+/// `pthread_getattr_np` parses that file at start-up, so the start-up instruction count can
+/// depend on the number of digits of the PID and does not cancel when the N, 2N and 3N runs
+/// straddle a change of PID length (docs/benchmarks/0005-m0-icount-ll-pins.md,
+/// `tools/m0/gate4-icount.sh pid-check`).
+/// Command-line options take precedence over `VALGRIND_OPTS` and `.valgrindrc` files (checked
+/// with valgrind 3.22 for `VALGRIND_OPTS=--vgdb=yes` and a `./.valgrindrc`), so this holds
+/// whatever the environment says.
 pub fn valgrind_args(ll: &CacheGeometry, out_file: &str) -> Vec<String> {
     vec![
+        "--vgdb=no".to_string(),
         "--tool=cachegrind".to_string(),
         "--cache-sim=yes".to_string(),
         format!("--I1={L1_ARG}"),
@@ -237,9 +248,13 @@ summary: 277615 1164 1140 59114 1543 1274 14431 344 318\n";
     #[test]
     fn args_layout() {
         let a = valgrind_args(&CacheGeometry::parse("32m").unwrap(), "/tmp/x.out");
+        // --vgdb=no is passed to valgrind itself (B-0005: the vgdb file name in /proc/self/maps
+        // carries the PID, so start-up Ir depended on the PID's length); before 2026-12-16 only
+        // tools/m0/gate4-icount.sh set it, through VALGRIND_OPTS.
         assert_eq!(
             a,
             [
+                "--vgdb=no",
                 "--tool=cachegrind",
                 "--cache-sim=yes",
                 "--I1=32768,8,64",

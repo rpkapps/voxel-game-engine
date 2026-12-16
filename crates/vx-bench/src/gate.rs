@@ -1,13 +1,16 @@
 //! Regression gate: compares a candidate JSONL result set against a baseline and produces a
 //! machine-readable verdict (report 07 §6.1 `tools/perf-gate`, §6.3; ADR 0004 §4–5).
 //!
-//! Records are matched by key = (id, kind, arm, params, LL geometry for icount); when a file
-//! holds several records for a key, the **last** one is used.
+//! Records are matched by key = (id, kind, arm, params, LL geometry for icount). A result set
+//! holds one record per key: the `vx-bench-gate` binary refuses a baseline or candidate in which
+//! a key occurs twice ([`read_unique_records`], exit 2), and every reader refuses a record in
+//! which one object repeats a member name ([`parse_records`]). [`compare`] itself, given repeated
+//! keys by a library caller, uses the **last** record per key.
 //!
 //! | kind | metric | significant when |
 //! |---|---|---|
 //! | icount | `per_iter.Ir` | \|cand/base − 1\| > max(floor_ir = 0.5%, history fence) |
-//! | icount | `L1_misses` (I1mr + D1mr + D1mw) and `LL_misses` (ILmr + DLmr + DLmw) per iteration | as above with floor_misses (gating only with `gate_misses`) |
+//! | icount | `L1_misses` (I1mr + D1mr + D1mw) and `LL_misses` (ILmr + DLmr + DLmw) per iteration | \|cand − base\| > max(T · \|base\|, K / N), T = max(floor_misses = 2%, fence), K = floor_misses_abs = 1 miss per measured window of N iterations; a base ≤ 0 has no ratio and is judged on the difference (gating only with `gate_misses`) |
 //! | wall | median ns/iter | ratio-of-medians bootstrap CI excludes 1 **and** \|ratio − 1\| > max(floor_wall = 3%, fence); *unchanged* only when the whole CI lies within 1 ± threshold, else *inconclusive* (underpowered) |
 //! | alloc | allocs, bytes_allocated, reallocs per iteration | any change (exact counters) |
 //! | frames | — | not compared (not implemented; frame tails are not judged on this VM) |
@@ -45,6 +48,13 @@ pub struct GateConfig {
     pub floor_wall: f64,
     /// Minimum relative change of simulated misses.
     pub floor_misses: f64,
+    /// Absolute floor K of a change of simulated misses, in misses per measured window (the N
+    /// iterations from N to 2N that `per_iter` is taken from; N = `harness.iters`): a miss metric
+    /// changes significantly only when |cand − base| > max(threshold · |base|, K / N) per
+    /// iteration. The default 1 keeps one stray miss in the window (a step of 1/N per iteration)
+    /// from counting, and gives baselines of zero, which have no ratio, a rule. 0 restores the
+    /// purely relative rule for positive baselines.
+    pub floor_misses_abs: f64,
     /// Whether miss regressions fail the gate.
     pub gate_misses: bool,
     /// Wall records starting above this 1-minute load are inconclusive.
@@ -70,6 +80,7 @@ impl Default for GateConfig {
             floor_ir: 0.005,
             floor_wall: 0.03,
             floor_misses: 0.02,
+            floor_misses_abs: 1.0,
             gate_misses: false,
             max_load: 1.5,
             allow_reduced: false,
@@ -208,8 +219,14 @@ impl GateReport {
 }
 
 /// Parses JSONL text into records (blank lines ignored; every record must have
-/// `"schema": "vx-bench/1"`).
+/// `"schema": "vx-bench/1"`). An object with a repeated member name is an error: the gate would
+/// read the first value and jq the last, so such a record has no single meaning.
 pub fn parse_records(text: &str) -> Result<Vec<Json>, String> {
+    Ok(parse_records_numbered(text)?.into_iter().map(|(_, j)| j).collect())
+}
+
+/// [`parse_records`] with the 1-based line number of each record.
+fn parse_records_numbered(text: &str) -> Result<Vec<(usize, Json)>, String> {
     let mut v = Vec::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
@@ -219,9 +236,39 @@ pub fn parse_records(text: &str) -> Result<Vec<Json>, String> {
         if j.get("schema").and_then(Json::as_str) != Some(crate::runner::SCHEMA) {
             return Err(format!("line {}: not a {} record", i + 1, crate::runner::SCHEMA));
         }
-        v.push(j);
+        if let Some((path, name)) = repeated_member(&j, &mut Vec::new()) {
+            let at = if path.is_empty() { "the record".to_string() } else { format!("object {path}") };
+            return Err(format!("line {}: member name {name:?} occurs twice in {at}", i + 1));
+        }
+        v.push((i + 1, j));
     }
     Ok(v)
+}
+
+/// The first member name that occurs twice in one object of `j` (depth first), with the dotted
+/// path of that object.
+fn repeated_member(j: &Json, path: &mut Vec<String>) -> Option<(String, String)> {
+    match j {
+        Json::Obj(m) => {
+            let mut names = std::collections::BTreeSet::new();
+            if let Some((k, _)) = m.iter().find(|(k, _)| !names.insert(k.as_str())) {
+                return Some((path.join("."), k.clone()));
+            }
+            m.iter().find_map(|(k, v)| {
+                path.push(k.clone());
+                let found = repeated_member(v, path);
+                path.pop();
+                found
+            })
+        }
+        Json::Arr(a) => a.iter().enumerate().find_map(|(i, v)| {
+            path.push(i.to_string());
+            let found = repeated_member(v, path);
+            path.pop();
+            found
+        }),
+        _ => None,
+    }
 }
 
 fn s<'a>(j: &'a Json, path: &[&str]) -> Option<&'a str> {
@@ -246,7 +293,8 @@ pub fn record_key(r: &Json) -> String {
     )
 }
 
-/// Last record per key, in key order.
+/// Last record per key, in key order. [`compare`] uses this; the `vx-bench-gate` binary reads its
+/// baseline and candidate with [`read_unique_records`], so there it never has to choose.
 pub fn latest_by_key(records: &[Json]) -> BTreeMap<String, Json> {
     let mut m = BTreeMap::new();
     for r in records {
@@ -422,6 +470,19 @@ fn compare_icount(ctx: &Ctx, b: &Json, c: &Json, out: &mut Vec<Comparison>) {
         }
         cmp.threshold = thr;
         match (cmp.base, cmp.cand) {
+            // nb == nc here (checked above); the floor is per window of N iterations.
+            (Some(x), Some(y)) if metric != "Ir" => match nb {
+                Some(n) if n >= 1.0 && n.is_finite() => {
+                    judge_misses(&mut cmp, x, y, ctx.cfg.floor_misses_abs, n)
+                }
+                _ => {
+                    cmp.status = Status::Invalid;
+                    cmp.notes.push(
+                        "harness.iters (N) missing or < 1: the absolute miss floor is per window of N iterations"
+                            .into(),
+                    );
+                }
+            },
             (Some(x), Some(y)) if x > 0.0 => {
                 cmp.ratio = Some(y / x);
                 cmp.status = rel_status(y / x - 1.0, thr);
@@ -441,6 +502,66 @@ fn compare_icount(ctx: &Ctx, b: &Json, c: &Json, out: &mut Vec<Comparison>) {
         }
         out.push(cmp);
     }
+}
+
+/// Judges a miss metric. Its values are simulated misses per iteration: a count over the window
+/// of N iterations from N to 2N, divided by N. The change is significant when |cand − base| >
+/// max(thr · |base|, k / N), where `thr` is `cmp.threshold` (floor_misses, raised by the history
+/// fence and the non-exact-Ir widening) and `k` is floor_misses_abs, in misses per window.
+///
+/// Where the relative bound is the larger, a positive base is judged on the ratio, as before the
+/// floor existed. Where the floor is the larger, or the base is ≤ 0 (zero, or slightly negative
+/// after the setup subtraction, so no ratio), the change is judged in misses per window, each
+/// value times N rounded to the integer it is within 1e-9 of ([`window_count`]): a step of exactly
+/// k misses is then not misjudged by rounding (in f64, 29 / 7 · 7 − 28 / 7 · 7 > 1). A positive
+/// base judged this way records the floor as its relative threshold, k / (N · base), with a note;
+/// a base ≤ 0 gets a note when the value changed, so that neither a division by zero nor a silent
+/// pass can occur (an unchanged zero, the common case, stays without a note).
+fn judge_misses(cmp: &mut Comparison, x: f64, y: f64, k: f64, n: f64) {
+    let thr = cmp.threshold;
+    let (bw, cw) = (window_count(x, n), window_count(y, n));
+    let rel = thr * bw.abs();
+    if bw > 0.0 {
+        cmp.ratio = Some(y / x);
+        if rel >= k {
+            cmp.status = rel_status(y / x - 1.0, thr);
+            return;
+        }
+    }
+    let bound = rel.max(k);
+    let d = cw - bw;
+    cmp.status = if d > bound {
+        Status::Regression
+    } else if d < -bound {
+        Status::Improvement
+    } else {
+        Status::Unchanged
+    };
+    if bw > 0.0 {
+        let eff = k / bw;
+        cmp.notes.push(format!(
+            "absolute floor {k} misses per window of N = {n} iterations ({} misses/iter): threshold \
+             raised from {thr} to {eff} (floor / base); change {d} misses per window",
+            k / n
+        ));
+        cmp.threshold = eff;
+    } else if d != 0.0 {
+        cmp.notes.push(format!(
+            "baseline value is {} ({x}), no ratio: change {d} misses per window of N = {n} iterations \
+             judged against max(threshold x |base|, floor_misses_abs) = {bound} misses per window",
+            if bw == 0.0 { "zero" } else { "negative" }
+        ));
+    }
+}
+
+/// `v · n` (a per-iteration value times the window length N), rounded to the nearest integer when
+/// it lies within 1e-9 (relative, at least 1e-9 absolute) of it. vx-bench writes a per-iteration
+/// value as an integer window count divided by N, which `v · n` recovers up to rounding error
+/// (in f64, 1 / 49 · 49 < 1); other values are returned unrounded.
+fn window_count(v: f64, n: f64) -> f64 {
+    let c = v * n;
+    let r = c.round();
+    if (c - r).abs() <= 1e-9 * r.abs().max(1.0) { r } else { c }
 }
 
 fn compare_wall(ctx: &Ctx, b: &Json, c: &Json, out: &mut Vec<Comparison>) {
@@ -619,6 +740,7 @@ pub fn report_json(rep: &GateReport, cfg: &GateConfig) -> Json {
                 .put("floor_ir", Json::f64(cfg.floor_ir))
                 .put("floor_wall", Json::f64(cfg.floor_wall))
                 .put("floor_misses", Json::f64(cfg.floor_misses))
+                .put("floor_misses_abs", Json::f64(cfg.floor_misses_abs))
                 .put("gate_misses", Json::Bool(cfg.gate_misses))
                 .put("max_load", Json::f64(cfg.max_load))
                 .put("allow_reduced", Json::Bool(cfg.allow_reduced))
@@ -665,12 +787,19 @@ vx-bench-gate: compare two vx-bench/1 JSONL result sets
 
 USAGE: vx-bench-gate --baseline FILE... --candidate FILE... [OPTIONS]
 
-  --baseline FILE      baseline records (repeatable)
-  --candidate FILE     candidate records (repeatable)
-  --history FILE       A/A or unchanged-code history for noise fences (repeatable)
+  --baseline FILE      baseline records (repeatable); each record key (id, kind, arm, params,
+                       LL) may occur once across the baseline files, else exit 2
+  --candidate FILE     candidate records (repeatable); the same rule
+  --history FILE       A/A or unchanged-code history for noise fences (repeatable; keys recur)
   --floor-ir X         relative Ir floor (default 0.005)
   --floor-wall X       relative wall floor (default 0.03)
   --floor-misses X     relative simulated-miss floor (default 0.02)
+  --floor-misses-abs K absolute simulated-miss floor in misses per measured window of N
+                       iterations (default 1; N = harness.iters): a miss metric changes only
+                       when |cand - base| > max(T x |base|, K / N) per iteration, T the relative
+                       threshold (floor, fence). A baseline <= 0 has no ratio and is judged on
+                       the difference alone; 0 restores the purely relative rule for a baseline
+                       > 0. K = 1 ignores one stray miss per window, not one per iteration
   --gate-misses        miss regressions fail the gate (default: reported only)
   --max-load X         wall records starting above this 1-min load are inconclusive (default 1.5)
   --allow-reduced      accept wall records with a reduced protocol
@@ -683,7 +812,8 @@ Prints one JSON object (schema vx-bench-gate/1). Exit status: 0 pass, 1 fail (a 
 regression; no record compared at all; a baseline record without a candidate record unless
 --allow-missing; an invalid gating comparison; an inconclusive or incomparable gating
 comparison unless --allow-unjudged; no gating comparison judged; see failure_reasons),
-2 usage or input error.
+2 usage or input error (including a repeated record key in the baseline or the candidate, and
+a record in which an object repeats a member name).
 ";
 
 /// Parsed CLI of `vx-bench-gate`.
@@ -722,6 +852,7 @@ pub fn parse_gate_args(args: &[String]) -> Result<GateArgs, String> {
             "--floor-ir" => g.cfg.floor_ir = fnum(val()?)?,
             "--floor-wall" => g.cfg.floor_wall = fnum(val()?)?,
             "--floor-misses" => g.cfg.floor_misses = fnum(val()?)?,
+            "--floor-misses-abs" => g.cfg.floor_misses_abs = fnum(val()?)?,
             "--max-load" => g.cfg.max_load = fnum(val()?)?,
             "--gate-misses" => g.cfg.gate_misses = true,
             "--allow-reduced" => g.cfg.allow_reduced = true,
@@ -738,12 +869,38 @@ pub fn parse_gate_args(args: &[String]) -> Result<GateArgs, String> {
     Ok(g)
 }
 
-/// Reads and concatenates record files.
+/// Reads and concatenates record files (used for `--history`, where a key recurs by design).
 pub fn read_records(files: &[String]) -> Result<Vec<Json>, String> {
     let mut v = Vec::new();
     for f in files {
         let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
         v.extend(parse_records(&text).map_err(|e| format!("{f}: {e}"))?);
+    }
+    Ok(v)
+}
+
+/// Reads and concatenates the files of a result set (`--baseline` or `--candidate`): as
+/// [`read_records`], but a record key ([`record_key`]) may occur only once across all the files.
+/// The gate compares one record per key; with a repeated key it used to take the last record
+/// silently (a file holding several runs, or a record relabelled to another key), so a repeated
+/// key is an input error that names both places (`FILE:LINE`).
+pub fn read_unique_records(files: &[String]) -> Result<Vec<Json>, String> {
+    let mut v = Vec::new();
+    let mut first_at: BTreeMap<String, String> = BTreeMap::new();
+    for f in files {
+        let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
+        for (line, r) in parse_records_numbered(&text).map_err(|e| format!("{f}: {e}"))? {
+            let key = record_key(&r);
+            let here = format!("{f}:{line}");
+            if let Some(first) = first_at.get(&key) {
+                return Err(format!(
+                    "record key {key:?} occurs twice, at {first} and at {here}: a result set holds \
+                     one record per key (split several runs into one file each)"
+                ));
+            }
+            first_at.insert(key, here);
+            v.push(r);
+        }
     }
     Ok(v)
 }
@@ -756,7 +913,7 @@ mod tests {
         json::parse(&format!(
             r#"{{"schema":"vx-bench/1","id":"{id}","kind":"icount","arm":null,
             "toolchain":{{"target_cpu":"{target_cpu}"}},"params":{{}},
-            "harness":{{"cache":{{"LL":"33554432,16,64"}},"ir_exact":true}},
+            "harness":{{"cache":{{"LL":"33554432,16,64"}},"ir_exact":true,"iters":8}},
             "summary":{{"min":{ir},"max":{ir}}},
             "per_iter":{{"Ir":{ir},"I1mr":0.0,"ILmr":0.0,"D1mr":1.0,"D1mw":0.0,"DLmr":0.5,"DLmw":0.0}}}}"#
         ))
@@ -805,12 +962,135 @@ mod tests {
         assert!(!worse.comparisons[1].gating && worse.comparisons[0].gating);
     }
 
+    /// An icount record with Ir 1000, N = `n` and the given L1 and LL misses per iteration.
+    fn miss_rec_n(l1: f64, ll: f64, n: u64) -> Json {
+        json::parse(&format!(
+            r#"{{"schema":"vx-bench/1","id":"k","kind":"icount","arm":null,
+            "toolchain":{{"target_cpu":"x86-64-v3"}},"params":{{}},
+            "harness":{{"cache":{{"LL":"33554432,16,64"}},"ir_exact":true,"iters":{n}}},
+            "summary":{{"min":1000.0,"max":1000.0}},
+            "per_iter":{{"Ir":1000.0,"I1mr":0.0,"ILmr":0.0,"D1mr":{l1:?},"D1mw":0.0,"DLmr":{ll:?},"DLmw":0.0}}}}"#
+        ))
+        .unwrap()
+    }
+
+    /// Erratum 14(d) and review finding F3: the absolute floor of miss changes is
+    /// floor_misses_abs misses per measured window of N iterations (default 1), so K / N per
+    /// iteration. With floor_misses_abs = 0 (the rule before the erratum) the one-miss steps
+    /// below regress; with a floor of 1 miss per iteration (the erratum's first version) the
+    /// steps of 2 and 7 misses per window below did not.
+    #[test]
+    fn icount_misses_absolute_floor() {
+        let cfg = GateConfig { gate_misses: true, ..GateConfig::default() };
+        let old = GateConfig { floor_misses_abs: 0.0, ..cfg.clone() };
+        assert_eq!(GateConfig::default().floor_misses_abs, 1.0);
+        let judge_n = |b: (f64, f64), c: (f64, f64), n: u64, cfg: &GateConfig| {
+            let rep = compare(&[miss_rec_n(b.0, b.1, n)], &[miss_rec_n(c.0, c.1, n)], &[], cfg);
+            assert_eq!(rep.comparisons[0].metric, "Ir");
+            assert_eq!(rep.comparisons[0].status, Status::Unchanged);
+            rep
+        };
+        let judge = |b: (f64, f64), c: (f64, f64), cfg: &GateConfig| judge_n(b, c, 8, cfg);
+        let ll = |rep: &GateReport| rep.comparisons[2].clone();
+        let l1 = |rep: &GateReport| rep.comparisons[1].clone();
+        // 0 -> 0.125 (one extra miss in the window at N = 8, B-0005): no ratio, judged on the
+        // difference in misses per window, 1, which the floor of 1 allows.
+        let rep = judge((1.0, 0.0), (1.0, 0.125), &cfg);
+        let c = ll(&rep);
+        assert_eq!((c.metric.as_str(), c.status, c.ratio), ("LL_misses", Status::Unchanged, None));
+        assert!(c.notes.iter().any(|n| n.starts_with("baseline value is zero")), "{:?}", c.notes);
+        assert!(c.notes[0].contains("change 1 misses per window of N = 8 iterations"), "{:?}", c.notes);
+        assert_eq!(rep.verdict(), "pass", "{:?}", rep.failure_reasons());
+        assert_eq!(ll(&judge((1.0, 0.0), (1.0, 0.125), &old)).status, Status::Regression);
+        // 0 -> 0.25 (2 misses per window) and 0 -> 0.875 (7) regress and fail with gate_misses;
+        // a floor of 1 miss per iteration passed both.
+        for cand in [0.25, 0.875, 5.0] {
+            let rep = judge((1.0, 0.0), (1.0, cand), &cfg);
+            assert_eq!(ll(&rep).status, Status::Regression, "0 -> {cand}");
+            assert_eq!(rep.verdict(), "fail", "0 -> {cand}");
+        }
+        let c = ll(&judge((1.0, 0.0), (1.0, 0.0), &cfg));
+        assert_eq!((c.status, c.notes.len()), (Status::Unchanged, 0), "{:?}", c.notes);
+        // 0.125 -> 0.25 (+100%, one miss per window at N = 8): unchanged; the threshold is the
+        // floor over the base, 1 / (8 x 0.125). 0.25 -> 0.125 likewise; 0.125 -> 0.375 regresses.
+        let c = ll(&judge((1.0, 0.125), (1.0, 0.25), &cfg));
+        assert_eq!((c.status, c.ratio, c.threshold), (Status::Unchanged, Some(2.0), 1.0));
+        assert!(
+            c.notes[0].contains("absolute floor 1 misses per window of N = 8 iterations (0.125 misses/iter)"),
+            "{:?}",
+            c.notes
+        );
+        assert_eq!(ll(&judge((1.0, 0.125), (1.0, 0.25), &old)).status, Status::Regression);
+        assert_eq!(ll(&judge((1.0, 0.25), (1.0, 0.125), &cfg)).status, Status::Unchanged);
+        assert_eq!(ll(&judge((1.0, 0.125), (1.0, 0.375), &cfg)).status, Status::Regression);
+        // Large bases keep the relative rule: 100 -> 107 and 131 -> 123 (B-0005) still count, and
+        // so does 10 -> 10.9 (+9%: 7.2 misses per window against 2% of 80).
+        let c = l1(&judge((100.0, 0.0), (107.0, 0.0), &cfg));
+        assert_eq!((c.metric.as_str(), c.status, c.threshold), ("L1_misses", Status::Regression, 0.02));
+        assert!(c.notes.is_empty(), "{:?}", c.notes);
+        assert_eq!(l1(&judge((131.0, 0.0), (123.0, 0.0), &cfg)).status, Status::Improvement);
+        assert_eq!(l1(&judge((10.0, 0.0), (10.9, 0.0), &cfg)).status, Status::Regression);
+        // Where 2% of the base is less than one miss per window (base 4 = 32 misses per window at
+        // N = 8), the floor applies: one miss either way is unchanged, two are not.
+        let c = l1(&judge((4.0, 0.0), (4.125, 0.0), &cfg));
+        assert_eq!((c.status, c.threshold), (Status::Unchanged, 0.03125));
+        assert_eq!(l1(&judge((4.0, 0.0), (3.875, 0.0), &cfg)).status, Status::Unchanged);
+        assert_eq!(l1(&judge((4.0, 0.0), (4.25, 0.0), &cfg)).status, Status::Regression);
+        assert_eq!(l1(&judge((4.0, 0.0), (3.75, 0.0), &cfg)).status, Status::Improvement);
+        // The per-window floor scales with N: at N = 16 one miss is 0.0625 per iteration.
+        assert_eq!(ll(&judge_n((1.0, 0.0), (1.0, 0.0625), 16, &cfg)).status, Status::Unchanged);
+        assert_eq!(ll(&judge_n((1.0, 0.0), (1.0, 0.125), 16, &cfg)).status, Status::Regression);
+        // One-miss steps at N = 7 and N = 49, as vx-bench writes them (count / N): times N in f64
+        // they differ by more than 1 (29 / 7 x 7 - 28 / 7 x 7 = 1.0000000000000036), so they are
+        // judged on rounded window counts. Two-miss steps still regress.
+        let n7 = |d: u32| f64::from(d) / 7.0;
+        assert_eq!(l1(&judge_n((n7(28), 0.0), (n7(29), 0.0), 7, &cfg)).status, Status::Unchanged);
+        assert_eq!(l1(&judge_n((n7(29), 0.0), (n7(28), 0.0), 7, &cfg)).status, Status::Unchanged);
+        assert_eq!(l1(&judge_n((n7(28), 0.0), (n7(30), 0.0), 7, &cfg)).status, Status::Regression);
+        let n49 = |d: u32| f64::from(d) / 49.0;
+        assert_eq!(ll(&judge_n((1.0, n49(4)), (1.0, n49(5)), 49, &cfg)).status, Status::Unchanged);
+        assert_eq!(ll(&judge_n((1.0, n49(4)), (1.0, n49(6)), 49, &cfg)).status, Status::Regression);
+        assert_eq!(window_count(n49(1), 49.0), 1.0);
+        assert_eq!(window_count(0.3, 49.0), 0.3 * 49.0, "not near an integer: unrounded");
+        // A slightly negative base (setup subtraction) is judged on the difference too.
+        let c = ll(&judge((1.0, -0.125), (1.0, 0.0), &cfg));
+        assert_eq!((c.status, c.ratio), (Status::Unchanged, None));
+        assert!(c.notes.iter().any(|n| n.starts_with("baseline value is negative")), "{:?}", c.notes);
+        assert_eq!(ll(&judge((1.0, -0.125), (1.0, 0.125), &cfg)).status, Status::Regression);
+        // The floor needs N: a record without harness.iters gives invalid miss comparisons (Ir is
+        // still judged).
+        let no_n = |r: Json| json::parse(&r.to_compact().replace(",\"iters\":8", "")).unwrap();
+        let rep = compare(&[no_n(miss_rec_n(1.0, 0.0, 8))], &[no_n(miss_rec_n(1.0, 0.0, 8))], &[], &cfg);
+        assert_eq!(rep.comparisons[0].status, Status::Unchanged);
+        assert!(rep.comparisons[1..].iter().all(|c| c.status == Status::Invalid), "{:?}", rep.comparisons);
+        assert!(rep.comparisons[1].notes[0].contains("harness.iters (N) missing"), "{:?}", rep.comparisons);
+        // Ir keeps its purely relative rule: 1 -> 1.5 is a regression although |change| < 1.
+        let rep = compare(&[icount_rec("k", 1.0, "x")], &[icount_rec("k", 1.5, "x")], &[], &cfg);
+        assert_eq!(
+            (rep.comparisons[0].metric.as_str(), rep.comparisons[0].status),
+            ("Ir", Status::Regression)
+        );
+        // The floor is in the report and on the command line.
+        let j = report_json(&rep, &cfg);
+        assert_eq!(j.path(&["config", "floor_misses_abs"]).and_then(Json::as_f64), Some(1.0));
+        let a = |v: &str| -> Vec<String> {
+            ["--baseline", "a", "--candidate", "b", "--floor-misses-abs", v]
+                .iter()
+                .map(|s| s.to_string())
+                .collect()
+        };
+        assert_eq!(parse_gate_args(&a("0.5")).unwrap().cfg.floor_misses_abs, 0.5);
+        assert_eq!(parse_gate_args(&a("0")).unwrap().cfg.floor_misses_abs, 0.0);
+        for bad in ["NaN", "-1", "inf", "x"] {
+            assert!(parse_gate_args(&a(bad)).is_err(), "{bad}");
+        }
+    }
+
     #[test]
     fn icount_misses_are_incomparable_across_iteration_counts() {
         let with_n = |ir: f64, n: u64| {
             let text = icount_rec("k", ir, "x86-64-v3").to_compact();
-            json::parse(&text.replacen("\"ir_exact\":true", &format!("\"ir_exact\":true,\"iters\":{n}"), 1))
-                .unwrap()
+            json::parse(&text.replacen("\"iters\":8", &format!("\"iters\":{n}"), 1)).unwrap()
         };
         let cfg = GateConfig { gate_misses: true, ..GateConfig::default() };
         let rep = compare(&[with_n(1000.0, 16)], &[with_n(1000.0, 32)], &[], &cfg);
@@ -1035,6 +1315,61 @@ mod tests {
         assert_eq!(m.values().next().unwrap().path(&["per_iter", "Ir"]).and_then(Json::as_f64), Some(2.0));
         assert!(parse_records("{\"schema\":\"other\"}").is_err());
         assert!(parse_records("\n\n").unwrap().is_empty());
+    }
+
+    /// Erratum 14(e): a member name repeated in one object of a record is an input error (the
+    /// gate read the first value, jq reads the last).
+    #[test]
+    fn repeated_member_names_are_rejected() {
+        let rec = |top: &str, per_iter: &str| {
+            format!(
+                r#"{{"schema":"vx-bench/1","id":"k","kind":"icount"{top},"per_iter":{{"Ir":1.0{per_iter}}}}}"#
+            )
+        };
+        assert_eq!(parse_records(&rec("", "")).unwrap().len(), 1);
+        let e = parse_records(&rec(r#","kind":"wall""#, "")).unwrap_err();
+        assert_eq!(e, r#"line 1: member name "kind" occurs twice in the record"#);
+        let e = parse_records(&format!("\n{}", rec("", r#","Ir":2.0"#))).unwrap_err();
+        assert_eq!(e, r#"line 2: member name "Ir" occurs twice in object per_iter"#);
+        let arr =
+            |last: &str| format!(r#"{{"schema":"vx-bench/1","raw":{{"s":[{{"a":1}},{{"a":2{last}}}]}}}}"#);
+        assert_eq!(parse_records(&arr("")).unwrap().len(), 1, "equal names in different objects");
+        let e = parse_records(&arr(r#","a":3"#)).unwrap_err();
+        assert_eq!(e, r#"line 1: member name "a" occurs twice in object raw.s.1"#);
+    }
+
+    /// Erratum 14(e): a record key that occurs twice in a baseline or candidate is an input error
+    /// naming both places; it used to be resolved silently in favour of the last record.
+    #[test]
+    fn repeated_record_keys_are_rejected_in_result_sets() {
+        let dir = std::env::temp_dir().join(format!("vx-bench-gate-unique-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |name: &str, lines: &[&str]| {
+            let p = dir.join(name);
+            std::fs::write(&p, lines.join("\n") + "\n").unwrap();
+            p.display().to_string()
+        };
+        let (a, b) = (icount_rec("k", 1.0, "x").to_compact(), icount_rec("j", 1.0, "x").to_compact());
+        let a2 = icount_rec("k", 2.0, "x").to_compact();
+        let one = write("one.jsonl", &[&a, &b]);
+        let two = write("two.jsonl", &["", &a2]);
+        assert_eq!(read_unique_records(std::slice::from_ref(&one)).unwrap().len(), 2);
+        let e = read_unique_records(&[one.clone(), two.clone()]).unwrap_err();
+        assert!(e.contains(&format!("at {one}:1 and at {two}:2")) && e.contains("occurs twice"), "{e}");
+        assert!(e.contains("\"k | icount | - | {} | 33554432,16,64\""), "{e}");
+        // Two runs appended to one file.
+        let runs = write("runs.jsonl", &[&a, &b, &a2]);
+        let e = read_unique_records(std::slice::from_ref(&runs)).unwrap_err();
+        assert!(e.contains(&format!("at {runs}:1 and at {runs}:3")), "{e}");
+        // The history reader keeps every record, and compare() alone still takes the last one.
+        let hist = read_records(&[runs.clone(), one.clone()]).unwrap();
+        assert_eq!(hist.len(), 5);
+        let rep = compare(&hist[..1], &hist[..3], &[], &GateConfig::default());
+        assert_eq!(rep.comparisons[0].cand, Some(2.0));
+        // Another LL pin is another key.
+        let c = a.replace("33554432,16,64", "9437184,9,64");
+        assert_eq!(read_unique_records(&[write("ll.jsonl", &[&a, &c])]).unwrap().len(), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

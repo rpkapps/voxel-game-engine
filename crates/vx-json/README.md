@@ -106,7 +106,9 @@ assert_eq!(v.pointer("/tags/0").and_then(|t| t.as_str()), Some("a"));
   index.
 * `retain` is panic-safe: if its predicate panics, the map stays consistent (the index is
   dropped before the predicate runs and rebuilt afterwards). A unit test checks this.
-* The random hash key affects only lookup speed, never any observable result.
+* The random hash key affects only lookup speed, never any observable result. Lookup work, and
+  so the instruction count, does vary from process to process: B-0005 (review finding R4) parsed
+  a document with a 32-member object four times and got four different Ir per iteration.
 
 ### Writer
 
@@ -178,6 +180,32 @@ thread scheduling.
   disagreement (103,151 accepted, 893,930 rejected).
 * **Doctests.** The examples in the crate documentation and the `json!` documentation.
 
+## Benchmarks
+
+`benches/json_kernels.rs` (`harness = false`, with `vx-bench` as dev-dependency) registers 2 kernels
+on a generated document of about 256 KiB: `json/parse/256KiB` (strict parse) and `json/write/256KiB`
+(compact write). Every object of the document has at most `INDEX_THRESHOLD` (8) members, so no hash
+index is built and lookup work does not depend on std's per-process `RandomState` key. The counts
+still depend on more than the binary: Ir on glibc's allocator (its configuration and free-list
+state) and on the heap layout (with byte-identical binaries, B-0005 R2 measured `json/parse/256KiB`
+at 25,007,447.25 and 25,007,419.75 Ir/iter), and the simulated misses also on the command line,
+environment and executable path (B-0005 interpretation 3, R2, R3). vx-bench writes records only
+where `--out` (or `VX_BENCH_OUT`) says; run without arguments, as `cargo test --benches` does, the
+binary measures and writes nothing. cargo runs a bench binary in its crate's directory, so a
+relative `--out` path resolves there, inside the repository; the example below, run from the
+repository root, writes under `target/`.
+
+```sh
+cargo bench -p vx-json --bench json_kernels -- --mode icount --icount-iters 8 --ll 9m,16m,32m \
+    --out "$PWD/target/icount.jsonl"
+```
+
+B-0005 (`docs/benchmarks/0005-m0-icount-ll-pins.md`) records their instruction counts and
+simulated cache misses per iteration at the 9, 16 and 32 MiB LL pins with N = 8, and their
+exact allocation counts. With glibc's default allocator `json/parse/256KiB` is not exactly
+linear over N, 2N and 3N iterations (`ir_exact: false`); B-0005 traces this to glibc's tcache
+and fastbins. `json/write/256KiB` is exact.
+
 ## Known limitations
 
 * `Drop`, `Clone`, `==`, `is_identical` and the writer are recursive. Values nested much
@@ -195,6 +223,5 @@ thread scheduling.
 * Not implemented: streaming or incremental parsing, serde-style typed (de)serialisation (that
   is `vx-reflect`'s job), JSON5 features beyond comments and trailing commas (unquoted keys,
   single quotes, hex numbers), JSON Patch and Merge Patch, and RFC 8785 canonicalisation.
-* No wall-time benchmark has been run, so no throughput numbers are claimed. Instruction counts of
-  2 kernels (`benches/json_kernels.rs`) are recorded in B-0005
-  (`docs/benchmarks/0005-m0-icount-ll-pins.md`).
+* No wall-time benchmark has been run, so no throughput numbers are claimed. Only instruction
+  counts, simulated misses and allocation counts are recorded (B-0005, see Benchmarks).

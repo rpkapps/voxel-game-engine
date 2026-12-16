@@ -30,10 +30,17 @@ impl Mode {
 }
 
 /// Where result records go.
+///
+/// There is no default destination: a run that measures needs `--out` or `VX_BENCH_OUT`. Records
+/// used to be appended under `<git toplevel>/docs/benchmarks/results/` by default, so
+/// `cargo test --benches` (which runs `harness = false` bench targets without arguments) wrote
+/// into the repository (B-0005, review finding R6; the bench files' guard covers debug builds
+/// only, this covers every build).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Output {
-    /// `<git toplevel or cwd>/docs/benchmarks/results/<id>.jsonl`.
-    Default,
+    /// Neither `--out` nor `VX_BENCH_OUT` was given. [`crate::run`] measures nothing when the
+    /// binary got no arguments at all (as under `cargo test`) and refuses otherwise.
+    Unset,
     /// One JSON line per record on stdout.
     Stdout,
     /// `<dir>/<id>.jsonl`.
@@ -115,7 +122,7 @@ impl Default for Config {
             mode: Mode::Wall,
             filters: Vec::new(),
             exact: false,
-            out: Output::Default,
+            out: Output::Unset,
             warmup_ms: PROTOCOL_MIN_WARMUP_MS,
             samples: PROTOCOL_MIN_SAMPLES,
             invocations: PROTOCOL_MIN_INVOCATIONS,
@@ -144,9 +151,11 @@ USAGE: <bench-binary> [OPTIONS] [FILTER...]
   --mode wall|icount|alloc   measurement mode (default wall)
   --list                     list benchmark ids and exit
   --exact                    FILTERs must equal the id (default: substring match)
-  --out PATH                 '-' stdout, 'none' discard, *.jsonl single file, else a directory
-                             (default <git toplevel>/docs/benchmarks/results/<id>.jsonl;
-                             env VX_BENCH_OUT is used when --out is absent)
+  --out PATH                 where records are appended: '-' stdout, 'none' discard, *.jsonl one
+                             file, any other path a directory (<dir>/<id>.jsonl). Required to
+                             measure; env VX_BENCH_OUT is used when --out is absent. There is no
+                             default: with no arguments at all (as cargo test runs bench
+                             targets) the binary measures nothing and exits 0
 wall:
   --warmup-ms MS             warm-up per invocation (default 1000; also >= 10 iterations)
   --samples N                samples per invocation (default 30)
@@ -335,7 +344,8 @@ mod tests {
         assert_eq!((c.warmup_ms, c.samples, c.invocations, c.min_sample_ns), (1000, 30, 5, 1_000_000));
         assert_eq!(c.bootstrap.resamples, 2000);
         assert_eq!(c.ll[0].arg(), "33554432,16,64");
-        assert_eq!(c.out, Output::Default);
+        assert_eq!(c.out, Output::Unset, "no default destination");
+        assert_eq!(Config::parse(&[], Some("")).unwrap().out, Output::Unset, "empty VX_BENCH_OUT");
     }
 
     #[test]

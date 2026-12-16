@@ -496,19 +496,20 @@ pub fn report_text(id: &str, rep: &FramesReport) -> String {
 pub const FRAMES_USAGE: &str = "\
 vx-bench-frames: frame-time tail statistics from FrameRecord JSONL streams
 
-USAGE: vx-bench-frames --id ID [--refresh-hz HZ] [--skip-frames K] [--confidence C]
-                       [--out PATH|-|none] FILE.jsonl...
+USAGE: vx-bench-frames --id ID --out PATH|-|none [--refresh-hz HZ] [--skip-frames K]
+                       [--confidence C] FILE.jsonl...
 
 Each FILE is one stream (replay/capture); intervals are computed within a stream and pooled.
-Output: one vx-bench/1 record (kind \"frames\") appended to --out (default
-<git toplevel>/docs/benchmarks/results/<id>.jsonl; '-' = stdout; 'none' = do not write).
+Output: one vx-bench/1 record (kind \"frames\") appended to --out, which is required: '-'
+stdout, 'none' do not write, *.jsonl that file, any other path a directory (<dir>/<id>.jsonl).
+There is no default destination (records used to go to docs/benchmarks/results/ by default).
 ";
 
 /// Runs the `vx-bench-frames` CLI; returns the record.
 pub fn run_cli(args: &[String]) -> Result<Option<Json>, String> {
     let mut cfg = FramesConfig::default();
     let mut id = None;
-    let mut out = crate::config::Output::Default;
+    let mut out = crate::config::Output::Unset;
     let mut files = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -535,6 +536,11 @@ pub fn run_cli(args: &[String]) -> Result<Option<Json>, String> {
         }
     }
     let id = id.ok_or("--id is required")?;
+    if out == crate::config::Output::Unset {
+        return Err("--out is required (FILE.jsonl, DIR, - for stdout or none); there is no default \
+                    destination"
+            .into());
+    }
     if files.is_empty() {
         return Err("no input files".into());
     }
@@ -589,12 +595,7 @@ pub fn run_cli(args: &[String]) -> Result<Option<Json>, String> {
         .build();
     let line = rec.to_compact();
     let path = match out {
-        crate::config::Output::Default => Some(
-            machine::git_toplevel(&cwd)
-                .unwrap_or(cwd)
-                .join("docs/benchmarks/results")
-                .join(format!("{}.jsonl", crate::runner::sanitize_id(&id))),
-        ),
+        crate::config::Output::Unset => unreachable!("refused above"),
         crate::config::Output::Dir(d) => Some(d.join(format!("{}.jsonl", crate::runner::sanitize_id(&id)))),
         crate::config::Output::File(f) => Some(f),
         crate::config::Output::Stdout => {
@@ -745,5 +746,17 @@ mod tests {
         let p50 = body.path(&["metrics", "present_ms", "quantiles", "p50"]).unwrap();
         assert_eq!(p50.get("value").and_then(Json::as_f64), Some(15.0));
         assert!(report_text("x", &rep).contains("p99.9 insufficient n (need >= 3688)"));
+    }
+
+    /// Erratum 14(c): no default destination. The input file does not exist, so reaching the
+    /// read would give a different error; `--out none` gets past the check.
+    #[test]
+    fn cli_requires_out() {
+        let a = |s: &str| s.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+        let missing = "/nonexistent/vx-bench-frames-input.jsonl";
+        let e = run_cli(&a(&format!("--id t/frames {missing}"))).unwrap_err();
+        assert!(e.contains("--out is required"), "{e}");
+        let e = run_cli(&a(&format!("--id t/frames --out none {missing}"))).unwrap_err();
+        assert!(e.starts_with(missing), "{e}");
     }
 }
